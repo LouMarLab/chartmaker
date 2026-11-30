@@ -40,13 +40,26 @@ export function scopeClauses(scope?: readonly FilterClause[] | FilterState | nul
   return list.filter((c) => c.enabled !== false && c.kind !== 'flagged' && c.kind !== 'rating');
 }
 
+/** Department of a team code by rule (60x → P600; 6[1-9]x → 6[1-9]00; 6x00 → itself; 7xx → 7100). */
+export function departmentOf(team: string): string | null {
+  if (/^60\d$/.test(team)) return 'P600';
+  if (/^6[1-9]\d$/.test(team)) return `${team.slice(0, 2)}00`;
+  if (/^6[1-9]00$/.test(team)) return team;
+  if (/^7\d\d$/.test(team)) return '7100';
+  return null;
+}
+
 function accessor(table: TableName, field: string, teams: Map<string, DimTeam>): Accessor | null {
   const col = COLUMN[table][field];
   if (col) return (r) => r[col];
   if (field === 'family')
     return (r) => (typeof r.family === 'string' ? r.family : teams.get(String(r.team ?? r.code ?? ''))?.family ?? String(r.team ?? r.code ?? '').slice(0, 2));
   if (field === 'department')
-    return (r) => (r.department !== undefined ? r.department : teams.get(String(r.team ?? r.code ?? ''))?.department ?? null);
+    return (r) => {
+      if (r.department !== undefined) return r.department;
+      const code = String(r.team ?? r.code ?? '');
+      return teams.get(code)?.department ?? departmentOf(code);
+    };
   if (field === 'teamName') return (r) => teams.get(String(r.team ?? r.code ?? ''))?.name ?? r.description ?? null;
   const wbs = /^wbsL([1-6])$/.exec(field);
   if (wbs && table === 'fact_assignment') return (r) => (r.wbsLevels as string[] | undefined)?.[Number(wbs[1]) - 1] ?? null;
@@ -157,7 +170,7 @@ function predicate(
           : (r) => {
               const team = String(r.team ?? r.code ?? '');
               const d = teams.get(team);
-              const dept = (r.department as string | null | undefined) ?? d?.department ?? '';
+              const dept = (r.department as string | null | undefined) ?? d?.department ?? departmentOf(team) ?? '';
               const fam = (r.family as string | undefined) ?? d?.family ?? team.slice(0, 2);
               return [dept ?? '', fam, team, String(r.subTeam ?? '')];
             };
