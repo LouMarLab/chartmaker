@@ -1,0 +1,27 @@
+/**
+ * Placeholders for types owned by other contract folders that are being written in parallel:
+ * `contracts/src/chart/**` (ChartSpec, theme, style – chart-engine stream) and
+ * `contracts/src/rebalance/**` (ScenarioInputs – rebalance stream).
+ *
+ * TODO(integration): replace each alias below with the real type (`ChartSpec`, `Theme`, `ChartStyle`,
+ * `ScenarioInputs`) once those folders are merged, then re-run `pnpm --filter @chartmaker/contracts gen:schemas`.
+ * The generator is glob-driven, so the real types flow into `chart.schema.json`, `theme.schema.json`,
+ * `style.schema.json` and `scenario.schema.json` without touching the script.
+ *
+ * @packageDocumentation
+ */
+
+/**
+ * Placeholder for the chart-engine `ChartSpec` (declarative, versioned chart spec bound to semantic
+ * field names). Only `specVersion` is required here.
+ */
+export type ChartSpecRef = { specVersion: number } & Record<string, unknown>;
+
+/** Placeholder for the chart-engine theme (design tokens, light/dark variants, palettes). */
+export type ThemeRef = Record<string, unknown>;
+
+/** Placeholder for a reusable chart style (element formatting copied between charts). */
+export type StyleRef = Record<string, unknown>;
+
+/** Placeholder for the rebalance package's `ScenarioInputs` (levers of research C §1). */
+export type ScenarioInputsRef = Record<string, unknown>;

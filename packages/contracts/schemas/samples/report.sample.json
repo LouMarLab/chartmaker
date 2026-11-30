@@ -1,0 +1,89 @@
+{
+  "id": "builtin:pva.productivityReport",
+  "type": "report",
+  "name": "Productivity Report",
+  "tags": ["pva", "report", "builtin"],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "version": 1,
+  "body": {
+    "page": {
+      "size": "Tabloid",
+      "orientation": "landscape",
+      "marginsMm": { "top": 12, "right": 12, "bottom": 12, "left": 12 }
+    },
+    "grid": { "columns": 12, "rows": 16, "gutterMm": 4, "snap": true },
+    "layoutMode": "fixed",
+    "header": {
+      "left": "{datasetName}",
+      "center": "Productivity Report",
+      "right": "Data date {dataDate} · report week {reportWeek}"
+    },
+    "footer": { "left": "{filters}", "right": "Page {page} of {pages} · Chartmaker {appVersion}" },
+    "pages": [
+      {
+        "id": "p1",
+        "name": "Output and productivity",
+        "items": [
+          {
+            "id": "s1",
+            "kind": "sectionTitle",
+            "x": 0,
+            "y": 0,
+            "w": 6,
+            "h": 1,
+            "text": { "text": "Ⅰ. Weekly Production Output Status", "variant": "heading" }
+          },
+          {
+            "id": "s2",
+            "kind": "sectionTitle",
+            "x": 6,
+            "y": 0,
+            "w": 6,
+            "h": 1,
+            "text": { "text": "Ⅱ. Weekly Productivity Status", "variant": "heading" }
+          },
+          {
+            "id": "c1",
+            "kind": "chart",
+            "x": 0,
+            "y": 1,
+            "w": 6,
+            "h": 4,
+            "title": "Section Block Assembly",
+            "chart": { "ref": "builtin:pva.output.sectionBlock" }
+          },
+          {
+            "id": "c2",
+            "kind": "chart",
+            "x": 6,
+            "y": 1,
+            "w": 6,
+            "h": 4,
+            "title": "Total",
+            "chart": { "ref": "builtin:pva.productivity.total" }
+          },
+          {
+            "id": "ins",
+            "kind": "insights",
+            "x": 0,
+            "y": 13,
+            "w": 12,
+            "h": 3,
+            "insights": { "max": 3 }
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "items": [
+          { "id": "brk", "kind": "pageBreak", "x": 0, "y": 0, "w": 0, "h": 0 },
+          { "id": "f", "kind": "filtersSummary", "x": 0, "y": 0, "w": 12, "h": 1 }
+        ]
+      }
+    ],
+    "filters": [
+      { "id": "dir", "kind": "values", "field": "class", "mode": "include", "values": ["Direct"] }
+    ]
+  }
+}

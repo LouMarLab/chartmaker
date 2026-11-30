@@ -1,0 +1,140 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "Generated from AnyDefinitionEnvelope (src/definitions/envelope.ts) by packages/contracts/scripts/gen-schemas.ts – do not edit.",
+  "title": "definition-envelope",
+  "$ref": "#/definitions/AnyDefinitionEnvelope",
+  "definitions": {
+    "AnyDefinitionEnvelope": {
+      "$ref": "#/definitions/DefinitionEnvelope%3CDefinitionBodyObject%3E",
+      "description": "The envelope with an untyped body – the shape `definition-envelope.schema.json` validates."
+    },
+    "DefinitionEnvelope<DefinitionBodyObject>": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "chartmaker.definition",
+          "description": "Export-file marker; always `chartmaker.definition` when present."
+        },
+        "formatVersion": {
+          "type": "number",
+          "description": "Export-file format version (1).",
+          "minimum": 1
+        },
+        "id": {
+          "$ref": "#/definitions/Id",
+          "description": "Id (assigned by the backend or the local store; built-ins use `builtin:<name>`). Absent in export files."
+        },
+        "type": { "$ref": "#/definitions/DefinitionType", "description": "Definition type." },
+        "name": {
+          "type": "string",
+          "description": "Display name.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional description.",
+          "maxLength": 4000
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Tags for search."
+        },
+        "schemaVersion": {
+          "type": "number",
+          "description": "Body schema version (default 1).",
+          "minimum": 1
+        },
+        "body": {
+          "$ref": "#/definitions/DefinitionBodyObject",
+          "description": "Type-specific body."
+        },
+        "owner": {
+          "type": "string",
+          "description": "Owner user id (set by the backend from `ICurrentUser`)."
+        },
+        "visibility": {
+          "$ref": "#/definitions/Visibility",
+          "description": "Visibility (default `private`)."
+        },
+        "version": {
+          "type": "number",
+          "description": "Revision number, starting at 1 (stored envelopes).",
+          "minimum": 1
+        },
+        "createdAt": {
+          "$ref": "#/definitions/IsoDateTime",
+          "description": "Creation time (backend clock)."
+        },
+        "updatedAt": {
+          "$ref": "#/definitions/IsoDateTime",
+          "description": "Last update time (backend clock)."
+        },
+        "exportedAt": {
+          "$ref": "#/definitions/IsoDateTime",
+          "description": "Export time (export files)."
+        },
+        "exportedBy": { "type": "string", "description": "Exporting user id (export files)." },
+        "source": {
+          "$ref": "#/definitions/DefinitionExportSource",
+          "description": "Origin of an exported definition (export files)."
+        }
+      },
+      "required": ["type", "name", "body"],
+      "additionalProperties": false,
+      "description": "A definition envelope, in one of two shapes that share this contract:\n\n- **stored** (API / local store): `id`, `visibility`, `version` are set by the store; `owner`,   `createdAt`, `updatedAt` by the backend;\n- **export file** (`*.chartmaker.json`, accepted by `POST /api/definitions/import` as one envelope, an   array, or a bundle `{ format: 'chartmaker.definitions', definitions: [...] }`): `format`,   `formatVersion`, `exportedAt`, `exportedBy`, `source` are set and the store fields are absent.\n\nOnly `type`, `name` and `body` are required (the backend's import rule). `body` is type-specific (see `DefinitionBodyMap`) and validated against `schemas/<type>.schema.json`. `schemaVersion` is the body schema version used to migrate old bodies (default 1)."
+    },
+    "Id": {
+      "type": "string",
+      "description": "Opaque identifier (dataset id, definition id, finding id …). Unique within its collection."
+    },
+    "DefinitionType": {
+      "type": "string",
+      "enum": [
+        "chart",
+        "template",
+        "dashboard",
+        "report",
+        "filterSet",
+        "checkProfile",
+        "scenario",
+        "teamMaster",
+        "preferences",
+        "theme",
+        "style"
+      ],
+      "description": "Kinds of saved definitions. Each has a body schema `schemas/<type>.schema.json`."
+    },
+    "DefinitionBodyObject": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "An untyped definition body: any JSON object (its type schema validates it separately)."
+    },
+    "Visibility": {
+      "type": "string",
+      "enum": ["private", "team"],
+      "description": "Who can see a definition: only its owner, or the whole team (publishing to team needs the team-admin role)."
+    },
+    "IsoDateTime": {
+      "type": "string",
+      "description": "Date-time, ISO 8601 with offset or `Z` (e.g. `2026-11-30T13:46:00Z`). Always passed in by the caller; contracts and engines never read the wall clock.",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "DefinitionExportSource": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/Id",
+          "description": "Id of the exported definition (a GUID on the backend)."
+        },
+        "version": { "type": "number", "description": "Its version at export time." },
+        "ownerId": { "type": "string", "description": "Its owner's user id." }
+      },
+      "required": ["id", "version", "ownerId"],
+      "additionalProperties": false,
+      "description": "Where an exported definition came from (backend export files, `GET /api/definitions/{id}/export`)."
+    }
+  }
+}

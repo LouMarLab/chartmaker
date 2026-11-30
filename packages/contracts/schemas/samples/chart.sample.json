@@ -1,0 +1,29 @@
+{
+  "id": "builtin:pva.shadedGap.cumulative",
+  "type": "chart",
+  "name": "Planned vs Actual – cumulative (shaded gap)",
+  "description": "Cumulative Planned (earned) vs Worked hours; band green where Planned leads, red where Actual leads.",
+  "tags": ["pva", "shaded-gap", "builtin"],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "version": 1,
+  "body": {
+    "spec": {
+      "specVersion": 1,
+      "mark": "shadedGap",
+      "encoding": {
+        "x": { "field": "isoWeek" },
+        "a": { "field": "planned", "window": "cumulative" },
+        "b": { "field": "actual", "window": "cumulative" }
+      },
+      "bandColors": { "aAboveB": "#70AD47", "bAboveA": "#E53935" }
+    },
+    "datasetKinds": ["pva-workbook", "psr-raw"],
+    "requiredFields": ["isoWeek", "planned", "actual", "hull"],
+    "pinnedFilters": [
+      { "id": "f-hull", "kind": "values", "field": "hull", "mode": "include", "values": ["S040"] }
+    ],
+    "pinnedMode": "merge",
+    "presetId": "pva.shadedGap.cumulative"
+  }
+}

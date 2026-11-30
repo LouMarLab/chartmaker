@@ -1,0 +1,66 @@
+{
+  "id": "builtin:template.pvaTeam",
+  "type": "template",
+  "name": "Per-team Planned vs Actual",
+  "tags": ["pva", "builtin"],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "version": 1,
+  "body": {
+    "templateKind": "builtin",
+    "category": "Planned vs Actual",
+    "datasetKinds": ["pva-workbook"],
+    "requiredFields": [
+      { "name": "isoWeek", "tables": ["fact_weekly"] },
+      { "name": "planned", "tables": ["fact_weekly"] },
+      { "name": "actual", "tables": ["fact_weekly"] },
+      { "name": "teamSheet", "tables": ["fact_weekly"] },
+      { "name": "rating", "optional": true }
+    ],
+    "parameters": [
+      { "name": "sheet", "label": "Team sheet", "field": "teamSheet", "default": "610" }
+    ],
+    "charts": [
+      {
+        "key": "weekly",
+        "name": "{{sheet}} – weekly Planned vs Actual",
+        "body": {
+          "spec": { "specVersion": 1, "mark": "shadedGap" },
+          "pinnedFilters": [
+            {
+              "id": "p",
+              "kind": "values",
+              "field": "teamSheet",
+              "mode": "include",
+              "values": ["{{sheet}}"]
+            }
+          ]
+        }
+      }
+    ],
+    "dashboards": [
+      {
+        "key": "dash",
+        "name": "{{sheet}} dashboard",
+        "body": {
+          "layout": { "columns": 12, "rowHeight": 80 },
+          "sharedFilters": [],
+          "items": [
+            {
+              "id": "w",
+              "kind": "chart",
+              "x": 0,
+              "y": 0,
+              "w": 12,
+              "h": 4,
+              "chart": { "ref": "weekly" }
+            }
+          ],
+          "repeatBy": { "field": "workstream", "direction": "rows" }
+        }
+      }
+    ],
+    "filterSet": { "clauses": [{ "id": "wk", "kind": "weekRange", "preset": "ytd" }] },
+    "checkProfile": { "ref": "profile-team-default" }
+  }
+}

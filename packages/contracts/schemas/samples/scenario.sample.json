@@ -1,0 +1,24 @@
+{
+  "id": "scn-capacity-110",
+  "type": "scenario",
+  "name": "Capacity factor 110 %",
+  "tags": ["rebalancing"],
+  "schemaVersion": 1,
+  "visibility": "private",
+  "version": 1,
+  "body": {
+    "inputs": {
+      "projects": [
+        { "code": "S.040", "priority": 1, "milestone": "2027-03-31" },
+        { "code": "S.041", "priority": 2, "milestone": "2027-09-30" },
+        { "code": "S.042", "priority": 3, "milestone": "2028-02-29" }
+      ],
+      "marginMethod": "Blend",
+      "capacityBasis": "Best 13-week average",
+      "capacityFactor": 1.1,
+      "reservedForOtherHulls": 4000
+    },
+    "basedOn": "scn-base",
+    "notes": "Base case with +10 % capacity."
+  }
+}

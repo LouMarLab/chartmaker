@@ -1,0 +1,40 @@
+{
+  "id": "fs-outfitting-recent",
+  "type": "filterSet",
+  "name": "Outfitting – last 13 weeks, flagged only",
+  "tags": ["outfitting"],
+  "schemaVersion": 1,
+  "visibility": "private",
+  "version": 3,
+  "createdAt": "2026-11-30T09:00:00Z",
+  "updatedAt": "2026-11-30T10:15:30.123Z",
+  "body": {
+    "clauses": [
+      { "id": "c1", "kind": "tree", "tree": "org", "selections": [{ "path": ["6100", "61"] }] },
+      { "id": "c2", "kind": "weekRange", "preset": "lastNWeeks", "n": 13, "anchor": "latestWeek" },
+      { "id": "c3", "kind": "values", "field": "hull", "mode": "exclude", "values": ["S036"] },
+      { "id": "c4", "kind": "range", "field": "planned", "min": 0 },
+      { "id": "c5", "kind": "flagged", "minSeverity": "review" },
+      { "id": "c6", "kind": "rating", "ratings": ["High review", "Review"] },
+      { "id": "c7", "kind": "reportWeekRange", "from": 1, "to": 45 },
+      {
+        "id": "c8",
+        "kind": "dateRange",
+        "field": "remainingFinish",
+        "from": "2026-11-16",
+        "to": "2027-03-31"
+      },
+      {
+        "id": "c9",
+        "kind": "text",
+        "field": "activityName",
+        "text": "paint",
+        "match": "contains",
+        "enabled": false
+      },
+      { "id": "c10", "kind": "weekRange", "preset": "custom", "from": "2026-W14", "to": "2026-W45" }
+    ],
+    "measures": { "measures": ["planned", "actual", "gap"], "cumulative": false },
+    "appliesTo": ["pva-workbook", "psr-raw"]
+  }
+}
