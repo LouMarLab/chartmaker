@@ -1,0 +1,90 @@
+{
+ "version": 1,
+ "projects": [
+  {
+   "code": "P.001",
+   "priority": 2,
+   "milestone": "2027-06-15"
+  },
+  {
+   "code": "P.002",
+   "priority": 1,
+   "milestone": null
+  },
+  {
+   "code": "P.003",
+   "priority": 3,
+   "milestone": "2026-12-01"
+  }
+ ],
+ "margin": {
+  "method": "blend",
+  "custom": 0.1,
+  "historicalFloor": 0.0,
+  "historicalCap": 0.4,
+  "applyTo": "allRemaining"
+ },
+ "capacity": {
+  "basis": "best13",
+  "manualHrsPerWeek": null,
+  "factor": 1.1,
+  "reservedForOtherHulls": 500.0,
+  "stdHoursPerPersonWeek": 40.0
+ },
+ "demand": {
+  "basis": "p6Dates",
+  "curve": "bell",
+  "bellSigma": 0.2
+ },
+ "targetDate": "2027-08-31",
+ "chartFamily": "62",
+ "lists": {
+  "tradeFamilies": [
+   {
+    "code": "61",
+    "name": "Alpha"
+   },
+   {
+    "code": "62",
+    "name": "Beta"
+   },
+   {
+    "code": "",
+    "name": ""
+   },
+   {
+    "code": "63",
+    "name": "Gamma"
+   },
+   {
+    "code": "64",
+    "name": "Delta"
+   },
+   {
+    "code": "65",
+    "name": "Epsilon"
+   }
+  ],
+  "countedHulls": [
+   "P.001",
+   "P.002",
+   "OLD.1",
+   ""
+  ],
+  "marginExcludedTeams": [
+   "607",
+   "",
+   "655"
+  ],
+  "teamsToWatch": [
+   "611",
+   "612",
+   "621",
+   "",
+   "641",
+   "699",
+   "6100",
+   "631"
+  ]
+ }
+}
