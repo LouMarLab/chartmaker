@@ -6,7 +6,7 @@
  * @packageDocumentation
  */
 import { parseDateText } from '../../calendar/excel-serial';
-import { cellRef, lettersToCol, parseRange } from './refs';
+import { cellRef, parseRange } from './refs';
 import { attr, decodeEntities, decodeText, elements, stringItemText } from './xml';
 import type { StyleTable } from './styles';
 
@@ -376,9 +376,45 @@ export function parseSharedStrings(xml: string | null): string[] {
 }
 
 function tagAttr(xml: string, from: number, to: number, name: string): string | undefined {
-  // Attribute lookup restricted to one tag's text without allocating for the common case.
-  const tag = xml.slice(from, to);
-  return attr(tag, name);
+  return attr(xml.slice(from, to), name);
+}
+
+/** Fast numeric parse of `xml[start, end)`; exact for ≤ 15 significant digits, else `Number()`. */
+function parseNum(xml: string, start: number, end: number): number {
+  let p = start;
+  let neg = false;
+  let c = xml.charCodeAt(p);
+  if (c === 45) {
+    neg = true;
+    c = xml.charCodeAt(++p);
+  }
+  let mant = 0;
+  let digits = 0;
+  let scale = 0;
+  let seenDot = false;
+  for (; p < end; p++) {
+    c = xml.charCodeAt(p);
+    if (c >= 48 && c <= 57) {
+      if (digits === 0 && c === 48 && !seenDot) continue; // leading zeros
+      mant = mant * 10 + (c - 48);
+      digits++;
+      if (seenDot) scale++;
+    } else if (c === 46 && !seenDot) {
+      seenDot = true;
+    } else {
+      return Number(xml.slice(start, end));
+    }
+  }
+  if (digits > 15 || scale > 22) return Number(xml.slice(start, end));
+  if (p === start || (digits === 0 && !seenDot && end - start === (neg ? 1 : 0))) return NaN;
+  const v = scale === 0 ? mant : mant / POW10[scale]!;
+  return neg ? -v : v;
+}
+
+const POW10: number[] = Array.from({ length: 23 }, (_, i) => 10 ** i);
+
+function isWs(c: number): boolean {
+  return c === 32 || c === 9 || c === 10 || c === 13;
 }
 
 /**
@@ -410,6 +446,13 @@ export function parseSheetXml(
   let sdEnd = xml.length;
   let curRow = 0;
   let nextCol = 1;
+  const len = xml.length;
+
+  const pushLocal = (i: number, s: string, type: number): void => {
+    local.push(s);
+    g.types[i] = type;
+    g.strs[i] = -(local.length - 1) - 2;
+  };
 
   if (!selfClosingSheetData && sdStart >= 0) {
     for (;;) {
@@ -417,18 +460,66 @@ export function parseSheetXml(
       if (lt < 0) break;
       const c1 = xml.charCodeAt(lt + 1);
       const c2 = xml.charCodeAt(lt + 2);
-      if (c1 === 99 /* c */ && (c2 === 32 || c2 === 62 || c2 === 47)) {
-        const gt = xml.indexOf('>', lt);
-        const selfClose = xml.charCodeAt(gt - 1) === 47;
-        const tag = xml.slice(lt, gt + 1);
-        const r = attr(tag, 'r');
+      if (c1 === 99 /* c */ && (isWs(c2) || c2 === 62 || c2 === 47)) {
+        // ---- attributes (r, t, s) scanned in place -------------------------------------------
+        let p = lt + 2;
+        let rS = -1;
+        let rE = -1;
+        let tS = -1;
+        let tE = -1;
+        let style = 0;
+        let selfClose = false;
+        let gt = -1;
+        while (p < len) {
+          let ch = xml.charCodeAt(p);
+          while (isWs(ch)) ch = xml.charCodeAt(++p);
+          if (ch === 62) {
+            gt = p;
+            break;
+          }
+          if (ch === 47) {
+            selfClose = true;
+            gt = xml.indexOf('>', p);
+            break;
+          }
+          const nS = p;
+          while (p < len && ch !== 61 && !isWs(ch) && ch !== 62 && ch !== 47) ch = xml.charCodeAt(++p);
+          const nE = p;
+          while (p < len && ch !== 61) ch = xml.charCodeAt(++p);
+          ch = xml.charCodeAt(++p);
+          while (isWs(ch)) ch = xml.charCodeAt(++p);
+          const vS = p + 1;
+          const vE = xml.indexOf(ch === 39 ? "'" : '"', vS);
+          if (nE - nS === 1) {
+            const n = xml.charCodeAt(nS);
+            if (n === 114) {
+              rS = vS;
+              rE = vE;
+            } else if (n === 116) {
+              tS = vS;
+              tE = vE;
+            } else if (n === 115) {
+              let s = 0;
+              for (let k = vS; k < vE; k++) s = s * 10 + (xml.charCodeAt(k) - 48);
+              style = s;
+            }
+          }
+          p = vE + 1;
+        }
         let row = curRow;
         let col = nextCol;
-        if (r !== undefined) {
-          let k = 0;
-          while (k < r.length && r.charCodeAt(k) >= 65) k++;
-          col = lettersToCol(r.slice(0, k));
-          row = Number(r.slice(k));
+        if (rS >= 0) {
+          let k = rS;
+          let cc = 0;
+          let ch = xml.charCodeAt(k);
+          while (k < rE && ch >= 65) {
+            cc = cc * 26 + ((ch & ~32) - 64);
+            ch = xml.charCodeAt(++k);
+          }
+          let rr = 0;
+          for (; k < rE; k++) rr = rr * 10 + (xml.charCodeAt(k) - 48);
+          col = cc;
+          row = rr;
         }
         nextCol = col + 1;
         if (row > maxRowOpt) {
@@ -436,13 +527,20 @@ export function parseSheetXml(
           sdEnd = lt;
           break;
         }
-        const t = attr(tag, 't');
-        const s = attr(tag, 's');
+        // t codes: 0 = n/absent, 1 = s, 2 = str, 3 = inlineStr, 4 = b, 5 = e, 6 = d
+        let tCode = 0;
+        if (tS >= 0) {
+          const tl = tE - tS;
+          const t0 = xml.charCodeAt(tS);
+          if (tl === 1) tCode = t0 === 115 ? 1 : t0 === 98 ? 4 : t0 === 101 ? 5 : t0 === 100 ? 6 : 0;
+          else if (tl === 3 && t0 === 115) tCode = 2;
+          else if (tl === 9 && t0 === 105) tCode = 3;
+        }
         g.ensure();
         const i = g.n++;
         g.rows[i] = row;
         g.cols[i] = col;
-        g.styles[i] = s === undefined ? 0 : Number(s);
+        g.styles[i] = style;
         g.types[i] = T_BLANK;
         g.flags[i] = 0;
         g.nums[i] = 0;
@@ -451,88 +549,112 @@ export function parseSheetXml(
           pos = gt + 1;
           continue;
         }
-        const close = xml.indexOf('</c>', gt);
-        const inner = xml.slice(gt + 1, close);
-        pos = close + 4;
-        // formula
-        const fAt = inner.indexOf('<f');
-        if (fAt >= 0 && (inner.charCodeAt(fAt + 2) === 32 || inner.charCodeAt(fAt + 2) === 62 || inner.charCodeAt(fAt + 2) === 47)) {
-          g.flags[i] = F_FORMULA;
-          const fgt = inner.indexOf('>', fAt);
-          const ftag = inner.slice(fAt, fgt + 1);
-          if (inner.charCodeAt(fgt - 1) !== 47) {
-            const fclose = inner.indexOf('</f>', fgt);
-            const ftext = inner.slice(fgt + 1, fclose);
-            if (ftext !== '' && keepFormulas) formulaText.set(i, decodeEntities(ftext));
-            if (ftext === '' && attr(ftag, 't') === 'shared') g.flags[i]! |= F_SHARED_CHILD;
-          } else if (attr(ftag, 't') === 'shared') {
-            g.flags[i]! |= F_SHARED_CHILD;
+        // ---- children: <f>, <v>, <is> until </c> ------------------------------------------------
+        let q = gt + 1;
+        let vS = -1;
+        let vE = -1;
+        for (;;) {
+          const cl = xml.indexOf('<', q);
+          if (cl < 0) {
+            q = len;
+            break;
           }
-        }
-        // value
-        let vText: string | null = null;
-        const vAt = inner.indexOf('<v');
-        if (vAt >= 0) {
-          const vgt = inner.indexOf('>', vAt);
-          if (inner.charCodeAt(vgt - 1) !== 47) {
-            vText = inner.slice(vgt + 1, inner.indexOf('</v>', vgt));
+          const k1 = xml.charCodeAt(cl + 1);
+          if (k1 === 47 /* / */) {
+            // </c> (or a stray closing tag – skip it)
+            const ce = xml.indexOf('>', cl);
+            q = ce + 1;
+            if (xml.charCodeAt(cl + 2) === 99 && xml.charCodeAt(cl + 3) === 62) break;
+            continue;
+          }
+          const tgt = xml.indexOf('>', cl);
+          const selfCl = xml.charCodeAt(tgt - 1) === 47;
+          if (k1 === 102 /* f */) {
+            g.flags[i] = F_FORMULA;
+            if (selfCl) {
+              if (xml.slice(cl, tgt).includes('shared')) g.flags[i]! |= F_SHARED_CHILD;
+              q = tgt + 1;
+            } else {
+              const fe = xml.indexOf('</f>', tgt);
+              if (fe > tgt + 1) {
+                if (keepFormulas) formulaText.set(i, decodeEntities(xml.slice(tgt + 1, fe)));
+              } else if (xml.slice(cl, tgt).includes('shared')) {
+                g.flags[i]! |= F_SHARED_CHILD;
+              }
+              q = fe + 4;
+            }
+          } else if (k1 === 118 /* v */) {
+            if (selfCl) {
+              vS = tgt + 1;
+              vE = tgt + 1;
+              q = tgt + 1;
+            } else {
+              vS = tgt + 1;
+              vE = xml.indexOf('</v>', vS);
+              q = vE + 4;
+            }
+          } else if (k1 === 105 /* i */ && xml.charCodeAt(cl + 2) === 115 /* s */) {
+            const ie = xml.indexOf('</is>', tgt);
+            if (!selfCl && ie > 0) {
+              pushLocal(i, stringItemText(xml.slice(tgt + 1, ie)), T_STRING);
+              q = ie + 5;
+            } else {
+              pushLocal(i, '', T_STRING);
+              q = tgt + 1;
+            }
           } else {
-            vText = '';
+            // unknown child (extLst …): skip its element
+            if (selfCl) q = tgt + 1;
+            else {
+              const nameEnd = (() => {
+                let e = cl + 1;
+                while (e < tgt && !isWs(xml.charCodeAt(e)) && xml.charCodeAt(e) !== 62) e++;
+                return e;
+              })();
+              const close = xml.indexOf(`</${xml.slice(cl + 1, nameEnd)}>`, tgt);
+              q = close < 0 ? tgt + 1 : close;
+            }
           }
         }
-        if (t === 'inlineStr') {
-          const isAt = inner.indexOf('<is');
-          if (isAt >= 0) {
-            const isEnd = inner.indexOf('</is>', isAt);
-            const content = inner.slice(inner.indexOf('>', isAt) + 1, isEnd < 0 ? inner.length : isEnd);
-            local.push(stringItemText(content));
+        pos = q;
+        if (tCode === 3 || vS < 0) continue;
+        switch (tCode) {
+          case 1: {
+            let s = 0;
+            for (let k = vS; k < vE; k++) {
+              const d = xml.charCodeAt(k);
+              if (d >= 48 && d <= 57) s = s * 10 + (d - 48);
+            }
             g.types[i] = T_STRING;
-            g.strs[i] = -(local.length - 1) - 2;
-          }
-          continue;
-        }
-        if (vText === null) continue;
-        switch (t) {
-          case 's': {
-            g.types[i] = T_STRING;
-            g.strs[i] = Number(vText);
+            g.strs[i] = s;
             break;
           }
-          case 'str': {
-            local.push(decodeText(vText));
-            g.types[i] = T_STRING;
-            g.strs[i] = -(local.length - 1) - 2;
+          case 2:
+            pushLocal(i, decodeText(xml.slice(vS, vE)), T_STRING);
             break;
-          }
-          case 'b':
+          case 4: {
+            const b = xml.slice(vS, vE).trim().toLowerCase();
             g.types[i] = T_BOOL;
-            g.nums[i] = vText.trim() === '1' || vText.trim().toLowerCase() === 'true' ? 1 : 0;
+            g.nums[i] = b === '1' || b === 'true' ? 1 : 0;
             break;
-          case 'e':
-            local.push(decodeEntities(vText));
-            g.types[i] = T_ERROR;
-            g.strs[i] = -(local.length - 1) - 2;
+          }
+          case 5:
+            pushLocal(i, decodeEntities(xml.slice(vS, vE)), T_ERROR);
             break;
-          case 'd': {
-            const serial = parseDateText(vText);
+          case 6: {
+            const text = xml.slice(vS, vE);
+            const serial = parseDateText(text);
             if (serial !== null) {
               g.types[i] = T_NUMBER;
               g.nums[i] = serial;
-            } else {
-              local.push(vText);
-              g.types[i] = T_STRING;
-              g.strs[i] = -(local.length - 1) - 2;
-            }
+            } else pushLocal(i, text, T_STRING);
             break;
           }
           default: {
-            if (vText === '') break;
-            const num = Number(vText);
-            if (Number.isNaN(num)) {
-              local.push(decodeText(vText));
-              g.types[i] = T_STRING;
-              g.strs[i] = -(local.length - 1) - 2;
-            } else {
+            if (vE === vS) break;
+            const num = parseNum(xml, vS, vE);
+            if (Number.isNaN(num)) pushLocal(i, decodeText(xml.slice(vS, vE)), T_STRING);
+            else {
               g.types[i] = T_NUMBER;
               g.nums[i] = num;
             }
