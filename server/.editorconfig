@@ -1,0 +1,8 @@
+root = true
+
+[*.cs]
+# Returning IResult from small helper methods is intentional (mixed result types in handlers).
+dotnet_diagnostic.CA1859.severity = none
+
+[**/Data/Migrations/**.cs]
+generated_code = true
