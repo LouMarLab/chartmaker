@@ -26,7 +26,8 @@ const oneOrMany = (s: JsonSchema): JsonSchema => ({ anyOf: [s, arr(s)] });
 const cell: JsonSchema = { type: ['number', 'string', 'boolean', 'null'] };
 const axisValue: JsonSchema = { type: ['number', 'string'] };
 const fieldRef = str({ minLength: 1 });
-const curve = enumOf('linear', 'smooth', 'step', 'stepBefore', 'stepAfter');
+const curve = enumOf('linear', 'smooth', 'monotone', 'step', 'stepBefore', 'stepAfter', 'stepMiddle');
+const exactCurve = enumOf('linear', 'step', 'stepBefore', 'stepAfter', 'stepMiddle');
 const aggregateOp = enumOf('sum', 'mean', 'min', 'max', 'count', 'first', 'last', 'median');
 
 const defs: Record<string, JsonSchema> = {
@@ -197,6 +198,7 @@ const defs: Record<string, JsonSchema> = {
       direction: enumOf('both', 'plus', 'minus'),
       endStyle: enumOf('cap', 'noCap'),
       capWidth: num({ minimum: 0 }),
+      center: enumOf('mean', 'point'),
       style: ref('style'),
     },
     ['type'],
@@ -442,7 +444,9 @@ export const chartSpecSchema: JsonSchema = {
           aboveLabel: str(),
           belowLabel: str(),
           bandOpacity: num({ minimum: 0, maximum: 1 }),
-          curve: enumOf('linear', 'step', 'stepBefore', 'stepAfter'),
+          curve: exactCurve,
+          curveA: exactCurve,
+          curveB: exactCurve,
           markers: bool,
           lastPointLabel: {
             anyOf: [

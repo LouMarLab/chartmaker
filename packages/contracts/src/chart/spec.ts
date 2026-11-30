@@ -280,6 +280,11 @@ export interface ErrorBarSpec {
   direction?: 'both' | 'plus' | 'minus';
   endStyle?: 'cap' | 'noCap';
   capWidth?: number;
+  /**
+   * `stdev` bars: Excel centres them on the series mean (`mean`, default for parity); `point` centres them on
+   * each point.
+   */
+  center?: 'mean' | 'point';
   style?: ElementStyle;
 }
 
@@ -296,8 +301,11 @@ export interface PointOverride {
   dataLabel?: DataLabelsSpec;
 }
 
-/** Line interpolation. Smooth = monotone cubic; step variants as in d3-shape. */
-export type CurveType = 'linear' | 'smooth' | 'step' | 'stepBefore' | 'stepAfter';
+/**
+ * Line interpolation. `smooth` = Excel "smoothed line" (uniform Catmull-Rom in pixel space, may overshoot);
+ * `monotone` = monotone cubic (no overshoot); `step` = `stepAfter`; `stepMiddle` = riser half-way.
+ */
+export type CurveType = 'linear' | 'smooth' | 'monotone' | 'step' | 'stepBefore' | 'stepAfter' | 'stepMiddle';
 
 /** Per-series settings and overrides. `key` is the measure name (wide data) or series value (long data). */
 export interface SeriesSpec {
@@ -471,7 +479,11 @@ export interface ShadedGapOptions {
   aboveLabel?: string;
   belowLabel?: string;
   bandOpacity?: number;
-  curve?: Exclude<CurveType, 'smooth'>;
+  /** Curve of both lines (smooth curves are not allowed: crossings must be exact). */
+  curve?: Exclude<CurveType, 'smooth' | 'monotone'>;
+  /** Per-series curve overrides (mixed stepped/straight lines are supported). */
+  curveA?: Exclude<CurveType, 'smooth' | 'monotone'>;
+  curveB?: Exclude<CurveType, 'smooth' | 'monotone'>;
   markers?: boolean;
   lastPointLabel?: boolean | GapLabelSpec;
   gapBars?: boolean | GapBarsSpec;
