@@ -1,0 +1,15 @@
+root = true
+
+[*.cs]
+# Returning IResult from small helper methods is intentional (mixed result types in handlers).
+dotnet_diagnostic.CA1859.severity = none
+
+[**/Data/Migrations/**.cs]
+generated_code = true
+
+[tests/**.cs]
+# Test code: readability over micro-optimisations.
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.CA1720.severity = none
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA2000.severity = none

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Test fixture: shared definitions referenced from other files",
+  "$defs": {
+    "fieldRef": {
+      "type": "object",
+      "required": ["field"],
+      "properties": { "field": { "type": "string", "minLength": 1 } }
+    },
+    "encoding": {
+      "type": "object",
+      "properties": {
+        "x": { "$ref": "#/$defs/fieldRef" },
+        "y": { "$ref": "#/$defs/fieldRef" }
+      }
+    }
+  }
+}
