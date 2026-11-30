@@ -63,7 +63,10 @@ export interface EngineApi {
   teams(): Promise<DimTeam[]>;
   projects(): Promise<DimProject[]>;
   query(spec: QuerySpec): Promise<QueryResult>;
+  /** Facet counts for the first field of the request (kept for simple single-field callers). */
   facets(request: FacetRequest): Promise<FacetCounts>;
+  /** Facet counts for every field of the request, in request order (each honours all OTHER clauses). */
+  facetsAll(request: FacetRequest): Promise<FacetCounts[]>;
   runChecks(profile?: ThresholdProfileBody, filters?: FilterState): Promise<CheckRunSummary>;
   exportRows(spec: QuerySpec): Promise<ExportRowsResult>;
   runScenario(inputs: ScenarioInputs, datasetId?: Id): Promise<ScenarioResult>;
