@@ -21,9 +21,155 @@
       "description": "Body of a `theme` definition (opaque until the chart contracts merge)."
     },
     "ThemeRef": {
-      "type": "object",
-      "additionalProperties": {},
+      "$ref": "#/definitions/ChartTheme",
       "description": "Placeholder for the chart-engine theme (design tokens, light/dark variants, palettes)."
+    },
+    "ChartTheme": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "mode": { "type": "string", "enum": ["light", "dark"] },
+        "colors": { "$ref": "#/definitions/ChartThemeColors" },
+        "palettes": { "$ref": "#/definitions/ChartThemePalettes" },
+        "fonts": { "$ref": "#/definitions/ChartThemeFonts" },
+        "marks": { "$ref": "#/definitions/ChartThemeMarks" },
+        "spacing": {
+          "type": "array",
+          "items": { "type": "number" },
+          "description": "4/8-px spacing scale: index 0..7 → 0, 4, 8, 12, 16, 24, 32, 48."
+        }
+      },
+      "required": ["id", "name", "mode", "colors", "palettes", "fonts", "marks", "spacing"],
+      "additionalProperties": false,
+      "description": "A complete theme."
+    },
+    "ChartThemeColors": {
+      "type": "object",
+      "properties": {
+        "background": { "type": "string", "description": "Chart surface." },
+        "surface": { "type": "string", "description": "Page plane behind the chart." },
+        "text": { "type": "string", "description": "Primary ink (titles, values)." },
+        "textMuted": {
+          "type": "string",
+          "description": "Secondary ink (axis labels and titles, legend, subtitle)."
+        },
+        "axis": { "type": "string", "description": "Baseline / axis line." },
+        "grid": { "type": "string", "description": "Major gridline (hairline)." },
+        "gridMinor": { "type": "string" },
+        "border": { "type": "string", "description": "Hairline border ring." },
+        "textOnFill": { "type": "string", "description": "Label ink inside a dark fill." },
+        "tooltipBackground": { "type": "string" },
+        "tooltipText": { "type": "string" },
+        "positive": { "type": "string", "description": "\"Good\" / positive delta." },
+        "negative": { "type": "string", "description": "\"Bad\" / negative delta." },
+        "neutral": { "type": "string" },
+        "focus": { "type": "string", "description": "Crosshair, brush and focus ring." },
+        "brush": { "type": "string" }
+      },
+      "required": [
+        "background",
+        "surface",
+        "text",
+        "textMuted",
+        "axis",
+        "grid",
+        "gridMinor",
+        "border",
+        "textOnFill",
+        "tooltipBackground",
+        "tooltipText",
+        "positive",
+        "negative",
+        "neutral",
+        "focus",
+        "brush"
+      ],
+      "additionalProperties": false,
+      "description": "Colour tokens."
+    },
+    "ChartThemePalettes": {
+      "type": "object",
+      "properties": {
+        "categorical": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Identity colours in fixed order (never cycled by rank)."
+        },
+        "sequential": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "One hue light → dark (magnitude)."
+        },
+        "diverging": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Two hues with a neutral midpoint (polarity)."
+        }
+      },
+      "required": ["categorical", "sequential", "diverging"],
+      "additionalProperties": false,
+      "description": "Palettes."
+    },
+    "ChartThemeFonts": {
+      "type": "object",
+      "properties": {
+        "family": { "type": "string" },
+        "monoFamily": { "type": "string" },
+        "title": { "type": "number" },
+        "subtitle": { "type": "number" },
+        "axisTitle": { "type": "number" },
+        "tick": { "type": "number" },
+        "legend": { "type": "number" },
+        "label": { "type": "number" },
+        "dataTable": { "type": "number" },
+        "annotation": { "type": "number" },
+        "titleWeight": { "type": "number" },
+        "weight": { "type": "number" },
+        "lineHeight": { "type": "number" }
+      },
+      "required": [
+        "family",
+        "monoFamily",
+        "title",
+        "subtitle",
+        "axisTitle",
+        "tick",
+        "legend",
+        "label",
+        "dataTable",
+        "annotation",
+        "titleWeight",
+        "weight",
+        "lineHeight"
+      ],
+      "additionalProperties": false,
+      "description": "Font tokens (sizes in px)."
+    },
+    "ChartThemeMarks": {
+      "type": "object",
+      "properties": {
+        "lineWidth": { "type": "number" },
+        "axisWidth": { "type": "number" },
+        "gridWidth": { "type": "number" },
+        "markerSize": { "type": "number" },
+        "barRadius": { "type": "number", "description": "Corner radius of bar data-ends." },
+        "fillGap": { "type": "number", "description": "Gap between adjacent fills (px)." },
+        "bandOpacity": { "type": "number" },
+        "areaOpacity": { "type": "number" }
+      },
+      "required": [
+        "lineWidth",
+        "axisWidth",
+        "gridWidth",
+        "markerSize",
+        "barRadius",
+        "fillGap",
+        "bandOpacity",
+        "areaOpacity"
+      ],
+      "additionalProperties": false,
+      "description": "Stroke & mark tokens."
     }
   }
 }

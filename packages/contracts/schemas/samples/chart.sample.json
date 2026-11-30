@@ -3,25 +3,136 @@
   "type": "chart",
   "name": "Planned vs Actual – cumulative (shaded gap)",
   "description": "Cumulative Planned (earned) vs Worked hours; band green where Planned leads, red where Actual leads.",
-  "tags": ["pva", "shaded-gap", "builtin"],
+  "tags": [
+    "pva",
+    "shaded-gap",
+    "builtin"
+  ],
   "schemaVersion": 1,
   "visibility": "team",
   "version": 1,
   "body": {
     "spec": {
       "specVersion": 1,
-      "mark": "shadedGap",
-      "encoding": {
-        "x": { "field": "isoWeek" },
-        "a": { "field": "planned", "window": "cumulative" },
-        "b": { "field": "actual", "window": "cumulative" }
+      "id": "pva-shaded-gap-cumulative",
+      "name": "Planned vs Actual (shaded gap)",
+      "title": "Cumulative planned vs actual hours",
+      "type": "shadedGap",
+      "encodings": {
+        "x": "isoWeek",
+        "y": [
+          "planned",
+          "actual"
+        ]
       },
-      "bandColors": { "aAboveB": "#70AD47", "bAboveA": "#E53935" }
+      "transforms": [
+        {
+          "type": "aggregate",
+          "groupBy": [
+            "isoWeek"
+          ],
+          "measures": [
+            {
+              "field": "planned",
+              "op": "sum",
+              "as": "planned"
+            },
+            {
+              "field": "actual",
+              "op": "sum",
+              "as": "actual"
+            }
+          ]
+        },
+        {
+          "type": "sort",
+          "by": "isoWeek",
+          "order": "ascending"
+        },
+        {
+          "type": "cumulative",
+          "field": "planned",
+          "orderBy": "isoWeek"
+        },
+        {
+          "type": "cumulative",
+          "field": "actual",
+          "orderBy": "isoWeek"
+        }
+      ],
+      "series": [
+        {
+          "key": "planned",
+          "label": "Planned"
+        },
+        {
+          "key": "actual",
+          "label": "Actual"
+        }
+      ],
+      "axes": {
+        "x": {
+          "type": "date",
+          "baseUnit": "week"
+        },
+        "y": {
+          "numberFormat": "#,##0",
+          "title": "Hours",
+          "min": 0
+        }
+      },
+      "legend": {
+        "position": "top"
+      },
+      "emptyCells": "gap",
+      "options": {
+        "shadedGap": {
+          "a": "planned",
+          "b": "actual",
+          "aboveLabel": "Actual below plan",
+          "belowLabel": "Actual above plan",
+          "curve": "linear",
+          "lastPointLabel": {
+            "visible": true,
+            "mode": "b-a",
+            "percentOf": "a"
+          }
+        }
+      },
+      "interaction": {
+        "tooltip": {
+          "shared": true,
+          "showSource": true
+        },
+        "crosshair": "x",
+        "brush": {
+          "enabled": true,
+          "axis": "x"
+        },
+        "legendToggle": true,
+        "keyboard": true
+      }
     },
-    "datasetKinds": ["pva-workbook", "psr-raw"],
-    "requiredFields": ["isoWeek", "planned", "actual", "hull"],
+    "datasetKinds": [
+      "pva-workbook",
+      "psr-raw"
+    ],
+    "requiredFields": [
+      "isoWeek",
+      "planned",
+      "actual",
+      "hull"
+    ],
     "pinnedFilters": [
-      { "id": "f-hull", "kind": "values", "field": "hull", "mode": "include", "values": ["S040"] }
+      {
+        "id": "f-hull",
+        "kind": "values",
+        "field": "hull",
+        "mode": "include",
+        "values": [
+          "S040"
+        ]
+      }
     ],
     "pinnedMode": "merge",
     "presetId": "pva.shadedGap.cumulative"

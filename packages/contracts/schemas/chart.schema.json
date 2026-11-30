@@ -49,10 +49,1376 @@
       "description": "Body of a `chart` definition: the chart spec plus what it needs from a dataset."
     },
     "ChartSpecRef": {
-      "type": "object",
-      "properties": { "specVersion": { "type": "number" } },
-      "required": ["specVersion"],
+      "$ref": "#/definitions/ChartSpec",
       "description": "Placeholder for the chart-engine `ChartSpec` (declarative, versioned chart spec bound to semantic field names). Only `specVersion` is required here."
+    },
+    "ChartSpec": {
+      "type": "object",
+      "properties": {
+        "specVersion": { "type": "number", "const": 1 },
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "title": { "anyOf": [{ "$ref": "#/definitions/TitleSpec" }, { "type": "string" }] },
+        "subtitle": { "anyOf": [{ "$ref": "#/definitions/TitleSpec" }, { "type": "string" }] },
+        "type": { "$ref": "#/definitions/ChartTypeId" },
+        "variant": { "$ref": "#/definitions/ChartVariant" },
+        "encodings": { "$ref": "#/definitions/Encodings" },
+        "series": { "type": "array", "items": { "$ref": "#/definitions/SeriesSpec" } },
+        "transforms": { "type": "array", "items": { "$ref": "#/definitions/TransformSpec" } },
+        "axes": {
+          "type": "object",
+          "properties": {
+            "x": { "$ref": "#/definitions/AxisSpec" },
+            "y": { "$ref": "#/definitions/AxisSpec" },
+            "x2": { "$ref": "#/definitions/AxisSpec" },
+            "y2": { "$ref": "#/definitions/AxisSpec" }
+          },
+          "additionalProperties": false
+        },
+        "legend": { "$ref": "#/definitions/LegendSpec" },
+        "dataLabels": { "$ref": "#/definitions/DataLabelsSpec" },
+        "dataTable": { "$ref": "#/definitions/DataTableSpec" },
+        "lines": { "$ref": "#/definitions/LinesSpec" },
+        "emptyCells": { "$ref": "#/definitions/EmptyCellsMode" },
+        "switchRowColumn": {
+          "type": "boolean",
+          "description": "Excel \"switch row/column\": series become categories and vice versa."
+        },
+        "sort": { "$ref": "#/definitions/SortSpec" },
+        "filters": { "$ref": "#/definitions/ChartFilters" },
+        "referenceLines": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ReferenceLineSpec" }
+        },
+        "referenceBands": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ReferenceBandSpec" }
+        },
+        "annotations": { "type": "array", "items": { "$ref": "#/definitions/AnnotationSpec" } },
+        "options": { "$ref": "#/definitions/ChartOptions" },
+        "style": { "$ref": "#/definitions/ChartStyleSpec" },
+        "interaction": { "$ref": "#/definitions/InteractionSpec" },
+        "renderer": {
+          "type": "string",
+          "enum": ["auto", "svg", "canvas"],
+          "description": "Renderer override (default `auto`: SVG below ~5,000 marks, Canvas above)."
+        },
+        "sparkline": {
+          "type": "boolean",
+          "description": "Compact sparkline rendering (no axes, legend or title). Auto for tiny sizes."
+        },
+        "accessibility": { "$ref": "#/definitions/AccessibilitySpec" }
+      },
+      "required": ["specVersion", "id", "type", "encodings"],
+      "additionalProperties": false,
+      "description": "The chart definition."
+    },
+    "TitleSpec": {
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "visible": { "type": "boolean" },
+        "style": { "$ref": "#/definitions/ElementStyle" },
+        "align": {
+          "type": "string",
+          "enum": ["start", "center", "end"],
+          "description": "Horizontal alignment of the chart title."
+        },
+        "overlay": {
+          "type": "boolean",
+          "description": "Overlay the title on the plot (does not reserve space)."
+        }
+      },
+      "required": ["text"],
+      "additionalProperties": false,
+      "description": "A text element (chart title, axis title …). A bare string is shorthand for `{ text }`."
+    },
+    "ElementStyle": {
+      "type": "object",
+      "properties": {
+        "fill": { "$ref": "#/definitions/FillSpec" },
+        "stroke": { "$ref": "#/definitions/StrokeSpec" },
+        "marker": { "$ref": "#/definitions/MarkerSpec" },
+        "font": { "$ref": "#/definitions/FontSpec" },
+        "opacity": { "type": "number", "description": "Overall opacity 0..1." },
+        "cornerRadius": {
+          "type": "number",
+          "description": "Corner radius in px (rects, label boxes, data-ends of bars)."
+        },
+        "shadow": { "$ref": "#/definitions/ShadowSpec" },
+        "padding": { "$ref": "#/definitions/SpacingSpec" },
+        "margin": { "$ref": "#/definitions/SpacingSpec" },
+        "visible": { "type": "boolean", "description": "`false` hides the element." }
+      },
+      "additionalProperties": false,
+      "description": "The universal per-element style. Every property is optional; unset falls back to the next level up."
+    },
+    "FillSpec": {
+      "anyOf": [
+        { "type": "string" },
+        { "$ref": "#/definitions/SolidFill" },
+        { "$ref": "#/definitions/LinearGradientFill" },
+        { "$ref": "#/definitions/RadialGradientFill" },
+        { "$ref": "#/definitions/PatternFill" },
+        { "$ref": "#/definitions/NoFill" }
+      ],
+      "description": "Any fill. A bare string is shorthand for a solid CSS colour."
+    },
+    "SolidFill": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "solid" },
+        "color": { "type": "string" },
+        "opacity": { "type": "number" }
+      },
+      "required": ["type", "color"],
+      "additionalProperties": false,
+      "description": "Solid colour fill."
+    },
+    "LinearGradientFill": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "linear" },
+        "angle": { "type": "number" },
+        "stops": { "type": "array", "items": { "$ref": "#/definitions/GradientStop" } }
+      },
+      "required": ["type", "stops"],
+      "additionalProperties": false,
+      "description": "Linear gradient; `angle` in degrees (0 = left→right, 90 = top→bottom)."
+    },
+    "GradientStop": {
+      "type": "object",
+      "properties": {
+        "offset": { "type": "number" },
+        "color": { "type": "string" },
+        "opacity": { "type": "number" }
+      },
+      "required": ["offset", "color"],
+      "additionalProperties": false,
+      "description": "A colour stop in a gradient. `offset` in 0..1."
+    },
+    "RadialGradientFill": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "radial" },
+        "cx": { "type": "number" },
+        "cy": { "type": "number" },
+        "r": { "type": "number" },
+        "stops": { "type": "array", "items": { "$ref": "#/definitions/GradientStop" } }
+      },
+      "required": ["type", "stops"],
+      "additionalProperties": false,
+      "description": "Radial gradient centred at (`cx`,`cy`) with radius `r`, all relative to the bounding box (0..1)."
+    },
+    "PatternFill": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "pattern" },
+        "pattern": { "$ref": "#/definitions/PatternName" },
+        "foreground": { "type": "string" },
+        "background": { "type": "string" },
+        "size": { "type": "number" },
+        "strokeWidth": { "type": "number" }
+      },
+      "required": ["type", "pattern", "foreground"],
+      "additionalProperties": false,
+      "description": "Pattern fill with foreground/background colours and tile size in px."
+    },
+    "PatternName": {
+      "type": "string",
+      "enum": [
+        "diagonal",
+        "diagonalReverse",
+        "crosshatch",
+        "horizontal",
+        "vertical",
+        "grid",
+        "dots"
+      ],
+      "description": "Built-in pattern names (also the accessibility/print texture channel)."
+    },
+    "NoFill": {
+      "type": "object",
+      "properties": { "type": { "type": "string", "const": "none" } },
+      "required": ["type"],
+      "additionalProperties": false,
+      "description": "No fill."
+    },
+    "StrokeSpec": {
+      "type": "object",
+      "properties": {
+        "color": { "type": "string" },
+        "width": { "type": "number" },
+        "dash": { "$ref": "#/definitions/DashSpec" },
+        "cap": { "type": "string", "enum": ["butt", "round", "square"] },
+        "join": { "type": "string", "enum": ["miter", "round", "bevel"] },
+        "opacity": { "type": "number" },
+        "visible": { "type": "boolean", "description": "`false` hides the stroke." }
+      },
+      "additionalProperties": false,
+      "description": "Stroke (outline / line) style."
+    },
+    "DashSpec": {
+      "anyOf": [
+        { "type": "string", "const": "solid" },
+        { "type": "string", "const": "dot" },
+        { "type": "string", "const": "dash" },
+        { "type": "string", "const": "dashDot" },
+        { "type": "string", "const": "longDash" },
+        { "type": "string", "const": "longDashDot" },
+        { "type": "array", "items": { "type": "number" } }
+      ],
+      "description": "Named dash presets (Excel names) or an explicit dash array in px."
+    },
+    "MarkerSpec": {
+      "type": "object",
+      "properties": {
+        "shape": { "$ref": "#/definitions/MarkerShape" },
+        "size": { "type": "number", "description": "Marker size in px (diameter)." },
+        "fill": { "$ref": "#/definitions/FillSpec" },
+        "stroke": { "$ref": "#/definitions/StrokeSpec" }
+      },
+      "additionalProperties": false,
+      "description": "Point marker style."
+    },
+    "MarkerShape": {
+      "type": "string",
+      "enum": [
+        "none",
+        "auto",
+        "circle",
+        "square",
+        "diamond",
+        "triangle",
+        "triangleDown",
+        "x",
+        "plus",
+        "star",
+        "dash"
+      ],
+      "description": "Marker shapes. `auto` cycles by series index (Excel behaviour)."
+    },
+    "FontSpec": {
+      "type": "object",
+      "properties": {
+        "family": { "type": "string" },
+        "size": { "type": "number" },
+        "weight": {
+          "anyOf": [
+            { "type": "number" },
+            { "type": "string", "const": "normal" },
+            { "type": "string", "const": "bold" }
+          ]
+        },
+        "color": { "type": "string" },
+        "style": { "type": "string", "enum": ["normal", "italic"] },
+        "tabularNumbers": { "type": "boolean", "description": "Use tabular (fixed-width) figures." }
+      },
+      "additionalProperties": false,
+      "description": "Font style. Family must be a bundled family (`Inter`) or a fallback measured with Inter metrics."
+    },
+    "ShadowSpec": {
+      "type": "object",
+      "properties": {
+        "color": { "type": "string" },
+        "dx": { "type": "number" },
+        "dy": { "type": "number" },
+        "blur": { "type": "number" },
+        "opacity": { "type": "number" }
+      },
+      "additionalProperties": false,
+      "description": "Drop shadow."
+    },
+    "SpacingSpec": {
+      "anyOf": [
+        { "type": "number" },
+        {
+          "type": "object",
+          "properties": {
+            "top": { "type": "number" },
+            "right": { "type": "number" },
+            "bottom": { "type": "number" },
+            "left": { "type": "number" }
+          },
+          "additionalProperties": false
+        }
+      ],
+      "description": "Padding/margin: a single number or per side."
+    },
+    "ChartTypeId": {
+      "anyOf": [{ "$ref": "#/definitions/CoreChartType" }, { "type": "string" }],
+      "description": "Chart type id: a core type or any registered plugin id (pie, doughnut, histogram …)."
+    },
+    "CoreChartType": {
+      "type": "string",
+      "enum": ["column", "bar", "line", "area", "scatter", "shadedGap"],
+      "description": "Chart types implemented by the core engine. Plugins may register more ids (any string)."
+    },
+    "ChartVariant": {
+      "type": "string",
+      "enum": ["standard", "clustered", "stacked", "stacked100"],
+      "description": "Grouping variant (Excel \"clustered / stacked / 100 % stacked\")."
+    },
+    "Encodings": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "$ref": "#/definitions/FieldRef",
+          "description": "Independent (category / date / numeric) field."
+        },
+        "y": {
+          "anyOf": [
+            { "$ref": "#/definitions/FieldRef" },
+            { "type": "array", "items": { "$ref": "#/definitions/FieldRef" } }
+          ],
+          "description": "One measure, or several measures (wide format → one series per measure)."
+        },
+        "y2": {
+          "anyOf": [
+            { "$ref": "#/definitions/FieldRef" },
+            { "type": "array", "items": { "$ref": "#/definitions/FieldRef" } }
+          ],
+          "description": "Measures plotted on the secondary value axis."
+        },
+        "series": {
+          "$ref": "#/definitions/FieldRef",
+          "description": "Splits rows into series (long format)."
+        },
+        "size": { "$ref": "#/definitions/FieldRef" },
+        "color": { "$ref": "#/definitions/FieldRef" },
+        "facet": {
+          "$ref": "#/definitions/FieldRef",
+          "description": "Small-multiple facet field (rendered by the trellis plugin)."
+        },
+        "label": {
+          "$ref": "#/definitions/FieldRef",
+          "description": "Field shown in data labels when `dataLabels.contents` includes `field`."
+        },
+        "tooltip": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FieldRef" },
+          "description": "Extra fields shown in tooltips."
+        },
+        "open": { "$ref": "#/definitions/FieldRef" },
+        "high": { "$ref": "#/definitions/FieldRef" },
+        "low": { "$ref": "#/definitions/FieldRef" },
+        "close": { "$ref": "#/definitions/FieldRef" },
+        "volume": { "$ref": "#/definitions/FieldRef" },
+        "start": { "$ref": "#/definitions/FieldRef" },
+        "end": { "$ref": "#/definitions/FieldRef" },
+        "aggregate": {
+          "$ref": "#/definitions/AggregateOp",
+          "description": "How duplicate (series, x) rows are combined. Default `sum`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Visual channels bound to fields."
+    },
+    "FieldRef": {
+      "type": "string",
+      "description": "A reference to a field: its semantic name (preferred) or its column name."
+    },
+    "AggregateOp": {
+      "type": "string",
+      "enum": ["sum", "mean", "min", "max", "count", "first", "last", "median"],
+      "description": "Aggregation used when several rows fall on the same (series, x)."
+    },
+    "SeriesSpec": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string" },
+        "label": { "type": "string" },
+        "type": {
+          "$ref": "#/definitions/ChartTypeId",
+          "description": "Chart type of this series (combo charts)."
+        },
+        "yAxis": { "type": "string", "enum": ["primary", "secondary"] },
+        "xAxis": { "type": "string", "enum": ["primary", "secondary"] },
+        "hidden": {
+          "type": "boolean",
+          "description": "Hidden by a chart filter or legend toggle."
+        },
+        "curve": { "$ref": "#/definitions/CurveType" },
+        "markers": { "type": "boolean", "description": "Show markers (line/scatter)." },
+        "style": { "$ref": "#/definitions/ElementStyle" },
+        "dataLabels": { "$ref": "#/definitions/DataLabelsSpec" },
+        "trendlines": { "type": "array", "items": { "$ref": "#/definitions/TrendlineSpec" } },
+        "errorBars": {
+          "type": "object",
+          "properties": {
+            "x": { "$ref": "#/definitions/ErrorBarSpec" },
+            "y": { "$ref": "#/definitions/ErrorBarSpec" }
+          },
+          "additionalProperties": false
+        },
+        "points": { "type": "array", "items": { "$ref": "#/definitions/PointOverride" } }
+      },
+      "required": ["key"],
+      "additionalProperties": false,
+      "description": "Per-series settings and overrides. `key` is the measure name (wide data) or series value (long data)."
+    },
+    "CurveType": {
+      "type": "string",
+      "enum": ["linear", "smooth", "monotone", "step", "stepBefore", "stepAfter", "stepMiddle"],
+      "description": "Line interpolation. `smooth` = Excel \"smoothed line\" (uniform Catmull-Rom in pixel space, may overshoot); `monotone` = monotone cubic (no overshoot); `step` = `stepAfter`; `stepMiddle` = riser half-way."
+    },
+    "DataLabelsSpec": {
+      "type": "object",
+      "properties": {
+        "visible": { "type": "boolean" },
+        "contents": { "type": "array", "items": { "$ref": "#/definitions/DataLabelContent" } },
+        "field": {
+          "$ref": "#/definitions/FieldRef",
+          "description": "Field for `field` contents (\"value from cells\"). Defaults to `encodings.label`."
+        },
+        "separator": { "type": "string" },
+        "position": { "$ref": "#/definitions/DataLabelPosition" },
+        "numberFormat": { "type": "string" },
+        "percentFormat": { "type": "string" },
+        "leaderLines": {
+          "type": "boolean",
+          "description": "Draw leader lines when a label is moved away from its point."
+        },
+        "overlap": {
+          "type": "string",
+          "enum": ["hide", "leader", "allow"],
+          "description": "Collision handling: hide colliding labels, move them with a leader line, or allow overlap."
+        },
+        "showLegendKey": { "type": "boolean" },
+        "only": {
+          "type": "string",
+          "enum": ["all", "first", "last", "minMax"],
+          "description": "Selective labelling: every point, only the last/first point, or min & max."
+        },
+        "style": { "$ref": "#/definitions/ElementStyle" }
+      },
+      "additionalProperties": false,
+      "description": "Data labels (chart, series or point level)."
+    },
+    "DataLabelContent": {
+      "type": "string",
+      "enum": [
+        "value",
+        "seriesName",
+        "categoryName",
+        "xValue",
+        "percentage",
+        "field",
+        "bubbleSize"
+      ],
+      "description": "What a data label shows."
+    },
+    "DataLabelPosition": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "center",
+        "insideEnd",
+        "insideBase",
+        "outsideEnd",
+        "above",
+        "below",
+        "left",
+        "right"
+      ],
+      "description": "Data label placement (Excel names). `auto` = best fit for the chart type."
+    },
+    "TrendlineSpec": {
+      "type": "object",
+      "properties": {
+        "type": { "$ref": "#/definitions/TrendlineType" },
+        "order": { "type": "number", "description": "Polynomial order 2–6." },
+        "period": { "type": "number", "description": "Moving-average period ≥ 2." },
+        "forward": {
+          "type": "number",
+          "description": "Forecast forward / backward, in x units (periods on a category axis)."
+        },
+        "backward": { "type": "number" },
+        "intercept": {
+          "type": "number",
+          "description": "Force the intercept (linear, exponential, polynomial)."
+        },
+        "showEquation": { "type": "boolean" },
+        "showRSquared": { "type": "boolean" },
+        "name": { "type": "string", "description": "Legend name; default \"Linear (Series)\"." },
+        "legend": { "type": "boolean", "description": "Show in legend (default true)." },
+        "style": { "$ref": "#/definitions/ElementStyle" }
+      },
+      "required": ["type"],
+      "additionalProperties": false,
+      "description": "Trendline on one series."
+    },
+    "TrendlineType": {
+      "type": "string",
+      "enum": ["linear", "exponential", "logarithmic", "polynomial", "power", "movingAverage"],
+      "description": "Trendline types (Excel parity)."
+    },
+    "ErrorBarSpec": {
+      "type": "object",
+      "properties": {
+        "type": { "$ref": "#/definitions/ErrorBarType" },
+        "value": {
+          "type": "number",
+          "description": "Fixed amount, percentage (e.g. 5 = 5 %), or number of standard deviations."
+        },
+        "plusField": {
+          "$ref": "#/definitions/FieldRef",
+          "description": "Custom: per-point plus / minus amounts from fields."
+        },
+        "minusField": { "$ref": "#/definitions/FieldRef" },
+        "direction": { "type": "string", "enum": ["both", "plus", "minus"] },
+        "endStyle": { "type": "string", "enum": ["cap", "noCap"] },
+        "capWidth": { "type": "number" },
+        "center": {
+          "type": "string",
+          "enum": ["mean", "point"],
+          "description": "`stdev` bars: Excel centres them on the series mean (`mean`, default for parity); `point` centres them on each point."
+        },
+        "style": { "$ref": "#/definitions/ElementStyle" }
+      },
+      "required": ["type"],
+      "additionalProperties": false,
+      "description": "Error bars."
+    },
+    "ErrorBarType": {
+      "type": "string",
+      "enum": ["fixed", "percentage", "stdev", "stderr", "custom"],
+      "description": "Error bar amount type."
+    },
+    "PointOverride": {
+      "type": "object",
+      "properties": {
+        "match": { "$ref": "#/definitions/PointMatch" },
+        "style": { "$ref": "#/definitions/ElementStyle" },
+        "dataLabel": { "$ref": "#/definitions/DataLabelsSpec" }
+      },
+      "required": ["match"],
+      "additionalProperties": false,
+      "description": "Per-point override."
+    },
+    "PointMatch": {
+      "type": "object",
+      "properties": { "x": { "$ref": "#/definitions/AxisValue" }, "index": { "type": "number" } },
+      "additionalProperties": false,
+      "description": "Selects a point by x value (preferred: survives re-binding) or by index."
+    },
+    "AxisValue": {
+      "type": ["number", "string"],
+      "description": "A value on an axis: number, category value, ISO date (`2026-04-06`) or ISO week key (`2026-W14`)."
+    },
+    "TransformSpec": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "filter" },
+            "field": { "$ref": "#/definitions/FieldRef" },
+            "op": {
+              "type": "string",
+              "enum": [
+                "==",
+                "!=",
+                "<",
+                "<=",
+                ">",
+                ">=",
+                "in",
+                "notIn",
+                "between",
+                "isNull",
+                "notNull"
+              ]
+            },
+            "value": {
+              "anyOf": [
+                { "$ref": "#/definitions/CellValue" },
+                { "type": "array", "items": { "$ref": "#/definitions/CellValue" } }
+              ]
+            }
+          },
+          "required": ["type", "field", "op"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "sort" },
+            "by": {
+              "anyOf": [
+                { "$ref": "#/definitions/FieldRef" },
+                { "type": "array", "items": { "$ref": "#/definitions/FieldRef" } }
+              ]
+            },
+            "order": { "type": "string", "enum": ["ascending", "descending"] }
+          },
+          "required": ["type", "by"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "cumulative" },
+            "field": { "$ref": "#/definitions/FieldRef" },
+            "as": { "type": "string" },
+            "groupBy": { "type": "array", "items": { "$ref": "#/definitions/FieldRef" } },
+            "orderBy": { "$ref": "#/definitions/FieldRef" }
+          },
+          "required": ["type", "field"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "rolling" },
+            "field": { "$ref": "#/definitions/FieldRef" },
+            "window": { "type": "number" },
+            "op": { "type": "string", "enum": ["mean", "sum", "min", "max"] },
+            "as": { "type": "string" },
+            "groupBy": { "type": "array", "items": { "$ref": "#/definitions/FieldRef" } },
+            "orderBy": { "$ref": "#/definitions/FieldRef" },
+            "partial": {
+              "type": "boolean",
+              "description": "Emit values for incomplete leading windows (default false → null)."
+            }
+          },
+          "required": ["type", "field", "window"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "shareOfTotal" },
+            "field": { "$ref": "#/definitions/FieldRef" },
+            "as": { "type": "string" },
+            "groupBy": { "type": "array", "items": { "$ref": "#/definitions/FieldRef" } }
+          },
+          "required": ["type", "field"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "ratio" },
+            "numerator": { "$ref": "#/definitions/FieldRef" },
+            "denominator": { "$ref": "#/definitions/FieldRef" },
+            "as": { "type": "string" }
+          },
+          "required": ["type", "numerator", "denominator", "as"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "difference" },
+            "a": { "$ref": "#/definitions/FieldRef" },
+            "b": { "$ref": "#/definitions/FieldRef" },
+            "as": { "type": "string" }
+          },
+          "required": ["type", "a", "b", "as"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "bin" },
+            "field": { "$ref": "#/definitions/FieldRef" },
+            "binWidth": { "type": "number" },
+            "binCount": { "type": "number" },
+            "as": {
+              "type": "array",
+              "items": { "type": "string" },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Names of the bin start / end output fields."
+            }
+          },
+          "required": ["type", "field"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "aggregate" },
+            "groupBy": { "type": "array", "items": { "$ref": "#/definitions/FieldRef" } },
+            "measures": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "field": { "$ref": "#/definitions/FieldRef" },
+                  "op": { "$ref": "#/definitions/AggregateOp" },
+                  "as": { "type": "string" }
+                },
+                "required": ["op", "as"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["type", "groupBy", "measures"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "stack" },
+            "field": { "$ref": "#/definitions/FieldRef" },
+            "groupBy": { "$ref": "#/definitions/FieldRef" },
+            "stackBy": { "$ref": "#/definitions/FieldRef" },
+            "offset": { "type": "string", "enum": ["zero", "expand"] },
+            "as": { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 2 }
+          },
+          "required": ["type", "field", "groupBy"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "downsample" },
+            "method": { "type": "string", "const": "lttb" },
+            "x": { "$ref": "#/definitions/FieldRef" },
+            "y": { "$ref": "#/definitions/FieldRef" },
+            "threshold": { "type": "number" },
+            "groupBy": { "$ref": "#/definitions/FieldRef" }
+          },
+          "required": ["type", "method", "x", "y", "threshold"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "Transforms applied to the table before binding."
+    },
+    "CellValue": {
+      "type": ["number", "string", "boolean", "null"],
+      "description": "A single cell value. Dates are epoch milliseconds."
+    },
+    "AxisSpec": {
+      "type": "object",
+      "properties": {
+        "visible": { "type": "boolean" },
+        "type": { "$ref": "#/definitions/AxisType" },
+        "logBase": { "type": "number", "description": "Log base (default 10)." },
+        "baseUnit": {
+          "$ref": "#/definitions/DateBaseUnit",
+          "description": "Date axis base unit (default: inferred)."
+        },
+        "reverse": {
+          "type": "boolean",
+          "description": "Reverse the order (Excel \"categories / values in reverse order\")."
+        },
+        "min": {
+          "anyOf": [{ "$ref": "#/definitions/AxisValue" }, { "type": "null" }],
+          "description": "Fixed minimum (`null`/absent = auto). Dates as ISO strings or epoch ms."
+        },
+        "max": { "anyOf": [{ "$ref": "#/definitions/AxisValue" }, { "type": "null" }] },
+        "majorUnit": {
+          "type": "number",
+          "description": "Major unit (value units; for date axes in base units)."
+        },
+        "minorUnit": { "type": "number" },
+        "crossesAt": {
+          "anyOf": [
+            { "type": "string", "const": "auto" },
+            { "type": "string", "const": "min" },
+            { "type": "string", "const": "max" },
+            { "$ref": "#/definitions/AxisValue" }
+          ],
+          "description": "Where the perpendicular axis crosses this one."
+        },
+        "displayUnits": { "$ref": "#/definitions/DisplayUnits" },
+        "showDisplayUnitsLabel": {
+          "type": "boolean",
+          "description": "Show the display-units label (\"Thousands\"). Default true when display units are set."
+        },
+        "displayUnitsLabel": { "type": "string" },
+        "numberFormat": {
+          "type": "string",
+          "description": "Excel-style number or date format, e.g. `#,##0`, `0.0%`, `d mmm`; or `d3:` + a d3-format specifier."
+        },
+        "title": { "anyOf": [{ "$ref": "#/definitions/TitleSpec" }, { "type": "string" }] },
+        "labels": { "$ref": "#/definitions/AxisLabelSpec" },
+        "majorTickMark": { "$ref": "#/definitions/TickMarkType" },
+        "minorTickMark": { "$ref": "#/definitions/TickMarkType" },
+        "gridlines": {
+          "type": "object",
+          "properties": {
+            "major": { "anyOf": [{ "type": "boolean" }, { "$ref": "#/definitions/GridlineSpec" }] },
+            "minor": { "anyOf": [{ "type": "boolean" }, { "$ref": "#/definitions/GridlineSpec" }] }
+          },
+          "additionalProperties": false
+        },
+        "line": { "$ref": "#/definitions/StrokeSpec", "description": "Axis line style." },
+        "categoryPosition": {
+          "type": "string",
+          "enum": ["between", "onTicks"],
+          "description": "Category axis: data points between tick marks (default) or on tick marks."
+        }
+      },
+      "additionalProperties": false,
+      "description": "One axis."
+    },
+    "AxisType": {
+      "type": "string",
+      "enum": ["auto", "linear", "log", "date", "category", "band"],
+      "description": "Axis scale type. `auto` lets the chart type decide (category for columns, linear for scatter …)."
+    },
+    "DateBaseUnit": {
+      "type": "string",
+      "enum": ["day", "week", "month", "quarter", "year"],
+      "description": "Base unit of a date axis."
+    },
+    "DisplayUnits": {
+      "type": "string",
+      "enum": [
+        "none",
+        "hundreds",
+        "thousands",
+        "tenThousands",
+        "hundredThousands",
+        "millions",
+        "tenMillions",
+        "hundredMillions",
+        "billions",
+        "trillions"
+      ],
+      "description": "Excel display units."
+    },
+    "AxisLabelSpec": {
+      "type": "object",
+      "properties": {
+        "visible": { "type": "boolean" },
+        "rotation": {
+          "anyOf": [{ "type": "number" }, { "type": "string", "const": "auto" }],
+          "description": "Rotation in degrees (−90..90) or `auto` (rotate only when labels collide)."
+        },
+        "interval": {
+          "anyOf": [{ "type": "number" }, { "type": "string", "const": "auto" }],
+          "description": "Show every n-th label, or `auto`."
+        },
+        "overlap": { "$ref": "#/definitions/LabelOverlapMode" },
+        "position": {
+          "type": "string",
+          "enum": ["nextTo", "high", "low", "none"],
+          "description": "Excel \"label position\": next to axis, high, low or none."
+        },
+        "offset": { "type": "number", "description": "Distance from the axis in px." },
+        "style": { "$ref": "#/definitions/ElementStyle" }
+      },
+      "additionalProperties": false,
+      "description": "Tick label options."
+    },
+    "LabelOverlapMode": {
+      "type": "string",
+      "enum": ["auto", "rotate", "stagger", "wrap", "hide", "none"],
+      "description": "How tick labels resolve collisions."
+    },
+    "TickMarkType": {
+      "type": "string",
+      "enum": ["none", "inside", "outside", "cross"],
+      "description": "Tick mark placement."
+    },
+    "GridlineSpec": {
+      "type": "object",
+      "properties": {
+        "visible": { "type": "boolean" },
+        "style": { "$ref": "#/definitions/StrokeSpec" }
+      },
+      "additionalProperties": false,
+      "description": "Gridline style."
+    },
+    "LegendSpec": {
+      "type": "object",
+      "properties": {
+        "visible": { "type": "boolean" },
+        "position": { "$ref": "#/definitions/LegendPosition" },
+        "x": {
+          "type": "number",
+          "description": "Custom position (fractions 0..1 of the chart area) when `position` is `custom`."
+        },
+        "y": { "type": "number" },
+        "overlay": {
+          "type": "boolean",
+          "description": "Draw over the plot area instead of reserving space."
+        },
+        "order": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Entry keys in display order (unlisted entries follow in natural order)."
+        },
+        "hidden": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Entry keys to hide (Excel \"delete legend entry\")."
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "Label overrides by entry key."
+        },
+        "reverse": { "type": "boolean" },
+        "title": { "type": "string" },
+        "style": { "$ref": "#/definitions/ElementStyle" }
+      },
+      "additionalProperties": false,
+      "description": "Legend."
+    },
+    "LegendPosition": {
+      "type": "string",
+      "enum": [
+        "top",
+        "bottom",
+        "left",
+        "right",
+        "topLeft",
+        "topRight",
+        "bottomLeft",
+        "bottomRight",
+        "insideTopLeft",
+        "insideTopRight",
+        "insideBottomLeft",
+        "insideBottomRight",
+        "custom"
+      ],
+      "description": "Legend placement. Inside positions overlay the plot area."
+    },
+    "DataTableSpec": {
+      "type": "object",
+      "properties": {
+        "visible": { "type": "boolean" },
+        "showLegendKeys": { "type": "boolean" },
+        "horizontalBorders": { "type": "boolean" },
+        "verticalBorders": { "type": "boolean" },
+        "outline": { "type": "boolean" },
+        "numberFormat": { "type": "string" },
+        "style": { "$ref": "#/definitions/ElementStyle" }
+      },
+      "additionalProperties": false,
+      "description": "Data table under the plot (category charts only)."
+    },
+    "LinesSpec": {
+      "type": "object",
+      "properties": {
+        "upDownBars": {
+          "type": "object",
+          "properties": {
+            "visible": { "type": "boolean" },
+            "gapWidth": { "type": "number" },
+            "up": { "$ref": "#/definitions/ElementStyle" },
+            "down": { "$ref": "#/definitions/ElementStyle" }
+          },
+          "additionalProperties": false
+        },
+        "highLowLines": {
+          "type": "object",
+          "properties": {
+            "visible": { "type": "boolean" },
+            "style": { "$ref": "#/definitions/StrokeSpec" }
+          },
+          "additionalProperties": false
+        },
+        "dropLines": {
+          "type": "object",
+          "properties": {
+            "visible": { "type": "boolean" },
+            "style": { "$ref": "#/definitions/StrokeSpec" }
+          },
+          "additionalProperties": false
+        },
+        "seriesLines": {
+          "type": "object",
+          "properties": {
+            "visible": { "type": "boolean" },
+            "style": { "$ref": "#/definitions/StrokeSpec" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "description": "Up/down bars, high-low, drop and series lines."
+    },
+    "EmptyCellsMode": {
+      "type": "string",
+      "enum": ["gap", "zero", "connect"],
+      "description": "Hidden-and-empty-cell handling. `#N/A` is always treated as a gap in line charts unless `connect`."
+    },
+    "SortSpec": {
+      "type": "object",
+      "properties": {
+        "by": { "type": "string", "enum": ["x", "value", "label"] },
+        "order": { "type": "string", "enum": ["ascending", "descending"] },
+        "series": {
+          "type": "string",
+          "description": "For `value`: the series whose values define the order (default: total across series)."
+        }
+      },
+      "required": ["by"],
+      "additionalProperties": false,
+      "description": "Sorting of categories."
+    },
+    "ChartFilters": {
+      "type": "object",
+      "properties": {
+        "hiddenSeries": { "type": "array", "items": { "type": "string" } },
+        "hiddenCategories": { "type": "array", "items": { "$ref": "#/definitions/AxisValue" } }
+      },
+      "additionalProperties": false,
+      "description": "Chart filters (Excel funnel button)."
+    },
+    "ReferenceLineSpec": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "axis": { "$ref": "#/definitions/AxisId" },
+        "value": {
+          "anyOf": [
+            { "$ref": "#/definitions/AxisValue" },
+            { "$ref": "#/definitions/ComputedReference" }
+          ]
+        },
+        "label": {
+          "anyOf": [{ "type": "string" }, { "$ref": "#/definitions/ReferenceLabelSpec" }]
+        },
+        "style": { "$ref": "#/definitions/ElementStyle" },
+        "layer": {
+          "type": "string",
+          "enum": ["above", "below"],
+          "description": "Draw above the series (default) or below."
+        }
+      },
+      "required": ["axis", "value"],
+      "additionalProperties": false,
+      "description": "Reference line (target, capacity, data date, milestone …)."
+    },
+    "AxisId": {
+      "type": "string",
+      "enum": ["x", "y", "x2", "y2"],
+      "description": "Axis identifiers: primary/secondary horizontal (`x`, `x2`) and vertical (`y`, `y2`) in a vertical chart."
+    },
+    "ComputedReference": {
+      "type": "object",
+      "properties": {
+        "aggregate": { "type": "string", "enum": ["mean", "median", "min", "max", "sum"] },
+        "series": {
+          "type": "string",
+          "description": "Measure field or series key (default: all plotted values on the axis)."
+        }
+      },
+      "required": ["aggregate"],
+      "additionalProperties": false,
+      "description": "A computed reference value, e.g. the series mean."
+    },
+    "ReferenceLabelSpec": {
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "position": { "type": "string", "enum": ["start", "center", "end"] },
+        "style": { "$ref": "#/definitions/ElementStyle" }
+      },
+      "required": ["text"],
+      "additionalProperties": false,
+      "description": "Label of a reference line/band."
+    },
+    "ReferenceBandSpec": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "axis": { "$ref": "#/definitions/AxisId" },
+        "from": { "$ref": "#/definitions/AxisValue" },
+        "to": { "$ref": "#/definitions/AxisValue" },
+        "label": {
+          "anyOf": [{ "type": "string" }, { "$ref": "#/definitions/ReferenceLabelSpec" }]
+        },
+        "style": { "$ref": "#/definitions/ElementStyle" },
+        "layer": { "type": "string", "enum": ["above", "below"] }
+      },
+      "required": ["axis", "from", "to"],
+      "additionalProperties": false,
+      "description": "Reference band between two values."
+    },
+    "AnnotationSpec": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "type": "string", "enum": ["text", "callout", "arrow", "marker"] },
+        "text": { "type": "string" },
+        "target": { "$ref": "#/definitions/AnnotationTarget" },
+        "dx": { "type": "number", "description": "Label offset from the anchor in px." },
+        "dy": { "type": "number" },
+        "style": { "$ref": "#/definitions/ElementStyle" }
+      },
+      "required": ["id", "kind", "target"],
+      "additionalProperties": false,
+      "description": "Annotation (text, callout, arrow or marker)."
+    },
+    "AnnotationTarget": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "x": {
+              "$ref": "#/definitions/AxisValue",
+              "description": "x value (category, ISO date / week or number)."
+            },
+            "series": {
+              "type": "string",
+              "description": "Series key; defaults to the first series."
+            },
+            "y": {
+              "type": "number",
+              "description": "Explicit y (otherwise the series value at x)."
+            },
+            "match": {
+              "type": "object",
+              "additionalProperties": { "$ref": "#/definitions/CellValue" },
+              "propertyNames": {
+                "description": "A reference to a field: its semantic name (preferred) or its column name."
+              },
+              "description": "Match a row by field values, e.g. `{ team: '640', isoWeek: '2026-W14' }`."
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "position": {
+              "type": "object",
+              "properties": { "x": { "type": "number" }, "y": { "type": "number" } },
+              "required": ["x", "y"],
+              "additionalProperties": false
+            },
+            "units": { "type": "string", "enum": ["fraction", "px"] }
+          },
+          "required": ["position"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "Annotation anchor: pinned to data by field values (survives re-binding) or to a fixed position."
+    },
+    "ChartOptions": {
+      "type": "object",
+      "properties": {
+        "bar": { "$ref": "#/definitions/BarOptions" },
+        "line": { "$ref": "#/definitions/LineOptions" },
+        "area": { "$ref": "#/definitions/AreaOptions" },
+        "scatter": { "$ref": "#/definitions/ScatterOptions" },
+        "shadedGap": { "$ref": "#/definitions/ShadedGapOptions" }
+      },
+      "additionalProperties": {},
+      "description": "Type-specific options. Plugins read their own key."
+    },
+    "BarOptions": {
+      "type": "object",
+      "properties": {
+        "gapWidth": {
+          "type": "number",
+          "description": "Gap between category groups as % of bar width (Excel default 150 clustered, 50 stacked)."
+        },
+        "overlap": {
+          "type": "number",
+          "description": "Overlap between bars of a group, −100..100 % (Excel default 0 clustered, 100 stacked)."
+        },
+        "depth": { "type": "number", "description": "Pseudo-3-D depth in px (0 = off, default)." },
+        "varyColors": {
+          "type": "boolean",
+          "description": "One colour per point (single-series charts)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Column/bar options."
+    },
+    "LineOptions": {
+      "type": "object",
+      "properties": {
+        "curve": { "$ref": "#/definitions/CurveType" },
+        "markers": { "type": "boolean" }
+      },
+      "additionalProperties": false,
+      "description": "Line options."
+    },
+    "AreaOptions": {
+      "type": "object",
+      "properties": { "curve": { "$ref": "#/definitions/CurveType" } },
+      "additionalProperties": false,
+      "description": "Area options."
+    },
+    "ScatterOptions": {
+      "type": "object",
+      "properties": {
+        "lines": { "type": "string", "enum": ["none", "straight", "smooth"] },
+        "markers": { "type": "boolean" }
+      },
+      "additionalProperties": false,
+      "description": "Scatter options."
+    },
+    "ShadedGapOptions": {
+      "type": "object",
+      "properties": {
+        "a": { "type": "string", "description": "Series key of A (default: first y measure)." },
+        "b": { "type": "string", "description": "Series key of B (default: second y measure)." },
+        "aboveColor": { "type": "string", "description": "Band colour where A > B." },
+        "belowColor": { "type": "string", "description": "Band colour where B > A." },
+        "aboveLabel": { "type": "string", "description": "Legend labels of the band colours." },
+        "belowLabel": { "type": "string" },
+        "bandOpacity": { "type": "number" },
+        "curve": {
+          "type": "string",
+          "enum": ["linear", "step", "stepBefore", "stepAfter", "stepMiddle"],
+          "description": "Curve of both lines (smooth curves are not allowed: crossings must be exact)."
+        },
+        "curveA": {
+          "type": "string",
+          "enum": ["linear", "step", "stepBefore", "stepAfter", "stepMiddle"],
+          "description": "Per-series curve overrides (mixed stepped/straight lines are supported)."
+        },
+        "curveB": {
+          "type": "string",
+          "enum": ["linear", "step", "stepBefore", "stepAfter", "stepMiddle"],
+          "description": "Line interpolation. `smooth` = Excel \"smoothed line\" (uniform Catmull-Rom in pixel space, may overshoot); `monotone` = monotone cubic (no overshoot); `step` = `stepAfter`; `stepMiddle` = riser half-way."
+        },
+        "markers": { "type": "boolean" },
+        "lastPointLabel": {
+          "anyOf": [{ "type": "boolean" }, { "$ref": "#/definitions/GapLabelSpec" }]
+        },
+        "gapBars": { "anyOf": [{ "type": "boolean" }, { "$ref": "#/definitions/GapBarsSpec" }] }
+      },
+      "additionalProperties": false,
+      "description": "Shaded-gap chart options (§7.4)."
+    },
+    "GapLabelSpec": {
+      "type": "object",
+      "properties": {
+        "visible": { "type": "boolean" },
+        "mode": {
+          "type": "string",
+          "enum": ["b-a", "a-b"],
+          "description": "`b-a` (default) or `a-b`."
+        },
+        "percentOf": {
+          "type": "string",
+          "enum": ["a", "b"],
+          "description": "Base for the percentage (default `a`)."
+        },
+        "numberFormat": { "type": "string" },
+        "percentFormat": { "type": "string" },
+        "style": { "$ref": "#/definitions/ElementStyle" }
+      },
+      "additionalProperties": false,
+      "description": "Last-point gap label of the shaded-gap chart."
+    },
+    "GapBarsSpec": {
+      "type": "object",
+      "properties": {
+        "visible": { "type": "boolean" },
+        "mode": { "type": "string", "enum": ["b-a", "a-b"] },
+        "positiveColor": { "type": "string" },
+        "negativeColor": { "type": "string" },
+        "opacity": { "type": "number" },
+        "gapWidth": { "type": "number" }
+      },
+      "additionalProperties": false,
+      "description": "Gap bars on the secondary axis."
+    },
+    "ChartStyleSpec": {
+      "type": "object",
+      "properties": {
+        "theme": {
+          "type": "string",
+          "description": "Theme id: `light`, `dark`, `auto` or a registered theme id."
+        },
+        "palette": {
+          "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }],
+          "description": "Palette id (`calm`, `okabeIto` …) or explicit colours."
+        },
+        "chartArea": {
+          "$ref": "#/definitions/ElementStyle",
+          "description": "Chart area (background/border/padding)."
+        },
+        "plotArea": { "$ref": "#/definitions/ElementStyle" },
+        "font": { "$ref": "#/definitions/FontSpec", "description": "Default font for all text." },
+        "series": {
+          "$ref": "#/definitions/ElementStyle",
+          "description": "Defaults for every series."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Chart-level style."
+    },
+    "InteractionSpec": {
+      "type": "object",
+      "properties": {
+        "tooltip": { "$ref": "#/definitions/TooltipSpec" },
+        "crosshair": {
+          "anyOf": [
+            { "type": "boolean" },
+            { "type": "string", "const": "x" },
+            { "type": "string", "const": "y" },
+            { "type": "string", "const": "xy" }
+          ]
+        },
+        "zoom": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "axis": { "type": "string", "enum": ["x", "y", "xy"] },
+            "wheel": { "type": "boolean" },
+            "drag": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "brush": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "axis": { "type": "string", "const": "x" }
+          },
+          "additionalProperties": false
+        },
+        "crossFilter": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "fields": { "type": "array", "items": { "$ref": "#/definitions/FieldRef" } }
+          },
+          "additionalProperties": false
+        },
+        "legendToggle": { "type": "boolean" },
+        "keyboard": { "type": "boolean" }
+      },
+      "additionalProperties": false,
+      "description": "Interaction settings."
+    },
+    "TooltipSpec": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "fields": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FieldRef" },
+          "description": "Extra fields to list (besides series and value)."
+        },
+        "showSource": {
+          "type": "boolean",
+          "description": "Show the \"Show source\" link when rows carry source references."
+        },
+        "shared": {
+          "type": "boolean",
+          "description": "One tooltip for all series at the hovered x."
+        },
+        "numberFormat": { "type": "string" }
+      },
+      "additionalProperties": false,
+      "description": "Tooltip settings."
+    },
+    "AccessibilitySpec": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": {
+          "type": "string",
+          "description": "Replaces the auto-generated description."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Accessibility overrides."
     },
     "DatasetKind": {
       "type": "string",
