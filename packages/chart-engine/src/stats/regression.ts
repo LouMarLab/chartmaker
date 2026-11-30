@@ -68,7 +68,7 @@ export function rSquared(ys: readonly number[], preds: readonly number[], fixedO
 export function formatCoefficient(v: number): string {
   if (v === 0) return '0';
   const abs = Math.abs(v);
-  if (abs >= 1e6 || abs < 1e-4) return v.toExponential(4).replace(/\.?0+e/, 'E');
+  if (abs >= 1e6 || abs < 1e-4) return v.toExponential(4).replace(/\.?0+e/, 'e').toUpperCase();
   return String(Number(v.toPrecision(5)));
 }
 

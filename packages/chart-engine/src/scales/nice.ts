@@ -96,11 +96,12 @@ export function niceLinear(dataMin: number, dataMax: number, opts: NiceOptions =
   let lockLo = false;
   let lockHi = false;
   if (lo === hi) {
-    if (lo === 0) hi = 1;
+    const allZero = lo === 0;
+    if (allZero) hi = 1;
     else if (lo > 0) lo = 0;
     else hi = 0;
     lockLo = lo === 0;
-    lockHi = hi === 0;
+    lockHi = hi === 0 || allZero;
   } else if (lo >= 0 && lo <= (hi * 5) / 6) {
     lo = 0;
     lockLo = true;
@@ -117,18 +118,21 @@ export function niceLinear(dataMin: number, dataMax: number, opts: NiceOptions =
 
   const range = hi - lo;
   // Headroom: 5 % on the far side; an unpinned near-zero side of single-signed data gets half the range (AL-40).
-  const allPos = dataMin >= 0;
-  const allNeg = dataMax <= 0;
+  const d0 = Math.min(Number.isFinite(dataMin) ? dataMin : 0, Number.isFinite(dataMax) ? dataMax : 0);
+  const d1 = Math.max(Number.isFinite(dataMin) ? dataMin : 0, Number.isFinite(dataMax) ? dataMax : 0);
+  const allPos = d0 >= 0 && d1 > 0;
+  const allNeg = d1 <= 0 && d0 < 0;
   const loCand = fixedMin !== undefined || lockLo ? lo : lo - (allPos ? 0.5 : 0.05) * range;
   const hiCand = fixedMax !== undefined || lockHi ? hi : hi + (allNeg ? 0.5 : 0.05) * range;
   // Headroom must not push a non-negative minimum below zero (Excel never does).
-  const loAdj = dataMin >= 0 && loCand < 0 && fixedMin === undefined ? 0 : loCand;
-  const hiAdj = dataMax <= 0 && hiCand > 0 && fixedMax === undefined ? 0 : hiCand;
+  const loAdj = allPos && loCand < 0 && fixedMin === undefined ? 0 : loCand;
+  const hiAdj = allNeg && hiCand > 0 && fixedMax === undefined ? 0 : hiCand;
 
   const major = opts.majorUnit && opts.majorUnit > 0 ? opts.majorUnit : niceStep((hiAdj - loAdj) / target);
   const d = decimalsOf(major);
   const min = fixedMin !== undefined ? fixedMin : roundTo(Math.floor(roundTo(loAdj / major, 9)) * major, d);
-  const max = fixedMax !== undefined ? fixedMax : roundTo(Math.ceil(roundTo(hiAdj / major, 9)) * major, d);
+  let max = fixedMax !== undefined ? fixedMax : roundTo(Math.ceil(roundTo(hiAdj / major, 9)) * major, d);
+  if (max <= min) max = roundTo(min + major, d);
   const minor = opts.minorUnit && opts.minorUnit > 0 ? opts.minorUnit : major / 5;
   const ticks = stepTicks(min, max, major);
   const minorTicks = stepTicks(min, max, minor).filter((v) => !ticks.some((t) => Math.abs(t - v) < minor * 1e-6));
