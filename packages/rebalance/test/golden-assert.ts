@@ -245,7 +245,8 @@ export function compareGolden(r: ScenarioResult, g: Golden, c = new Comparer()):
   bn.top.forEach((t: Golden, i: number) => {
     const a = r.bottlenecks.top[i];
     c.eq(`top ${t.rank} rank`, a?.rank, t.rank, 0);
-    c.eq(`top ${t.rank} row`, a?.tradeIndex, t.trades_row, 0);
+    // trades_row counts blank family rows of the Inputs list; tradeIndex indexes the (blank-free) trade rows.
+    c.eq(`top ${t.rank} row`, a ? r.trades.rows[a.tradeIndex - 1]?.code : null, tr.rows[t.trades_row - 1].code);
     c.eq(`top ${t.rank} family`, a?.family, t.family);
     c.eq(`top ${t.rank} severity`, a?.severity, t.severity);
     c.eq(`top ${t.rank} lag`, a?.lag, t.lag, 0);
