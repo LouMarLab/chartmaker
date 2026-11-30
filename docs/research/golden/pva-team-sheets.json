@@ -1,0 +1,3045 @@
+{
+ "610": {
+  "dimensions": "A1:BO132",
+  "B1": "Dashboard & charts \u2192",
+  "sub_team_blocks": 8,
+  "block_header_rows": [
+   6,
+   21,
+   36,
+   51,
+   66,
+   81,
+   96,
+   111
+  ],
+  "block_spacing": [
+   15
+  ],
+  "all_tables_header_row": 128,
+  "all_tables_offset_from_last_block": 17,
+  "week_columns": "D..BA (50)",
+  "block_kinds": {
+   "Weekly Direct": 8
+  },
+  "row_layouts": [
+   {
+    "count": 8,
+    "rows": [
+     [
+      "S036",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S037",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S040",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S041",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S042",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "Total",
+      "Total Planned"
+     ],
+     [
+      null,
+      "Total Actual"
+     ]
+    ]
+   }
+  ],
+  "week_label_traps": [
+   {
+    "header_row": 6,
+    "title": "612 - General Services",
+    "labels_at_positions": "positions 42..50 labelled 44..52",
+    "missing_labels": [
+     42,
+     43
+    ],
+    "cells": "610!AS6:BA6"
+   },
+   {
+    "header_row": 21,
+    "title": "613 - Deckhouse Outfitting",
+    "labels_at_positions": "positions 42..50 labelled 44..52",
+    "missing_labels": [
+     42,
+     43
+    ],
+    "cells": "610!AS21:BA21"
+   },
+   {
+    "header_row": 36,
+    "title": "614 - Accommodation Electrical",
+    "labels_at_positions": "positions 42..50 labelled 44..52",
+    "missing_labels": [
+     42,
+     43
+    ],
+    "cells": "610!AS36:BA36"
+   },
+   {
+    "header_row": 51,
+    "title": "615 - Electrical Outfitting",
+    "labels_at_positions": "positions 42..50 labelled 44..52",
+    "missing_labels": [
+     42,
+     43
+    ],
+    "cells": "610!AS51:BA51"
+   },
+   {
+    "header_row": 66,
+    "title": "616 - E/R & Machinery Outfitting",
+    "labels_at_positions": "positions 42..50 labelled 44..52",
+    "missing_labels": [
+     42,
+     43
+    ],
+    "cells": "610!AS66:BA66"
+   },
+   {
+    "header_row": 81,
+    "title": "617 - Accommodations Outfitting Testing",
+    "labels_at_positions": "positions 42..50 labelled 44..52",
+    "missing_labels": [
+     42,
+     43
+    ],
+    "cells": "610!AS81:BA81"
+   },
+   {
+    "header_row": 96,
+    "title": "618 - E/R & Machinery Final Outfitting",
+    "labels_at_positions": "positions 42..50 labelled 44..52",
+    "missing_labels": [
+     42,
+     43
+    ],
+    "cells": "610!AS96:BA96"
+   },
+   {
+    "header_row": 111,
+    "title": "619 - Outfitting Testing",
+    "labels_at_positions": "positions 42..50 labelled 44..52",
+    "missing_labels": [
+     42,
+     43
+    ],
+    "cells": "610!AS111:BA111"
+   },
+   {
+    "header_row": 128,
+    "title": "610 \u2013 ALL TABLES",
+    "labels_at_positions": "positions 44..50 labelled 46..52",
+    "missing_labels": [
+     44,
+     45
+    ],
+    "cells": "610!AU128:BA128"
+   }
+  ],
+  "scode_cell_kinds": {
+   "Planned": {
+    "zero": 1053,
+    "pos": 459,
+    "blank": 480,
+    "neg": 8
+   },
+   "Actual": {
+    "zero": 1006,
+    "pos": 510,
+    "blank": 480,
+    "neg": 4
+   }
+  },
+  "scode_first_last_position": {
+   "S036": {
+    "(1, 37)": 8
+   },
+   "S037": {
+    "(1, 43)": 8
+   },
+   "S040": {
+    "(1, 43)": 8
+   },
+   "S041": {
+    "(1, 43)": 8
+   },
+   "S042": {
+    "(20, 43)": 8
+   }
+  },
+  "block_total_cells": {
+   "Total Actual/na": 56,
+   "Total Actual/neg": 3,
+   "Total Actual/pos": 293,
+   "Total Actual/zero": 48,
+   "Total Planned/na": 56,
+   "Total Planned/neg": 4,
+   "Total Planned/pos": 278,
+   "Total Planned/zero": 62
+  },
+  "block_total_hardcoded_cells": [
+   "AS17",
+   "AT17",
+   "AS18",
+   "AT18",
+   "AS32",
+   "AT32",
+   "AS33",
+   "AT33",
+   "AS47",
+   "AT47",
+   "AS48",
+   "AT48",
+   "AS62",
+   "AT62",
+   "AS63",
+   "AT63",
+   "AS77",
+   "AT77",
+   "AS78",
+   "AT78",
+   "AS92",
+   "AT92",
+   "AS93",
+   "AT93",
+   "AS107",
+   "AT107",
+   "AS108",
+   "AT108",
+   "AS122",
+   "AT122",
+   "AS123",
+   "AT123"
+  ],
+  "block_total_formula_patterns": [
+   {
+    "n": 384,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Planned\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Planned\",R[+1]:R[+10]))"
+   },
+   {
+    "n": 384,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Actual\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Actual\",R[+1]:R[+10]))"
+   }
+  ],
+  "block_total_recon_mismatches": [],
+  "block_total_recon_mismatch_count": 0,
+  "all_tables_rows": [
+   "Total Planned",
+   "Total Actual",
+   "Cumulative Planned",
+   "Cumulative Actual"
+  ],
+  "all_tables_cells": {
+   "Cumulative Actual/na": 7,
+   "Cumulative Actual/pos": 43,
+   "Cumulative Planned/na": 7,
+   "Cumulative Planned/pos": 43,
+   "Total Actual/na": 7,
+   "Total Actual/pos": 43,
+   "Total Planned/na": 7,
+   "Total Planned/pos": 43
+  },
+  "all_tables_hardcoded_cells": [],
+  "all_tables_recon_mismatches": [],
+  "all_tables_recon_mismatch_count": 0,
+  "all_tables_formulas": {
+   "Total Planned": "=IF(COUNTIFS($C$7:$C$121,\"Planned\",D$7:D$121,\"<>\")=0,NA(),SUMIF($C$7:$C$121,\"Planned\",D$7:D$121))",
+   "Total Actual": "=IF(COUNTIFS($C$7:$C$121,\"Actual\",D$7:D$121,\"<>\")=0,NA(),SUMIF($C$7:$C$121,\"Actual\",D$7:D$121))",
+   "Cumulative Planned": "=IF(ISNUMBER(D129),SUMIF($D129:D129,\">-1E+99\"),NA())",
+   "Cumulative Actual": "=IF(ISNUMBER(D130),SUMIF($D130:D130,\">-1E+99\"),NA())"
+  },
+  "kpi_rebuild": {
+   "weeks_actual_gt_planned": 32,
+   "weeks_with_actual": 43,
+   "longest_streak_actual_gt_planned": 8,
+   "current_streak_actual_gt_planned": 7,
+   "latest_week_label_on_all_tables_header": "Week 43",
+   "latest_position": 43,
+   "latest_report_index_by_subblock_label": 45
+  },
+  "dashboard_cells": {
+   "BD1": {
+    "value": "DASHBOARD \u2013 610",
+    "formula": null
+   },
+   "BD2": {
+    "value": "All tables on this sheet. Planned = earned hrs, Actual = hrs worked. Updates automatically when new weeks are added (weeks 1\u201352 are covered).",
+    "formula": null
+   },
+   "BD4": {
+    "value": "Metric",
+    "formula": null
+   },
+   "BH4": {
+    "value": "Value",
+    "formula": null
+   },
+   "BD5": {
+    "value": "Total planned (hrs)",
+    "formula": null
+   },
+   "BH5": {
+    "value": 311474,
+    "formula": "=IFERROR(SUMIF($D$129:$BA$129,\">-1E+99\"),0)"
+   },
+   "BD6": {
+    "value": "Total actual (hrs)",
+    "formula": null
+   },
+   "BH6": {
+    "value": 230771,
+    "formula": "=IFERROR(SUMIF($D$130:$BA$130,\">-1E+99\"),0)"
+   },
+   "BD7": {
+    "value": "Variance: actual \u2013 planned",
+    "formula": null
+   },
+   "BH7": {
+    "value": -80703,
+    "formula": "=BH6-BH5"
+   },
+   "BD8": {
+    "value": "Planned \u00f7 Actual",
+    "formula": null
+   },
+   "BH8": {
+    "value": 1.34971,
+    "formula": "=IFERROR(BH5/BH6,\"-\")"
+   },
+   "BD9": {
+    "value": "Weeks actual > planned",
+    "formula": null
+   },
+   "BH9": {
+    "value": "#VALUE!",
+    "formula": "=SUMPRODUCT(--(IFERROR($D$130:$BA$130,0)>IFERROR($D$129:$BA$129,0)),--ISNUMBER($D$130:$BA$130))"
+   },
+   "BD10": {
+    "value": "Latest week with data",
+    "formula": null
+   },
+   "BH10": {
+    "value": "Week 43",
+    "formula": "=IFERROR(LOOKUP(2,1/ISNUMBER($D$129:$BA$129),$D$128:$BA$128),\"-\")"
+   }
+  },
+  "stray_cells_right_of_blocks": [],
+  "stray_cell_count": 0
+ },
+ "620": {
+  "dimensions": "A1:BO55",
+  "B1": "Dashboard & charts \u2192",
+  "sub_team_blocks": 3,
+  "block_header_rows": [
+   4,
+   19,
+   34
+  ],
+  "block_spacing": [
+   15
+  ],
+  "all_tables_header_row": 51,
+  "all_tables_offset_from_last_block": 17,
+  "week_columns": "D..BA (50)",
+  "block_kinds": {
+   "Weekly Direct": 3
+  },
+  "row_layouts": [
+   {
+    "count": 3,
+    "rows": [
+     [
+      "S036",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S037",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S040",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S041",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S042",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "Total",
+      "Total Planned"
+     ],
+     [
+      null,
+      "Total Actual"
+     ]
+    ]
+   }
+  ],
+  "week_label_traps": [
+   {
+    "header_row": 4,
+    "title": "621 - Final Outfitting Machinery",
+    "labels_at_positions": "positions 42..50 labelled 44..52",
+    "missing_labels": [
+     42,
+     43
+    ],
+    "cells": "620!AS4:BA4"
+   },
+   {
+    "header_row": 19,
+    "title": "623 - Deck Machinery",
+    "labels_at_positions": "positions 42..50 labelled 44..52",
+    "missing_labels": [
+     42,
+     43
+    ],
+    "cells": "620!AS19:BA19"
+   },
+   {
+    "header_row": 34,
+    "title": "624 - E/R Machinery Spaces",
+    "labels_at_positions": "positions 42..50 labelled 44..52",
+    "missing_labels": [
+     42,
+     43
+    ],
+    "cells": "620!AS34:BA34"
+   },
+   {
+    "header_row": 51,
+    "title": "620 \u2013 ALL TABLES",
+    "labels_at_positions": "positions 44..50 labelled 46..52",
+    "missing_labels": [
+     44,
+     45
+    ],
+    "cells": "620!AU51:BA51"
+   }
+  ],
+  "scode_cell_kinds": {
+   "Planned": {
+    "blank": 198,
+    "zero": 452,
+    "pos": 100
+   },
+   "Actual": {
+    "blank": 198,
+    "zero": 443,
+    "pos": 109
+   }
+  },
+  "scode_first_last_position": {
+   "S036": {
+    "None": 1,
+    "(1, 37)": 2
+   },
+   "S037": {
+    "(1, 43)": 3
+   },
+   "S040": {
+    "(1, 43)": 3
+   },
+   "S041": {
+    "(1, 43)": 3
+   },
+   "S042": {
+    "(1, 43)": 1,
+    "(20, 43)": 2
+   }
+  },
+  "block_total_cells": {
+   "Total Actual/na": 21,
+   "Total Actual/pos": 73,
+   "Total Actual/zero": 56,
+   "Total Planned/na": 21,
+   "Total Planned/pos": 66,
+   "Total Planned/zero": 63
+  },
+  "block_total_hardcoded_cells": [
+   "D15",
+   "E15",
+   "F15",
+   "G15",
+   "H15",
+   "I15",
+   "J15",
+   "K15",
+   "L15",
+   "M15",
+   "N15",
+   "O15",
+   "P15",
+   "Q15",
+   "R15",
+   "S15",
+   "T15",
+   "U15",
+   "V15",
+   "W15",
+   "X15",
+   "Y15",
+   "Z15",
+   "AA15",
+   "AB15",
+   "AC15",
+   "AD15",
+   "AE15",
+   "AF15",
+   "AG15",
+   "AH15",
+   "AI15",
+   "AJ15",
+   "AK15",
+   "AL15",
+   "AM15",
+   "AN15",
+   "AO15",
+   "AP15",
+   "AQ15",
+   "AR15",
+   "AS15",
+   "AT15",
+   "D16",
+   "E16",
+   "F16",
+   "G16",
+   "H16",
+   "I16",
+   "J16",
+   "K16",
+   "L16",
+   "M16",
+   "N16",
+   "O16",
+   "P16",
+   "Q16",
+   "R16",
+   "S16",
+   "T16",
+   "U16",
+   "V16",
+   "W16",
+   "X16",
+   "Y16",
+   "Z16",
+   "AA16",
+   "AB16",
+   "AC16",
+   "AD16",
+   "AE16",
+   "AF16",
+   "AG16",
+   "AH16",
+   "AI16",
+   "AJ16",
+   "AK16",
+   "AL16",
+   "AM16",
+   "AN16",
+   "AO16",
+   "AP16",
+   "AQ16",
+   "AR16",
+   "AS16",
+   "AT16",
+   "AS30",
+   "AT30",
+   "AS31",
+   "AT31",
+   "AS45",
+   "AT45",
+   "AS46",
+   "AT46"
+  ],
+  "block_total_formula_patterns": [
+   {
+    "n": 103,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Planned\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Planned\",R[+1]:R[+10]))"
+   },
+   {
+    "n": 103,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Actual\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Actual\",R[+1]:R[+10]))"
+   }
+  ],
+  "block_total_recon_mismatches": [],
+  "block_total_recon_mismatch_count": 0,
+  "all_tables_rows": [
+   "Total Planned",
+   "Total Actual",
+   "Cumulative Planned",
+   "Cumulative Actual"
+  ],
+  "all_tables_cells": {
+   "Cumulative Actual/na": 7,
+   "Cumulative Actual/pos": 43,
+   "Cumulative Planned/na": 7,
+   "Cumulative Planned/pos": 43,
+   "Total Actual/na": 7,
+   "Total Actual/pos": 41,
+   "Total Actual/zero": 2,
+   "Total Planned/na": 7,
+   "Total Planned/pos": 40,
+   "Total Planned/zero": 3
+  },
+  "all_tables_hardcoded_cells": [],
+  "all_tables_recon_mismatches": [],
+  "all_tables_recon_mismatch_count": 0,
+  "all_tables_formulas": {
+   "Total Planned": "=IF(COUNTIFS($C$5:$C$44,\"Planned\",D$5:D$44,\"<>\")=0,NA(),SUMIF($C$5:$C$44,\"Planned\",D$5:D$44))",
+   "Total Actual": "=IF(COUNTIFS($C$5:$C$44,\"Actual\",D$5:D$44,\"<>\")=0,NA(),SUMIF($C$5:$C$44,\"Actual\",D$5:D$44))",
+   "Cumulative Planned": "=IF(ISNUMBER(D52),SUMIF($D52:D52,\">-1E+99\"),NA())",
+   "Cumulative Actual": "=IF(ISNUMBER(D53),SUMIF($D53:D53,\">-1E+99\"),NA())"
+  },
+  "kpi_rebuild": {
+   "weeks_actual_gt_planned": 30,
+   "weeks_with_actual": 43,
+   "longest_streak_actual_gt_planned": 7,
+   "current_streak_actual_gt_planned": 0,
+   "latest_week_label_on_all_tables_header": "Week 43",
+   "latest_position": 43,
+   "latest_report_index_by_subblock_label": 45
+  },
+  "dashboard_cells": {
+   "BD1": {
+    "value": "DASHBOARD \u2013 620",
+    "formula": null
+   },
+   "BD2": {
+    "value": "All tables on this sheet. Planned = earned hrs, Actual = hrs worked. Updates automatically when new weeks are added (weeks 1\u201352 are covered).",
+    "formula": null
+   },
+   "BD4": {
+    "value": "Metric",
+    "formula": null
+   },
+   "BH4": {
+    "value": "Value",
+    "formula": null
+   },
+   "BD5": {
+    "value": "Total planned (hrs)",
+    "formula": null
+   },
+   "BH5": {
+    "value": 34831,
+    "formula": "=IFERROR(SUMIF($D$52:$BA$52,\">-1E+99\"),0)"
+   },
+   "BD6": {
+    "value": "Total actual (hrs)",
+    "formula": null
+   },
+   "BH6": {
+    "value": 22634,
+    "formula": "=IFERROR(SUMIF($D$53:$BA$53,\">-1E+99\"),0)"
+   },
+   "BD7": {
+    "value": "Variance: actual \u2013 planned",
+    "formula": null
+   },
+   "BH7": {
+    "value": -12197,
+    "formula": "=BH6-BH5"
+   },
+   "BD8": {
+    "value": "Planned \u00f7 Actual",
+    "formula": null
+   },
+   "BH8": {
+    "value": 1.53888,
+    "formula": "=IFERROR(BH5/BH6,\"-\")"
+   },
+   "BD9": {
+    "value": "Weeks actual > planned",
+    "formula": null
+   },
+   "BH9": {
+    "value": "#VALUE!",
+    "formula": "=SUMPRODUCT(--(IFERROR($D$53:$BA$53,0)>IFERROR($D$52:$BA$52,0)),--ISNUMBER($D$53:$BA$53))"
+   },
+   "BD10": {
+    "value": "Latest week with data",
+    "formula": null
+   },
+   "BH10": {
+    "value": "Week 43",
+    "formula": "=IFERROR(LOOKUP(2,1/ISNUMBER($D$52:$BA$52),$D$51:$BA$51),\"-\")"
+   }
+  },
+  "stray_cells_right_of_blocks": [],
+  "stray_cell_count": 0
+ },
+ "630": {
+  "dimensions": "A1:BQ130",
+  "B1": "Dashboard & charts \u2192",
+  "sub_team_blocks": 8,
+  "block_header_rows": [
+   4,
+   19,
+   34,
+   49,
+   64,
+   79,
+   94,
+   109
+  ],
+  "block_spacing": [
+   15
+  ],
+  "all_tables_header_row": 126,
+  "all_tables_offset_from_last_block": 17,
+  "week_columns": "D..BC (52)",
+  "block_kinds": {
+   "Weekly Direct": 8
+  },
+  "row_layouts": [
+   {
+    "count": 8,
+    "rows": [
+     [
+      "S036",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S037",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S040",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S041",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S042",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "Total",
+      "Total Planned"
+     ],
+     [
+      null,
+      "Total Actual"
+     ]
+    ]
+   }
+  ],
+  "week_label_traps": [],
+  "scode_cell_kinds": {
+   "Planned": {
+    "zero": 1149,
+    "blank": 496,
+    "pos": 427,
+    "neg": 8
+   },
+   "Actual": {
+    "zero": 1161,
+    "blank": 496,
+    "pos": 417,
+    "neg": 6
+   }
+  },
+  "scode_first_last_position": {
+   "S036": {
+    "(1, 37)": 8
+   },
+   "S037": {
+    "(1, 45)": 8
+   },
+   "S040": {
+    "(1, 45)": 8
+   },
+   "S041": {
+    "(1, 45)": 8
+   },
+   "S042": {
+    "(20, 45)": 8
+   }
+  },
+  "block_total_cells": {
+   "Total Actual/na": 56,
+   "Total Actual/neg": 1,
+   "Total Actual/pos": 318,
+   "Total Actual/zero": 41,
+   "Total Planned/na": 56,
+   "Total Planned/pos": 320,
+   "Total Planned/zero": 40
+  },
+  "block_total_hardcoded_cells": [
+   "AU15",
+   "AV15",
+   "AU16",
+   "AV16",
+   "AU30",
+   "AV30",
+   "AU31",
+   "AV31",
+   "AU45",
+   "AV45",
+   "AU46",
+   "AV46",
+   "AU60",
+   "AV60",
+   "AU61",
+   "AV61",
+   "AU75",
+   "AV75",
+   "AU76",
+   "AV76",
+   "AU90",
+   "AV90",
+   "AU91",
+   "AV91",
+   "AU105",
+   "AV105",
+   "AU106",
+   "AV106",
+   "AU120",
+   "AV120",
+   "AU121",
+   "AV121"
+  ],
+  "block_total_formula_patterns": [
+   {
+    "n": 400,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Planned\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Planned\",R[+1]:R[+10]))"
+   },
+   {
+    "n": 400,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Actual\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Actual\",R[+1]:R[+10]))"
+   }
+  ],
+  "block_total_recon_mismatches": [],
+  "block_total_recon_mismatch_count": 0,
+  "all_tables_rows": [
+   "Total Planned",
+   "Total Actual",
+   "Cumulative Planned",
+   "Cumulative Actual"
+  ],
+  "all_tables_cells": {
+   "Cumulative Actual/na": 7,
+   "Cumulative Actual/pos": 45,
+   "Cumulative Planned/na": 7,
+   "Cumulative Planned/pos": 45,
+   "Total Actual/na": 7,
+   "Total Actual/pos": 45,
+   "Total Planned/na": 7,
+   "Total Planned/pos": 45
+  },
+  "all_tables_hardcoded_cells": [],
+  "all_tables_recon_mismatches": [],
+  "all_tables_recon_mismatch_count": 0,
+  "all_tables_formulas": {
+   "Total Planned": "=IF(COUNTIFS($C$5:$C$119,\"Planned\",D$5:D$119,\"<>\")=0,NA(),SUMIF($C$5:$C$119,\"Planned\",D$5:D$119))",
+   "Total Actual": "=IF(COUNTIFS($C$5:$C$119,\"Actual\",D$5:D$119,\"<>\")=0,NA(),SUMIF($C$5:$C$119,\"Actual\",D$5:D$119))",
+   "Cumulative Planned": "=IF(ISNUMBER(D127),SUMIF($D127:D127,\">-1E+99\"),NA())",
+   "Cumulative Actual": "=IF(ISNUMBER(D128),SUMIF($D128:D128,\">-1E+99\"),NA())"
+  },
+  "kpi_rebuild": {
+   "weeks_actual_gt_planned": 20,
+   "weeks_with_actual": 45,
+   "longest_streak_actual_gt_planned": 4,
+   "current_streak_actual_gt_planned": 0,
+   "latest_week_label_on_all_tables_header": "Week 45",
+   "latest_position": 45,
+   "latest_report_index_by_subblock_label": 45
+  },
+  "dashboard_cells": {
+   "BF1": {
+    "value": "DASHBOARD \u2013 630",
+    "formula": null
+   },
+   "BF2": {
+    "value": "All tables on this sheet. Planned = earned hrs, Actual = hrs worked. Updates automatically when new weeks are added (weeks 1\u201352 are covered).",
+    "formula": null
+   },
+   "BB4": {
+    "value": "Week 51",
+    "formula": null
+   },
+   "BC4": {
+    "value": "Week 52",
+    "formula": null
+   },
+   "BF4": {
+    "value": "Metric",
+    "formula": null
+   },
+   "BJ4": {
+    "value": "Value",
+    "formula": null
+   },
+   "BF5": {
+    "value": "Total planned (hrs)",
+    "formula": null
+   },
+   "BJ5": {
+    "value": 363694,
+    "formula": "=IFERROR(SUMIF($D$127:$BC$127,\">-1E+99\"),0)"
+   },
+   "BF6": {
+    "value": "Total actual (hrs)",
+    "formula": null
+   },
+   "BJ6": {
+    "value": 315667,
+    "formula": "=IFERROR(SUMIF($D$128:$BC$128,\">-1E+99\"),0)"
+   },
+   "BF7": {
+    "value": "Variance: actual \u2013 planned",
+    "formula": null
+   },
+   "BJ7": {
+    "value": -48027,
+    "formula": "=BJ6-BJ5"
+   },
+   "BF8": {
+    "value": "Planned \u00f7 Actual",
+    "formula": null
+   },
+   "BJ8": {
+    "value": 1.152145,
+    "formula": "=IFERROR(BJ5/BJ6,\"-\")"
+   },
+   "BF9": {
+    "value": "Weeks actual > planned",
+    "formula": null
+   },
+   "BJ9": {
+    "value": "#VALUE!",
+    "formula": "=SUMPRODUCT(--(IFERROR($D$128:$BC$128,0)>IFERROR($D$127:$BC$127,0)),--ISNUMBER($D$128:$BC$128))"
+   },
+   "BF10": {
+    "value": "Latest week with data",
+    "formula": null
+   },
+   "BJ10": {
+    "value": "Week 45",
+    "formula": "=IFERROR(LOOKUP(2,1/ISNUMBER($D$127:$BC$127),$D$126:$BC$126),\"-\")"
+   }
+  },
+  "stray_cells_right_of_blocks": [],
+  "stray_cell_count": 0
+ },
+ "640": {
+  "dimensions": "A1:BQ145",
+  "B1": "Dashboard & charts \u2192",
+  "sub_team_blocks": 9,
+  "block_header_rows": [
+   4,
+   19,
+   34,
+   49,
+   64,
+   79,
+   94,
+   109,
+   124
+  ],
+  "block_spacing": [
+   15
+  ],
+  "all_tables_header_row": 141,
+  "all_tables_offset_from_last_block": 17,
+  "week_columns": "D..BC (52)",
+  "block_kinds": {
+   "Weekly Direct": 9
+  },
+  "row_layouts": [
+   {
+    "count": 9,
+    "rows": [
+     [
+      "S036",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S037",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S040",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S041",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S042",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "Total",
+      "Total Planned"
+     ],
+     [
+      null,
+      "Total Actual"
+     ]
+    ]
+   }
+  ],
+  "week_label_traps": [],
+  "scode_cell_kinds": {
+   "Planned": {
+    "zero": 1147,
+    "neg": 15,
+    "blank": 778,
+    "pos": 400
+   },
+   "Actual": {
+    "zero": 1142,
+    "blank": 778,
+    "neg": 1,
+    "pos": 419
+   }
+  },
+  "scode_first_last_position": {
+   "S036": {
+    "(1, 37)": 7,
+    "None": 2
+   },
+   "S037": {
+    "(1, 45)": 7,
+    "(44, 45)": 1,
+    "(43, 45)": 1
+   },
+   "S040": {
+    "(1, 45)": 9
+   },
+   "S041": {
+    "(1, 45)": 8,
+    "(39, 45)": 1
+   },
+   "S042": {
+    "(20, 45)": 8,
+    "(43, 45)": 1
+   }
+  },
+  "block_total_cells": {
+   "Total Actual/na": 63,
+   "Total Actual/pos": 374,
+   "Total Actual/zero": 31,
+   "Total Planned/na": 63,
+   "Total Planned/neg": 8,
+   "Total Planned/pos": 353,
+   "Total Planned/zero": 44
+  },
+  "block_total_hardcoded_cells": [
+   "AU15",
+   "AV15",
+   "AU16",
+   "AV16",
+   "AU30",
+   "AV30",
+   "AU31",
+   "AV31",
+   "AU45",
+   "AV45",
+   "AU46",
+   "AV46",
+   "AU60",
+   "AV60",
+   "AU61",
+   "AV61",
+   "AU75",
+   "AV75",
+   "AU76",
+   "AV76",
+   "AU90",
+   "AV90",
+   "AU91",
+   "AV91",
+   "AU105",
+   "AV105",
+   "AU106",
+   "AV106",
+   "AU120",
+   "AV120",
+   "AU121",
+   "AV121",
+   "AU135",
+   "AV135",
+   "AU136",
+   "AV136"
+  ],
+  "block_total_formula_patterns": [
+   {
+    "n": 450,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Planned\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Planned\",R[+1]:R[+10]))"
+   },
+   {
+    "n": 450,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Actual\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Actual\",R[+1]:R[+10]))"
+   }
+  ],
+  "block_total_recon_mismatches": [],
+  "block_total_recon_mismatch_count": 0,
+  "all_tables_rows": [
+   "Total Planned",
+   "Total Actual",
+   "Cumulative Planned",
+   "Cumulative Actual"
+  ],
+  "all_tables_cells": {
+   "Cumulative Actual/na": 7,
+   "Cumulative Actual/pos": 45,
+   "Cumulative Planned/na": 7,
+   "Cumulative Planned/pos": 45,
+   "Total Actual/na": 7,
+   "Total Actual/pos": 45,
+   "Total Planned/na": 7,
+   "Total Planned/neg": 1,
+   "Total Planned/pos": 44
+  },
+  "all_tables_hardcoded_cells": [],
+  "all_tables_recon_mismatches": [],
+  "all_tables_recon_mismatch_count": 0,
+  "all_tables_formulas": {
+   "Total Planned": "=IF(COUNTIFS($C$5:$C$134,\"Planned\",D$5:D$134,\"<>\")=0,NA(),SUMIF($C$5:$C$134,\"Planned\",D$5:D$134))",
+   "Total Actual": "=IF(COUNTIFS($C$5:$C$134,\"Actual\",D$5:D$134,\"<>\")=0,NA(),SUMIF($C$5:$C$134,\"Actual\",D$5:D$134))",
+   "Cumulative Planned": "=IF(ISNUMBER(D142),SUMIF($D142:D142,\">-1E+99\"),NA())",
+   "Cumulative Actual": "=IF(ISNUMBER(D143),SUMIF($D143:D143,\">-1E+99\"),NA())"
+  },
+  "kpi_rebuild": {
+   "weeks_actual_gt_planned": 36,
+   "weeks_with_actual": 45,
+   "longest_streak_actual_gt_planned": 18,
+   "current_streak_actual_gt_planned": 0,
+   "latest_week_label_on_all_tables_header": "Week 45",
+   "latest_position": 45,
+   "latest_report_index_by_subblock_label": 45
+  },
+  "dashboard_cells": {
+   "BF1": {
+    "value": "DASHBOARD \u2013 640",
+    "formula": null
+   },
+   "BF2": {
+    "value": "All tables on this sheet. Planned = earned hrs, Actual = hrs worked. Updates automatically when new weeks are added (weeks 1\u201352 are covered).",
+    "formula": null
+   },
+   "BB4": {
+    "value": "Week 51",
+    "formula": null
+   },
+   "BC4": {
+    "value": "Week 52",
+    "formula": null
+   },
+   "BF4": {
+    "value": "Metric",
+    "formula": null
+   },
+   "BJ4": {
+    "value": "Value",
+    "formula": null
+   },
+   "BF5": {
+    "value": "Total planned (hrs)",
+    "formula": null
+   },
+   "BJ5": {
+    "value": 291674,
+    "formula": "=IFERROR(SUMIF($D$142:$BC$142,\">-1E+99\"),0)"
+   },
+   "BF6": {
+    "value": "Total actual (hrs)",
+    "formula": null
+   },
+   "BJ6": {
+    "value": 306388,
+    "formula": "=IFERROR(SUMIF($D$143:$BC$143,\">-1E+99\"),0)"
+   },
+   "BF7": {
+    "value": "Variance: actual \u2013 planned",
+    "formula": null
+   },
+   "BJ7": {
+    "value": 14714,
+    "formula": "=BJ6-BJ5"
+   },
+   "BF8": {
+    "value": "Planned \u00f7 Actual",
+    "formula": null
+   },
+   "BJ8": {
+    "value": 0.951976,
+    "formula": "=IFERROR(BJ5/BJ6,\"-\")"
+   },
+   "BF9": {
+    "value": "Weeks actual > planned",
+    "formula": null
+   },
+   "BJ9": {
+    "value": "#VALUE!",
+    "formula": "=SUMPRODUCT(--(IFERROR($D$143:$BC$143,0)>IFERROR($D$142:$BC$142,0)),--ISNUMBER($D$143:$BC$143))"
+   },
+   "BF10": {
+    "value": "Latest week with data",
+    "formula": null
+   },
+   "BJ10": {
+    "value": "Week 45",
+    "formula": "=IFERROR(LOOKUP(2,1/ISNUMBER($D$142:$BC$142),$D$141:$BC$141),\"-\")"
+   }
+  },
+  "stray_cells_right_of_blocks": [],
+  "stray_cell_count": 0
+ },
+ "650": {
+  "dimensions": "A1:BQ145",
+  "B1": "Dashboard & charts \u2192",
+  "sub_team_blocks": 9,
+  "block_header_rows": [
+   4,
+   19,
+   34,
+   49,
+   64,
+   79,
+   94,
+   109,
+   124
+  ],
+  "block_spacing": [
+   15
+  ],
+  "all_tables_header_row": 141,
+  "all_tables_offset_from_last_block": 17,
+  "week_columns": "D..BC (52)",
+  "block_kinds": {
+   "Weekly Direct": 9
+  },
+  "row_layouts": [
+   {
+    "count": 9,
+    "rows": [
+     [
+      "S036",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S037",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S040",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S041",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S042",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "Total",
+      "Total Planned"
+     ],
+     [
+      null,
+      "Total Actual"
+     ]
+    ]
+   }
+  ],
+  "week_label_traps": [],
+  "scode_cell_kinds": {
+   "Planned": {
+    "zero": 1298,
+    "pos": 291,
+    "blank": 748,
+    "neg": 3
+   },
+   "Actual": {
+    "zero": 1250,
+    "pos": 341,
+    "blank": 748,
+    "neg": 1
+   }
+  },
+  "scode_first_last_position": {
+   "S036": {
+    "(1, 37)": 8,
+    "None": 1
+   },
+   "S037": {
+    "(1, 45)": 8,
+    "(44, 45)": 1
+   },
+   "S040": {
+    "(1, 45)": 8,
+    "(44, 45)": 1
+   },
+   "S041": {
+    "(1, 45)": 8,
+    "(44, 45)": 1
+   },
+   "S042": {
+    "(20, 45)": 8,
+    "(44, 45)": 1
+   }
+  },
+  "block_total_cells": {
+   "Total Actual/na": 106,
+   "Total Actual/pos": 215,
+   "Total Actual/zero": 147,
+   "Total Planned/na": 106,
+   "Total Planned/neg": 1,
+   "Total Planned/pos": 182,
+   "Total Planned/zero": 179
+  },
+  "block_total_hardcoded_cells": [
+   "AU15",
+   "AV15",
+   "AU16",
+   "AV16",
+   "AU30",
+   "AV30",
+   "AU31",
+   "AV31",
+   "AU45",
+   "AV45",
+   "AU46",
+   "AV46",
+   "AU60",
+   "AV60",
+   "AU61",
+   "AV61",
+   "AU75",
+   "AV75",
+   "AU76",
+   "AV76",
+   "AU90",
+   "AV90",
+   "AU91",
+   "AV91",
+   "AU105",
+   "AV105",
+   "AU106",
+   "AV106",
+   "AU120",
+   "AV120",
+   "AU121",
+   "AV121",
+   "AU135",
+   "AV135",
+   "AU136",
+   "AV136"
+  ],
+  "block_total_formula_patterns": [
+   {
+    "n": 450,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Planned\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Planned\",R[+1]:R[+10]))"
+   },
+   {
+    "n": 450,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Actual\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Actual\",R[+1]:R[+10]))"
+   }
+  ],
+  "block_total_recon_mismatches": [],
+  "block_total_recon_mismatch_count": 0,
+  "all_tables_rows": [
+   "Total Planned",
+   "Total Actual",
+   "Cumulative Planned",
+   "Cumulative Actual"
+  ],
+  "all_tables_cells": {
+   "Cumulative Actual/na": 7,
+   "Cumulative Actual/pos": 45,
+   "Cumulative Planned/na": 7,
+   "Cumulative Planned/pos": 45,
+   "Total Actual/na": 7,
+   "Total Actual/pos": 45,
+   "Total Planned/na": 7,
+   "Total Planned/pos": 45
+  },
+  "all_tables_hardcoded_cells": [],
+  "all_tables_recon_mismatches": [],
+  "all_tables_recon_mismatch_count": 0,
+  "all_tables_formulas": {
+   "Total Planned": "=IF(COUNTIFS($C$5:$C$134,\"Planned\",D$5:D$134,\"<>\")=0,NA(),SUMIF($C$5:$C$134,\"Planned\",D$5:D$134))",
+   "Total Actual": "=IF(COUNTIFS($C$5:$C$134,\"Actual\",D$5:D$134,\"<>\")=0,NA(),SUMIF($C$5:$C$134,\"Actual\",D$5:D$134))",
+   "Cumulative Planned": "=IF(ISNUMBER(D142),SUMIF($D142:D142,\">-1E+99\"),NA())",
+   "Cumulative Actual": "=IF(ISNUMBER(D143),SUMIF($D143:D143,\">-1E+99\"),NA())"
+  },
+  "kpi_rebuild": {
+   "weeks_actual_gt_planned": 31,
+   "weeks_with_actual": 45,
+   "longest_streak_actual_gt_planned": 9,
+   "current_streak_actual_gt_planned": 0,
+   "latest_week_label_on_all_tables_header": "Week 45",
+   "latest_position": 45,
+   "latest_report_index_by_subblock_label": 45
+  },
+  "dashboard_cells": {
+   "BF1": {
+    "value": "DASHBOARD \u2013 650",
+    "formula": null
+   },
+   "BF2": {
+    "value": "All tables on this sheet. Planned = earned hrs, Actual = hrs worked. Updates automatically when new weeks are added (weeks 1\u201352 are covered).",
+    "formula": null
+   },
+   "BB4": {
+    "value": "Week 51",
+    "formula": null
+   },
+   "BC4": {
+    "value": "Week 52",
+    "formula": null
+   },
+   "BF4": {
+    "value": "Metric",
+    "formula": null
+   },
+   "BJ4": {
+    "value": "Value",
+    "formula": null
+   },
+   "BF5": {
+    "value": "Total planned (hrs)",
+    "formula": null
+   },
+   "BJ5": {
+    "value": 310475,
+    "formula": "=IFERROR(SUMIF($D$142:$BC$142,\">-1E+99\"),0)"
+   },
+   "BF6": {
+    "value": "Total actual (hrs)",
+    "formula": null
+   },
+   "BJ6": {
+    "value": 266798,
+    "formula": "=IFERROR(SUMIF($D$143:$BC$143,\">-1E+99\"),0)"
+   },
+   "BF7": {
+    "value": "Variance: actual \u2013 planned",
+    "formula": null
+   },
+   "BJ7": {
+    "value": -43677,
+    "formula": "=BJ6-BJ5"
+   },
+   "BF8": {
+    "value": "Planned \u00f7 Actual",
+    "formula": null
+   },
+   "BJ8": {
+    "value": 1.163708,
+    "formula": "=IFERROR(BJ5/BJ6,\"-\")"
+   },
+   "BF9": {
+    "value": "Weeks actual > planned",
+    "formula": null
+   },
+   "BJ9": {
+    "value": "#VALUE!",
+    "formula": "=SUMPRODUCT(--(IFERROR($D$143:$BC$143,0)>IFERROR($D$142:$BC$142,0)),--ISNUMBER($D$143:$BC$143))"
+   },
+   "BF10": {
+    "value": "Latest week with data",
+    "formula": null
+   },
+   "BJ10": {
+    "value": "Week 45",
+    "formula": "=IFERROR(LOOKUP(2,1/ISNUMBER($D$142:$BC$142),$D$141:$BC$141),\"-\")"
+   }
+  },
+  "stray_cells_right_of_blocks": [],
+  "stray_cell_count": 0
+ },
+ "660": {
+  "dimensions": "A1:BQ130",
+  "B1": "Dashboard & charts \u2192",
+  "sub_team_blocks": 8,
+  "block_header_rows": [
+   4,
+   19,
+   34,
+   49,
+   64,
+   79,
+   94,
+   109
+  ],
+  "block_spacing": [
+   15
+  ],
+  "all_tables_header_row": 126,
+  "all_tables_offset_from_last_block": 17,
+  "week_columns": "D..BC (52)",
+  "block_kinds": {
+   "Weekly Direct": 8
+  },
+  "row_layouts": [
+   {
+    "count": 8,
+    "rows": [
+     [
+      "S036",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S037",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S040",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S041",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S042",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "Total",
+      "Total Planned"
+     ],
+     [
+      null,
+      "Total Actual"
+     ]
+    ]
+   }
+  ],
+  "week_label_traps": [],
+  "scode_cell_kinds": {
+   "Planned": {
+    "zero": 1084,
+    "pos": 231,
+    "blank": 763,
+    "neg": 2
+   },
+   "Actual": {
+    "zero": 1087,
+    "blank": 763,
+    "pos": 229,
+    "neg": 1
+   }
+  },
+  "scode_first_last_position": {
+   "S036": {
+    "(1, 37)": 6,
+    "None": 1,
+    "(25, 37)": 1
+   },
+   "S037": {
+    "(1, 45)": 6,
+    "(44, 45)": 1,
+    "(25, 45)": 1
+   },
+   "S040": {
+    "(1, 45)": 7,
+    "(44, 45)": 1
+   },
+   "S041": {
+    "(1, 45)": 6,
+    "(44, 45)": 1,
+    "(25, 45)": 1
+   },
+   "S042": {
+    "(20, 45)": 6,
+    "(44, 45)": 1,
+    "(25, 45)": 1
+   }
+  },
+  "block_total_cells": {
+   "Total Actual/na": 99,
+   "Total Actual/pos": 206,
+   "Total Actual/zero": 111,
+   "Total Planned/na": 99,
+   "Total Planned/neg": 1,
+   "Total Planned/pos": 182,
+   "Total Planned/zero": 134
+  },
+  "block_total_hardcoded_cells": [
+   "AU15",
+   "AV15",
+   "AU16",
+   "AV16",
+   "AU30",
+   "AV30",
+   "AU31",
+   "AV31",
+   "AU45",
+   "AV45",
+   "AU46",
+   "AV46",
+   "AU60",
+   "AV60",
+   "AU61",
+   "AV61",
+   "AU75",
+   "AV75",
+   "AU76",
+   "AV76",
+   "AU90",
+   "AV90",
+   "AU91",
+   "AV91",
+   "AU105",
+   "AV105",
+   "AU106",
+   "AV106",
+   "AU120",
+   "AV120",
+   "AU121",
+   "AV121"
+  ],
+  "block_total_formula_patterns": [
+   {
+    "n": 400,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Planned\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Planned\",R[+1]:R[+10]))"
+   },
+   {
+    "n": 400,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Actual\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Actual\",R[+1]:R[+10]))"
+   }
+  ],
+  "block_total_recon_mismatches": [],
+  "block_total_recon_mismatch_count": 0,
+  "all_tables_rows": [
+   "Total Planned",
+   "Total Actual",
+   "Cumulative Planned",
+   "Cumulative Actual"
+  ],
+  "all_tables_cells": {
+   "Cumulative Actual/na": 7,
+   "Cumulative Actual/pos": 45,
+   "Cumulative Planned/na": 7,
+   "Cumulative Planned/pos": 45,
+   "Total Actual/na": 7,
+   "Total Actual/pos": 45,
+   "Total Planned/na": 7,
+   "Total Planned/neg": 1,
+   "Total Planned/pos": 41,
+   "Total Planned/zero": 3
+  },
+  "all_tables_hardcoded_cells": [],
+  "all_tables_recon_mismatches": [],
+  "all_tables_recon_mismatch_count": 0,
+  "all_tables_formulas": {
+   "Total Planned": "=IF(COUNTIFS($C$5:$C$119,\"Planned\",D$5:D$119,\"<>\")=0,NA(),SUMIF($C$5:$C$119,\"Planned\",D$5:D$119))",
+   "Total Actual": "=IF(COUNTIFS($C$5:$C$119,\"Actual\",D$5:D$119,\"<>\")=0,NA(),SUMIF($C$5:$C$119,\"Actual\",D$5:D$119))",
+   "Cumulative Planned": "=IF(ISNUMBER(D127),SUMIF($D127:D127,\">-1E+99\"),NA())",
+   "Cumulative Actual": "=IF(ISNUMBER(D128),SUMIF($D128:D128,\">-1E+99\"),NA())"
+  },
+  "kpi_rebuild": {
+   "weeks_actual_gt_planned": 31,
+   "weeks_with_actual": 45,
+   "longest_streak_actual_gt_planned": 13,
+   "current_streak_actual_gt_planned": 3,
+   "latest_week_label_on_all_tables_header": "Week 45",
+   "latest_position": 45,
+   "latest_report_index_by_subblock_label": 45
+  },
+  "dashboard_cells": {
+   "BF1": {
+    "value": "DASHBOARD \u2013 660",
+    "formula": null
+   },
+   "BF2": {
+    "value": "All tables on this sheet. Planned = earned hrs, Actual = hrs worked. Updates automatically when new weeks are added (weeks 1\u201352 are covered).",
+    "formula": null
+   },
+   "BB4": {
+    "value": "Week 51",
+    "formula": null
+   },
+   "BC4": {
+    "value": "Week 52",
+    "formula": null
+   },
+   "BF4": {
+    "value": "Metric",
+    "formula": null
+   },
+   "BJ4": {
+    "value": "Value",
+    "formula": null
+   },
+   "BF5": {
+    "value": "Total planned (hrs)",
+    "formula": null
+   },
+   "BJ5": {
+    "value": 183758,
+    "formula": "=IFERROR(SUMIF($D$127:$BC$127,\">-1E+99\"),0)"
+   },
+   "BF6": {
+    "value": "Total actual (hrs)",
+    "formula": null
+   },
+   "BJ6": {
+    "value": 121209,
+    "formula": "=IFERROR(SUMIF($D$128:$BC$128,\">-1E+99\"),0)"
+   },
+   "BF7": {
+    "value": "Variance: actual \u2013 planned",
+    "formula": null
+   },
+   "BJ7": {
+    "value": -62549,
+    "formula": "=BJ6-BJ5"
+   },
+   "BF8": {
+    "value": "Planned \u00f7 Actual",
+    "formula": null
+   },
+   "BJ8": {
+    "value": 1.516043,
+    "formula": "=IFERROR(BJ5/BJ6,\"-\")"
+   },
+   "BF9": {
+    "value": "Weeks actual > planned",
+    "formula": null
+   },
+   "BJ9": {
+    "value": "#VALUE!",
+    "formula": "=SUMPRODUCT(--(IFERROR($D$128:$BC$128,0)>IFERROR($D$127:$BC$127,0)),--ISNUMBER($D$128:$BC$128))"
+   },
+   "BF10": {
+    "value": "Latest week with data",
+    "formula": null
+   },
+   "BJ10": {
+    "value": "Week 45",
+    "formula": "=IFERROR(LOOKUP(2,1/ISNUMBER($D$127:$BC$127),$D$126:$BC$126),\"-\")"
+   }
+  },
+  "stray_cells_right_of_blocks": [],
+  "stray_cell_count": 0
+ },
+ "670": {
+  "dimensions": "A1:BQ130",
+  "B1": "Dashboard & charts \u2192",
+  "sub_team_blocks": 8,
+  "block_header_rows": [
+   4,
+   19,
+   34,
+   49,
+   64,
+   79,
+   94,
+   109
+  ],
+  "block_spacing": [
+   15
+  ],
+  "all_tables_header_row": 126,
+  "all_tables_offset_from_last_block": 17,
+  "week_columns": "D..BC (52)",
+  "block_kinds": {
+   "Weekly Direct": 8
+  },
+  "row_layouts": [
+   {
+    "count": 8,
+    "rows": [
+     [
+      "S036",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S037",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S040",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S041",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S042",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "Total",
+      "Total Planned"
+     ],
+     [
+      null,
+      "Total Actual"
+     ]
+    ]
+   }
+  ],
+  "week_label_traps": [],
+  "scode_cell_kinds": {
+   "Planned": {
+    "zero": 1101,
+    "pos": 288,
+    "blank": 686,
+    "neg": 5
+   },
+   "Actual": {
+    "zero": 1069,
+    "blank": 686,
+    "pos": 324,
+    "neg": 1
+   }
+  },
+  "scode_first_last_position": {
+   "S036": {
+    "(1, 37)": 7,
+    "None": 1
+   },
+   "S037": {
+    "(1, 45)": 7,
+    "(44, 45)": 1
+   },
+   "S040": {
+    "(1, 45)": 7,
+    "(44, 45)": 1
+   },
+   "S041": {
+    "(1, 45)": 7,
+    "(44, 45)": 1
+   },
+   "S042": {
+    "(20, 45)": 7,
+    "(44, 45)": 1
+   }
+  },
+  "block_total_cells": {
+   "Total Actual/na": 99,
+   "Total Actual/pos": 241,
+   "Total Actual/zero": 76,
+   "Total Planned/na": 99,
+   "Total Planned/neg": 2,
+   "Total Planned/pos": 200,
+   "Total Planned/zero": 115
+  },
+  "block_total_hardcoded_cells": [
+   "AU15",
+   "AV15",
+   "AU16",
+   "AV16",
+   "AU30",
+   "AV30",
+   "AU31",
+   "AV31",
+   "AU45",
+   "AV45",
+   "AU46",
+   "AV46",
+   "AU60",
+   "AV60",
+   "AU61",
+   "AV61",
+   "AU75",
+   "AV75",
+   "AU76",
+   "AV76",
+   "AU90",
+   "AV90",
+   "AU91",
+   "AV91",
+   "AU105",
+   "AV105",
+   "AU106",
+   "AV106",
+   "AU120",
+   "AV120",
+   "AU121",
+   "AV121"
+  ],
+  "block_total_formula_patterns": [
+   {
+    "n": 400,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Planned\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Planned\",R[+1]:R[+10]))"
+   },
+   {
+    "n": 400,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Actual\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Actual\",R[+1]:R[+10]))"
+   }
+  ],
+  "block_total_recon_mismatches": [],
+  "block_total_recon_mismatch_count": 0,
+  "all_tables_rows": [
+   "Total Planned",
+   "Total Actual",
+   "Cumulative Planned",
+   "Cumulative Actual"
+  ],
+  "all_tables_cells": {
+   "Cumulative Actual/na": 7,
+   "Cumulative Actual/pos": 45,
+   "Cumulative Planned/na": 7,
+   "Cumulative Planned/pos": 45,
+   "Total Actual/na": 7,
+   "Total Actual/pos": 45,
+   "Total Planned/na": 7,
+   "Total Planned/pos": 44,
+   "Total Planned/zero": 1
+  },
+  "all_tables_hardcoded_cells": [],
+  "all_tables_recon_mismatches": [],
+  "all_tables_recon_mismatch_count": 0,
+  "all_tables_formulas": {
+   "Total Planned": "=IF(COUNTIFS($C$5:$C$119,\"Planned\",D$5:D$119,\"<>\")=0,NA(),SUMIF($C$5:$C$119,\"Planned\",D$5:D$119))",
+   "Total Actual": "=IF(COUNTIFS($C$5:$C$119,\"Actual\",D$5:D$119,\"<>\")=0,NA(),SUMIF($C$5:$C$119,\"Actual\",D$5:D$119))",
+   "Cumulative Planned": "=IF(ISNUMBER(D127),SUMIF($D127:D127,\">-1E+99\"),NA())",
+   "Cumulative Actual": "=IF(ISNUMBER(D128),SUMIF($D128:D128,\">-1E+99\"),NA())"
+  },
+  "kpi_rebuild": {
+   "weeks_actual_gt_planned": 25,
+   "weeks_with_actual": 45,
+   "longest_streak_actual_gt_planned": 13,
+   "current_streak_actual_gt_planned": 1,
+   "latest_week_label_on_all_tables_header": "Week 45",
+   "latest_position": 45,
+   "latest_report_index_by_subblock_label": 45
+  },
+  "dashboard_cells": {
+   "BF1": {
+    "value": "DASHBOARD \u2013 670",
+    "formula": null
+   },
+   "BF2": {
+    "value": "All tables on this sheet. Planned = earned hrs, Actual = hrs worked. Updates automatically when new weeks are added (weeks 1\u201352 are covered).",
+    "formula": null
+   },
+   "BB4": {
+    "value": "Week 51",
+    "formula": null
+   },
+   "BC4": {
+    "value": "Week 52",
+    "formula": null
+   },
+   "BF4": {
+    "value": "Metric",
+    "formula": null
+   },
+   "BJ4": {
+    "value": "Value",
+    "formula": null
+   },
+   "BF5": {
+    "value": "Total planned (hrs)",
+    "formula": null
+   },
+   "BJ5": {
+    "value": 326271,
+    "formula": "=IFERROR(SUMIF($D$127:$BC$127,\">-1E+99\"),0)"
+   },
+   "BF6": {
+    "value": "Total actual (hrs)",
+    "formula": null
+   },
+   "BJ6": {
+    "value": 216910,
+    "formula": "=IFERROR(SUMIF($D$128:$BC$128,\">-1E+99\"),0)"
+   },
+   "BF7": {
+    "value": "Variance: actual \u2013 planned",
+    "formula": null
+   },
+   "BJ7": {
+    "value": -109361,
+    "formula": "=BJ6-BJ5"
+   },
+   "BF8": {
+    "value": "Planned \u00f7 Actual",
+    "formula": null
+   },
+   "BJ8": {
+    "value": 1.504177,
+    "formula": "=IFERROR(BJ5/BJ6,\"-\")"
+   },
+   "BF9": {
+    "value": "Weeks actual > planned",
+    "formula": null
+   },
+   "BJ9": {
+    "value": "#VALUE!",
+    "formula": "=SUMPRODUCT(--(IFERROR($D$128:$BC$128,0)>IFERROR($D$127:$BC$127,0)),--ISNUMBER($D$128:$BC$128))"
+   },
+   "BF10": {
+    "value": "Latest week with data",
+    "formula": null
+   },
+   "BJ10": {
+    "value": "Week 45",
+    "formula": "=IFERROR(LOOKUP(2,1/ISNUMBER($D$127:$BC$127),$D$126:$BC$126),\"-\")"
+   }
+  },
+  "stray_cells_right_of_blocks": [],
+  "stray_cell_count": 0
+ },
+ "680": {
+  "dimensions": "A1:BQ55",
+  "B1": "Dashboard & charts \u2192",
+  "sub_team_blocks": 3,
+  "block_header_rows": [
+   4,
+   19,
+   34
+  ],
+  "block_spacing": [
+   15
+  ],
+  "all_tables_header_row": 51,
+  "all_tables_offset_from_last_block": 17,
+  "week_columns": "D..BC (52)",
+  "block_kinds": {
+   "Weekly Direct": 3
+  },
+  "row_layouts": [
+   {
+    "count": 3,
+    "rows": [
+     [
+      "S036",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S037",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S040",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S041",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S042",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "Total",
+      "Total Planned"
+     ],
+     [
+      null,
+      "Total Actual"
+     ]
+    ]
+   }
+  ],
+  "week_label_traps": [],
+  "scode_cell_kinds": {
+   "Planned": {
+    "zero": 341,
+    "pos": 61,
+    "neg": 2,
+    "blank": 376
+   },
+   "Actual": {
+    "pos": 98,
+    "zero": 306,
+    "blank": 376
+   }
+  },
+  "scode_first_last_position": {
+   "S036": {
+    "(1, 37)": 2,
+    "None": 1
+   },
+   "S037": {
+    "(1, 45)": 2,
+    "(44, 45)": 1
+   },
+   "S040": {
+    "(1, 45)": 2,
+    "(44, 45)": 1
+   },
+   "S041": {
+    "(1, 45)": 2,
+    "(44, 45)": 1
+   },
+   "S042": {
+    "(20, 45)": 2,
+    "(44, 45)": 1
+   }
+  },
+  "block_total_cells": {
+   "Total Actual/na": 64,
+   "Total Actual/pos": 85,
+   "Total Actual/zero": 7,
+   "Total Planned/na": 64,
+   "Total Planned/neg": 2,
+   "Total Planned/pos": 49,
+   "Total Planned/zero": 41
+  },
+  "block_total_hardcoded_cells": [
+   "AU15",
+   "AV15",
+   "AU16",
+   "AV16",
+   "AU30",
+   "AV30",
+   "AU31",
+   "AV31",
+   "AU45",
+   "AV45",
+   "AU46",
+   "AV46"
+  ],
+  "block_total_formula_patterns": [
+   {
+    "n": 150,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Planned\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Planned\",R[+1]:R[+10]))"
+   },
+   {
+    "n": 150,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Actual\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Actual\",R[+1]:R[+10]))"
+   }
+  ],
+  "block_total_recon_mismatches": [],
+  "block_total_recon_mismatch_count": 0,
+  "all_tables_rows": [
+   "Total Planned",
+   "Total Actual",
+   "Cumulative Planned",
+   "Cumulative Actual"
+  ],
+  "all_tables_cells": {
+   "Cumulative Actual/na": 7,
+   "Cumulative Actual/pos": 45,
+   "Cumulative Planned/na": 7,
+   "Cumulative Planned/pos": 45,
+   "Total Actual/na": 7,
+   "Total Actual/pos": 45,
+   "Total Planned/na": 7,
+   "Total Planned/neg": 2,
+   "Total Planned/pos": 30,
+   "Total Planned/zero": 13
+  },
+  "all_tables_hardcoded_cells": [],
+  "all_tables_recon_mismatches": [],
+  "all_tables_recon_mismatch_count": 0,
+  "all_tables_formulas": {
+   "Total Planned": "=IF(COUNTIFS($C$5:$C$44,\"Planned\",D$5:D$44,\"<>\")=0,NA(),SUMIF($C$5:$C$44,\"Planned\",D$5:D$44))",
+   "Total Actual": "=IF(COUNTIFS($C$5:$C$44,\"Actual\",D$5:D$44,\"<>\")=0,NA(),SUMIF($C$5:$C$44,\"Actual\",D$5:D$44))",
+   "Cumulative Planned": "=IF(ISNUMBER(D52),SUMIF($D52:D52,\">-1E+99\"),NA())",
+   "Cumulative Actual": "=IF(ISNUMBER(D53),SUMIF($D53:D53,\">-1E+99\"),NA())"
+  },
+  "kpi_rebuild": {
+   "weeks_actual_gt_planned": 37,
+   "weeks_with_actual": 45,
+   "longest_streak_actual_gt_planned": 13,
+   "current_streak_actual_gt_planned": 9,
+   "latest_week_label_on_all_tables_header": "Week 45",
+   "latest_position": 45,
+   "latest_report_index_by_subblock_label": 45
+  },
+  "dashboard_cells": {
+   "BF1": {
+    "value": "DASHBOARD \u2013 680",
+    "formula": null
+   },
+   "BF2": {
+    "value": "All tables on this sheet. Planned = earned hrs, Actual = hrs worked. Updates automatically when new weeks are added (weeks 1\u201352 are covered).",
+    "formula": null
+   },
+   "BB4": {
+    "value": "Week 51",
+    "formula": null
+   },
+   "BC4": {
+    "value": "Week 52",
+    "formula": null
+   },
+   "BF4": {
+    "value": "Metric",
+    "formula": null
+   },
+   "BJ4": {
+    "value": "Value",
+    "formula": null
+   },
+   "BF5": {
+    "value": "Total planned (hrs)",
+    "formula": null
+   },
+   "BJ5": {
+    "value": 33588,
+    "formula": "=IFERROR(SUMIF($D$52:$BC$52,\">-1E+99\"),0)"
+   },
+   "BF6": {
+    "value": "Total actual (hrs)",
+    "formula": null
+   },
+   "BJ6": {
+    "value": 48076,
+    "formula": "=IFERROR(SUMIF($D$53:$BC$53,\">-1E+99\"),0)"
+   },
+   "BF7": {
+    "value": "Variance: actual \u2013 planned",
+    "formula": null
+   },
+   "BJ7": {
+    "value": 14488,
+    "formula": "=BJ6-BJ5"
+   },
+   "BF8": {
+    "value": "Planned \u00f7 Actual",
+    "formula": null
+   },
+   "BJ8": {
+    "value": 0.698644,
+    "formula": "=IFERROR(BJ5/BJ6,\"-\")"
+   },
+   "BF9": {
+    "value": "Weeks actual > planned",
+    "formula": null
+   },
+   "BJ9": {
+    "value": "#VALUE!",
+    "formula": "=SUMPRODUCT(--(IFERROR($D$53:$BC$53,0)>IFERROR($D$52:$BC$52,0)),--ISNUMBER($D$53:$BC$53))"
+   },
+   "BF10": {
+    "value": "Latest week with data",
+    "formula": null
+   },
+   "BJ10": {
+    "value": "Week 45",
+    "formula": "=IFERROR(LOOKUP(2,1/ISNUMBER($D$52:$BC$52),$D$51:$BC$51),\"-\")"
+   }
+  },
+  "stray_cells_right_of_blocks": [],
+  "stray_cell_count": 0
+ },
+ "690": {
+  "dimensions": "A1:BQ98",
+  "B1": "Dashboard & charts \u2192",
+  "sub_team_blocks": 6,
+  "block_header_rows": [
+   3,
+   17,
+   32,
+   47,
+   62,
+   77
+  ],
+  "block_spacing": [
+   14,
+   15
+  ],
+  "all_tables_header_row": 94,
+  "all_tables_offset_from_last_block": 17,
+  "week_columns": "D..BC (52)",
+  "block_kinds": {
+   "Weekly Direct": 4,
+   "Weekly Indirect (as reported)": 2
+  },
+  "row_layouts": [
+   {
+    "count": 6,
+    "rows": [
+     [
+      "S036",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S037",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S040",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S041",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S042",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "Total",
+      "Total Planned"
+     ],
+     [
+      null,
+      "Total Actual"
+     ]
+    ]
+   }
+  ],
+  "week_label_traps": [],
+  "scode_cell_kinds": {
+   "Planned": {
+    "pos": 152,
+    "zero": 987,
+    "neg": 1,
+    "blank": 420
+   },
+   "Actual": {
+    "pos": 186,
+    "zero": 951,
+    "neg": 3,
+    "blank": 420
+   }
+  },
+  "scode_first_last_position": {
+   "S036": {
+    "(1, 37)": 5,
+    "(13, 37)": 1
+   },
+   "S037": {
+    "(1, 45)": 5,
+    "(13, 45)": 1
+   },
+   "S040": {
+    "(1, 45)": 5,
+    "(13, 45)": 1
+   },
+   "S041": {
+    "(1, 45)": 5,
+    "(13, 45)": 1
+   },
+   "S042": {
+    "(20, 45)": 6
+   }
+  },
+  "block_total_cells": {
+   "Total Actual/na": 54,
+   "Total Actual/neg": 1,
+   "Total Actual/pos": 117,
+   "Total Actual/zero": 140,
+   "Total Planned/na": 54,
+   "Total Planned/neg": 1,
+   "Total Planned/pos": 93,
+   "Total Planned/zero": 164
+  },
+  "block_total_hardcoded_cells": [
+   "AU14",
+   "AV14",
+   "AU15",
+   "AV15",
+   "AU28",
+   "AV28",
+   "AU29",
+   "AV29",
+   "AU43",
+   "AV43",
+   "AU44",
+   "AV44",
+   "AU58",
+   "AV58",
+   "AU59",
+   "AV59",
+   "AU73",
+   "AV73",
+   "AU74",
+   "AV74",
+   "AU88",
+   "AV88",
+   "AU89",
+   "AV89"
+  ],
+  "block_total_formula_patterns": [
+   {
+    "n": 300,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Planned\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Planned\",R[+1]:R[+10]))"
+   },
+   {
+    "n": 300,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Actual\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Actual\",R[+1]:R[+10]))"
+   }
+  ],
+  "block_total_recon_mismatches": [],
+  "block_total_recon_mismatch_count": 0,
+  "all_tables_rows": [
+   "Total Planned",
+   "Total Actual",
+   "Cumulative Planned",
+   "Cumulative Actual"
+  ],
+  "all_tables_cells": {
+   "Cumulative Actual/na": 7,
+   "Cumulative Actual/pos": 45,
+   "Cumulative Planned/na": 7,
+   "Cumulative Planned/pos": 45,
+   "Total Actual/na": 7,
+   "Total Actual/pos": 45,
+   "Total Planned/na": 7,
+   "Total Planned/pos": 45
+  },
+  "all_tables_hardcoded_cells": [],
+  "all_tables_recon_mismatches": [],
+  "all_tables_recon_mismatch_count": 0,
+  "all_tables_formulas": {
+   "Total Planned": "=IF(COUNTIFS($C$4:$C$87,\"Planned\",D$4:D$87,\"<>\")=0,NA(),SUMIF($C$4:$C$87,\"Planned\",D$4:D$87))",
+   "Total Actual": "=IF(COUNTIFS($C$4:$C$87,\"Actual\",D$4:D$87,\"<>\")=0,NA(),SUMIF($C$4:$C$87,\"Actual\",D$4:D$87))",
+   "Cumulative Planned": "=IF(ISNUMBER(D95),SUMIF($D95:D95,\">-1E+99\"),NA())",
+   "Cumulative Actual": "=IF(ISNUMBER(D96),SUMIF($D96:D96,\">-1E+99\"),NA())"
+  },
+  "kpi_rebuild": {
+   "weeks_actual_gt_planned": 32,
+   "weeks_with_actual": 45,
+   "longest_streak_actual_gt_planned": 13,
+   "current_streak_actual_gt_planned": 0,
+   "latest_week_label_on_all_tables_header": "Week 45",
+   "latest_position": 45,
+   "latest_report_index_by_subblock_label": 45
+  },
+  "dashboard_cells": {
+   "BF1": {
+    "value": "DASHBOARD \u2013 690",
+    "formula": null
+   },
+   "BF2": {
+    "value": "All tables on this sheet. Planned = earned hrs, Actual = hrs worked. Updates automatically when new weeks are added (weeks 1\u201352 are covered).",
+    "formula": null
+   },
+   "BB3": {
+    "value": "Week 51",
+    "formula": null
+   },
+   "BC3": {
+    "value": "Week 52",
+    "formula": null
+   },
+   "BF4": {
+    "value": "Metric",
+    "formula": null
+   },
+   "BJ4": {
+    "value": "Value",
+    "formula": null
+   },
+   "BF5": {
+    "value": "Total planned (hrs)",
+    "formula": null
+   },
+   "BJ5": {
+    "value": 206825,
+    "formula": "=IFERROR(SUMIF($D$95:$BC$95,\">-1E+99\"),0)"
+   },
+   "BF6": {
+    "value": "Total actual (hrs)",
+    "formula": null
+   },
+   "BJ6": {
+    "value": 154139,
+    "formula": "=IFERROR(SUMIF($D$96:$BC$96,\">-1E+99\"),0)"
+   },
+   "BF7": {
+    "value": "Variance: actual \u2013 planned",
+    "formula": null
+   },
+   "BJ7": {
+    "value": -52686,
+    "formula": "=BJ6-BJ5"
+   },
+   "BF8": {
+    "value": "Planned \u00f7 Actual",
+    "formula": null
+   },
+   "BJ8": {
+    "value": 1.341808,
+    "formula": "=IFERROR(BJ5/BJ6,\"-\")"
+   },
+   "BF9": {
+    "value": "Weeks actual > planned",
+    "formula": null
+   },
+   "BJ9": {
+    "value": "#VALUE!",
+    "formula": "=SUMPRODUCT(--(IFERROR($D$96:$BC$96,0)>IFERROR($D$95:$BC$95,0)),--ISNUMBER($D$96:$BC$96))"
+   },
+   "BF10": {
+    "value": "Latest week with data",
+    "formula": null
+   },
+   "BJ10": {
+    "value": "Week 45",
+    "formula": "=IFERROR(LOOKUP(2,1/ISNUMBER($D$95:$BC$95),$D$94:$BC$94),\"-\")"
+   }
+  },
+  "stray_cells_right_of_blocks": [],
+  "stray_cell_count": 0
+ },
+ "700": {
+  "dimensions": "A1:BQ347",
+  "B1": "Dashboard & charts \u2192",
+  "sub_team_blocks": 24,
+  "block_header_rows": [
+   4,
+   18,
+   32,
+   46,
+   60,
+   74,
+   88,
+   102,
+   116,
+   130,
+   144,
+   158,
+   172,
+   186,
+   200,
+   214,
+   228,
+   242,
+   256,
+   270,
+   284,
+   298,
+   312,
+   326
+  ],
+  "block_spacing": [
+   14
+  ],
+  "all_tables_header_row": 343,
+  "all_tables_offset_from_last_block": 17,
+  "week_columns": "D..BC (52)",
+  "block_kinds": {
+   "Weekly Direct": 24
+  },
+  "row_layouts": [
+   {
+    "count": 24,
+    "rows": [
+     [
+      "S036",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S037",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S040",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S041",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "S042",
+      "Planned"
+     ],
+     [
+      null,
+      "Actual"
+     ],
+     [
+      "Total",
+      "Total Planned"
+     ],
+     [
+      null,
+      "Total Actual"
+     ]
+    ]
+   }
+  ],
+  "week_label_traps": [],
+  "scode_cell_kinds": {
+   "Planned": {
+    "zero": 2718,
+    "pos": 239,
+    "blank": 3278,
+    "neg": 5
+   },
+   "Actual": {
+    "blank": 6240
+   }
+  },
+  "scode_first_last_position": {
+   "S036": {
+    "(1, 37)": 16,
+    "(33, 37)": 5,
+    "None": 3
+   },
+   "S037": {
+    "(1, 45)": 16,
+    "(33, 45)": 5,
+    "(44, 45)": 3
+   },
+   "S040": {
+    "(1, 45)": 9,
+    "(33, 45)": 9,
+    "(8, 45)": 1,
+    "(28, 45)": 1,
+    "(26, 45)": 1,
+    "(44, 45)": 2,
+    "(9, 45)": 1
+   },
+   "S041": {
+    "(1, 45)": 8,
+    "(33, 45)": 12,
+    "(8, 45)": 1,
+    "(44, 45)": 2,
+    "(9, 45)": 1
+   },
+   "S042": {
+    "(20, 45)": 9,
+    "(33, 45)": 12,
+    "(44, 45)": 3
+   }
+  },
+  "block_total_cells": {
+   "Total Actual/na": 1248,
+   "Total Planned/na": 389,
+   "Total Planned/neg": 4,
+   "Total Planned/pos": 188,
+   "Total Planned/zero": 667
+  },
+  "block_total_hardcoded_cells": [
+   "AU15",
+   "AV15",
+   "AU16",
+   "AV16",
+   "AU29",
+   "AV29",
+   "AU30",
+   "AV30",
+   "AU43",
+   "AV43",
+   "AU44",
+   "AV44",
+   "AU57",
+   "AV57",
+   "AU58",
+   "AV58",
+   "AU71",
+   "AV71",
+   "AU72",
+   "AV72",
+   "AU85",
+   "AV85",
+   "AU86",
+   "AV86",
+   "AU99",
+   "AV99",
+   "AU100",
+   "AV100",
+   "AU113",
+   "AV113",
+   "AU114",
+   "AV114",
+   "AU127",
+   "AV127",
+   "AU128",
+   "AV128",
+   "AU141",
+   "AV141",
+   "AU142",
+   "AV142",
+   "AU155",
+   "AV155",
+   "AU156",
+   "AV156",
+   "AU169",
+   "AV169",
+   "AU170",
+   "AV170",
+   "AU183",
+   "AV183",
+   "AU184",
+   "AV184",
+   "AU197",
+   "AV197",
+   "AU198",
+   "AV198",
+   "AU211",
+   "AV211",
+   "AU212",
+   "AV212",
+   "AU225",
+   "AV225",
+   "AU226",
+   "AV226",
+   "AU239",
+   "AV239",
+   "AU240",
+   "AV240",
+   "AU253",
+   "AV253",
+   "AU254",
+   "AV254",
+   "AU267",
+   "AV267",
+   "AU268",
+   "AV268",
+   "AU281",
+   "AV281",
+   "AU282",
+   "AV282",
+   "AU295",
+   "AV295",
+   "AU296",
+   "AV296",
+   "AU309",
+   "AV309",
+   "AU310",
+   "AV310",
+   "AU323",
+   "AV323",
+   "AU324",
+   "AV324",
+   "AU337",
+   "AV337",
+   "AU338",
+   "AV338"
+  ],
+  "block_total_formula_patterns": [
+   {
+    "n": 1200,
+    "pattern": "=IF(COUNTIFS(R[+1]:R[+10],\"Planned\",R[+1]:R[+10],\"<>\")=0,NA(),SUMIF(R[+1]:R[+10],\"Planned\",R[+1]:R[+10]))"
+   },
+   {
+    "n": 1200,
+    "pattern": "=IF(COUNT(R[+2],R[+4],R[+6],R[+8],R[+10])=0,NA(),SUM(R[+2],R[+4],R[+6],R[+8],R[+10]))"
+   }
+  ],
+  "block_total_recon_mismatches": [],
+  "block_total_recon_mismatch_count": 0,
+  "all_tables_rows": [
+   "Total Planned",
+   "Total Actual",
+   "Cumulative Planned",
+   "Cumulative Actual"
+  ],
+  "all_tables_cells": {
+   "Cumulative Actual/na": 52,
+   "Cumulative Planned/na": 7,
+   "Cumulative Planned/pos": 44,
+   "Cumulative Planned/zero": 1,
+   "Total Actual/na": 52,
+   "Total Planned/na": 7,
+   "Total Planned/neg": 1,
+   "Total Planned/pos": 40,
+   "Total Planned/zero": 4
+  },
+  "all_tables_hardcoded_cells": [],
+  "all_tables_recon_mismatches": [],
+  "all_tables_recon_mismatch_count": 0,
+  "all_tables_formulas": {
+   "Total Planned": "=IF(COUNTIFS($C$5:$C$336,\"Planned\",D$5:D$336,\"<>\")=0,NA(),SUMIF($C$5:$C$336,\"Planned\",D$5:D$336))",
+   "Total Actual": "=IF(COUNT(D16,D30,D44,D58,D72,D86,D100,D114,D128,D142,D156,D170,D184,D198,D212,D226,D240,D254,D268,D282,D296,D310,D324,D338)=0,NA(),SUM(IFERROR(D16,0),IFERROR(D30,0),IFERROR(D44,0),IFERROR(D58,0),IFERROR(D72,0),IFERROR(D86,0),IFERROR(D100,0),IFERROR(D114,0),IFERROR(D128,0),IFERROR(D142,0),IFERROR(D156,0),IFERROR(D170,0),IFERROR(D184,0),IFERROR(D198,0),IFERROR(D212,0),IFERROR(D226,0),IFERROR(D240,0),IFERROR(D254,0),IFERROR(D268,0),IFERROR(D282,0),IFERROR(D296,0),IFERROR(D310,0),IFERROR(D324,0),IFERROR(D338,0)))",
+   "Cumulative Planned": "=IF(ISNUMBER(D344),SUMIF($D344:D344,\">-1E+99\"),NA())",
+   "Cumulative Actual": "=IF(ISNUMBER(D345),SUMIF($D345:D345,\">-1E+99\"),NA())"
+  },
+  "kpi_rebuild": {
+   "weeks_actual_gt_planned": 0,
+   "weeks_with_actual": 0,
+   "longest_streak_actual_gt_planned": 0,
+   "current_streak_actual_gt_planned": 0,
+   "latest_week_label_on_all_tables_header": "Week 45",
+   "latest_position": 45,
+   "latest_report_index_by_subblock_label": 45
+  },
+  "dashboard_cells": {
+   "BF1": {
+    "value": "DASHBOARD \u2013 700",
+    "formula": null
+   },
+   "BF2": {
+    "value": "Planned = earned hours \u00b7 Actual = hours worked \u00b7 Gap shaded only where both are recorded. Actual hours are currently missing from all 24 tables.",
+    "formula": null
+   },
+   "BB4": {
+    "value": "Week 51",
+    "formula": null
+   },
+   "BC4": {
+    "value": "Week 52",
+    "formula": null
+   },
+   "BF4": {
+    "value": "Metric",
+    "formula": null
+   },
+   "BJ4": {
+    "value": "Value",
+    "formula": null
+   },
+   "BF5": {
+    "value": "Total planned (hrs)",
+    "formula": null
+   },
+   "BJ5": {
+    "value": 349230,
+    "formula": "=IFERROR(SUMIF($D$344:$BC$344,\">-1E+99\"),0)"
+   },
+   "BF6": {
+    "value": "Total actual (hrs)",
+    "formula": null
+   },
+   "BJ6": {
+    "value": "n/a",
+    "formula": null
+   },
+   "BF7": {
+    "value": "Variance: actual \u2013 planned",
+    "formula": null
+   },
+   "BJ7": {
+    "value": "n/a",
+    "formula": null
+   },
+   "BF8": {
+    "value": "Planned \u00f7 Actual",
+    "formula": null
+   },
+   "BJ8": {
+    "value": "n/a",
+    "formula": null
+   },
+   "BF9": {
+    "value": "Weeks actual > planned",
+    "formula": null
+   },
+   "BJ9": {
+    "value": "n/a",
+    "formula": null
+   },
+   "BF10": {
+    "value": "Latest week with data",
+    "formula": null
+   },
+   "BJ10": {
+    "value": "Week 45",
+    "formula": "=IFERROR(LOOKUP(2,1/ISNUMBER($D$344:$BC$344),$D$343:$BC$343),\"-\")"
+   }
+  },
+  "stray_cells_right_of_blocks": [],
+  "stray_cell_count": 0
+ }
+}

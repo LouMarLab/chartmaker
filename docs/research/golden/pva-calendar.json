@@ -1,0 +1,1378 @@
+{
+ "source": "'Raw Data (Parsed)'!AD1:AI46 (side table) + columns A:C",
+ "generated_by": "tools/research/A/calendar_build.py",
+ "n_reports": 45,
+ "first": [
+  "2025-W52",
+  "2026-W01"
+ ],
+ "last": [
+  "2026-W45"
+ ],
+ "missing_report_indices": [],
+ "iso_weeks_covered": 46,
+ "duplicate_iso_weeks": [],
+ "report_weekday_counts": {
+  "Tue": 15,
+  "Wed": 19,
+  "Thu": 10,
+  "Fri": 1
+ },
+ "days_after_sunday_counts": {
+  "2": 15,
+  "3": 19,
+  "4": 10,
+  "5": 1
+ },
+ "blank_report_date_rows_by_index": {
+  "40": 135
+ },
+ "cross_check_problems": [],
+ "calendar": [
+  {
+   "report_index": 1,
+   "report_week_label": "2552 - 2601",
+   "iso_weeks": [
+    "2025-W52",
+    "2026-W01"
+   ],
+   "combined_weeks": true,
+   "monday": "2025-12-22",
+   "sunday": "2026-01-04",
+   "monday_serial": 46013,
+   "sunday_serial": 46026,
+   "report_date": "2026-01-06",
+   "report_date_serial": 46028,
+   "report_weekday": "Tue",
+   "days_after_sunday": 2,
+   "ships_with_own_page": 6,
+   "code_rows": 592,
+   "recovered_rows": 0,
+   "long_table_rows": 700,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S035",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD2:AI2"
+  },
+  {
+   "report_index": 2,
+   "report_week_label": "2602",
+   "iso_weeks": [
+    "2026-W02"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-01-05",
+   "sunday": "2026-01-11",
+   "monday_serial": 46027,
+   "sunday_serial": 46033,
+   "report_date": "2026-01-13",
+   "report_date_serial": 46035,
+   "report_weekday": "Tue",
+   "days_after_sunday": 2,
+   "ships_with_own_page": 5,
+   "code_rows": 488,
+   "recovered_rows": 0,
+   "long_table_rows": 578,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD3:AI3"
+  },
+  {
+   "report_index": 3,
+   "report_week_label": "2603",
+   "iso_weeks": [
+    "2026-W03"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-01-12",
+   "sunday": "2026-01-18",
+   "monday_serial": 46034,
+   "sunday_serial": 46040,
+   "report_date": "2026-01-20",
+   "report_date_serial": 46042,
+   "report_weekday": "Tue",
+   "days_after_sunday": 2,
+   "ships_with_own_page": 5,
+   "code_rows": 489,
+   "recovered_rows": 0,
+   "long_table_rows": 579,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD4:AI4"
+  },
+  {
+   "report_index": 4,
+   "report_week_label": "2604",
+   "iso_weeks": [
+    "2026-W04"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-01-19",
+   "sunday": "2026-01-25",
+   "monday_serial": 46041,
+   "sunday_serial": 46047,
+   "report_date": "2026-01-28",
+   "report_date_serial": 46050,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 5,
+   "code_rows": 489,
+   "recovered_rows": 0,
+   "long_table_rows": 579,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD5:AI5"
+  },
+  {
+   "report_index": 5,
+   "report_week_label": "2605",
+   "iso_weeks": [
+    "2026-W05"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-01-26",
+   "sunday": "2026-02-01",
+   "monday_serial": 46048,
+   "sunday_serial": 46054,
+   "report_date": "2026-02-03",
+   "report_date_serial": 46056,
+   "report_weekday": "Tue",
+   "days_after_sunday": 2,
+   "ships_with_own_page": 5,
+   "code_rows": 489,
+   "recovered_rows": 0,
+   "long_table_rows": 579,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD6:AI6"
+  },
+  {
+   "report_index": 6,
+   "report_week_label": "2606",
+   "iso_weeks": [
+    "2026-W06"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-02-02",
+   "sunday": "2026-02-08",
+   "monday_serial": 46055,
+   "sunday_serial": 46061,
+   "report_date": "2026-02-10",
+   "report_date_serial": 46063,
+   "report_weekday": "Tue",
+   "days_after_sunday": 2,
+   "ships_with_own_page": 5,
+   "code_rows": 489,
+   "recovered_rows": 0,
+   "long_table_rows": 629,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD7:AI7"
+  },
+  {
+   "report_index": 7,
+   "report_week_label": "2607",
+   "iso_weeks": [
+    "2026-W07"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-02-09",
+   "sunday": "2026-02-15",
+   "monday_serial": 46062,
+   "sunday_serial": 46068,
+   "report_date": "2026-02-17",
+   "report_date_serial": 46070,
+   "report_weekday": "Tue",
+   "days_after_sunday": 2,
+   "ships_with_own_page": 5,
+   "code_rows": 489,
+   "recovered_rows": 0,
+   "long_table_rows": 629,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD8:AI8"
+  },
+  {
+   "report_index": 8,
+   "report_week_label": "2608",
+   "iso_weeks": [
+    "2026-W08"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-02-16",
+   "sunday": "2026-02-22",
+   "monday_serial": 46069,
+   "sunday_serial": 46075,
+   "report_date": "2026-02-25",
+   "report_date_serial": 46078,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 5,
+   "code_rows": 491,
+   "recovered_rows": 0,
+   "long_table_rows": 631,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD9:AI9"
+  },
+  {
+   "report_index": 9,
+   "report_week_label": "2609",
+   "iso_weeks": [
+    "2026-W09"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-02-23",
+   "sunday": "2026-03-01",
+   "monday_serial": 46076,
+   "sunday_serial": 46082,
+   "report_date": "2026-03-03",
+   "report_date_serial": 46084,
+   "report_weekday": "Tue",
+   "days_after_sunday": 2,
+   "ships_with_own_page": 5,
+   "code_rows": 491,
+   "recovered_rows": 0,
+   "long_table_rows": 631,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD10:AI10"
+  },
+  {
+   "report_index": 10,
+   "report_week_label": "2610",
+   "iso_weeks": [
+    "2026-W10"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-03-02",
+   "sunday": "2026-03-08",
+   "monday_serial": 46083,
+   "sunday_serial": 46089,
+   "report_date": "2026-03-10",
+   "report_date_serial": 46091,
+   "report_weekday": "Tue",
+   "days_after_sunday": 2,
+   "ships_with_own_page": 5,
+   "code_rows": 491,
+   "recovered_rows": 0,
+   "long_table_rows": 631,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD11:AI11"
+  },
+  {
+   "report_index": 11,
+   "report_week_label": "2611",
+   "iso_weeks": [
+    "2026-W11"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-03-09",
+   "sunday": "2026-03-15",
+   "monday_serial": 46090,
+   "sunday_serial": 46096,
+   "report_date": "2026-03-17",
+   "report_date_serial": 46098,
+   "report_weekday": "Tue",
+   "days_after_sunday": 2,
+   "ships_with_own_page": 5,
+   "code_rows": 491,
+   "recovered_rows": 0,
+   "long_table_rows": 631,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD12:AI12"
+  },
+  {
+   "report_index": 12,
+   "report_week_label": "2612",
+   "iso_weeks": [
+    "2026-W12"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-03-16",
+   "sunday": "2026-03-22",
+   "monday_serial": 46097,
+   "sunday_serial": 46103,
+   "report_date": "2026-03-25",
+   "report_date_serial": 46106,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 5,
+   "code_rows": 491,
+   "recovered_rows": 0,
+   "long_table_rows": 631,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD13:AI13"
+  },
+  {
+   "report_index": 13,
+   "report_week_label": "2613",
+   "iso_weeks": [
+    "2026-W13"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-03-23",
+   "sunday": "2026-03-29",
+   "monday_serial": 46104,
+   "sunday_serial": 46110,
+   "report_date": "2026-03-31",
+   "report_date_serial": 46112,
+   "report_weekday": "Tue",
+   "days_after_sunday": 2,
+   "ships_with_own_page": 5,
+   "code_rows": 496,
+   "recovered_rows": 0,
+   "long_table_rows": 636,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD14:AI14"
+  },
+  {
+   "report_index": 14,
+   "report_week_label": "2614",
+   "iso_weeks": [
+    "2026-W14"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-03-30",
+   "sunday": "2026-04-05",
+   "monday_serial": 46111,
+   "sunday_serial": 46117,
+   "report_date": "2026-04-08",
+   "report_date_serial": 46120,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 5,
+   "code_rows": 496,
+   "recovered_rows": 0,
+   "long_table_rows": 636,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD15:AI15"
+  },
+  {
+   "report_index": 15,
+   "report_week_label": "2615",
+   "iso_weeks": [
+    "2026-W15"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-04-06",
+   "sunday": "2026-04-12",
+   "monday_serial": 46118,
+   "sunday_serial": 46124,
+   "report_date": "2026-04-15",
+   "report_date_serial": 46127,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 5,
+   "code_rows": 496,
+   "recovered_rows": 0,
+   "long_table_rows": 636,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD16:AI16"
+  },
+  {
+   "report_index": 16,
+   "report_week_label": "2616",
+   "iso_weeks": [
+    "2026-W16"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-04-13",
+   "sunday": "2026-04-19",
+   "monday_serial": 46125,
+   "sunday_serial": 46131,
+   "report_date": "2026-04-21",
+   "report_date_serial": 46133,
+   "report_weekday": "Tue",
+   "days_after_sunday": 2,
+   "ships_with_own_page": 6,
+   "code_rows": 601,
+   "recovered_rows": 0,
+   "long_table_rows": 759,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S035",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD17:AI17"
+  },
+  {
+   "report_index": 17,
+   "report_week_label": "2617",
+   "iso_weeks": [
+    "2026-W17"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-04-20",
+   "sunday": "2026-04-26",
+   "monday_serial": 46132,
+   "sunday_serial": 46138,
+   "report_date": "2026-04-28",
+   "report_date_serial": 46140,
+   "report_weekday": "Tue",
+   "days_after_sunday": 2,
+   "ships_with_own_page": 5,
+   "code_rows": 496,
+   "recovered_rows": 0,
+   "long_table_rows": 636,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD18:AI18"
+  },
+  {
+   "report_index": 18,
+   "report_week_label": "2618",
+   "iso_weeks": [
+    "2026-W18"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-04-27",
+   "sunday": "2026-05-03",
+   "monday_serial": 46139,
+   "sunday_serial": 46145,
+   "report_date": "2026-05-05",
+   "report_date_serial": 46147,
+   "report_weekday": "Tue",
+   "days_after_sunday": 2,
+   "ships_with_own_page": 5,
+   "code_rows": 496,
+   "recovered_rows": 0,
+   "long_table_rows": 636,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD19:AI19"
+  },
+  {
+   "report_index": 19,
+   "report_week_label": "2619",
+   "iso_weeks": [
+    "2026-W19"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-05-04",
+   "sunday": "2026-05-10",
+   "monday_serial": 46146,
+   "sunday_serial": 46152,
+   "report_date": "2026-05-12",
+   "report_date_serial": 46154,
+   "report_weekday": "Tue",
+   "days_after_sunday": 2,
+   "ships_with_own_page": 5,
+   "code_rows": 597,
+   "recovered_rows": 0,
+   "long_table_rows": 765,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD20:AI20"
+  },
+  {
+   "report_index": 20,
+   "report_week_label": "2620",
+   "iso_weeks": [
+    "2026-W20"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-05-11",
+   "sunday": "2026-05-17",
+   "monday_serial": 46153,
+   "sunday_serial": 46159,
+   "report_date": "2026-05-19",
+   "report_date_serial": 46161,
+   "report_weekday": "Tue",
+   "days_after_sunday": 2,
+   "ships_with_own_page": 6,
+   "code_rows": 693,
+   "recovered_rows": 0,
+   "long_table_rows": 889,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD21:AI21"
+  },
+  {
+   "report_index": 21,
+   "report_week_label": "2621",
+   "iso_weeks": [
+    "2026-W21"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-05-18",
+   "sunday": "2026-05-24",
+   "monday_serial": 46160,
+   "sunday_serial": 46166,
+   "report_date": "2026-05-27",
+   "report_date_serial": 46169,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 6,
+   "code_rows": 693,
+   "recovered_rows": 0,
+   "long_table_rows": 889,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD22:AI22"
+  },
+  {
+   "report_index": 22,
+   "report_week_label": "2622",
+   "iso_weeks": [
+    "2026-W22"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-05-25",
+   "sunday": "2026-05-31",
+   "monday_serial": 46167,
+   "sunday_serial": 46173,
+   "report_date": "2026-06-03",
+   "report_date_serial": 46176,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 6,
+   "code_rows": 693,
+   "recovered_rows": 0,
+   "long_table_rows": 889,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD23:AI23"
+  },
+  {
+   "report_index": 23,
+   "report_week_label": "2623",
+   "iso_weeks": [
+    "2026-W23"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-06-01",
+   "sunday": "2026-06-07",
+   "monday_serial": 46174,
+   "sunday_serial": 46180,
+   "report_date": "2026-06-11",
+   "report_date_serial": 46184,
+   "report_weekday": "Thu",
+   "days_after_sunday": 4,
+   "ships_with_own_page": 6,
+   "code_rows": 693,
+   "recovered_rows": 0,
+   "long_table_rows": 889,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD24:AI24"
+  },
+  {
+   "report_index": 24,
+   "report_week_label": "2624",
+   "iso_weeks": [
+    "2026-W24"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-06-08",
+   "sunday": "2026-06-14",
+   "monday_serial": 46181,
+   "sunday_serial": 46187,
+   "report_date": "2026-06-17",
+   "report_date_serial": 46190,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 6,
+   "code_rows": 693,
+   "recovered_rows": 0,
+   "long_table_rows": 889,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD25:AI25"
+  },
+  {
+   "report_index": 25,
+   "report_week_label": "2625",
+   "iso_weeks": [
+    "2026-W25"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-06-15",
+   "sunday": "2026-06-21",
+   "monday_serial": 46188,
+   "sunday_serial": 46194,
+   "report_date": "2026-06-25",
+   "report_date_serial": 46198,
+   "report_weekday": "Thu",
+   "days_after_sunday": 4,
+   "ships_with_own_page": 6,
+   "code_rows": 699,
+   "recovered_rows": 0,
+   "long_table_rows": 902,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD26:AI26"
+  },
+  {
+   "report_index": 26,
+   "report_week_label": "2626",
+   "iso_weeks": [
+    "2026-W26"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-06-22",
+   "sunday": "2026-06-28",
+   "monday_serial": 46195,
+   "sunday_serial": 46201,
+   "report_date": "2026-07-01",
+   "report_date_serial": 46204,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 6,
+   "code_rows": 707,
+   "recovered_rows": 1,
+   "long_table_rows": 903,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD27:AI27"
+  },
+  {
+   "report_index": 27,
+   "report_week_label": "2627",
+   "iso_weeks": [
+    "2026-W27"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-06-29",
+   "sunday": "2026-07-05",
+   "monday_serial": 46202,
+   "sunday_serial": 46208,
+   "report_date": "2026-07-09",
+   "report_date_serial": 46212,
+   "report_weekday": "Thu",
+   "days_after_sunday": 4,
+   "ships_with_own_page": 6,
+   "code_rows": 706,
+   "recovered_rows": 0,
+   "long_table_rows": 902,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD28:AI28"
+  },
+  {
+   "report_index": 28,
+   "report_week_label": "2628",
+   "iso_weeks": [
+    "2026-W28"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-07-06",
+   "sunday": "2026-07-12",
+   "monday_serial": 46209,
+   "sunday_serial": 46215,
+   "report_date": "2026-07-15",
+   "report_date_serial": 46218,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 6,
+   "code_rows": 700,
+   "recovered_rows": 1,
+   "long_table_rows": 903,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD29:AI29"
+  },
+  {
+   "report_index": 29,
+   "report_week_label": "2629",
+   "iso_weeks": [
+    "2026-W29"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-07-13",
+   "sunday": "2026-07-19",
+   "monday_serial": 46216,
+   "sunday_serial": 46222,
+   "report_date": "2026-07-23",
+   "report_date_serial": 46226,
+   "report_weekday": "Thu",
+   "days_after_sunday": 4,
+   "ships_with_own_page": 6,
+   "code_rows": 700,
+   "recovered_rows": 1,
+   "long_table_rows": 903,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD30:AI30"
+  },
+  {
+   "report_index": 30,
+   "report_week_label": "2630",
+   "iso_weeks": [
+    "2026-W30"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-07-20",
+   "sunday": "2026-07-26",
+   "monday_serial": 46223,
+   "sunday_serial": 46229,
+   "report_date": "2026-07-30",
+   "report_date_serial": 46233,
+   "report_weekday": "Thu",
+   "days_after_sunday": 4,
+   "ships_with_own_page": 6,
+   "code_rows": 700,
+   "recovered_rows": 1,
+   "long_table_rows": 903,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD31:AI31"
+  },
+  {
+   "report_index": 31,
+   "report_week_label": "2631",
+   "iso_weeks": [
+    "2026-W31"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-07-27",
+   "sunday": "2026-08-02",
+   "monday_serial": 46230,
+   "sunday_serial": 46236,
+   "report_date": "2026-08-06",
+   "report_date_serial": 46240,
+   "report_weekday": "Thu",
+   "days_after_sunday": 4,
+   "ships_with_own_page": 6,
+   "code_rows": 701,
+   "recovered_rows": 2,
+   "long_table_rows": 904,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD32:AI32"
+  },
+  {
+   "report_index": 32,
+   "report_week_label": "2632",
+   "iso_weeks": [
+    "2026-W32"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-08-03",
+   "sunday": "2026-08-09",
+   "monday_serial": 46237,
+   "sunday_serial": 46243,
+   "report_date": "2026-08-13",
+   "report_date_serial": 46247,
+   "report_weekday": "Thu",
+   "days_after_sunday": 4,
+   "ships_with_own_page": 6,
+   "code_rows": 699,
+   "recovered_rows": 0,
+   "long_table_rows": 902,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD33:AI33"
+  },
+  {
+   "report_index": 33,
+   "report_week_label": "2633",
+   "iso_weeks": [
+    "2026-W33"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-08-10",
+   "sunday": "2026-08-16",
+   "monday_serial": 46244,
+   "sunday_serial": 46250,
+   "report_date": "2026-08-19",
+   "report_date_serial": 46253,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 6,
+   "code_rows": 758,
+   "recovered_rows": 0,
+   "long_table_rows": 961,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD34:AI34"
+  },
+  {
+   "report_index": 34,
+   "report_week_label": "2634",
+   "iso_weeks": [
+    "2026-W34"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-08-17",
+   "sunday": "2026-08-23",
+   "monday_serial": 46251,
+   "sunday_serial": 46257,
+   "report_date": "2026-08-26",
+   "report_date_serial": 46260,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 6,
+   "code_rows": 758,
+   "recovered_rows": 0,
+   "long_table_rows": 961,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD35:AI35"
+  },
+  {
+   "report_index": 35,
+   "report_week_label": "2635",
+   "iso_weeks": [
+    "2026-W35"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-08-24",
+   "sunday": "2026-08-30",
+   "monday_serial": 46258,
+   "sunday_serial": 46264,
+   "report_date": "2026-09-02",
+   "report_date_serial": 46267,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 6,
+   "code_rows": 759,
+   "recovered_rows": 0,
+   "long_table_rows": 962,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD36:AI36"
+  },
+  {
+   "report_index": 36,
+   "report_week_label": "2636",
+   "iso_weeks": [
+    "2026-W36"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-08-31",
+   "sunday": "2026-09-06",
+   "monday_serial": 46265,
+   "sunday_serial": 46271,
+   "report_date": "2026-09-11",
+   "report_date_serial": 46276,
+   "report_weekday": "Fri",
+   "days_after_sunday": 5,
+   "ships_with_own_page": 6,
+   "code_rows": 759,
+   "recovered_rows": 0,
+   "long_table_rows": 962,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD37:AI37"
+  },
+  {
+   "report_index": 37,
+   "report_week_label": "2637",
+   "iso_weeks": [
+    "2026-W37"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-09-07",
+   "sunday": "2026-09-13",
+   "monday_serial": 46272,
+   "sunday_serial": 46278,
+   "report_date": "2026-09-17",
+   "report_date_serial": 46282,
+   "report_weekday": "Thu",
+   "days_after_sunday": 4,
+   "ships_with_own_page": 6,
+   "code_rows": 759,
+   "recovered_rows": 0,
+   "long_table_rows": 962,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S036",
+    "S037",
+    "S038",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD38:AI38"
+  },
+  {
+   "report_index": 38,
+   "report_week_label": "2638",
+   "iso_weeks": [
+    "2026-W38"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-09-14",
+   "sunday": "2026-09-20",
+   "monday_serial": 46279,
+   "sunday_serial": 46285,
+   "report_date": "2026-09-23",
+   "report_date_serial": 46288,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 4,
+   "code_rows": 541,
+   "recovered_rows": 0,
+   "long_table_rows": 686,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S037",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD39:AI39"
+  },
+  {
+   "report_index": 39,
+   "report_week_label": "2639",
+   "iso_weeks": [
+    "2026-W39"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-09-21",
+   "sunday": "2026-09-27",
+   "monday_serial": 46286,
+   "sunday_serial": 46292,
+   "report_date": "2026-09-30",
+   "report_date_serial": 46295,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 4,
+   "code_rows": 542,
+   "recovered_rows": 1,
+   "long_table_rows": 687,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S037",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD40:AI40"
+  },
+  {
+   "report_index": 40,
+   "report_week_label": "2640",
+   "iso_weeks": [
+    "2026-W40"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-09-28",
+   "sunday": "2026-10-04",
+   "monday_serial": 46293,
+   "sunday_serial": 46299,
+   "report_date": "2026-10-07",
+   "report_date_serial": 46302,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 4,
+   "code_rows": 542,
+   "recovered_rows": 1,
+   "long_table_rows": 687,
+   "long_table_blank_report_dates": 135,
+   "ships_in_long_table": [
+    "ALL",
+    "S037",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD41:AI41"
+  },
+  {
+   "report_index": 41,
+   "report_week_label": "2641",
+   "iso_weeks": [
+    "2026-W41"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-10-05",
+   "sunday": "2026-10-11",
+   "monday_serial": 46300,
+   "sunday_serial": 46306,
+   "report_date": "2026-10-15",
+   "report_date_serial": 46310,
+   "report_weekday": "Thu",
+   "days_after_sunday": 4,
+   "ships_with_own_page": 4,
+   "code_rows": 542,
+   "recovered_rows": 1,
+   "long_table_rows": 687,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S037",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD42:AI42"
+  },
+  {
+   "report_index": 42,
+   "report_week_label": "2642",
+   "iso_weeks": [
+    "2026-W42"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-10-12",
+   "sunday": "2026-10-18",
+   "monday_serial": 46307,
+   "sunday_serial": 46313,
+   "report_date": "2026-10-21",
+   "report_date_serial": 46316,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 4,
+   "code_rows": 542,
+   "recovered_rows": 1,
+   "long_table_rows": 687,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S037",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD43:AI43"
+  },
+  {
+   "report_index": 43,
+   "report_week_label": "2643",
+   "iso_weeks": [
+    "2026-W43"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-10-19",
+   "sunday": "2026-10-25",
+   "monday_serial": 46314,
+   "sunday_serial": 46320,
+   "report_date": "2026-10-29",
+   "report_date_serial": 46324,
+   "report_weekday": "Thu",
+   "days_after_sunday": 4,
+   "ships_with_own_page": 4,
+   "code_rows": 544,
+   "recovered_rows": 0,
+   "long_table_rows": 689,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S037",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD44:AI44"
+  },
+  {
+   "report_index": 44,
+   "report_week_label": "2644",
+   "iso_weeks": [
+    "2026-W44"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-10-26",
+   "sunday": "2026-11-01",
+   "monday_serial": 46321,
+   "sunday_serial": 46327,
+   "report_date": "2026-11-04",
+   "report_date_serial": 46330,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 4,
+   "code_rows": 544,
+   "recovered_rows": 0,
+   "long_table_rows": 689,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S037",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD45:AI45"
+  },
+  {
+   "report_index": 45,
+   "report_week_label": "2645",
+   "iso_weeks": [
+    "2026-W45"
+   ],
+   "combined_weeks": false,
+   "monday": "2026-11-02",
+   "sunday": "2026-11-08",
+   "monday_serial": 46328,
+   "sunday_serial": 46334,
+   "report_date": "2026-11-11",
+   "report_date_serial": 46337,
+   "report_weekday": "Wed",
+   "days_after_sunday": 3,
+   "ships_with_own_page": 4,
+   "code_rows": 544,
+   "recovered_rows": 0,
+   "long_table_rows": 689,
+   "long_table_blank_report_dates": 0,
+   "ships_in_long_table": [
+    "ALL",
+    "S037",
+    "S040",
+    "S041",
+    "S042"
+   ],
+   "side_table_cells": "'Raw Data (Parsed)'!AD46:AI46"
+  }
+ ]
+}

@@ -1,0 +1,639 @@
+{
+ "kinds": {
+  "K1 sub-team weekly": {
+   "count": 122,
+   "charts": [
+    "chart1.xml",
+    "chart2.xml",
+    "chart3.xml",
+    "chart4.xml",
+    "chart5.xml",
+    "chart6.xml",
+    "chart7.xml",
+    "chart8.xml",
+    "chart16.xml",
+    "chart17.xml",
+    "chart18.xml",
+    "chart26.xml",
+    "chart27.xml",
+    "chart28.xml",
+    "chart29.xml",
+    "chart30.xml",
+    "chart31.xml",
+    "chart32.xml",
+    "chart33.xml",
+    "chart41.xml",
+    "chart42.xml",
+    "chart43.xml",
+    "chart44.xml",
+    "chart45.xml",
+    "chart46.xml",
+    "chart47.xml",
+    "chart48.xml",
+    "chart49.xml",
+    "chart57.xml",
+    "chart58.xml",
+    "chart59.xml",
+    "chart60.xml",
+    "chart61.xml",
+    "chart62.xml",
+    "chart63.xml",
+    "chart64.xml",
+    "chart65.xml",
+    "chart73.xml",
+    "chart74.xml",
+    "chart75.xml",
+    "chart76.xml",
+    "chart77.xml",
+    "chart78.xml",
+    "chart79.xml",
+    "chart80.xml",
+    "chart88.xml",
+    "chart89.xml",
+    "chart90.xml",
+    "chart91.xml",
+    "chart92.xml",
+    "chart93.xml",
+    "chart94.xml",
+    "chart95.xml",
+    "chart103.xml",
+    "chart104.xml",
+    "chart105.xml",
+    "chart113.xml",
+    "chart114.xml",
+    "chart115.xml",
+    "chart116.xml",
+    "chart117.xml",
+    "chart118.xml",
+    "chart156.xml",
+    "chart157.xml",
+    "chart158.xml",
+    "chart159.xml",
+    "chart160.xml",
+    "chart161.xml",
+    "chart162.xml",
+    "chart163.xml",
+    "chart170.xml",
+    "chart171.xml",
+    "chart172.xml",
+    "chart177.xml",
+    "chart178.xml",
+    "chart179.xml",
+    "chart180.xml",
+    "chart181.xml",
+    "chart182.xml",
+    "chart183.xml",
+    "chart184.xml",
+    "chart187.xml",
+    "chart188.xml",
+    "chart189.xml",
+    "chart190.xml",
+    "chart191.xml",
+    "chart192.xml",
+    "chart193.xml",
+    "chart196.xml",
+    "chart197.xml",
+    "chart198.xml",
+    "chart199.xml",
+    "chart200.xml",
+    "chart201.xml",
+    "chart202.xml",
+    "chart203.xml",
+    "chart204.xml",
+    "chart207.xml",
+    "chart208.xml",
+    "chart209.xml",
+    "chart210.xml",
+    "chart211.xml",
+    "chart212.xml",
+    "chart213.xml",
+    "chart214.xml",
+    "chart217.xml",
+    "chart218.xml",
+    "chart219.xml",
+    "chart220.xml",
+    "chart221.xml",
+    "chart222.xml",
+    "chart223.xml",
+    "chart224.xml",
+    "chart227.xml",
+    "chart228.xml",
+    "chart229.xml",
+    "chart232.xml",
+    "chart233.xml",
+    "chart234.xml",
+    "chart235.xml",
+    "chart236.xml",
+    "chart237.xml"
+   ],
+   "distinct": {
+    "sheet": {
+     "TEMP Dashboard": 60,
+     "640": 9,
+     "650": 9,
+     "610": 8,
+     "630": 8,
+     "660": 8,
+     "670": 8,
+     "690": 6,
+     "620": 3,
+     "680": 3
+    },
+    "size_px": {
+     "[718, 257]": 62,
+     "[318, 140]": 25,
+     "[321, 180]": 8,
+     "[320, 140]": 7,
+     "[318, 160]": 7,
+     "[318, 200]": 6,
+     "[318, 220]": 3,
+     "[321, 160]": 2,
+     "[321, 140]": 1,
+     "[320, 160]": 1
+    },
+    "title_font_pt": {
+     "9.0": 79,
+     "null": 42,
+     "3.0": 1
+    },
+    "style/roundedCorners": {
+     "2/1": 62,
+     "None/1": 60
+    },
+    "dispBlanksAs": {
+     "gap": 122
+    },
+    "legend": {
+     "{\"deleted_entries\": [], \"font_pt\": 8.0, \"overlay\": \"0\", \"pos\": \"b\"}": 80,
+     "{\"deleted_entries\": [], \"font_pt\": null, \"overlay\": \"0\", \"pos\": \"b\"}": 42
+    },
+    "chart_area": {
+     "{}": 122
+    },
+    "plot_area": {
+     "{}": 122
+    },
+    "group": {
+     "lineChart grouping=standard barDir=None gap=None overlap=None varyColors=1 marker=1 primary": 122
+    },
+    "upDownBars": {
+     "{\"down\": {\"dash\": \"solid\", \"fill\": \"#A9D18E\"}, \"gapWidth\": \"60\", \"up\": {\"dash\": \"solid\", \"fill\": \"#F4B183\"}}": 122
+    },
+    "series": {
+     "Planned (earned hrs) | {\"dash\": \"solid\", \"line\": \"#1F4E79\", \"line_w_pt\": 1.73} | marker={\"dash\": \"solid\", \"fill\": \"#1F4E79\", \"line\": \"#1F4E79\", \"size\": \"4\", \"symbol\": \"circle\"} | smooth=0": 122,
+     "Actual (hrs worked) | {\"dash\": \"solid\", \"line\": \"#C00000\", \"line_w_pt\": 1.73} | marker={\"dash\": \"solid\", \"fill\": \"#C00000\", \"line\": \"#C00000\", \"size\": \"5\", \"symbol\": \"diamond\"} | smooth=0": 122
+    },
+    "axis": {
+     "{\"crossBetween\": null, \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": 7.0, \"gridline\": null, \"label_rot\": \"-2700000\", \"line\": null, \"majorGridlines\": false, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"General\", \"pos\": \"b\", \"sourceLinked\": \"0\", \"tickLblSkip\": \"3\", \"title\": null, \"type\": \"catAx\"}": 80,
+     "{\"crossBetween\": \"between\", \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": 8.0, \"gridline\": \"#D9D9D9\", \"label_rot\": null, \"line\": null, \"majorGridlines\": true, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"#,##0\", \"pos\": \"l\", \"sourceLinked\": \"0\", \"tickLblSkip\": null, \"title\": \"Hours per week\", \"type\": \"valAx\"}": 80,
+     "{\"crossBetween\": null, \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": null, \"gridline\": null, \"label_rot\": \"-2700000\", \"line\": null, \"majorGridlines\": false, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"General\", \"pos\": \"b\", \"sourceLinked\": \"0\", \"tickLblSkip\": \"3\", \"title\": null, \"type\": \"catAx\"}": 42,
+     "{\"crossBetween\": \"between\", \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": null, \"gridline\": \"#D9D9D9\", \"label_rot\": null, \"line\": null, \"majorGridlines\": true, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"#,##0\", \"pos\": \"l\", \"sourceLinked\": \"0\", \"tickLblSkip\": null, \"title\": \"Hours per week\", \"type\": \"valAx\"}": 42
+    }
+   }
+  },
+  "K1 sub-team weekly (700, planned only)": {
+   "count": 24,
+   "charts": [
+    "chart126.xml",
+    "chart127.xml",
+    "chart128.xml",
+    "chart129.xml",
+    "chart130.xml",
+    "chart131.xml",
+    "chart132.xml",
+    "chart133.xml",
+    "chart134.xml",
+    "chart135.xml",
+    "chart136.xml",
+    "chart137.xml",
+    "chart138.xml",
+    "chart139.xml",
+    "chart140.xml",
+    "chart141.xml",
+    "chart142.xml",
+    "chart143.xml",
+    "chart144.xml",
+    "chart145.xml",
+    "chart146.xml",
+    "chart147.xml",
+    "chart148.xml",
+    "chart149.xml"
+   ],
+   "distinct": {
+    "sheet": {
+     "700": 24
+    },
+    "size_px": {
+     "[1040, 400]": 24
+    },
+    "title_font_pt": {
+     "9.0": 24
+    },
+    "style/roundedCorners": {
+     "2/1": 24
+    },
+    "dispBlanksAs": {
+     "gap": 24
+    },
+    "legend": {
+     "{\"deleted_entries\": [], \"font_pt\": 8.0, \"overlay\": \"0\", \"pos\": \"b\"}": 24
+    },
+    "chart_area": {
+     "{}": 24
+    },
+    "plot_area": {
+     "{}": 24
+    },
+    "group": {
+     "lineChart grouping=standard barDir=None gap=None overlap=None varyColors=1 marker=1 primary": 24
+    },
+    "series": {
+     "Planned (earned hrs) | {\"dash\": \"solid\", \"line\": \"#1F4E79\", \"line_w_pt\": 1.73} | marker={\"dash\": \"solid\", \"fill\": \"#1F4E79\", \"line\": \"#1F4E79\", \"size\": \"4\", \"symbol\": \"circle\"} | smooth=0": 24
+    },
+    "axis": {
+     "{\"crossBetween\": null, \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": 7.0, \"gridline\": null, \"label_rot\": \"-2700000\", \"line\": null, \"majorGridlines\": false, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"General\", \"pos\": \"b\", \"sourceLinked\": \"0\", \"tickLblSkip\": \"3\", \"title\": null, \"type\": \"catAx\"}": 24,
+     "{\"crossBetween\": \"between\", \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": 8.0, \"gridline\": \"#D9D9D9\", \"label_rot\": null, \"line\": null, \"majorGridlines\": true, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"#,##0\", \"pos\": \"l\", \"sourceLinked\": \"0\", \"tickLblSkip\": null, \"title\": \"Hours per week\", \"type\": \"valAx\"}": 24
+    }
+   }
+  },
+  "K2 ALL TABLES weekly": {
+   "count": 18,
+   "charts": [
+    "chart9.xml",
+    "chart19.xml",
+    "chart34.xml",
+    "chart50.xml",
+    "chart66.xml",
+    "chart81.xml",
+    "chart96.xml",
+    "chart106.xml",
+    "chart119.xml",
+    "chart164.xml",
+    "chart173.xml",
+    "chart175.xml",
+    "chart185.xml",
+    "chart194.xml",
+    "chart205.xml",
+    "chart215.xml",
+    "chart225.xml",
+    "chart230.xml"
+   ],
+   "distinct": {
+    "sheet": {
+     "TEMP Dashboard": 9,
+     "610": 1,
+     "620": 1,
+     "630": 1,
+     "640": 1,
+     "650": 1,
+     "660": 1,
+     "670": 1,
+     "680": 1,
+     "690": 1
+    },
+    "size_px": {
+     "[831, 287]": 9,
+     "[321, 160]": 2,
+     "[318, 180]": 2,
+     "[318, 240]": 2,
+     "[319, 200]": 1,
+     "[318, 220]": 1,
+     "[318, 160]": 1
+    },
+    "title_font_pt": {
+     "9.0": 12,
+     "null": 6
+    },
+    "style/roundedCorners": {
+     "2/1": 9,
+     "None/1": 9
+    },
+    "dispBlanksAs": {
+     "gap": 18
+    },
+    "legend": {
+     "{\"deleted_entries\": [], \"font_pt\": 8.0, \"overlay\": \"0\", \"pos\": \"b\"}": 12,
+     "{\"deleted_entries\": [], \"font_pt\": null, \"overlay\": \"0\", \"pos\": \"b\"}": 6
+    },
+    "chart_area": {
+     "{}": 18
+    },
+    "plot_area": {
+     "{}": 18
+    },
+    "group": {
+     "lineChart grouping=standard barDir=None gap=None overlap=None varyColors=1 marker=1 primary": 18
+    },
+    "upDownBars": {
+     "{\"down\": {\"dash\": \"solid\", \"fill\": \"#A9D18E\"}, \"gapWidth\": \"60\", \"up\": {\"dash\": \"solid\", \"fill\": \"#F4B183\"}}": 18
+    },
+    "series": {
+     "Planned (earned hrs) | {\"dash\": \"solid\", \"line\": \"#1F4E79\", \"line_w_pt\": 1.73} | marker={\"dash\": \"solid\", \"fill\": \"#1F4E79\", \"line\": \"#1F4E79\", \"size\": \"4\", \"symbol\": \"circle\"} | smooth=0": 18,
+     "Actual (hrs worked) | {\"dash\": \"solid\", \"line\": \"#C00000\", \"line_w_pt\": 1.73} | marker={\"dash\": \"solid\", \"fill\": \"#C00000\", \"line\": \"#C00000\", \"size\": \"5\", \"symbol\": \"diamond\"} | smooth=0": 18
+    },
+    "axis": {
+     "{\"crossBetween\": null, \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": 7.0, \"gridline\": null, \"label_rot\": \"-2700000\", \"line\": null, \"majorGridlines\": false, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"General\", \"pos\": \"b\", \"sourceLinked\": \"0\", \"tickLblSkip\": \"2\", \"title\": null, \"type\": \"catAx\"}": 12,
+     "{\"crossBetween\": \"between\", \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": 8.0, \"gridline\": \"#D9D9D9\", \"label_rot\": null, \"line\": null, \"majorGridlines\": true, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"#,##0\", \"pos\": \"l\", \"sourceLinked\": \"0\", \"tickLblSkip\": null, \"title\": \"Hours per week\", \"type\": \"valAx\"}": 12,
+     "{\"crossBetween\": null, \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": null, \"gridline\": null, \"label_rot\": \"-2700000\", \"line\": null, \"majorGridlines\": false, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"General\", \"pos\": \"b\", \"sourceLinked\": \"0\", \"tickLblSkip\": \"2\", \"title\": null, \"type\": \"catAx\"}": 6,
+     "{\"crossBetween\": \"between\", \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": null, \"gridline\": \"#D9D9D9\", \"label_rot\": null, \"line\": null, \"majorGridlines\": true, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"#,##0\", \"pos\": \"l\", \"sourceLinked\": \"0\", \"tickLblSkip\": null, \"title\": \"Hours per week\", \"type\": \"valAx\"}": 6
+    }
+   }
+  },
+  "K2 ALL TABLES weekly (700, planned only)": {
+   "count": 1,
+   "charts": [
+    "chart150.xml"
+   ],
+   "distinct": {
+    "sheet": {
+     "700": 1
+    },
+    "size_px": {
+     "[1040, 400]": 1
+    },
+    "title_font_pt": {
+     "9.0": 1
+    },
+    "style/roundedCorners": {
+     "2/1": 1
+    },
+    "dispBlanksAs": {
+     "gap": 1
+    },
+    "legend": {
+     "{\"deleted_entries\": [], \"font_pt\": 8.0, \"overlay\": \"0\", \"pos\": \"b\"}": 1
+    },
+    "chart_area": {
+     "{}": 1
+    },
+    "plot_area": {
+     "{}": 1
+    },
+    "group": {
+     "lineChart grouping=standard barDir=None gap=None overlap=None varyColors=1 marker=1 primary": 1
+    },
+    "series": {
+     "None | {\"dash\": \"solid\", \"line\": \"#1F4E79\", \"line_w_pt\": 1.73} | marker={\"dash\": \"solid\", \"fill\": \"#1F4E79\", \"line\": \"#1F4E79\", \"size\": \"4\", \"symbol\": \"circle\"} | smooth=0": 1
+    },
+    "axis": {
+     "{\"crossBetween\": null, \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": 7.0, \"gridline\": null, \"label_rot\": \"-2700000\", \"line\": null, \"majorGridlines\": false, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"General\", \"pos\": \"b\", \"sourceLinked\": \"0\", \"tickLblSkip\": \"2\", \"title\": null, \"type\": \"catAx\"}": 1,
+     "{\"crossBetween\": \"between\", \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": 8.0, \"gridline\": \"#D9D9D9\", \"label_rot\": null, \"line\": null, \"majorGridlines\": true, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"#,##0\", \"pos\": \"l\", \"sourceLinked\": \"0\", \"tickLblSkip\": null, \"title\": \"Hours per week\", \"type\": \"valAx\"}": 1
+    }
+   }
+  },
+  "K3 ALL TABLES cumulative": {
+   "count": 18,
+   "charts": [
+    "chart10.xml",
+    "chart20.xml",
+    "chart35.xml",
+    "chart51.xml",
+    "chart67.xml",
+    "chart82.xml",
+    "chart97.xml",
+    "chart107.xml",
+    "chart120.xml",
+    "chart165.xml",
+    "chart174.xml",
+    "chart176.xml",
+    "chart186.xml",
+    "chart195.xml",
+    "chart206.xml",
+    "chart216.xml",
+    "chart226.xml",
+    "chart231.xml"
+   ],
+   "distinct": {
+    "sheet": {
+     "TEMP Dashboard": 9,
+     "610": 1,
+     "620": 1,
+     "630": 1,
+     "640": 1,
+     "650": 1,
+     "660": 1,
+     "670": 1,
+     "680": 1,
+     "690": 1
+    },
+    "size_px": {
+     "[831, 287]": 9,
+     "[321, 160]": 2,
+     "[318, 180]": 2,
+     "[318, 240]": 2,
+     "[319, 200]": 1,
+     "[318, 220]": 1,
+     "[318, 160]": 1
+    },
+    "title_font_pt": {
+     "9.0": 12,
+     "null": 6
+    },
+    "style/roundedCorners": {
+     "2/1": 9,
+     "None/1": 9
+    },
+    "dispBlanksAs": {
+     "gap": 18
+    },
+    "legend": {
+     "{\"deleted_entries\": [], \"font_pt\": 8.0, \"overlay\": \"0\", \"pos\": \"b\"}": 12,
+     "{\"deleted_entries\": [], \"font_pt\": null, \"overlay\": \"0\", \"pos\": \"b\"}": 6
+    },
+    "chart_area": {
+     "{}": 18
+    },
+    "plot_area": {
+     "{}": 18
+    },
+    "group": {
+     "lineChart grouping=standard barDir=None gap=None overlap=None varyColors=1 marker=None primary": 18
+    },
+    "upDownBars": {
+     "{\"down\": {\"dash\": \"solid\", \"fill\": \"#A9D18E\"}, \"gapWidth\": \"0\", \"up\": {\"dash\": \"solid\", \"fill\": \"#F4B183\"}}": 18
+    },
+    "series": {
+     "Planned (earned hrs) | {\"dash\": \"solid\", \"line\": \"#1F4E79\", \"line_w_pt\": 1.73} | marker={\"size\": null, \"symbol\": \"none\"} | smooth=0": 18,
+     "Actual (hrs worked) | {\"dash\": \"solid\", \"line\": \"#C00000\", \"line_w_pt\": 1.73} | marker={\"size\": null, \"symbol\": \"none\"} | smooth=0": 18
+    },
+    "axis": {
+     "{\"crossBetween\": null, \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": 7.0, \"gridline\": null, \"label_rot\": \"-2700000\", \"line\": null, \"majorGridlines\": false, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"General\", \"pos\": \"b\", \"sourceLinked\": \"0\", \"tickLblSkip\": \"2\", \"title\": null, \"type\": \"catAx\"}": 12,
+     "{\"crossBetween\": \"between\", \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": 8.0, \"gridline\": \"#D9D9D9\", \"label_rot\": null, \"line\": null, \"majorGridlines\": true, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"#,##0\", \"pos\": \"l\", \"sourceLinked\": \"0\", \"tickLblSkip\": null, \"title\": \"Hours (cumulative)\", \"type\": \"valAx\"}": 12,
+     "{\"crossBetween\": null, \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": null, \"gridline\": null, \"label_rot\": \"-2700000\", \"line\": null, \"majorGridlines\": false, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"General\", \"pos\": \"b\", \"sourceLinked\": \"0\", \"tickLblSkip\": \"2\", \"title\": null, \"type\": \"catAx\"}": 6,
+     "{\"crossBetween\": \"between\", \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": null, \"gridline\": \"#D9D9D9\", \"label_rot\": null, \"line\": null, \"majorGridlines\": true, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"#,##0\", \"pos\": \"l\", \"sourceLinked\": \"0\", \"tickLblSkip\": null, \"title\": \"Hours (cumulative)\", \"type\": \"valAx\"}": 6
+    }
+   }
+  },
+  "K3 ALL TABLES cumulative (700, planned only)": {
+   "count": 1,
+   "charts": [
+    "chart151.xml"
+   ],
+   "distinct": {
+    "sheet": {
+     "700": 1
+    },
+    "size_px": {
+     "[1040, 400]": 1
+    },
+    "title_font_pt": {
+     "9.0": 1
+    },
+    "style/roundedCorners": {
+     "2/1": 1
+    },
+    "dispBlanksAs": {
+     "gap": 1
+    },
+    "legend": {
+     "{\"deleted_entries\": [], \"font_pt\": 8.0, \"overlay\": \"0\", \"pos\": \"b\"}": 1
+    },
+    "chart_area": {
+     "{}": 1
+    },
+    "plot_area": {
+     "{}": 1
+    },
+    "group": {
+     "lineChart grouping=standard barDir=None gap=None overlap=None varyColors=1 marker=None primary": 1
+    },
+    "series": {
+     "Planned (earned hrs) | {\"dash\": \"solid\", \"line\": \"#1F4E79\", \"line_w_pt\": 1.73} | marker={\"size\": null, \"symbol\": \"none\"} | smooth=0": 1
+    },
+    "axis": {
+     "{\"crossBetween\": null, \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": 7.0, \"gridline\": null, \"label_rot\": \"-2700000\", \"line\": null, \"majorGridlines\": false, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"General\", \"pos\": \"b\", \"sourceLinked\": \"0\", \"tickLblSkip\": \"2\", \"title\": null, \"type\": \"catAx\"}": 1,
+     "{\"crossBetween\": \"between\", \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": 8.0, \"gridline\": \"#D9D9D9\", \"label_rot\": null, \"line\": null, \"majorGridlines\": true, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"#,##0\", \"pos\": \"l\", \"sourceLinked\": \"0\", \"tickLblSkip\": null, \"title\": \"Hours (cumulative)\", \"type\": \"valAx\"}": 1
+    }
+   }
+  },
+  "K4 S-code cumulative shaded-gap (stacked col + lines)": {
+   "count": 53,
+   "charts": [
+    "chart11.xml",
+    "chart12.xml",
+    "chart13.xml",
+    "chart14.xml",
+    "chart15.xml",
+    "chart21.xml",
+    "chart22.xml",
+    "chart23.xml",
+    "chart24.xml",
+    "chart25.xml",
+    "chart36.xml",
+    "chart37.xml",
+    "chart38.xml",
+    "chart39.xml",
+    "chart40.xml",
+    "chart52.xml",
+    "chart53.xml",
+    "chart54.xml",
+    "chart55.xml",
+    "chart56.xml",
+    "chart68.xml",
+    "chart69.xml",
+    "chart70.xml",
+    "chart71.xml",
+    "chart72.xml",
+    "chart83.xml",
+    "chart84.xml",
+    "chart85.xml",
+    "chart86.xml",
+    "chart87.xml",
+    "chart98.xml",
+    "chart99.xml",
+    "chart100.xml",
+    "chart101.xml",
+    "chart102.xml",
+    "chart108.xml",
+    "chart109.xml",
+    "chart110.xml",
+    "chart111.xml",
+    "chart112.xml",
+    "chart121.xml",
+    "chart122.xml",
+    "chart123.xml",
+    "chart124.xml",
+    "chart125.xml",
+    "chart152.xml",
+    "chart153.xml",
+    "chart154.xml",
+    "chart155.xml",
+    "chart166.xml",
+    "chart167.xml",
+    "chart168.xml",
+    "chart169.xml"
+   ],
+   "distinct": {
+    "sheet": {
+     "TEMP Dashboard": 8,
+     "610": 5,
+     "620": 5,
+     "630": 5,
+     "640": 5,
+     "650": 5,
+     "660": 5,
+     "670": 5,
+     "680": 5,
+     "690": 5
+    },
+    "size_px": {
+     "None": 53
+    },
+    "title_font_pt": {
+     "14.0": 44,
+     "13.2": 9
+    },
+    "style/roundedCorners": {
+     "None/0": 53
+    },
+    "dispBlanksAs": {
+     "gap": 53
+    },
+    "legend": {
+     "{\"deleted_entries\": [], \"font_pt\": 11.0, \"overlay\": \"0\", \"pos\": \"b\"}": 53
+    },
+    "chart_area": {
+     "{\"fill\": \"schemeClr:bg1\", \"line\": \"schemeClr:tx1/lumMod=15000/lumOff=85000\", \"line_w_pt\": 0.75}": 53
+    },
+    "plot_area": {
+     "{\"fill\": \"noFill\", \"line\": \"noFill\"}": 53
+    },
+    "group": {
+     "barChart grouping=stacked barDir=col gap=70 overlap=100 varyColors=0 marker=None primary": 53,
+     "lineChart grouping=standard barDir=None gap=None overlap=None varyColors=0 marker=1 primary": 53
+    },
+    "series": {
+     "None | {\"fill\": \"noFill\", \"line\": \"noFill\", \"line_w_pt\": 2.0} | marker=null | smooth=None": 35,
+     "None | {\"fill\": \"#70AD47\", \"line\": \"noFill\", \"line_w_pt\": 2.0} | marker=null | smooth=None": 35,
+     "None | {\"fill\": \"#E53935\", \"line\": \"noFill\", \"line_w_pt\": 2.0} | marker=null | smooth=None": 35,
+     "None | {\"dash\": \"solid\", \"line\": \"#4472C4\", \"line_w_pt\": 2.25} | marker={\"fill\": \"schemeClr:accent1\", \"line\": \"schemeClr:accent1\", \"line_w_pt\": 0.75, \"size\": \"5\", \"symbol\": \"circle\"} | smooth=0": 35,
+     "None | {\"dash\": \"solid\", \"line\": \"#ED7D31\", \"line_w_pt\": 2.25} | marker={\"fill\": \"schemeClr:accent2\", \"line\": \"schemeClr:accent2\", \"line_w_pt\": 0.75, \"size\": \"5\", \"symbol\": \"circle\"} | smooth=0": 35,
+     "Gap baseline | {\"fill\": \"noFill\", \"line\": \"noFill\", \"line_w_pt\": 2.0} | marker=null | smooth=None": 18,
+     "Gap: Planned > Actual | {\"fill\": \"#70AD47\", \"line\": \"noFill\", \"line_w_pt\": 2.0} | marker=null | smooth=None": 18,
+     "Gap: Actual > Planned | {\"fill\": \"#E53935\", \"line\": \"noFill\", \"line_w_pt\": 2.0} | marker=null | smooth=None": 18,
+     "Planned (earned hrs) | {\"dash\": \"solid\", \"line\": \"#4472C4\", \"line_w_pt\": 2.25} | marker={\"fill\": \"schemeClr:accent1\", \"line\": \"schemeClr:accent1\", \"line_w_pt\": 0.75, \"size\": \"5\", \"symbol\": \"circle\"} | smooth=0": 18,
+     "Actual (hrs worked) | {\"dash\": \"solid\", \"line\": \"#ED7D31\", \"line_w_pt\": 2.25} | marker={\"fill\": \"schemeClr:accent2\", \"line\": \"schemeClr:accent2\", \"line_w_pt\": 0.75, \"size\": \"5\", \"symbol\": \"circle\"} | smooth=0": 18
+    },
+    "axis": {
+     "{\"crossBetween\": \"between\", \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": 11.0, \"gridline\": \"schemeClr:tx1/lumMod=15000/lumOff=85000\", \"label_rot\": \"-60000000\", \"line\": \"noFill\", \"majorGridlines\": true, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"#,##0\", \"pos\": \"l\", \"sourceLinked\": \"0\", \"tickLblSkip\": null, \"title\": \"Cumulative hours\", \"type\": \"valAx\"}": 53,
+     "{\"crossBetween\": null, \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": 11.0, \"gridline\": null, \"label_rot\": \"2700000\", \"line\": \"schemeClr:tx1/lumMod=15000/lumOff=85000\", \"majorGridlines\": false, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"General\", \"pos\": \"b\", \"sourceLinked\": \"1\", \"tickLblSkip\": \"2\", \"title\": null, \"type\": \"catAx\"}": 45,
+     "{\"crossBetween\": null, \"crosses\": \"autoZero\", \"deleted\": \"0\", \"font_pt\": 6.0, \"gridline\": null, \"label_rot\": \"2700000\", \"line\": \"schemeClr:tx1/lumMod=15000/lumOff=85000\", \"majorGridlines\": false, \"majorTickMark\": \"none\", \"max\": null, \"min\": null, \"numFmt\": \"General\", \"pos\": \"b\", \"sourceLinked\": \"1\", \"tickLblSkip\": \"2\", \"title\": null, \"type\": \"catAx\"}": 8
+    }
+   }
+  }
+ },
+ "issues": [
+  [
+   "chart175.xml",
+   "TEMP Dashboard band 630 holds chart for ['640']",
+   "C121:H130",
+   "640 \u2013 all tables, weekly Planned vs Actual  (shade"
+  ],
+  [
+   "chart176.xml",
+   "TEMP Dashboard band 630 holds chart for ['640']",
+   "H121:M130",
+   "640 \u2013 all tables, cumulative  (shaded gap: orange "
+  ]
+ ]
+}

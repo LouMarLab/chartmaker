@@ -1,0 +1,4303 @@
+{
+ "level_counts": {
+  "Yard Total": 264,
+  "Category": 2085,
+  "Code": 26869,
+  "Group": 4890
+ },
+ "level_filled_columns": {
+  "Yard Total": {
+   "Week": "264/264",
+   "Report Week": "264/264",
+   "Report Date": "263/264",
+   "Ship": "264/264",
+   "Ship Name": "264/264",
+   "Level": "264/264",
+   "Description": "264/264",
+   "% Comp": "264/264",
+   "Overall Actual": "264/264",
+   "Overall Progress": "264/264",
+   "Overall Prod %": "264/264",
+   "Period Actual": "264/264",
+   "Period Progress": "264/264",
+   "Source": "264/264",
+   "Period Prod %": "256/264",
+   "Budget": "145/264"
+  },
+  "Category": {
+   "Week": "2085/2085",
+   "Report Week": "2085/2085",
+   "Report Date": "2077/2085",
+   "Ship": "2085/2085",
+   "Ship Name": "2085/2085",
+   "Level": "2085/2085",
+   "Category No": "2085/2085",
+   "Category": "2085/2085",
+   "Code": "2085/2085",
+   "Description": "2085/2085",
+   "% Comp": "2080/2085",
+   "Overall Actual": "1821/2085",
+   "Overall Progress": "2085/2085",
+   "Overall Prod %": "1648/2085",
+   "Period Actual": "1821/2085",
+   "Period Progress": "2085/2085",
+   "Source": "2085/2085",
+   "Class": "738/2085",
+   "Class Basis": "738/2085",
+   "Period Prod %": "1176/2085",
+   "Budget": "1160/2085",
+   "Coordinator": "12/2085"
+  },
+  "Code": {
+   "Week": "26869/26869",
+   "Report Week": "26869/26869",
+   "Report Date": "26763/26869",
+   "Ship": "26869/26869",
+   "Ship Name": "26869/26869",
+   "Level": "26869/26869",
+   "Category No": "26869/26869",
+   "Category": "26869/26869",
+   "Code": "26869/26869",
+   "Description": "26811/26869",
+   "% Comp": "22451/26869",
+   "Overall Actual": "22965/26869",
+   "Overall Progress": "26869/26869",
+   "Overall Prod %": "15411/26869",
+   "Period Actual": "22971/26869",
+   "Period Progress": "26869/26869",
+   "Source": "26869/26869",
+   "Group No": "18616/26869",
+   "Group": "18612/26869",
+   "Class": "22516/26869",
+   "Class Basis": "22516/26869",
+   "Period Prod %": "6264/26869",
+   "Budget": "14987/26869",
+   "Derived": "10/26869",
+   "Note": "10/26869",
+   "Coordinator": "87/26869"
+  },
+  "Group": {
+   "Week": "4890/4890",
+   "Report Week": "4890/4890",
+   "Report Date": "4870/4890",
+   "Ship": "4890/4890",
+   "Ship Name": "4890/4890",
+   "Level": "4890/4890",
+   "Category No": "4890/4890",
+   "Category": "4890/4890",
+   "Group No": "4890/4890",
+   "Group": "4890/4890",
+   "Code": "4890/4890",
+   "Description": "4890/4890",
+   "% Comp": "4607/4890",
+   "Overall Actual": "4890/4890",
+   "Overall Progress": "4890/4890",
+   "Overall Prod %": "3588/4890",
+   "Period Actual": "4890/4890",
+   "Period Progress": "4890/4890",
+   "Source": "4890/4890",
+   "Period Prod %": "1555/4890",
+   "Class": "4620/4890",
+   "Class Basis": "4620/4890",
+   "Budget": "2872/4890"
+  }
+ },
+ "category_pairs": {
+  "1|Management": 528,
+  "3|DESIGN TOTAL": 1848,
+  "4|Procurement & Material Control": 792,
+  "8|Production Management": 1713,
+  "9|QUALITY & ACCURACY CONTROL": 792,
+  "6|PRODUCTION TOTAL": 2166,
+  "7|FIXED PRICE LABOR CONTRACTS": 4168,
+  "6|PRODUCTION TOTAL (INDIRECT)": 6845,
+  "6|PRODUCTION TOTAL (DIRECT)": 14992
+ },
+ "group_pairs": {
+  "6|60|PRODUCTION GENERAL": 1924,
+  "6|61|DOCK OUTFITTING": 2875,
+  "6|62|DOCK OUTFITTING MACHINERY": 1293,
+  "6|63|PREFAB & SUB ASSEMBLY": 2877,
+  "6|64|SECTION & GB ASSEMBLY": 2827,
+  "6|65|HULL ERECTION": 2877,
+  "6|66|SHOP OUTFITTING": 2373,
+  "6|67|PAINT & SERVICES": 2613,
+  "6|68|TESTING & COMMISSIONING": 1293,
+  "6|69|SERVICES & MAINTENANCE": 2316,
+  "6|669|T&M Turnkey Scope": 234,
+  "7|75|None": 1,
+  "7|74|None": 3
+ },
+ "class_by_category": {
+  "Yard Total|None|None|None": 264,
+  "Category|Management|None|None": 264,
+  "Code|Management|None|None": 264,
+  "Category|DESIGN TOTAL|None|None": 264,
+  "Code|DESIGN TOTAL|None|None": 1584,
+  "Category|Procurement & Material Control|None|None": 264,
+  "Code|Procurement & Material Control|None|None": 528,
+  "Category|Production Management|None|None": 264,
+  "Code|Production Management|None|None": 1449,
+  "Category|QUALITY & ACCURACY CONTROL|None|None": 264,
+  "Code|QUALITY & ACCURACY CONTROL|None|None": 528,
+  "Category|PRODUCTION TOTAL|None|None": 27,
+  "Group|PRODUCTION TOTAL|None|None": 270,
+  "Code|PRODUCTION TOTAL|Indirect|Inferred by code (report not split)": 470,
+  "Code|PRODUCTION TOTAL|Direct|Inferred by code (report not split)": 1399,
+  "Category|FIXED PRICE LABOR CONTRACTS|Fixed price|Reported": 264,
+  "Code|FIXED PRICE LABOR CONTRACTS|Fixed price|Reported": 3904,
+  "Category|PRODUCTION TOTAL (INDIRECT)|Indirect|Reported": 237,
+  "Group|PRODUCTION TOTAL (INDIRECT)|Indirect|Reported": 2370,
+  "Code|PRODUCTION TOTAL (INDIRECT)|Indirect|Reported": 4238,
+  "Category|PRODUCTION TOTAL (DIRECT)|Direct|Reported": 237,
+  "Group|PRODUCTION TOTAL (DIRECT)|Direct|Reported": 2250,
+  "Code|PRODUCTION TOTAL (DIRECT)|Direct|Reported": 12505
+ },
+ "code_level_codes_by_category": {
+  "DESIGN TOTAL": [
+   "300",
+   "310",
+   "330",
+   "350",
+   "360",
+   "370"
+  ],
+  "FIXED PRICE LABOR CONTRACTS": [
+   "711",
+   "712",
+   "713",
+   "714",
+   "715",
+   "716",
+   "717",
+   "718",
+   "719",
+   "741",
+   "742",
+   "743",
+   "744",
+   "745",
+   "746",
+   "747",
+   "748",
+   "749",
+   "751",
+   "752",
+   "753",
+   "755",
+   "756"
+  ],
+  "Management": [
+   "150"
+  ],
+  "PRODUCTION TOTAL": [
+   "600",
+   "601",
+   "602",
+   "603",
+   "604",
+   "605",
+   "607",
+   "608",
+   "610",
+   "612",
+   "613",
+   "614",
+   "615",
+   "616",
+   "617",
+   "618",
+   "619",
+   "620",
+   "623",
+   "624",
+   "630",
+   "631",
+   "632",
+   "633",
+   "634",
+   "635",
+   "637",
+   "638",
+   "639",
+   "640",
+   "641",
+   "642",
+   "643",
+   "644",
+   "645",
+   "646",
+   "647",
+   "648",
+   "649",
+   "650",
+   "651",
+   "652",
+   "653",
+   "654",
+   "655",
+   "656",
+   "657",
+   "659",
+   "660",
+   "661",
+   "662",
+   "663",
+   "664",
+   "665",
+   "667",
+   "669",
+   "670",
+   "671",
+   "672",
+   "673",
+   "676",
+   "677",
+   "678",
+   "679",
+   "680",
+   "681",
+   "682",
+   "690",
+   "692",
+   "693",
+   "696",
+   "697",
+   "698",
+   "699"
+  ],
+  "PRODUCTION TOTAL (DIRECT)": [
+   "612",
+   "613",
+   "614",
+   "615",
+   "616",
+   "617",
+   "618",
+   "619",
+   "623",
+   "624",
+   "631",
+   "632",
+   "633",
+   "634",
+   "635",
+   "637",
+   "638",
+   "639",
+   "641",
+   "642",
+   "643",
+   "644",
+   "645",
+   "646",
+   "647",
+   "648",
+   "649",
+   "651",
+   "652",
+   "653",
+   "654",
+   "655",
+   "656",
+   "657",
+   "659",
+   "661",
+   "662",
+   "663",
+   "664",
+   "665",
+   "667",
+   "669",
+   "671",
+   "672",
+   "673",
+   "676",
+   "677",
+   "678",
+   "679",
+   "681",
+   "682",
+   "692",
+   "696",
+   "698",
+   "699"
+  ],
+  "PRODUCTION TOTAL (INDIRECT)": [
+   "600",
+   "601",
+   "602",
+   "603",
+   "604",
+   "605",
+   "607",
+   "610",
+   "620",
+   "630",
+   "640",
+   "650",
+   "660",
+   "670",
+   "680",
+   "690",
+   "693",
+   "697",
+   "699"
+  ],
+  "Procurement & Material Control": [
+   "410",
+   "420"
+  ],
+  "Production Management": [
+   "800",
+   "820",
+   "830",
+   "840",
+   "850",
+   "860"
+  ],
+  "QUALITY & ACCURACY CONTROL": [
+   "900",
+   "901"
+  ]
+ },
+ "group_level_codes": [
+  [
+   "60",
+   "60"
+  ],
+  [
+   "61",
+   "61"
+  ],
+  [
+   "62",
+   "62"
+  ],
+  [
+   "63",
+   "63"
+  ],
+  [
+   "64",
+   "64"
+  ],
+  [
+   "65",
+   "65"
+  ],
+  [
+   "66",
+   "66"
+  ],
+  [
+   "669",
+   "669"
+  ],
+  [
+   "67",
+   "67"
+  ],
+  [
+   "68",
+   "68"
+  ],
+  [
+   "69",
+   "69"
+  ]
+ ],
+ "category_level_codes": [
+  [
+   "1",
+   "1",
+   "Management"
+  ],
+  [
+   "3",
+   "3",
+   "DESIGN TOTAL"
+  ],
+  [
+   "4",
+   "4",
+   "Procurement & Material Control"
+  ],
+  [
+   "6",
+   "6",
+   "PRODUCTION TOTAL"
+  ],
+  [
+   "6",
+   "6",
+   "PRODUCTION TOTAL (DIRECT)"
+  ],
+  [
+   "6",
+   "6",
+   "PRODUCTION TOTAL (INDIRECT)"
+  ],
+  [
+   "7",
+   "7",
+   "FIXED PRICE LABOR CONTRACTS"
+  ],
+  [
+   "8",
+   "8",
+   "Production Management"
+  ],
+  [
+   "9",
+   "9",
+   "QUALITY & ACCURACY CONTROL"
+  ]
+ ],
+ "derived_rows": [
+  {
+   "row": 18004,
+   "week": 26,
+   "ship": "S040",
+   "code": "751",
+   "note": "Line missing from ship page; recovered as All Ships minus other ships (matches group total gap)"
+  },
+  {
+   "row": 19809,
+   "week": 28,
+   "ship": "S040",
+   "code": "748",
+   "note": "Line missing from ship page; recovered as All Ships minus other ships (matches group total gap)"
+  },
+  {
+   "row": 20712,
+   "week": 29,
+   "ship": "S040",
+   "code": "748",
+   "note": "Line missing from ship page; recovered as All Ships minus other ships (matches group total gap)"
+  },
+  {
+   "row": 21615,
+   "week": 30,
+   "ship": "S040",
+   "code": "748",
+   "note": "Line missing from ship page; recovered as All Ships minus other ships (matches group total gap)"
+  },
+  {
+   "row": 22518,
+   "week": 31,
+   "ship": "S040",
+   "code": "748",
+   "note": "Line missing from ship page; recovered as All Ships minus other ships (matches contract total gap)"
+  },
+  {
+   "row": 22519,
+   "week": 31,
+   "ship": "S040",
+   "code": "751",
+   "note": "Line missing from ship page; recovered as All Ships minus other ships (matches contract total gap)"
+  },
+  {
+   "row": 29705,
+   "week": 39,
+   "ship": "S041",
+   "code": "648",
+   "note": "Line missing from ship page; recovered as All Ships minus other ships (matches group total gap)"
+  },
+  {
+   "row": 30392,
+   "week": 40,
+   "ship": "S041",
+   "code": "648",
+   "note": "Line missing from ship page; recovered as All Ships minus other ships (matches group total gap)"
+  },
+  {
+   "row": 31079,
+   "week": 41,
+   "ship": "S041",
+   "code": "648",
+   "note": "Line missing from ship page; recovered as All Ships minus other ships (matches group total gap)"
+  },
+  {
+   "row": 31766,
+   "week": 42,
+   "ship": "S041",
+   "code": "648",
+   "note": "Line missing from ship page; recovered as All Ships minus other ships (matches group total gap)"
+  }
+ ],
+ "coordinator_rows_by_level": {
+  "Category": 12,
+  "Code": 87
+ },
+ "blank_description_rows": {
+  "Code|699": 58
+ },
+ "rollup_checks": {
+  "category<-children|Overall Actual|diff<=3": 82,
+  "category<-children|Overall Actual|diff>3": 30,
+  "category<-children|Overall Actual|ok": 1973,
+  "category<-children|Overall Progress|diff<=3": 15,
+  "category<-children|Overall Progress|diff>3": 35,
+  "category<-children|Overall Progress|ok": 2035,
+  "category<-children|Period Actual|diff<=3": 26,
+  "category<-children|Period Actual|diff>3": 1,
+  "category<-children|Period Actual|ok": 2058,
+  "category<-children|Period Progress|diff<=3": 12,
+  "category<-children|Period Progress|diff>3": 2,
+  "category<-children|Period Progress|ok": 2071,
+  "group<-codes|Overall Actual|diff<=3": 141,
+  "group<-codes|Overall Actual|diff>3": 51,
+  "group<-codes|Overall Actual|ok": 4698,
+  "group<-codes|Overall Progress|diff<=3": 39,
+  "group<-codes|Overall Progress|diff>3": 53,
+  "group<-codes|Overall Progress|ok": 4798,
+  "group<-codes|Period Actual|diff<=3": 56,
+  "group<-codes|Period Actual|diff>3": 20,
+  "group<-codes|Period Actual|ok": 4814,
+  "group<-codes|Period Progress|diff<=3": 10,
+  "group<-codes|Period Progress|diff>3": 11,
+  "group<-codes|Period Progress|ok": 4869
+ },
+ "rollup_diff_examples": [
+  [
+   "group",
+   [
+    1,
+    "S035"
+   ],
+   "PRODUCTION TOTAL",
+   "66",
+   "Overall Actual",
+   "delta",
+   2
+  ],
+  [
+   "group",
+   [
+    1,
+    "S035"
+   ],
+   "PRODUCTION TOTAL",
+   "67",
+   "Overall Actual",
+   "delta",
+   2
+  ],
+  [
+   "group",
+   [
+    1,
+    "S038"
+   ],
+   "PRODUCTION TOTAL",
+   "69",
+   "Overall Actual",
+   "delta",
+   2
+  ],
+  [
+   "group",
+   [
+    1,
+    "S040"
+   ],
+   "PRODUCTION TOTAL",
+   "63",
+   "Overall Progress",
+   "delta",
+   2
+  ],
+  [
+   "group",
+   [
+    1,
+    "S040"
+   ],
+   "PRODUCTION TOTAL",
+   "64",
+   "Period Actual",
+   "delta",
+   3
+  ],
+  [
+   "group",
+   [
+    1,
+    "S040"
+   ],
+   "PRODUCTION TOTAL",
+   "64",
+   "Period Progress",
+   "delta",
+   2
+  ],
+  [
+   "group",
+   [
+    1,
+    "S040"
+   ],
+   "PRODUCTION TOTAL",
+   "64",
+   "Overall Progress",
+   "delta",
+   2
+  ],
+  [
+   "group",
+   [
+    1,
+    "S040"
+   ],
+   "PRODUCTION TOTAL",
+   "66",
+   "Overall Actual",
+   "delta",
+   2
+  ],
+  [
+   "group",
+   [
+    2,
+    "S036"
+   ],
+   "PRODUCTION TOTAL",
+   "69",
+   "Overall Actual",
+   "delta",
+   2
+  ],
+  [
+   "group",
+   [
+    2,
+    "S037"
+   ],
+   "PRODUCTION TOTAL",
+   "65",
+   "Overall Actual",
+   "delta",
+   2
+  ],
+  [
+   "group",
+   [
+    2,
+    "S040"
+   ],
+   "PRODUCTION TOTAL",
+   "63",
+   "Period Actual",
+   "delta",
+   3
+  ],
+  [
+   "group",
+   [
+    2,
+    "S040"
+   ],
+   "PRODUCTION TOTAL",
+   "63",
+   "Period Progress",
+   "delta",
+   2
+  ],
+  [
+   "group",
+   [
+    2,
+    "S040"
+   ],
+   "PRODUCTION TOTAL",
+   "65",
+   "Overall Actual",
+   "delta",
+   2
+  ],
+  [
+   "group",
+   [
+    3,
+    "S036"
+   ],
+   "PRODUCTION TOTAL",
+   "67",
+   "Overall Actual",
+   "delta",
+   2
+  ],
+  [
+   "group",
+   [
+    3,
+    "S036"
+   ],
+   "PRODUCTION TOTAL",
+   "69",
+   "Overall Actual",
+   "delta",
+   2
+  ],
+  [
+   "category",
+   [
+    1,
+    "S038"
+   ],
+   "PRODUCTION TOTAL",
+   "Period Actual",
+   "delta",
+   2,
+   "groups"
+  ],
+  [
+   "category",
+   [
+    1,
+    "S038"
+   ],
+   "PRODUCTION TOTAL",
+   "Period Progress",
+   "delta",
+   2,
+   "groups"
+  ],
+  [
+   "category",
+   [
+    2,
+    "S038"
+   ],
+   "DESIGN TOTAL",
+   "Period Actual",
+   "delta",
+   2,
+   "codes"
+  ],
+  [
+   "category",
+   [
+    4,
+    "S040"
+   ],
+   "PRODUCTION TOTAL",
+   "Overall Actual",
+   "delta",
+   2,
+   "groups"
+  ],
+  [
+   "category",
+   [
+    5,
+    "S040"
+   ],
+   "PRODUCTION TOTAL",
+   "Overall Progress",
+   "delta",
+   -2,
+   "groups"
+  ],
+  [
+   "category",
+   [
+    6,
+    "S036"
+   ],
+   "PRODUCTION TOTAL (DIRECT)",
+   "Overall Actual",
+   "delta",
+   2,
+   "groups"
+  ],
+  [
+   "category",
+   [
+    6,
+    "S038"
+   ],
+   "DESIGN TOTAL",
+   "Overall Actual",
+   "delta",
+   2,
+   "codes"
+  ],
+  [
+   "category",
+   [
+    6,
+    "S038"
+   ],
+   "PRODUCTION TOTAL (INDIRECT)",
+   "Overall Actual",
+   "delta",
+   2,
+   "groups"
+  ],
+  [
+   "category",
+   [
+    6,
+    "S040"
+   ],
+   "PRODUCTION TOTAL (DIRECT)",
+   "Overall Actual",
+   "delta",
+   2,
+   "groups"
+  ],
+  [
+   "category",
+   [
+    7,
+    "S036"
+   ],
+   "DESIGN TOTAL",
+   "Overall Progress",
+   "delta",
+   2,
+   "codes"
+  ],
+  [
+   "category",
+   [
+    7,
+    "S038"
+   ],
+   "PRODUCTION TOTAL (INDIRECT)",
+   "Overall Actual",
+   "delta",
+   2,
+   "groups"
+  ],
+  [
+   "category",
+   [
+    8,
+    "S038"
+   ],
+   "PRODUCTION TOTAL (DIRECT)",
+   "Overall Actual",
+   "delta",
+   2,
+   "groups"
+  ],
+  [
+   "category",
+   [
+    9,
+    "S038"
+   ],
+   "PRODUCTION TOTAL (INDIRECT)",
+   "Overall Actual",
+   "delta",
+   2,
+   "groups"
+  ],
+  [
+   "category",
+   [
+    9,
+    "S038"
+   ],
+   "PRODUCTION TOTAL (DIRECT)",
+   "Overall Progress",
+   "delta",
+   -2,
+   "groups"
+  ],
+  [
+   "category",
+   [
+    10,
+    "S038"
+   ],
+   "PRODUCTION TOTAL (INDIRECT)",
+   "Overall Actual",
+   "delta",
+   2,
+   "groups"
+  ]
+ ],
+ "yard_total_checks": {
+  "Period Actual|ok": 264,
+  "Period Progress|ok": 264,
+  "Overall Actual|ok": 264,
+  "Overall Progress|ok": 264
+ },
+ "yard_total_diff_examples": [],
+ "period_vs_cumulative": {
+  "Period Actual|ok": 20750,
+  "Period Progress|ok": 25435,
+  "Period Progress|diff>3": 97,
+  "Period Actual|diff>3": 998,
+  "Period Actual|diff<=3": 68,
+  "Period Actual|n/a": 3716
+ },
+ "period_vs_cumulative_examples": [
+  [
+   [
+    "S036",
+    "DESIGN TOTAL",
+    "310"
+   ],
+   32,
+   "Period Progress",
+   "delta",
+   -117
+  ],
+  [
+   [
+    "S036",
+    "DESIGN TOTAL",
+    "310"
+   ],
+   35,
+   "Period Actual",
+   "delta",
+   41
+  ],
+  [
+   [
+    "S036",
+    "DESIGN TOTAL",
+    "310"
+   ],
+   36,
+   "Period Actual",
+   "delta",
+   4
+  ],
+  [
+   [
+    "S036",
+    "DESIGN TOTAL",
+    "360"
+   ],
+   33,
+   "Period Actual",
+   "delta",
+   44
+  ],
+  [
+   [
+    "S036",
+    "Procurement & Material Control",
+    "410"
+   ],
+   29,
+   "Period Actual",
+   "delta",
+   3
+  ],
+  [
+   [
+    "S036",
+    "Procurement & Material Control",
+    "420"
+   ],
+   29,
+   "Period Actual",
+   "delta",
+   4
+  ],
+  [
+   [
+    "S037",
+    "DESIGN TOTAL",
+    "310"
+   ],
+   35,
+   "Period Actual",
+   "delta",
+   4
+  ],
+  [
+   [
+    "S037",
+    "DESIGN TOTAL",
+    "310"
+   ],
+   36,
+   "Period Actual",
+   "delta",
+   2
+  ],
+  [
+   [
+    "S037",
+    "DESIGN TOTAL",
+    "310"
+   ],
+   38,
+   "Period Actual",
+   "delta",
+   10
+  ],
+  [
+   [
+    "S037",
+    "DESIGN TOTAL",
+    "310"
+   ],
+   39,
+   "Period Actual",
+   "delta",
+   2
+  ],
+  [
+   [
+    "S037",
+    "DESIGN TOTAL",
+    "330"
+   ],
+   29,
+   "Period Actual",
+   "delta",
+   5
+  ],
+  [
+   [
+    "S037",
+    "DESIGN TOTAL",
+    "330"
+   ],
+   33,
+   "Period Actual",
+   "delta",
+   3
+  ],
+  [
+   [
+    "S037",
+    "DESIGN TOTAL",
+    "330"
+   ],
+   36,
+   "Period Actual",
+   "delta",
+   4
+  ],
+  [
+   [
+    "S037",
+    "DESIGN TOTAL",
+    "330"
+   ],
+   38,
+   "Period Actual",
+   "delta",
+   5
+  ],
+  [
+   [
+    "S037",
+    "DESIGN TOTAL",
+    "330"
+   ],
+   39,
+   "Period Actual",
+   "delta",
+   4
+  ],
+  [
+   [
+    "S037",
+    "DESIGN TOTAL",
+    "330"
+   ],
+   42,
+   "Period Actual",
+   "delta",
+   5
+  ],
+  [
+   [
+    "S037",
+    "DESIGN TOTAL",
+    "330"
+   ],
+   44,
+   "Period Actual",
+   "delta",
+   6
+  ],
+  [
+   [
+    "S037",
+    "DESIGN TOTAL",
+    "360"
+   ],
+   33,
+   "Period Actual",
+   "delta",
+   41
+  ],
+  [
+   [
+    "S037",
+    "DESIGN TOTAL",
+    "360"
+   ],
+   36,
+   "Period Actual",
+   "delta",
+   40
+  ],
+  [
+   [
+    "S037",
+    "DESIGN TOTAL",
+    "360"
+   ],
+   37,
+   "Period Actual",
+   "delta",
+   46
+  ]
+ ],
+ "prod_pct_checks": {
+  "Overall Prod %|ok": 19537,
+  "Overall Prod %|diff": 1374,
+  "Period Prod %|ok": 6591,
+  "Period Prod %|diff": 2641,
+  "Period Prod %|value with zero/blank actual": 19,
+  "Period Prod %|blank but computable": 14,
+  "Overall Prod %|blank but computable": 62
+ },
+ "pct_comp_checks": {
+  "decreasing week-to-week": 378
+ },
+ "name_drift_raw": {
+  "612": {
+   "General Services": {
+    "ships": [
+     "S035",
+     "S036",
+     "S037",
+     "S038",
+     "S040",
+     "S041"
+    ],
+    "weeks": "1..45",
+    "n_rows": 125
+   },
+   "Deck Machinery": {
+    "ships": [
+     "ALL",
+     "S040",
+     "S041",
+     "S042"
+    ],
+    "weeks": "3..45",
+    "n_rows": 114
+   },
+   "Tank Outfitting": {
+    "ships": [
+     "S040"
+    ],
+    "weeks": "21..45",
+    "n_rows": 25
+   }
+  },
+  "615": {
+   "Electrical Outfitting": {
+    "ships": [
+     "ALL",
+     "S035",
+     "S036",
+     "S037",
+     "S038",
+     "S040",
+     "S041",
+     "S042"
+    ],
+    "weeks": "1..45",
+    "n_rows": 239
+   },
+   "Electrical": {
+    "ships": [
+     "S040"
+    ],
+    "weeks": "21..45",
+    "n_rows": 25
+   }
+  },
+  "641": {
+   "Section Assembly Fitting - G0": {
+    "ships": [
+     "ALL",
+     "S035",
+     "S036",
+     "S038",
+     "S040",
+     "S041",
+     "S042"
+    ],
+    "weeks": "1..45",
+    "n_rows": 219
+   },
+   "Section Assembly I - G0": {
+    "ships": [
+     "S037"
+    ],
+    "weeks": "1..45",
+    "n_rows": 45
+   }
+  },
+  "642": {
+   "Section Assembly Shipfitting": {
+    "ships": [
+     "ALL",
+     "S035"
+    ],
+    "weeks": "1..45",
+    "n_rows": 29
+   },
+   "Grand Block Assembly III - I0": {
+    "ships": [
+     "S040",
+     "S041",
+     "S042"
+    ],
+    "weeks": "1..45",
+    "n_rows": 116
+   }
+  },
+  "643": {
+   "Section Assembly Welding - G0": {
+    "ships": [
+     "ALL",
+     "S035",
+     "S036",
+     "S038",
+     "S040",
+     "S041",
+     "S042"
+    ],
+    "weeks": "1..45",
+    "n_rows": 219
+   },
+   "Section Assembly Welding I - G0": {
+    "ships": [
+     "S037"
+    ],
+    "weeks": "1..45",
+    "n_rows": 45
+   }
+  },
+  "716": {
+   "Public Spaces Contract": {
+    "ships": [
+     "ALL",
+     "S035",
+     "S036",
+     "S037",
+     "S040",
+     "S041",
+     "S042"
+    ],
+    "weeks": "1..45",
+    "n_rows": 227
+   },
+   "Accommodation Joinery Contract": {
+    "ships": [
+     "S038"
+    ],
+    "weeks": "1..37",
+    "n_rows": 37
+   }
+  },
+  "719": {
+   "Reefer Plant Contract": {
+    "ships": [
+     "ALL",
+     "S035",
+     "S036",
+     "S037",
+     "S040",
+     "S041",
+     "S042"
+    ],
+    "weeks": "1..45",
+    "n_rows": 182
+   },
+   "Joinery Hot Work Contract": {
+    "ships": [
+     "S038"
+    ],
+    "weeks": "1..37",
+    "n_rows": 37
+   }
+  },
+  "745": {
+   "Hi-Fog Contract": {
+    "ships": [
+     "ALL",
+     "S035",
+     "S036",
+     "S037",
+     "S038"
+    ],
+    "weeks": "1..45",
+    "n_rows": 52
+   },
+   "LNG Piping": {
+    "ships": [
+     "S040",
+     "S041"
+    ],
+    "weeks": "8..8",
+    "n_rows": 2
+   }
+  },
+  "747": {
+   "Inergen System Contract": {
+    "ships": [
+     "ALL",
+     "S035",
+     "S036",
+     "S037",
+     "S040",
+     "S041",
+     "S042"
+    ],
+    "weeks": "1..45",
+    "n_rows": 150
+   },
+   "Novec Firefighting Contract": {
+    "ships": [
+     "S038"
+    ],
+    "weeks": "1..37",
+    "n_rows": 37
+   }
+  },
+  "749": {
+   "Diesel Generators Contract": {
+    "ships": [
+     "ALL",
+     "S035",
+     "S036",
+     "S037",
+     "S040",
+     "S041",
+     "S042"
+    ],
+    "weeks": "1..45",
+    "n_rows": 150
+   },
+   "Diesel Generators & Lifeboats Contract": {
+    "ships": [
+     "S038"
+    ],
+    "weeks": "1..37",
+    "n_rows": 33
+   },
+   "Diesel Generators & Lifeboats Contrac": {
+    "ships": [
+     "S038"
+    ],
+    "weeks": "7..10",
+    "n_rows": 4
+   }
+  },
+  "669": {
+   "T&M Turnkey Work": {
+    "ships": [
+     "S040"
+    ],
+    "weeks": "1..24",
+    "n_rows": 24
+   },
+   "T&M Turnkey Scope": {
+    "ships": [
+     "ALL",
+     "S036",
+     "S037",
+     "S038",
+     "S040",
+     "S041",
+     "S042"
+    ],
+    "weeks": "25..45",
+    "n_rows": 131
+   }
+  },
+  "699": {
+   "None": {
+    "ships": [
+     "ALL",
+     "S035",
+     "S036",
+     "S037",
+     "S038",
+     "S040",
+     "S041",
+     "S042"
+    ],
+    "weeks": "13..22",
+    "n_rows": 58
+   },
+   "Accuracy control": {
+    "ships": [
+     "ALL",
+     "S036",
+     "S037",
+     "S038",
+     "S040",
+     "S041",
+     "S042"
+    ],
+    "weeks": "23..45",
+    "n_rows": 145
+   },
+   "T&M Turnkey Scope": {
+    "ships": [
+     "ALL",
+     "S036",
+     "S037",
+     "S038",
+     "S040",
+     "S041",
+     "S042"
+    ],
+    "weeks": "26..27",
+    "n_rows": 14
+   }
+  }
+ },
+ "teams": [
+  {
+   "code": "150",
+   "raw_descriptions": [
+    "Project Management"
+   ],
+   "latest_raw_description": "Project Management",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "Management"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "300",
+   "raw_descriptions": [
+    "Engineering General/Management"
+   ],
+   "latest_raw_description": "Engineering General/Management",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "DESIGN TOTAL"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "310",
+   "raw_descriptions": [
+    "Project Engineering"
+   ],
+   "latest_raw_description": "Project Engineering",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "DESIGN TOTAL"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "330",
+   "raw_descriptions": [
+    "Hull Design"
+   ],
+   "latest_raw_description": "Hull Design",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "DESIGN TOTAL"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "350",
+   "raw_descriptions": [
+    "Piping Design"
+   ],
+   "latest_raw_description": "Piping Design",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "DESIGN TOTAL"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "360",
+   "raw_descriptions": [
+    "Electrical Design"
+   ],
+   "latest_raw_description": "Electrical Design",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "DESIGN TOTAL"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "370",
+   "raw_descriptions": [
+    "Outfitting Design"
+   ],
+   "latest_raw_description": "Outfitting Design",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "DESIGN TOTAL"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "410",
+   "raw_descriptions": [
+    "Procurement"
+   ],
+   "latest_raw_description": "Procurement",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "Procurement & Material Control"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "420",
+   "raw_descriptions": [
+    "Material Control"
+   ],
+   "latest_raw_description": "Material Control",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "Procurement & Material Control"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "600",
+   "raw_descriptions": [
+    "Production General"
+   ],
+   "latest_raw_description": "Production General",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "60"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "601",
+   "raw_descriptions": [
+    "Plate Priming"
+   ],
+   "latest_raw_description": "Plate Priming",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "60"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "602",
+   "raw_descriptions": [
+    "Ship Services"
+   ],
+   "latest_raw_description": "Ship Services",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "60"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "603",
+   "raw_descriptions": [
+    "PSI Turnkey Support"
+   ],
+   "latest_raw_description": "PSI Turnkey Support",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "60"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "604",
+   "raw_descriptions": [
+    "HSE Team"
+   ],
+   "latest_raw_description": "HSE Team",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "60"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "605",
+   "raw_descriptions": [
+    "Fire Watch"
+   ],
+   "latest_raw_description": "Fire Watch",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "60"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "607",
+   "raw_descriptions": [
+    "DCN's & RW"
+   ],
+   "latest_raw_description": "DCN's & RW",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "60"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "608",
+   "raw_descriptions": [
+    "Re-Docking Team"
+   ],
+   "latest_raw_description": "Re-Docking Team",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL"
+   ],
+   "raw_group_no": [
+    "60"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "610",
+   "raw_descriptions": [
+    "Supervisors"
+   ],
+   "latest_raw_description": "Supervisors",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "61"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "612",
+   "raw_descriptions": [
+    "Deck Machinery",
+    "General Services",
+    "Tank Outfitting"
+   ],
+   "latest_raw_description": "General Services",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "61"
+   ],
+   "team_sheet": {
+    "sheet": "610",
+    "title": "612 - General Services",
+    "kind": "Weekly Direct",
+    "cell": "610!B6"
+   },
+   "review_name": "612 - General Services",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "613",
+   "raw_descriptions": [
+    "Deckhouse Outfitting"
+   ],
+   "latest_raw_description": "Deckhouse Outfitting",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "61"
+   ],
+   "team_sheet": {
+    "sheet": "610",
+    "title": "613 - Deckhouse Outfitting",
+    "kind": "Weekly Direct",
+    "cell": "610!B21"
+   },
+   "review_name": "613 - Deckhouse Outfitting",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "614",
+   "raw_descriptions": [
+    "Deck Outfitting"
+   ],
+   "latest_raw_description": "Deck Outfitting",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "61"
+   ],
+   "team_sheet": {
+    "sheet": "610",
+    "title": "614 - Accommodation Electrical",
+    "kind": "Weekly Direct",
+    "cell": "610!B36"
+   },
+   "review_name": "614 - Accommodation Electrical",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "615",
+   "raw_descriptions": [
+    "Electrical",
+    "Electrical Outfitting"
+   ],
+   "latest_raw_description": "Electrical Outfitting",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "61"
+   ],
+   "team_sheet": {
+    "sheet": "610",
+    "title": "615 - Electrical Outfitting",
+    "kind": "Weekly Direct",
+    "cell": "610!B51"
+   },
+   "review_name": "615 - Electrical Outfitting",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "616",
+   "raw_descriptions": [
+    "E/R & Machinery Outfitting"
+   ],
+   "latest_raw_description": "E/R & Machinery Outfitting",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "61"
+   ],
+   "team_sheet": {
+    "sheet": "610",
+    "title": "616 - E/R & Machinery Outfitting",
+    "kind": "Weekly Direct",
+    "cell": "610!B66"
+   },
+   "review_name": "616 - E/R & Machinery Outfitting",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "617",
+   "raw_descriptions": [
+    "Accomodations Outfitting Testing"
+   ],
+   "latest_raw_description": "Accomodations Outfitting Testing",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "61"
+   ],
+   "team_sheet": {
+    "sheet": "610",
+    "title": "617 - Accommodations Outfitting Testing",
+    "kind": "Weekly Direct",
+    "cell": "610!B81"
+   },
+   "review_name": "617 - Accommodations Outfitting Testing",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "618",
+   "raw_descriptions": [
+    "E/R & Machinery Final Outfitting"
+   ],
+   "latest_raw_description": "E/R & Machinery Final Outfitting",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "61"
+   ],
+   "team_sheet": {
+    "sheet": "610",
+    "title": "618 - E/R & Machinery Final Outfitting",
+    "kind": "Weekly Direct",
+    "cell": "610!B96"
+   },
+   "review_name": "618 - E/R & Machinery Final Outfitting",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "619",
+   "raw_descriptions": [
+    "Outfitting Testing"
+   ],
+   "latest_raw_description": "Outfitting Testing",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "61"
+   ],
+   "team_sheet": {
+    "sheet": "610",
+    "title": "619 - Outfitting Testing",
+    "kind": "Weekly Direct",
+    "cell": "610!B111"
+   },
+   "review_name": "619 - Outfitting Testing",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "620",
+   "raw_descriptions": [
+    "Supervisors"
+   ],
+   "latest_raw_description": "Supervisors",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "62"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "621",
+   "raw_descriptions": [],
+   "latest_raw_description": null,
+   "raw_class": [],
+   "raw_category": [],
+   "raw_group_no": [],
+   "team_sheet": {
+    "sheet": "620",
+    "title": "621 - Final Outfitting Machinery",
+    "kind": "Weekly Direct",
+    "cell": "620!B4"
+   },
+   "review_name": "621 - Final Outfitting Machinery",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "623",
+   "raw_descriptions": [
+    "Deck Machinery"
+   ],
+   "latest_raw_description": "Deck Machinery",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "62"
+   ],
+   "team_sheet": {
+    "sheet": "620",
+    "title": "623 - Deck Machinery",
+    "kind": "Weekly Direct",
+    "cell": "620!B19"
+   },
+   "review_name": "623 - Deck Machinery",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "624",
+   "raw_descriptions": [
+    "E/R & Machinery Spaces"
+   ],
+   "latest_raw_description": "E/R & Machinery Spaces",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "62"
+   ],
+   "team_sheet": {
+    "sheet": "620",
+    "title": "624 - E/R Machinery Spaces",
+    "kind": "Weekly Direct",
+    "cell": "620!B34"
+   },
+   "review_name": "624 - E/R Machinery Spaces",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "630",
+   "raw_descriptions": [
+    "Supervisors"
+   ],
+   "latest_raw_description": "Supervisors",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "63"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "631",
+   "raw_descriptions": [
+    "General MFG Jigs"
+   ],
+   "latest_raw_description": "General MFG Jigs",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "63"
+   ],
+   "team_sheet": {
+    "sheet": "630",
+    "title": "631 - General MFG Jigs",
+    "kind": "Weekly Direct",
+    "cell": "630!B4"
+   },
+   "review_name": "631 - General MFG Jigs",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "632",
+   "raw_descriptions": [
+    "Large Panel Line - A"
+   ],
+   "latest_raw_description": "Large Panel Line - A",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "63"
+   ],
+   "team_sheet": {
+    "sheet": "630",
+    "title": "632 - Large Panel Line - A",
+    "kind": "Weekly Direct",
+    "cell": "630!B19"
+   },
+   "review_name": "632 - Large Panel Line - A",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "633",
+   "raw_descriptions": [
+    "Double Bottom Line - B"
+   ],
+   "latest_raw_description": "Double Bottom Line - B",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "63"
+   ],
+   "team_sheet": {
+    "sheet": "630",
+    "title": "633 - Double Bottom Line - B",
+    "kind": "Weekly Direct",
+    "cell": "630!B34"
+   },
+   "review_name": "633 - Double Bottom Line - B",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "634",
+   "raw_descriptions": [
+    "Plate & Profile Cutting"
+   ],
+   "latest_raw_description": "Plate & Profile Cutting",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "63"
+   ],
+   "team_sheet": {
+    "sheet": "630",
+    "title": "634 - Plate & Profile Cutting",
+    "kind": "Weekly Direct",
+    "cell": "630!B49"
+   },
+   "review_name": "634 - Plate & Profile Cutting",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "635",
+   "raw_descriptions": [
+    "Web Line - C"
+   ],
+   "latest_raw_description": "Web Line - C",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "63"
+   ],
+   "team_sheet": {
+    "sheet": "630",
+    "title": "635 - Web Line - C",
+    "kind": "Weekly Direct",
+    "cell": "630!B64"
+   },
+   "review_name": "635 - Web Line - C",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "637",
+   "raw_descriptions": [
+    "Bulkhead Line - D"
+   ],
+   "latest_raw_description": "Bulkhead Line - D",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "63"
+   ],
+   "team_sheet": {
+    "sheet": "630",
+    "title": "637 - Bulkhead Line - D",
+    "kind": "Weekly Direct",
+    "cell": "630!B79"
+   },
+   "review_name": "637 - Bulkhead Line - D",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "638",
+   "raw_descriptions": [
+    "Curved Panel Prefab, Bending"
+   ],
+   "latest_raw_description": "Curved Panel Prefab, Bending",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "63"
+   ],
+   "team_sheet": {
+    "sheet": "630",
+    "title": "638 - Curved Panel Prefab, Bending",
+    "kind": "Weekly Direct",
+    "cell": "630!B94"
+   },
+   "review_name": "638 - Curved Panel Prefab, Bending",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "639",
+   "raw_descriptions": [
+    "Curved Panel Line - F"
+   ],
+   "latest_raw_description": "Curved Panel Line - F",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "63"
+   ],
+   "team_sheet": {
+    "sheet": "630",
+    "title": "639 - Curved Panel Line - F",
+    "kind": "Weekly Direct",
+    "cell": "630!B109"
+   },
+   "review_name": "639 - Curved Panel Line - F",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "640",
+   "raw_descriptions": [
+    "Supervisors"
+   ],
+   "latest_raw_description": "Supervisors",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "64"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "641",
+   "raw_descriptions": [
+    "Section Assembly Fitting - G0",
+    "Section Assembly I - G0"
+   ],
+   "latest_raw_description": "Section Assembly Fitting - G0",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "64"
+   ],
+   "team_sheet": {
+    "sheet": "640",
+    "title": "641 - Section Assembly 1 - G0",
+    "kind": "Weekly Direct",
+    "cell": "640!B4"
+   },
+   "review_name": "641 - Section Assembly 1 - G0",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "642",
+   "raw_descriptions": [
+    "Grand Block Assembly III - I0",
+    "Section Assembly Shipfitting"
+   ],
+   "latest_raw_description": "Section Assembly Shipfitting",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "64"
+   ],
+   "team_sheet": {
+    "sheet": "640",
+    "title": "642 - GB Assembly 3 - I0",
+    "kind": "Weekly Direct",
+    "cell": "640!B19"
+   },
+   "review_name": "642 - GB Assembly 3 - I0",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "643",
+   "raw_descriptions": [
+    "Section Assembly Welding - G0",
+    "Section Assembly Welding I - G0"
+   ],
+   "latest_raw_description": "Section Assembly Welding - G0",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "64"
+   ],
+   "team_sheet": {
+    "sheet": "640",
+    "title": "643 - Section Welding 3 - G0",
+    "kind": "Weekly Direct",
+    "cell": "640!B34"
+   },
+   "review_name": "643 - Section Welding 3 - G0",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "644",
+   "raw_descriptions": [
+    "Grand Block Assembly I - H0"
+   ],
+   "latest_raw_description": "Grand Block Assembly I - H0",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "64"
+   ],
+   "team_sheet": {
+    "sheet": "640",
+    "title": "644 - GB Assembly 1 - H0",
+    "kind": "Weekly Direct",
+    "cell": "640!B49"
+   },
+   "review_name": "644 - GB Assembly 1 - H0",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "645",
+   "raw_descriptions": [
+    "Grand Block Assembly II - H0"
+   ],
+   "latest_raw_description": "Grand Block Assembly II - H0",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "64"
+   ],
+   "team_sheet": {
+    "sheet": "640",
+    "title": "645 - GBAssembly 2 - H0",
+    "kind": "Weekly Direct",
+    "cell": "640!B64"
+   },
+   "review_name": "645 - GBAssembly 2 - H0",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "646",
+   "raw_descriptions": [
+    "Grand Block Welding I - H0"
+   ],
+   "latest_raw_description": "Grand Block Welding I - H0",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "64"
+   ],
+   "team_sheet": {
+    "sheet": "640",
+    "title": "646 - GB Welding 1 - H0",
+    "kind": "Weekly Direct",
+    "cell": "640!B79"
+   },
+   "review_name": "646 - GB Welding 1 - H0",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "647",
+   "raw_descriptions": [
+    "Grand Block Welding II - H0"
+   ],
+   "latest_raw_description": "Grand Block Welding II - H0",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "64"
+   ],
+   "team_sheet": {
+    "sheet": "640",
+    "title": "647 - GB Welding 2 - H0",
+    "kind": "Weekly Direct",
+    "cell": "640!B94"
+   },
+   "review_name": "647 - GB Welding 2 - H0",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "648",
+   "raw_descriptions": [
+    "Grand Block Welding III - I0"
+   ],
+   "latest_raw_description": "Grand Block Welding III - I0",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "64"
+   ],
+   "team_sheet": {
+    "sheet": "640",
+    "title": "648 - GB Welding 3 - I0",
+    "kind": "Weekly Direct",
+    "cell": "640!B109"
+   },
+   "review_name": "648 - GB Welding 3 - I0",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "649",
+   "raw_descriptions": [
+    "Boundary Testing"
+   ],
+   "latest_raw_description": "Boundary Testing",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "64"
+   ],
+   "team_sheet": {
+    "sheet": "640",
+    "title": "649 - Boundry Testing & Outfitting",
+    "kind": "Weekly Direct",
+    "cell": "640!B124"
+   },
+   "review_name": "649 - Boundry Testing & Outfitting",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "650",
+   "raw_descriptions": [
+    "Supervisors"
+   ],
+   "latest_raw_description": "Supervisors",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "65"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "651",
+   "raw_descriptions": [
+    "Structural Outfitting"
+   ],
+   "latest_raw_description": "Structural Outfitting",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "65"
+   ],
+   "team_sheet": {
+    "sheet": "650",
+    "title": "651 - Structural Outfitting",
+    "kind": "Weekly Direct",
+    "cell": "650!B4"
+   },
+   "review_name": "651 - Structural Outfitting",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "652",
+   "raw_descriptions": [
+    "Hull Erection Welding 1"
+   ],
+   "latest_raw_description": "Hull Erection Welding 1",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "65"
+   ],
+   "team_sheet": {
+    "sheet": "650",
+    "title": "652 - Hull Erection Welding 1",
+    "kind": "Weekly Direct",
+    "cell": "650!B19"
+   },
+   "review_name": "652 - Hull Erection Welding 1",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "653",
+   "raw_descriptions": [
+    "Hull Erection 2"
+   ],
+   "latest_raw_description": "Hull Erection 2",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "65"
+   ],
+   "team_sheet": {
+    "sheet": "650",
+    "title": "653 - Hull Erection 2",
+    "kind": "Weekly Direct",
+    "cell": "650!B34"
+   },
+   "review_name": "653 - Hull Erection 2",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "654",
+   "raw_descriptions": [
+    "Hull Erection Welding 2"
+   ],
+   "latest_raw_description": "Hull Erection Welding 2",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "65"
+   ],
+   "team_sheet": {
+    "sheet": "650",
+    "title": "654 -  Hull Erection Welding 2",
+    "kind": "Weekly Direct",
+    "cell": "650!B49"
+   },
+   "review_name": "654 -  Hull Erection Welding 2",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "655",
+   "raw_descriptions": [
+    "Repair / Rework Team"
+   ],
+   "latest_raw_description": "Repair / Rework Team",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "65"
+   ],
+   "team_sheet": {
+    "sheet": "650",
+    "title": "655 - DCN's & RW",
+    "kind": "Weekly Direct",
+    "cell": "650!B64"
+   },
+   "review_name": "655 - DCN's & RW",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "656",
+   "raw_descriptions": [
+    "Tank Testing"
+   ],
+   "latest_raw_description": "Tank Testing",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "65"
+   ],
+   "team_sheet": {
+    "sheet": "650",
+    "title": "656 - Tank Testing",
+    "kind": "Weekly Direct",
+    "cell": "650!B79"
+   },
+   "review_name": "656 - Tank Testing",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "657",
+   "raw_descriptions": [
+    "Hull Erection Welding"
+   ],
+   "latest_raw_description": "Hull Erection Welding",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "65"
+   ],
+   "team_sheet": {
+    "sheet": "650",
+    "title": "657 - Hull Erection Welding",
+    "kind": "Weekly Direct",
+    "cell": "650!B94"
+   },
+   "review_name": "657 - Hull Erection Welding",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "658",
+   "raw_descriptions": [],
+   "latest_raw_description": null,
+   "raw_class": [],
+   "raw_category": [],
+   "raw_group_no": [],
+   "team_sheet": {
+    "sheet": "650",
+    "title": "658 - Hull Erection 2nd Shift",
+    "kind": "Weekly Direct",
+    "cell": "650!B109"
+   },
+   "review_name": "658 - Hull Erection 2nd Shift",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "659",
+   "raw_descriptions": [
+    "Hull Erection Fitting"
+   ],
+   "latest_raw_description": "Hull Erection Fitting",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "65"
+   ],
+   "team_sheet": {
+    "sheet": "650",
+    "title": "659 - Hull Erection Fitting",
+    "kind": "Weekly Direct",
+    "cell": "650!B124"
+   },
+   "review_name": "659 - Hull Erection Fitting",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "660",
+   "raw_descriptions": [
+    "Supervisors"
+   ],
+   "latest_raw_description": "Supervisors",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "66"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "661",
+   "raw_descriptions": [
+    "Section Outfitting DBL, BHD"
+   ],
+   "latest_raw_description": "Section Outfitting DBL, BHD",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "66"
+   ],
+   "team_sheet": {
+    "sheet": "660",
+    "title": "661 - Section Outfitting DBL, BHD",
+    "kind": "Weekly Direct",
+    "cell": "660!B4"
+   },
+   "review_name": "661 - Section Outfitting DBL, BHD",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "662",
+   "raw_descriptions": [
+    "Section Assembly Outfitting"
+   ],
+   "latest_raw_description": "Section Assembly Outfitting",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "66"
+   ],
+   "team_sheet": {
+    "sheet": "660",
+    "title": "662 - Section Assembly Outfitting",
+    "kind": "Weekly Direct",
+    "cell": "660!B19"
+   },
+   "review_name": "662 - Section Assembly Outfitting",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "663",
+   "raw_descriptions": [
+    "GB Outfitting"
+   ],
+   "latest_raw_description": "GB Outfitting",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "66"
+   ],
+   "team_sheet": {
+    "sheet": "660",
+    "title": "663 - GB Outfitting",
+    "kind": "Weekly Direct",
+    "cell": "660!B34"
+   },
+   "review_name": "663 - GB Outfitting",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "664",
+   "raw_descriptions": [
+    "GB Outfitting - Deckhouse"
+   ],
+   "latest_raw_description": "GB Outfitting - Deckhouse",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "66"
+   ],
+   "team_sheet": {
+    "sheet": "660",
+    "title": "664 - GB Outfitting - Deckhouse",
+    "kind": "Weekly Direct",
+    "cell": "660!B49"
+   },
+   "review_name": "664 - GB Outfitting - Deckhouse",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "665",
+   "raw_descriptions": [
+    "Outfitting Testing"
+   ],
+   "latest_raw_description": "Outfitting Testing",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "66"
+   ],
+   "team_sheet": {
+    "sheet": "660",
+    "title": "665 - Outfitting & Testing",
+    "kind": "Weekly Direct",
+    "cell": "660!B64"
+   },
+   "review_name": "665 - Outfitting & Testing",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "667",
+   "raw_descriptions": [
+    "Section & Grand Block Testing"
+   ],
+   "latest_raw_description": "Section & Grand Block Testing",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "66"
+   ],
+   "team_sheet": {
+    "sheet": "660",
+    "title": "667 - Section & GB Outfitting",
+    "kind": "Weekly Direct",
+    "cell": "660!B79"
+   },
+   "review_name": "667 - Section & GB Outfitting",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "668",
+   "raw_descriptions": [],
+   "latest_raw_description": null,
+   "raw_class": [],
+   "raw_category": [],
+   "raw_group_no": [],
+   "team_sheet": {
+    "sheet": "660",
+    "title": "668 - Outfitting Supervisor 2",
+    "kind": "Weekly Direct",
+    "cell": "660!B94"
+   },
+   "review_name": "668 - Outfitting Supervisor 2",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "669",
+   "raw_descriptions": [
+    "T&M Turnkey Scope",
+    "T&M Turnkey Work"
+   ],
+   "latest_raw_description": "T&M Turnkey Scope",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "66",
+    "669",
+    "69"
+   ],
+   "team_sheet": {
+    "sheet": "660",
+    "title": "669 - T&M Turnkey Work",
+    "kind": "Weekly Direct",
+    "cell": "660!B109"
+   },
+   "review_name": "669 - T&M Turnkey Work",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "670",
+   "raw_descriptions": [
+    "Supervisors"
+   ],
+   "latest_raw_description": "Supervisors",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "67"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "671",
+   "raw_descriptions": [
+    "Paint Hall"
+   ],
+   "latest_raw_description": "Paint Hall",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "67"
+   ],
+   "team_sheet": {
+    "sheet": "670",
+    "title": "671 - Paint Hall",
+    "kind": "Weekly Direct",
+    "cell": "670!B4"
+   },
+   "review_name": "671 - Paint Hall",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "672",
+   "raw_descriptions": [
+    "ER, Aft Tank Painting"
+   ],
+   "latest_raw_description": "ER, Aft Tank Painting",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "67"
+   ],
+   "team_sheet": {
+    "sheet": "670",
+    "title": "672 - ER, Aft Tank Painting",
+    "kind": "Weekly Direct",
+    "cell": "670!B19"
+   },
+   "review_name": "672 - ER, Aft Tank Painting",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "673",
+   "raw_descriptions": [
+    "MD, DH, Shell Painting"
+   ],
+   "latest_raw_description": "MD, DH, Shell Painting",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "67"
+   ],
+   "team_sheet": {
+    "sheet": "670",
+    "title": "673 - MD, DH, Shell Painting",
+    "kind": "Weekly Direct",
+    "cell": "670!B34"
+   },
+   "review_name": "673 - MD, DH, Shell Painting",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "674",
+   "raw_descriptions": [],
+   "latest_raw_description": null,
+   "raw_class": [],
+   "raw_category": [],
+   "raw_group_no": [],
+   "team_sheet": {
+    "sheet": "670",
+    "title": "674 - T&C Electrical",
+    "kind": "Weekly Direct",
+    "cell": "670!B49"
+   },
+   "review_name": "674 - T&C Electrical",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "676",
+   "raw_descriptions": [
+    "Ship Services"
+   ],
+   "latest_raw_description": "Ship Services",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "67"
+   ],
+   "team_sheet": {
+    "sheet": "670",
+    "title": "676 - Ship Services",
+    "kind": "Weekly Direct",
+    "cell": "670!B64"
+   },
+   "review_name": "676 - Ship Services",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "677",
+   "raw_descriptions": [
+    "PSPC Grinding"
+   ],
+   "latest_raw_description": "PSPC Grinding",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "67"
+   ],
+   "team_sheet": {
+    "sheet": "670",
+    "title": "677 - PSPC Grinding",
+    "kind": "Weekly Direct",
+    "cell": "670!B79"
+   },
+   "review_name": "677 - PSPC Grinding",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "678",
+   "raw_descriptions": [
+    "WBT P Painting"
+   ],
+   "latest_raw_description": "WBT P Painting",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "67"
+   ],
+   "team_sheet": {
+    "sheet": "670",
+    "title": "678 - WBT P Painting",
+    "kind": "Weekly Direct",
+    "cell": "670!B94"
+   },
+   "review_name": "678 - WBT P Painting",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "679",
+   "raw_descriptions": [
+    "WBT S Painting"
+   ],
+   "latest_raw_description": "WBT S Painting",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "67"
+   ],
+   "team_sheet": {
+    "sheet": "670",
+    "title": "679 - WBT S Painting",
+    "kind": "Weekly Direct",
+    "cell": "670!B109"
+   },
+   "review_name": "679 - WBT S Painting",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "680",
+   "raw_descriptions": [
+    "Supervisors"
+   ],
+   "latest_raw_description": "Supervisors",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "68"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "681",
+   "raw_descriptions": [
+    "Deck / Cargo Equipment"
+   ],
+   "latest_raw_description": "Deck / Cargo Equipment",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "68"
+   ],
+   "team_sheet": {
+    "sheet": "680",
+    "title": "681 - Deck/Cargo Equipment T&C",
+    "kind": "Weekly Direct",
+    "cell": "680!B4"
+   },
+   "review_name": "681 - Deck/Cargo Equipment T&C",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "682",
+   "raw_descriptions": [
+    "Machinery Space Equipment"
+   ],
+   "latest_raw_description": "Machinery Space Equipment",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "68"
+   ],
+   "team_sheet": {
+    "sheet": "680",
+    "title": "682 - Machinery Space Equipment T&C",
+    "kind": "Weekly Direct",
+    "cell": "680!B19"
+   },
+   "review_name": "682 - Machinery Space Equipment T&C",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "683",
+   "raw_descriptions": [],
+   "latest_raw_description": null,
+   "raw_class": [],
+   "raw_category": [],
+   "raw_group_no": [],
+   "team_sheet": {
+    "sheet": "680",
+    "title": "683 - Electrical T&C",
+    "kind": "Weekly Direct",
+    "cell": "680!B34"
+   },
+   "review_name": "683 - Electrical T&C",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "690",
+   "raw_descriptions": [
+    "Supervisors"
+   ],
+   "latest_raw_description": "Supervisors",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "69"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "692",
+   "raw_descriptions": [
+    "COT/WBT Cleaning"
+   ],
+   "latest_raw_description": "COT/WBT Cleaning",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "69"
+   ],
+   "team_sheet": {
+    "sheet": "690",
+    "title": "692 - CCOT/WBT Cleaning",
+    "kind": "Weekly Direct",
+    "cell": "690!B3"
+   },
+   "review_name": "692 - CCOT/WBT Cleaning",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "693",
+   "raw_descriptions": [
+    "Logistics & Transportation 1"
+   ],
+   "latest_raw_description": "Logistics & Transportation 1",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "69"
+   ],
+   "team_sheet": {
+    "sheet": "690",
+    "title": "693 - Logistics & Transportation",
+    "kind": "Weekly Indirect (as reported)",
+    "cell": "690!B17"
+   },
+   "review_name": "693 - Logistics & Transportation",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "696",
+   "raw_descriptions": [
+    "Safety Railing"
+   ],
+   "latest_raw_description": "Safety Railing",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "69"
+   ],
+   "team_sheet": {
+    "sheet": "690",
+    "title": "696 - Safety Railing",
+    "kind": "Weekly Direct",
+    "cell": "690!B32"
+   },
+   "review_name": "696 - Safety Railing",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "697",
+   "raw_descriptions": [
+    "Rigging & Transportation"
+   ],
+   "latest_raw_description": "Rigging & Transportation",
+   "raw_class": [
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "69"
+   ],
+   "team_sheet": {
+    "sheet": "690",
+    "title": "697 - Rigging & Transportation",
+    "kind": "Weekly Indirect (as reported)",
+    "cell": "690!B47"
+   },
+   "review_name": "697 - Rigging & Transportation",
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "698",
+   "raw_descriptions": [
+    "Scaffolding II"
+   ],
+   "latest_raw_description": "Scaffolding II",
+   "raw_class": [
+    "Direct (Inferred by code (report not split))",
+    "Direct (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)"
+   ],
+   "raw_group_no": [
+    "69"
+   ],
+   "team_sheet": {
+    "sheet": "690",
+    "title": "698 - Scaffolding 2",
+    "kind": "Weekly Direct",
+    "cell": "690!B62"
+   },
+   "review_name": "698 - Scaffolding 2",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "699",
+   "raw_descriptions": [
+    "Accuracy control",
+    "None",
+    "T&M Turnkey Scope"
+   ],
+   "latest_raw_description": "Accuracy control",
+   "raw_class": [
+    "Direct (Reported)",
+    "Indirect (Inferred by code (report not split))",
+    "Indirect (Reported)"
+   ],
+   "raw_category": [
+    "PRODUCTION TOTAL",
+    "PRODUCTION TOTAL (DIRECT)",
+    "PRODUCTION TOTAL (INDIRECT)"
+   ],
+   "raw_group_no": [
+    "69"
+   ],
+   "team_sheet": {
+    "sheet": "690",
+    "title": "699 - Production Operations",
+    "kind": "Weekly Direct",
+    "cell": "690!B77"
+   },
+   "review_name": "699 - Production Operations",
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "711",
+   "raw_descriptions": [
+    "HVAC TK Contract"
+   ],
+   "latest_raw_description": "HVAC TK Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "711 - HVAC TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B4"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "712",
+   "raw_descriptions": [
+    "Insulation TK Contract"
+   ],
+   "latest_raw_description": "Insulation TK Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "712 - Insulation TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B18"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "713",
+   "raw_descriptions": [
+    "Electrical TK Contract"
+   ],
+   "latest_raw_description": "Electrical TK Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "713 - Electrical TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B32"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "714",
+   "raw_descriptions": [
+    "Fiber Optics Contract"
+   ],
+   "latest_raw_description": "Fiber Optics Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "714 - Fiber Optics TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B46"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "715",
+   "raw_descriptions": [
+    "I0 DH Structural TK Contract"
+   ],
+   "latest_raw_description": "I0 DH Structural TK Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "715 - DH Structural TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B60"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "716",
+   "raw_descriptions": [
+    "Accommodation Joinery Contract",
+    "Public Spaces Contract"
+   ],
+   "latest_raw_description": "Public Spaces Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "716 - Joinery TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B74"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "717",
+   "raw_descriptions": [
+    "Paint TK Contract"
+   ],
+   "latest_raw_description": "Paint TK Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "717 - Paint TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B88"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "718",
+   "raw_descriptions": [
+    "Dock Structural TK Contract"
+   ],
+   "latest_raw_description": "Dock Structural TK Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "718 - Dock Structural TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B102"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "719",
+   "raw_descriptions": [
+    "Joinery Hot Work Contract",
+    "Reefer Plant Contract"
+   ],
+   "latest_raw_description": "Reefer Plant Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "719 - Reefer Plant TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B116"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "741",
+   "raw_descriptions": [
+    "Cabin Area TK Contract"
+   ],
+   "latest_raw_description": "Cabin Area TK Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "741 - Cabin Area TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B130"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "742",
+   "raw_descriptions": [
+    "Galley Contract"
+   ],
+   "latest_raw_description": "Galley Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "742 - Galley TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B144"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "743",
+   "raw_descriptions": [
+    "Accommodation Piping Contract"
+   ],
+   "latest_raw_description": "Accommodation Piping Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "743 - Accomodations TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B158"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "744",
+   "raw_descriptions": [
+    "Elevator Contract"
+   ],
+   "latest_raw_description": "Elevator Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "744 - Elevator TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B172"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "745",
+   "raw_descriptions": [
+    "Hi-Fog Contract",
+    "LNG Piping"
+   ],
+   "latest_raw_description": "Hi-Fog Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "745 - Hi-Fog TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B186"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "746",
+   "raw_descriptions": [
+    "Loose F&S Contract"
+   ],
+   "latest_raw_description": "Loose F&S Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "746 - Loose F&S TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B200"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "747",
+   "raw_descriptions": [
+    "Inergen System Contract",
+    "Novec Firefighting Contract"
+   ],
+   "latest_raw_description": "Inergen System Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "747 - Inergen System TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B214"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "748",
+   "raw_descriptions": [
+    "Propulsion Contract"
+   ],
+   "latest_raw_description": "Propulsion Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "74",
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "748 - Propulsion TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B228"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "749",
+   "raw_descriptions": [
+    "Diesel Generators & Lifeboats Contrac",
+    "Diesel Generators & Lifeboats Contract",
+    "Diesel Generators Contract"
+   ],
+   "latest_raw_description": "Diesel Generators Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "749 - Diesel Generators TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B242"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "751",
+   "raw_descriptions": [
+    "Multi-Core Contract"
+   ],
+   "latest_raw_description": "Multi-Core Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "75",
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "751 - Multi-Core TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B256"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "752",
+   "raw_descriptions": [
+    "Galley Firefighting Contract"
+   ],
+   "latest_raw_description": "Galley Firefighting Contract",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "752 - Galley Firefighting TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B270"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "753",
+   "raw_descriptions": [
+    "Outside Paint TK"
+   ],
+   "latest_raw_description": "Outside Paint TK",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "753 - Outside Paint TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B284"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "754",
+   "raw_descriptions": [],
+   "latest_raw_description": null,
+   "raw_class": [],
+   "raw_category": [],
+   "raw_group_no": [],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "754 T&C Marine Engineer",
+    "kind": "Weekly Direct",
+    "cell": "700!B298"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "755",
+   "raw_descriptions": [
+    "LNG Piping"
+   ],
+   "latest_raw_description": "LNG Piping",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "755 - LNG Piping TKEY",
+    "kind": "Weekly Direct",
+    "cell": "700!B312"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": true
+  },
+  {
+   "code": "756",
+   "raw_descriptions": [
+    "Piping Penetration Sealing and Testing"
+   ],
+   "latest_raw_description": "Piping Penetration Sealing and Testing",
+   "raw_class": [
+    "Fixed price (Reported)"
+   ],
+   "raw_category": [
+    "FIXED PRICE LABOR CONTRACTS"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": {
+    "sheet": "700",
+    "title": "756 - Piping Penetration Sealing and Testing",
+    "kind": "Weekly Direct",
+    "cell": "700!B326"
+   },
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "800",
+   "raw_descriptions": [
+    "Production Management"
+   ],
+   "latest_raw_description": "Production Management",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "Production Management"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "820",
+   "raw_descriptions": [
+    "Production Planning"
+   ],
+   "latest_raw_description": "Production Planning",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "Production Management"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "830",
+   "raw_descriptions": [
+    "Construction Management"
+   ],
+   "latest_raw_description": "Construction Management",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "Production Management"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "840",
+   "raw_descriptions": [
+    "Production Automation"
+   ],
+   "latest_raw_description": "Production Automation",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "Production Management"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "850",
+   "raw_descriptions": [
+    "Production Budgeting"
+   ],
+   "latest_raw_description": "Production Budgeting",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "Production Management"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "860",
+   "raw_descriptions": [
+    "Production Engineering"
+   ],
+   "latest_raw_description": "Production Engineering",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "Production Management"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "900",
+   "raw_descriptions": [
+    "Quality Control"
+   ],
+   "latest_raw_description": "Quality Control",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "QUALITY & ACCURACY CONTROL"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  },
+  {
+   "code": "901",
+   "raw_descriptions": [
+    "Accuracy Control"
+   ],
+   "latest_raw_description": "Accuracy Control",
+   "raw_class": [
+    "None (None)"
+   ],
+   "raw_category": [
+    "QUALITY & ACCURACY CONTROL"
+   ],
+   "raw_group_no": [
+    "None"
+   ],
+   "team_sheet": null,
+   "review_name": null,
+   "sheet_name_differs_from_raw": false
+  }
+ ]
+}
