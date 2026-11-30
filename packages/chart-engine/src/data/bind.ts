@@ -101,6 +101,8 @@ export interface BindOptions {
   defaultType: string;
   /** Types that support stacking (variant stacked / stacked100). */
   stackableTypes: ReadonlySet<string>;
+  /** No `no-measures` error when y is unbound (tables). */
+  measuresOptional?: boolean;
 }
 
 function asList(v: string | string[] | undefined): string[] {
@@ -149,7 +151,7 @@ export function bindData(spec: ChartSpec, table: WorkTable, opts: BindOptions, d
     diagnostics.push({ level: 'error', code: 'field-missing', message: `Measure "${m.ref}" not found` });
     return false;
   });
-  if (measures.length === 0) {
+  if (measures.length === 0 && !opts.measuresOptional) {
     diagnostics.push({ level: 'error', code: 'no-measures', message: 'No measure (y) bound' });
   }
   const seriesCol = enc.series ? table.col(enc.series) : undefined;

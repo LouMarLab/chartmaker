@@ -95,6 +95,7 @@ export { mountChart } from './dom/mount.js';
 export type { ChartView, MountOptions } from './dom/mount.js';
 export { describeChart } from './a11y/describe.js';
 export { presets, plannedVsActualShadedGap } from './presets.js';
+export * from './families/index.js';
 
 /** Options of {@link renderToSvgString}. */
 export interface RenderToSvgOptions extends Omit<CompileOptions, 'theme'> {
