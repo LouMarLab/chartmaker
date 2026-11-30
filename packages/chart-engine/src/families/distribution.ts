@@ -59,7 +59,7 @@ export function histogramBins(values: readonly (number | null)[], opts: Histogra
     if (under !== undefined && x <= under) (bins[0] as HistogramBin).count++;
     else if (over !== undefined && x > over) (bins[bins.length - 1] as HistogramBin).count++;
     else {
-      const i = x <= lo ? 0 : Math.min(count - 1, Math.ceil((x - lo) / width - 1e-9) - 1);
+      const i = x <= lo ? 0 : Math.max(0, Math.min(count - 1, Math.ceil((x - lo) / width - 1e-9) - 1));
       (bins[firstRegular + i] as HistogramBin).count++;
     }
   }

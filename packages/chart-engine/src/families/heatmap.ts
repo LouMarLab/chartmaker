@@ -20,7 +20,7 @@ import { createFormatter } from '../format/number-format.js';
 import { fmt } from '../geometry/curves.js';
 import type { AxisScale, ScaleInput } from '../scales/axis-scale.js';
 import { buildCategoryScale } from '../scales/axis-scale.js';
-import { niceLinear } from '../scales/nice.js';
+import { niceStep } from '../scales/nice.js';
 import { round, textMark } from '../scene/marks.js';
 import { verticalMetrics } from '../text/measure.js';
 import type { ChartContext, ChartTypePlugin, LegendItem, ScaleContext } from '../plugins/types.js';
@@ -72,10 +72,9 @@ export function heatColorMapping(values: readonly (number | null)[], opts: Heatm
     };
   }
   if (kind === 'bands') {
-    const nice = niceLinear(lo, hi, { ...(opts.bandUnit ? { majorUnit: opts.bandUnit } : {}), targetTicks: 6 });
-    const unit = opts.bandUnit ?? nice.major;
-    const start = nice.min;
-    const n = Math.max(1, Math.ceil((nice.max - start) / unit - 1e-9));
+    const unit = opts.bandUnit ?? niceStep((hi - lo) / 6 || 1);
+    const start = Math.floor(lo / unit + 1e-9) * unit;
+    const n = Math.max(1, Math.ceil((hi - start) / unit - 1e-9));
     const bandColor = (i: number): string => toHex(interp(n === 1 ? 0.5 : i / (n - 1)));
     return {
       color: (v) => {
@@ -273,8 +272,10 @@ export function polyArea(poly: readonly (readonly [number, number] | ZPoint)[]):
 /** Contour thresholds: explicit, by major unit, or ≈ 6 nice steps over [lo, hi]. */
 export function contourThresholds(lo: number, hi: number, opts: { thresholds?: number[]; majorUnit?: number }): number[] {
   if (opts.thresholds?.length) return [...opts.thresholds].sort((a, b) => a - b);
-  const nice = niceLinear(lo, hi, { ...(opts.majorUnit ? { majorUnit: opts.majorUnit } : {}), targetTicks: 6, min: null, max: null });
-  return nice.ticks;
+  const step = opts.majorUnit ?? niceStep((hi - lo) / 6 || 1);
+  const out: number[] = [];
+  for (let t = Math.floor(lo / step + 1e-9) * step, i = 0; t <= hi + step * 1e-9 && i < 1000; i++, t = Math.round((t + step) / step) * step) out.push(Math.round(t * 1e9) / 1e9);
+  return out;
 }
 
 function buildContour(ctx: ChartContext, series: BoundSeries[]): SceneNode[] {
