@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Test fixture: chart (placeholder until packages/contracts ships the real schema)",
+  "type": "object",
+  "required": ["mark"],
+  "properties": {
+    "mark": { "enum": ["bar", "line", "area", "scatter", "shadedGap"] },
+    "title": { "type": "string" },
+    "encoding": { "$ref": "common.schema.json#/$defs/encoding" }
+  }
+}
