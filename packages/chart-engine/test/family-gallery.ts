@@ -132,4 +132,30 @@ export const familyGallery: GalleryEntry[] = [
   ],
   ['small-multiples', spec('small-multiples', { type: 'line', title: 'Weekly hours by team', encodings: { x: 'week', y: 'gap', facet: 'team' }, options: { facet: { columns: 3 } } }), F.teamWeekMatrix()],
   ['small-multiples-independent', spec('small-multiples-independent', { type: 'column', encodings: { x: 'week', y: 'ratio', facet: 'team' }, options: { facet: { scales: 'independent', columns: 2 } } }), F.teamWeekMatrix(6)],
+
+  ['multi-level-categories', spec('multi-level-categories', { type: 'column', encodings: { x: 'family', xGroup: 'hull', y: 'hours' } }), F.hierarchyHours()],
+  ['invert-if-negative', spec('invert-if-negative', { type: 'column', encodings: { x: 'step', y: 'delta' }, options: { bar: { invertIfNegative: true } }, filters: { hiddenCategories: ['Plan', 'Subtotal', 'Forecast'] } }), F.bridge()],
+  [
+    'excel-patterns',
+    spec('excel-patterns', {
+      type: 'column',
+      encodings: { x: 'family', y: ['plan', 'hours'] },
+      series: [
+        { key: 'plan', style: { fill: { type: 'pattern', pattern: 'wdUpDiag', foreground: '#1f4e79', background: '#ffffff' }, stroke: { color: '#1f4e79', width: 1 } } },
+        { key: 'hours', style: { fill: { type: 'pattern', pattern: 'smCheck', foreground: '#c00000', background: '#fde9e7' }, glow: { color: '#ffc000', size: 4 } } },
+      ],
+    }),
+    F.familyShares(),
+  ],
+  [
+    'arrows-callouts',
+    spec('arrows-callouts', {
+      type: 'line',
+      encodings: { x: 'week', y: ['planned', 'actual'] },
+      series: [{ key: 'actual', style: { stroke: { endArrow: { type: 'stealth', length: 'lg' }, startArrow: { type: 'oval', width: 'sm', length: 'sm' } } } }],
+      dataLabels: { visible: true, only: 'last', shape: 'wedgeRoundRect', contents: ['seriesName', 'value'] },
+      referenceLines: [{ axis: 'x', value: '2026-W14', label: 'Spike week', style: { stroke: { endArrow: { type: 'arrow' } } } }],
+    }),
+    F.weeklyCumulative(),
+  ],
 ];

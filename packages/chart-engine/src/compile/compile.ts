@@ -450,6 +450,10 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
     };
   };
 
+  // Multi-level category labels (EL-28): one extra label row with group dividers under the x axis.
+  const multiLevel = cartesian && !spark && categoryDirection === 'horizontal' && axisSpecs.x.visible !== false && bound.categories.some((c) => c.group !== undefined);
+  const groupFont = resolveFont(spec.style?.font, { family, size: theme.fonts.tick, weight: 600, color: theme.colors.textMuted });
+  const groupRowHeight = multiLevel ? groupFont.font.size * 1.25 + 8 : 0;
   let plot: Box = { ...area };
   if (dataTable) plot = { ...plot, height: Math.max(1, plot.height - dataTable.height - 4) };
   let scales = buildScales(plot);
@@ -479,6 +483,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
         }
       }
       if (dataTable) reserve.left = Math.max(reserve.left, dataTable.headerWidth);
+      if (multiLevel) reserve.bottom += groupRowHeight;
       const next: Box = {
         x: base.x + reserve.left,
         y: base.y + reserve.top,
@@ -498,7 +503,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
   const root: SceneNode[] = [];
   const chartFill = paints.paint(chartStyle?.fill ?? theme.colors.background);
   const chartStroke = paints.stroke(chartStyle?.stroke, { color: theme.colors.border, width: 0 });
-  const chartShadow = paints.shadow(chartStyle?.shadow);
+  const chartShadow = paints.effect(chartStyle);
   root.push({
     kind: 'rect',
     id: ids.id('chart-area'),
@@ -588,6 +593,27 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
         }),
       );
     }
+  }
+  if (multiLevel) root.push(groupLabelMarks());
+  function groupLabelMarks(): SceneNode {
+    const sc = scales.x;
+    const m = measures.get('x');
+    const top = plot.y + plot.height + (m?.size ?? 0);
+    const children: SceneNode[] = [];
+    const vm = verticalMetrics(groupFont.font);
+    let start = 0;
+    const cats = bound.categories;
+    const edge = (i: number): number => sc.range[0] + ((sc.range[1] - sc.range[0]) * i) / Math.max(1, cats.length);
+    const stroke = { paint: theme.colors.axis, width: theme.marks.axisWidth };
+    for (let i = 1; i <= cats.length; i++) {
+      if (i < cats.length && cats[i]?.group === cats[start]?.group) continue;
+      const a = edge(start);
+      const b = edge(i);
+      children.push(textMark(ids.id('axis', 'x', 'group', start), 'axis-label', cats[start]?.group ?? '', (a + b) / 2, top + 4 + vm.ascent, groupFont.font, groupFont.color, 'middle'));
+      if (i < cats.length) children.push({ kind: 'line', id: ids.id('axis', 'x', 'divider', i), role: 'axis-tick', x1: round(b), y1: round(plot.y + plot.height), x2: round(b), y2: round(top + groupRowHeight), stroke });
+      start = i;
+    }
+    return { kind: 'group', id: ids.id('axis', 'x', 'groups'), role: 'axis', children, aria: { hidden: true } };
   }
   if (cartesian) {
     const above = referenceMarks(ctx, 'above');

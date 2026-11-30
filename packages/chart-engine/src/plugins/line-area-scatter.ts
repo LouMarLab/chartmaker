@@ -6,6 +6,7 @@
  */
 import type { SceneNode } from '@chartmaker/contracts';
 import type { BoundSeries } from '../data/bind.js';
+import { arrowMarks } from '../geometry/arrows.js';
 import { areaPath, linePath } from '../geometry/curves.js';
 import type { Pt } from '../geometry/curves.js';
 import { lineSwatch, pointMarks, seriesCurve, seriesFill, seriesPixels, seriesStroke } from './shared.js';
@@ -29,6 +30,8 @@ function buildLines(ctx: ChartContext, series: BoundSeries[]): SceneNode[] {
     const children: SceneNode[] = [];
     if (stroke) {
       children.push({ kind: 'path', id: ctx.ids.id('series', s.key, 'line'), role: 'series-line', d: linePath(seriesPixels(ctx, s), curve), stroke, aria: { hidden: true } });
+      const st = ctx.seriesStyle(s).stroke;
+      if (st?.startArrow || st?.endArrow) children.push(...arrowMarks(st, seriesPixels(ctx, s).filter((p): p is [number, number] => p !== null), stroke, ctx.ids.id('series', s.key, 'line')));
     }
     children.push(...pointMarks(ctx, s, showMarkers(ctx, s)));
     for (const p of s.points) {

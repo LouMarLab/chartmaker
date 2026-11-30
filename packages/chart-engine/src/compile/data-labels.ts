@@ -5,7 +5,8 @@
  * @packageDocumentation
  */
 import { hsl } from 'd3-color';
-import type { ChartSpec, ChartTheme, DataLabelsSpec, SceneNode } from '@chartmaker/contracts';
+import type { ChartSpec, ChartTheme, DataLabelShape, DataLabelsSpec, SceneNode } from '@chartmaker/contracts';
+import { fmt } from '../geometry/curves.js';
 import type { BoundSeries } from '../data/bind.js';
 import { cellKey } from '../data/table.js';
 import { createFormatter } from '../format/number-format.js';
@@ -140,6 +141,45 @@ function contrastText(fill: string | undefined, theme: ChartTheme): string {
   return Number.isNaN(c.l) ? theme.colors.text : c.l > 0.62 ? '#191919' : '#ffffff';
 }
 
+/**
+ * Background path of a callout-shaped label (EL-78): rounded rectangle, ellipse, rectangle / rounded rectangle /
+ * ellipse with a wedge pointing at the data point, or a rectangle with a line to it.
+ */
+export function calloutPath(shape: DataLabelShape, box: Box, anchor: [number, number], radius?: number): string {
+  const { x, y, width: w, height: h } = box;
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const r = shape === 'roundRect' || shape === 'wedgeRoundRect' ? Math.min(radius ?? 4, w / 2, h / 2) : 0;
+  const rect = r > 0
+    ? `M${fmt(x + r)},${fmt(y)}H${fmt(x + w - r)}A${fmt(r)},${fmt(r)} 0 0 1 ${fmt(x + w)},${fmt(y + r)}V${fmt(y + h - r)}A${fmt(r)},${fmt(r)} 0 0 1 ${fmt(x + w - r)},${fmt(y + h)}H${fmt(x + r)}A${fmt(r)},${fmt(r)} 0 0 1 ${fmt(x)},${fmt(y + h - r)}V${fmt(y + r)}A${fmt(r)},${fmt(r)} 0 0 1 ${fmt(x + r)},${fmt(y)}Z`
+    : `M${fmt(x)},${fmt(y)}H${fmt(x + w)}V${fmt(y + h)}H${fmt(x)}Z`;
+  const rx = w / 2 + 3;
+  const ry = h / 2 + 2;
+  const ellipse = `M${fmt(cx - rx)},${fmt(cy)}A${fmt(rx)},${fmt(ry)} 0 1,0 ${fmt(cx + rx)},${fmt(cy)}A${fmt(rx)},${fmt(ry)} 0 1,0 ${fmt(cx - rx)},${fmt(cy)}Z`;
+  const inside = anchor[0] >= x && anchor[0] <= x + w && anchor[1] >= y && anchor[1] <= y + h;
+  // Wedge base: on the side facing the anchor, centred, 8 px wide.
+  const dx = anchor[0] - cx;
+  const dy = anchor[1] - cy;
+  const vertical = Math.abs(dy) * w >= Math.abs(dx) * h;
+  const base: [number, number, number, number] = vertical
+    ? [cx - 4, dy > 0 ? y + h : y, cx + 4, dy > 0 ? y + h : y]
+    : [dx > 0 ? x + w : x, cy - 4, dx > 0 ? x + w : x, cy + 4];
+  const wedge = inside ? '' : `M${fmt(base[0])},${fmt(base[1])}L${fmt(anchor[0])},${fmt(anchor[1])}L${fmt(base[2])},${fmt(base[3])}Z`;
+  switch (shape) {
+    case 'ellipse':
+      return ellipse;
+    case 'wedgeEllipse':
+      return ellipse + wedge;
+    case 'wedgeRect':
+    case 'wedgeRoundRect':
+      return rect + wedge;
+    case 'lineCallout':
+      return inside ? rect : `${rect}M${fmt((base[0] + base[2]) / 2)},${fmt((base[1] + base[3]) / 2)}L${fmt(anchor[0])},${fmt(anchor[1])}`;
+    default:
+      return rect;
+  }
+}
+
 /** Places requested labels and returns their marks. */
 export function dataLabelMarks(ctx: ChartContext, requests: DataLabelRequest[], bounds: Box): SceneNode[] {
   type Payload = { text: string; ls: DataLabelsSpec; req: DataLabelRequest; inside: boolean };
@@ -151,7 +191,7 @@ export function dataLabelMarks(ctx: ChartContext, requests: DataLabelRequest[], 
     const text = labelText(ctx, req, ls);
     if (!text) continue;
     const { font } = resolveFont(ls.style?.font, { family, size: ctx.theme.fonts.label, weight: ctx.theme.fonts.weight, color: ctx.theme.colors.text });
-    const pad = insets(ls.style?.padding, ls.style?.fill ? 2 : 0);
+    const pad = insets(ls.style?.padding, ls.style?.fill || (ls.shape && ls.shape !== 'rect') ? 3 : 0);
     const w = measureText(text, font) + pad.left + pad.right;
     const h = font.size * LINE_HEIGHT + pad.top + pad.bottom;
     const pos = !ls.position || ls.position === 'auto' ? req.defaultPosition : ls.position;
@@ -182,7 +222,7 @@ export function dataLabelMarks(ctx: ChartContext, requests: DataLabelRequest[], 
       weight: ctx.theme.fonts.weight,
       color: insideBar ? contrastText(seriesFill, ctx.theme) : ctx.theme.colors.text,
     });
-    const pad = insets(ls.style?.padding, ls.style?.fill ? 2 : 0);
+    const pad = insets(ls.style?.padding, ls.style?.fill || (ls.shape && ls.shape !== 'rect') ? 3 : 0);
     const vm = verticalMetrics(font);
     const lh = font.size * LINE_HEIGHT;
     const nodes: SceneNode[] = [];
@@ -199,9 +239,19 @@ export function dataLabelMarks(ctx: ChartContext, requests: DataLabelRequest[], 
         aria: { hidden: true },
       });
     }
-    const bgFill = ctx.paints.paint(ls.style?.fill);
-    const bgStroke = ls.style?.stroke ? ctx.paints.stroke(ls.style.stroke, { color: ctx.theme.colors.border, width: 1 }) : undefined;
-    if (bgFill !== undefined || bgStroke) {
+    const shaped = ls.shape !== undefined && ls.shape !== 'rect';
+    const bgFill = ctx.paints.paint(ls.style?.fill ?? (shaped ? ctx.theme.colors.background : undefined));
+    const bgStroke = ls.style?.stroke || shaped ? ctx.paints.stroke(ls.style?.stroke, { color: ctx.theme.colors.textMuted, width: 1 }) : undefined;
+    if (shaped && ls.shape) {
+      nodes.push({
+        kind: 'path',
+        id: `${id}-bg`,
+        role: 'data-label',
+        d: calloutPath(ls.shape, p.box, [req.x, req.y], ls.style?.cornerRadius),
+        ...(bgFill !== undefined ? { fill: bgFill } : {}),
+        ...(bgStroke ? { stroke: bgStroke } : {}),
+      });
+    } else if (bgFill !== undefined || bgStroke) {
       nodes.push({
         kind: 'rect',
         id: `${id}-bg`,

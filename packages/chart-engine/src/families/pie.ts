@@ -203,7 +203,7 @@ function sliceMark(ctx: ChartContext, sl: Slice): SceneNode {
   const mid = (sl.a0 + sl.a1) / 2;
   const style = sl.point ? ctx.seriesStyle(sl.series, sl.point) : ctx.seriesStyle(sl.series);
   const stroke = ctx.paints.stroke(style.stroke, { color: ctx.theme.colors.background, width: 1, join: 'round' });
-  const shadow = ctx.paints.shadow(style.shadow);
+  const shadow = ctx.paints.effect(style, typeof sl.fill === 'string' ? sl.fill : undefined);
   const pct = createFormatter('0.0%')(sl.share);
   return {
     kind: 'path',

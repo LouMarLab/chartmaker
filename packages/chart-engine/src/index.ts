@@ -78,12 +78,14 @@ export { shadedGapBands, curveVertices, mergeVertices, bandPolygons, polygonArea
 export type { BandPolygon, ShadedGapGeometry, BandCurve } from './geometry/shaded-gap.js';
 export { linePath, areaPath, polygonPath, symbolPath, curveFactory, markerShape } from './geometry/curves.js';
 export { parsePath, flattenPath, pathBounds, arcToCubics } from './geometry/path.js';
+export { arrowHeadPath, arrowMarks } from './geometry/arrows.js';
 export type { PathCommand } from './geometry/path.js';
 
 export { createThemePair, getTheme, registerTheme, resolvePalette, darkStep, lightTheme, darkTheme, PALETTES } from './theme/themes.js';
 export type { ThemeOptions, PaletteDef } from './theme/themes.js';
 export { mergeStyles, PaintRegistry, dashArray, withAlpha } from './scene/style.js';
 export { IdFactory, escapeIdPart } from './scene/ids.js';
+export { EXCEL_PATTERNS, excelPatternTile, isExcelPattern, patternCoverage } from './scene/patterns.js';
 export { textMark, markerMark, countMarks } from './scene/marks.js';
 
 export { renderSvgString, renderNode, escapeXml } from './render/svg.js';
@@ -99,6 +101,8 @@ export { interpolateScene } from './interaction/transition.js';
 export { mountChart } from './dom/mount.js';
 export type { ChartView, MountOptions } from './dom/mount.js';
 export { describeChart } from './a11y/describe.js';
+export { accessibleMarkList, markListHtml } from './a11y/mark-list.js';
+export type { AccessibleMarkGroup, AccessibleMarkItem, AccessibleMarkList } from './a11y/mark-list.js';
 export { presets, plannedVsActualShadedGap } from './presets.js';
 export * from './families/index.js';
 

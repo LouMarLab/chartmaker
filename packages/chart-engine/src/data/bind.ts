@@ -79,6 +79,8 @@ export interface BoundCategory {
   raw: CellValue;
   /** Numeric position: index (category) or epoch ms (date). */
   value: number;
+  /** Outer level of multi-level category labels (`encodings.xGroup`, EL-28). */
+  group?: string;
 }
 
 /** Result of binding. */
@@ -139,6 +141,9 @@ export function bindData(spec: ChartSpec, table: WorkTable, opts: BindOptions, d
   const xCol = enc.x ? table.col(enc.x) : undefined;
   const n = table.rowCount;
   const xRawAt = (i: number): CellValue => (xCol ? (xCol[i] ?? null) : i + 1);
+  // Multi-level categories (EL-28): the outer level joins the category key.
+  const groupCol = enc.xGroup && xKind === 'category' ? table.col(enc.xGroup) : undefined;
+  const catKey = (i: number): string => (groupCol ? `${cellKey(groupCol[i])}\u241f${cellKey(xRawAt(i))}` : cellKey(xRawAt(i)));
   const op: AggregateOp = enc.aggregate ?? 'sum';
   const emptyCells: EmptyCellsMode = spec.emptyCells ?? 'gap';
 
@@ -195,10 +200,10 @@ export function bindData(spec: ChartSpec, table: WorkTable, opts: BindOptions, d
         if (!seen.has(key)) seen.set(key, { key, label: typeof raw === 'string' ? raw : dateLabel(ms), raw, value: ms });
       } else {
         if (isMissing(raw)) continue;
-        const key = cellKey(raw);
+        const key = catKey(i);
         if (!seen.has(key)) {
-          const label = table.field(enc.x ?? '')?.type === 'date' && typeof raw === 'number' ? dateLabel(raw) : key;
-          seen.set(key, { key, label, raw, value: 0 });
+          const label = table.field(enc.x ?? '')?.type === 'date' && typeof raw === 'number' ? dateLabel(raw) : cellKey(raw);
+          seen.set(key, { key, label, raw, value: 0, ...(groupCol ? { group: cellKey(groupCol[i]) } : {}) });
         }
       }
     }
@@ -258,7 +263,7 @@ export function bindData(spec: ChartSpec, table: WorkTable, opts: BindOptions, d
       const byCat = new Map<string, number[]>();
       for (const r of p.rows) {
         const raw = xRawAt(r);
-        const key = xKind === 'date' ? String(toDateMs(raw)) : cellKey(raw);
+        const key = xKind === 'date' ? String(toDateMs(raw)) : catKey(r);
         const list = byCat.get(key);
         if (list) list.push(r);
         else byCat.set(key, [r]);
