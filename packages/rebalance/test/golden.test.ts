@@ -20,14 +20,12 @@ const golden: Golden = JSON.parse(
 const dir = sampleDataDir();
 const path = dir ? join(dir, WORKBOOK) : null;
 const available = path !== null && existsSync(path);
-if (!available) {
-  console.warn(
-    `[rebalance golden] SKIPPED: ${WORKBOOK} not found (set CHARTMAKER_SAMPLE_DATA to the sample-data folder). ` +
-      'The synthetic fixture test still runs.',
-  );
-}
+const SKIP_MESSAGE =
+  `SKIPPED: ${WORKBOOK} not found (set CHARTMAKER_SAMPLE_DATA to the sample-data folder); ` +
+  'the synthetic fixture test (test/synthetic.test.ts) still runs';
+if (!available) process.stderr.write(`[rebalance golden] ${SKIP_MESSAGE}\n`);
 
-describe.skipIf(!available)('rebalancing golden (real workbook)', () => {
+describe.skipIf(!available)(`rebalancing golden (real workbook)${available ? '' : ` – ${SKIP_MESSAGE}`}`, () => {
   let data: RebalanceData;
   let inputs: ScenarioInputs;
 

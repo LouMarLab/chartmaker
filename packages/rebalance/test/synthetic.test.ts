@@ -2,19 +2,11 @@
  * Synthetic twin of the golden test (always runs): a generated dataset and expected values computed by the Python
  * reference implementation (fixtures/rebalance/gen/generate.py), compared with the same code as the real golden.
  */
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { type RebalanceData, type ScenarioInputs, validateScenarioInputs } from '@chartmaker/contracts';
+import { validateScenarioInputs } from '@chartmaker/contracts';
 import { runScenario } from '../src';
-import { Comparer, compareDerived, compareGolden, derivedInputs, type Golden } from './golden-assert';
-
-const fixtures = resolve(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/rebalance');
-const read = (name: string): Golden => JSON.parse(readFileSync(resolve(fixtures, name), 'utf8'));
-
-export const syntheticData: RebalanceData = read('synthetic-data.json');
-export const syntheticInputs = (variant: string): ScenarioInputs => read(`synthetic-${variant}.inputs.json`);
+import { Comparer, compareDerived, compareGolden, derivedInputs } from './golden-assert';
+import { readFixture as read, syntheticData, syntheticInputs } from './synthetic-fixture';
 
 describe.each(['base', 'tight', 'manual'])('synthetic fixture – %s', (variant) => {
   const inputs = syntheticInputs(variant);

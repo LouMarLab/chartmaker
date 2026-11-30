@@ -35,13 +35,6 @@ export class HistoryIndex {
     this.histEnd = maxOr0(all.map((h) => h.start));
   }
 
-  /** Σ hrs of counted-hull rows with lo < start (≤ hi) whose team matches. */
-  sumCounted(pred: TeamPredicate, lo: number, hi = Infinity): number {
-    let t = 0;
-    for (const h of this.counted) if (h.start > lo && h.start <= hi && pred(h.teamL)) t += h.hrs;
-    return t;
-  }
-
   /** Σ hrs of rows of the given projects with start > lo whose team matches. */
   sumProjects(pred: TeamPredicate, lo: number, projects: ReadonlySet<string>): number {
     let t = 0;
