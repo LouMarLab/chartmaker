@@ -23,15 +23,28 @@ function spike(share: number, team = '612'): DatasetBundle {
 }
 
 describe('empty scope → not-enough-data', () => {
-  it.each(['PVA-01', 'PVA-02', 'PVA-03', 'PVA-04', 'PVA-05', 'PVA-06', 'PVA-07', 'PVA-08', 'PVA-09', 'PVA-10', 'PVA-11', 'PVA-12', 'PVA-13', 'PVA-22', 'PVA-23'])(
-    '%s',
-    (id) => {
-      const r = run(id, []);
-      expect(r.status).toBe('not-enough-data');
-      expect(r.summary).toMatch(/^Not enough data: /);
-      expect(r.findings).toEqual([]);
-    },
-  );
+  it.each([
+    'PVA-01',
+    'PVA-02',
+    'PVA-03',
+    'PVA-04',
+    'PVA-05',
+    'PVA-06',
+    'PVA-07',
+    'PVA-08',
+    'PVA-09',
+    'PVA-10',
+    'PVA-11',
+    'PVA-12',
+    'PVA-13',
+    'PVA-22',
+    'PVA-23',
+  ])('%s', (id) => {
+    const r = run(id, []);
+    expect(r.status).toBe('not-enough-data');
+    expect(r.summary).toMatch(/^Not enough data: /);
+    expect(r.findings).toEqual([]);
+  });
 });
 
 describe('PVA-01 ratio bands', () => {
@@ -43,7 +56,12 @@ describe('PVA-01 ratio bands', () => {
     expect(run('PVA-01', [ratio(115.01)]).counts.Over).toBe(1);
   });
   it('reports n/a when Worked = 0 and excludes fixed-price contracts', () => {
-    const r = run('PVA-01', [pvaBundle([...wsRows('610', '612', { S040: [[10, 0]] }), ...wsRows('700', '711', { S040: [[50, null]] })])]);
+    const r = run('PVA-01', [
+      pvaBundle([
+        ...wsRows('610', '612', { S040: [[10, 0]] }),
+        ...wsRows('700', '711', { S040: [[50, null]] }),
+      ]),
+    ]);
     expect(r.counts['n/a']).toBe(1);
     expect(r.value).toBeNull();
     expect(r.summary).toContain('n/a');
@@ -58,7 +76,17 @@ describe('PVA-01 ratio bands', () => {
     expect(r.value).toBe(1.5);
   });
   it('uses PSR-derived weekly rows when a dataset has no team sheets', () => {
-    const b = pvaBundle([{ sheet: 'x', team: '612', hull: 'S040', position: 1, planned: 50, actual: 100, source: 'psr-raw' }]);
+    const b = pvaBundle([
+      {
+        sheet: 'x',
+        team: '612',
+        hull: 'S040',
+        position: 1,
+        planned: 50,
+        actual: 100,
+        source: 'psr-raw',
+      },
+    ]);
     const r = run('PVA-01', [b]);
     expect(r.counts.Under).toBe(1);
     expect(keys(r)).toEqual(['team:612', 'hull:S040']);
@@ -78,9 +106,13 @@ describe('PVA-02 gap and sign', () => {
     const r8 = run('PVA-02', [one(rep(8, [1, 2]))]);
     expect(keys(r8)).toEqual(['all', 'sheet:610', '610:612']);
     expect(r8.value).toBe(8);
-    expect(r8.findings[0]!.message).toContain('positive (worked more than credited) for 8 report week(s)');
+    expect(r8.findings[0]!.message).toContain(
+      'positive (worked more than credited) for 8 report week(s)',
+    );
     expect(run('PVA-02', [one(rep(7, [1, 2]))]).findings).toEqual([]);
-    expect(run('PVA-02', [one(rep(3, [2, 1]))], { minWeeksSameSign: 3 }).findings[0]!.message).toContain('negative');
+    expect(
+      run('PVA-02', [one(rep(3, [2, 1]))], { minWeeksSameSign: 3 }).findings[0]!.message,
+    ).toContain('negative');
   });
 });
 
@@ -96,13 +128,22 @@ describe('PVA-03 worked hours at zero Planned', () => {
     expect(r.findings[0]!.message).toContain('20.01% of its worked hours');
   });
   it('blank Planned is not zero', () => {
-    expect(run('PVA-03', [one([[null, 50], [10, 50]])]).value).toBe(0);
+    expect(
+      run('PVA-03', [
+        one([
+          [null, 50],
+          [10, 50],
+        ]),
+      ]).value,
+    ).toBe(0);
   });
 });
 
 describe('PVA-04 spike concentration', () => {
   it('boundaries: 25 % none, just above review, 50 % review, just above high', () => {
-    expect(run('PVA-04', [spike(0.25)]).findings.filter((f) => f.entity.kind === 'workstream')).toEqual([]);
+    expect(
+      run('PVA-04', [spike(0.25)]).findings.filter((f) => f.entity.kind === 'workstream'),
+    ).toEqual([]);
     expect(run('PVA-04', [spike(0.2501)]).findings[0]!.severity).toBe('review');
     expect(run('PVA-04', [spike(0.5)]).findings[0]!.severity).toBe('review');
     const r = run('PVA-04', [spike(0.5001)]);
@@ -117,7 +158,9 @@ describe('PVA-04 spike concentration', () => {
     expect(weeks.map((f) => f.entity.key)).toEqual(['week:5']);
     expect(weeks[0]!.severity).toBe('info');
     expect(r.counts.autoSpikeWeeks).toBe(1);
-    expect(run('PVA-04', [one(s)], { weekShare: 0.5, medianMultiple: 6 }).counts.autoSpikeWeeks).toBe(0);
+    expect(
+      run('PVA-04', [one(s)], { weekShare: 0.5, medianMultiple: 6 }).counts.autoSpikeWeeks,
+    ).toBe(0);
   });
   it('honours an edited spike-week list', () => {
     expect(run('PVA-04', [spike(0.6)], { spikeWeeks: ['W1'] }).value).toBeCloseTo(0.4);
@@ -144,10 +187,29 @@ describe('PVA-05 timing sensitivity', () => {
 
 describe('PVA-06 negative pairs register', () => {
   it('lists every negative pair with its class and cells', () => {
-    const r = run('PVA-06', [one([[-1, -2], [-5, 3], [4, -1], [1, 1]])]);
-    expect(r.counts).toMatchObject({ twoSided: 1, oneSided: 2, plannedOnly: 1, actualOnly: 1, 'sheet:610': 3 });
-    expect(r.findings.map((f) => f.values.classification)).toEqual(['two-sided reversal', 'one-sided adjustment', 'one-sided adjustment']);
-    expect(r.findings[0]!.message).toContain('Validate reversal / correction; not automatically an error.');
+    const r = run('PVA-06', [
+      one([
+        [-1, -2],
+        [-5, 3],
+        [4, -1],
+        [1, 1],
+      ]),
+    ]);
+    expect(r.counts).toMatchObject({
+      twoSided: 1,
+      oneSided: 2,
+      plannedOnly: 1,
+      actualOnly: 1,
+      'sheet:610': 3,
+    });
+    expect(r.findings.map((f) => f.values.classification)).toEqual([
+      'two-sided reversal',
+      'one-sided adjustment',
+      'one-sided adjustment',
+    ]);
+    expect(r.findings[0]!.message).toContain(
+      'Validate reversal / correction; not automatically an error.',
+    );
     expect(r.findings[0]!.sourceRefs[0]!.range).toMatch(/^D\d+:D\d+$/);
   });
   it('no negatives → ok', () => {
@@ -166,10 +228,20 @@ describe('PVA-07 / PVA-08 / PVA-09 slot audit', () => {
   it('internal gaps are high', () => {
     const r = run('PVA-08', [one([[1, 1], null, [1, 1]])]);
     expect(r.counts.slots).toBe(1);
-    expect(run('PVA-08', [one([[1, 1], [1, 1]])]).value).toBe(0);
+    expect(
+      run('PVA-08', [
+        one([
+          [1, 1],
+          [1, 1],
+        ]),
+      ]).value,
+    ).toBe(0);
   });
   it('non-numeric entries are high; #N/A in total rows is an info count per sheet', () => {
-    const b = one([['#N/A', 1], [1, 'text']]);
+    const b = one([
+      ['#N/A', 1],
+      [1, 'text'],
+    ]);
     b.structure.pva = {
       blocks: [
         {
@@ -179,7 +251,13 @@ describe('PVA-07 / PVA-08 / PVA-09 slot audit', () => {
           isAllTables: false,
           header: [],
           reportedRows: [
-            { label: 'Total Planned', measure: 'planned', valuesByReport: { 3: null, 4: null }, kindsByReport: { 3: 'na', 4: 'na' }, sourceRef: { fileName: 'x', sheet: '610', range: 'D15:BA15' } },
+            {
+              label: 'Total Planned',
+              measure: 'planned',
+              valuesByReport: { 3: null, 4: null },
+              kindsByReport: { 3: 'na', 4: 'na' },
+              sourceRef: { fileName: 'x', sheet: '610', range: 'D15:BA15' },
+            },
           ],
           skipped: [],
           sourceRef: { fileName: 'x', sheet: '610', range: 'B6' },
@@ -215,7 +293,15 @@ describe('PVA-11 data-confidence rating check', () => {
       ...wsRows('690', '693', { S040: rep(12, [0, 5]) }),
     ]);
     const r = run('PVA-11', [b]);
-    expect(r.counts).toMatchObject({ Good: 1, Review: 1, 'High review': 1, Insufficient: 1, 'No evidence': 1, 'Not comparable': 1, workstreams: 6 });
+    expect(r.counts).toMatchObject({
+      Good: 1,
+      Review: 1,
+      'High review': 1,
+      Insufficient: 1,
+      'No evidence': 1,
+      'Not comparable': 1,
+      workstreams: 6,
+    });
     expect(r.findings.map((f) => [f.entity.key, f.severity])).toEqual([
       ['610:613', 'review'],
       ['610:614', 'high'],
@@ -223,7 +309,9 @@ describe('PVA-11 data-confidence rating check', () => {
       ['610:616', 'info'],
       ['690:693', 'info'],
     ]);
-    expect(r.findings[1]!.message).toMatch(/^614 Team 614 \(sheet 610\) is rated High review because /);
+    expect(r.findings[1]!.message).toMatch(
+      /^614 Team 614 \(sheet 610\) is rated High review because /,
+    );
   });
   it('report-index slot mode is selectable', () => {
     const r = run('PVA-11', [one(rep(12, [1, 1]))], { slotMode: 'report-index' });
@@ -243,11 +331,17 @@ describe('PVA-12 recent window vs YTD', () => {
   });
   it('boundaries: recent exactly 0.9 is not flagged; YTD just below 1 is not flagged', () => {
     expect(run('PVA-12', [one([...rep(39, [20, 10]), ...rep(4, [9, 10])])]).findings).toEqual([]);
-    expect(run('PVA-12', [one([...rep(39, [9.9, 10.2]), ...rep(4, [5, 10])])]).findings).toEqual([]);
+    expect(run('PVA-12', [one([...rep(39, [9.9, 10.2]), ...rep(4, [5, 10])])]).findings).toEqual(
+      [],
+    );
   });
   it('report-index and last-n-reported windows', () => {
-    const shifted = pvaBundle(wsRows('610', '612', { S040: slots }, { reportOf: (p) => (p >= 42 ? p + 2 : p) }));
-    expect(run('PVA-12', [shifted], { recentMode: 'report-index' }).value).toBeCloseTo((5 * 2) / 20);
+    const shifted = pvaBundle(
+      wsRows('610', '612', { S040: slots }, { reportOf: (p) => (p >= 42 ? p + 2 : p) }),
+    );
+    expect(run('PVA-12', [shifted], { recentMode: 'report-index' }).value).toBeCloseTo(
+      (5 * 2) / 20,
+    );
     const last = run('PVA-12', [shifted], { recentMode: 'last-n-reported', recentN: 2 });
     expect(last.summary).toContain('W44–45');
     expect(last.value).toBeCloseTo(0.5);
@@ -262,13 +356,21 @@ describe('PVA-12 recent window vs YTD', () => {
 describe('PVA-13 streak', () => {
   it('sheetStreak counts weeks with Actual > Planned, longest and current streak', () => {
     const m = buildPvaModel(one([[1, 2], [1, 2], [2, 1], [1, 2], ['#N/A', 3], null]), 'workbook');
-    expect(sheetStreak(m.workstreams[0]!.rows)).toEqual({ count: 4, weeks: 5, longest: 2, current: 2, currentHours: 4 });
+    expect(sheetStreak(m.workstreams[0]!.rows)).toEqual({
+      count: 4,
+      weeks: 5,
+      longest: 2,
+      current: 2,
+      currentHours: 4,
+    });
   });
   it('review at a current streak of 6 weeks, info at 5', () => {
     expect(run('PVA-13', [one(rep(6, [1, 2]))]).severity).toBe('review');
     const r = run('PVA-13', [one(rep(5, [1, 2]))]);
     expect(r.severity).toBe('info');
-    expect(r.findings[0]!.message).toBe('Sheet 610: Actual exceeded Planned in 5 of 5 weeks; longest streak 5, current streak 5 week(s) (5 h over).');
+    expect(r.findings[0]!.message).toBe(
+      'Sheet 610: Actual exceeded Planned in 5 of 5 weeks; longest streak 5, current streak 5 week(s) (5 h over).',
+    );
   });
   it('skips sheets without numeric Actual', () => {
     expect(run('PVA-13', [one([[1, null]])]).findings).toEqual([]);
@@ -277,7 +379,10 @@ describe('PVA-13 streak', () => {
 
 describe('PVA-22 robust outlier weeks / PVA-23 deteriorating trend', () => {
   it('flags |modified z| > 3.5; review when the week holds > 20 % of Planned', () => {
-    const s: Slot[] = [...rep(9, [9, 10]).map((x, i) => (i % 2 ? ([11, 10] as Slot) : x)), [400, 10]];
+    const s: Slot[] = [
+      ...rep(9, [9, 10]).map((x, i) => (i % 2 ? ([11, 10] as Slot) : x)),
+      [400, 10],
+    ];
     const r = run('PVA-22', [one(s)]);
     expect(r.findings).toHaveLength(1);
     expect(r.findings[0]!.severity).toBe('review');
@@ -292,8 +397,24 @@ describe('PVA-22 robust outlier weeks / PVA-23 deteriorating trend', () => {
     expect(r.findings[0]!.severity).toBe('info');
   });
   it('rollingRatios and a falling rolling ratio', () => {
-    expect(rollingRatios([{ planned: 1, worked: 1 }, { planned: 2, worked: 0 }, { planned: 3, worked: 0 }], 2)).toEqual([3, null]);
-    const falling: Slot[] = [[10, 10], [10, 10], [9, 10], [8, 10], [7, 10], [6, 10]];
+    expect(
+      rollingRatios(
+        [
+          { planned: 1, worked: 1 },
+          { planned: 2, worked: 0 },
+          { planned: 3, worked: 0 },
+        ],
+        2,
+      ),
+    ).toEqual([3, null]);
+    const falling: Slot[] = [
+      [10, 10],
+      [10, 10],
+      [9, 10],
+      [8, 10],
+      [7, 10],
+      [6, 10],
+    ];
     const r = run('PVA-23', [one(falling)], { window: 2, consecutive: 3 });
     expect(r.findings).toHaveLength(1);
     expect(r.findings[0]!.values.windows).toBe(4);

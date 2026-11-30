@@ -43,7 +43,10 @@ describe('PVA-11 rating precedence (workbook order, first match wins)', () => {
       rating: 'No evidence',
       rule: 'no-evidence-blank',
     });
-    expect(rateWorkstream('693', m({ activePairs: 0 }), O)).toMatchObject({ rating: 'No evidence', rule: 'no-evidence-zero' });
+    expect(rateWorkstream('693', m({ activePairs: 0 }), O)).toMatchObject({
+      rating: 'No evidence',
+      rule: 'no-evidence-zero',
+    });
   });
   it('Not comparable precedes Insufficient and High review', () => {
     expect(rate('693', { activePairs: 3, zeroPlannedShare: 1 })).toBe('Not comparable');
@@ -60,7 +63,10 @@ describe('PVA-11 rating precedence (workbook order, first match wins)', () => {
     expect(rate('612', { activePairs: 11 })).toBe('Good');
   });
   it('Insufficient when Worked ≤ 0', () => {
-    expect(rateWorkstream('612', m({ worked: 0 }), O)).toMatchObject({ rating: 'Insufficient', rule: 'insufficient-worked' });
+    expect(rateWorkstream('612', m({ worked: 0 }), O)).toMatchObject({
+      rating: 'Insufficient',
+      rule: 'insufficient-worked',
+    });
     expect(rate('612', { worked: -5 })).toBe('Insufficient');
     expect(rate('612', { worked: 0.5 })).toBe('Good');
   });
@@ -76,7 +82,17 @@ describe('PVA-11 rating precedence (workbook order, first match wins)', () => {
     expect(rate('612', { oneSidedBlanks: 1 })).toBe('High review');
     expect(rate('612', { internalGaps: 1 })).toBe('High review');
     expect(rate('612', { nonNumeric: 1 })).toBe('High review');
-    const o = rateWorkstream('612', m({ oneSidedBlanks: 1, internalGaps: 2, nonNumeric: 3, zeroPlannedShare: 0.5, spikeShare: 0.6 }), O);
+    const o = rateWorkstream(
+      '612',
+      m({
+        oneSidedBlanks: 1,
+        internalGaps: 2,
+        nonNumeric: 3,
+        zeroPlannedShare: 0.5,
+        spikeShare: 0.6,
+      }),
+      O,
+    );
     expect(o.reason).toContain('50.0% of its worked hours were booked at zero Planned (> 20.0%)');
     expect(o.reason).toContain('60.0% of its Planned hours are in W14 and W36 (> 50.0%)');
     expect(o.reason).toContain('1 one-sided blank');
@@ -98,7 +114,11 @@ describe('PVA-11 rating precedence (workbook order, first match wins)', () => {
   });
   it('rating options come from thresholds with workbook fallbacks', () => {
     expect(ratingOptionsOf({})).toEqual(DEFAULT_RATING_OPTIONS);
-    const o = ratingOptionsOf({ notComparableTeams: '612, 613', spikeWeeks: ['W10'], minActivePairs: 3 });
+    const o = ratingOptionsOf({
+      notComparableTeams: '612, 613',
+      spikeWeeks: ['W10'],
+      minActivePairs: 3,
+    });
     expect(o.notComparableTeams).toEqual(['612', '613']);
     expect(o.spikeWeeks).toEqual([10]);
     expect(o.minActivePairs).toBe(3);
@@ -125,7 +145,13 @@ describe('slot model and metrics', () => {
 
   it('audits one-sided blanks, internal gaps and non-numeric entries between the first and last present slot', () => {
     const a = auditRow(row);
-    expect(a).toMatchObject({ first: 2, last: 9, oneSidedBlanks: [4], internalGaps: [5], nonNumeric: [6] });
+    expect(a).toMatchObject({
+      first: 2,
+      last: 9,
+      oneSidedBlanks: [4],
+      internalGaps: [5],
+      nonNumeric: [6],
+    });
   });
   it('sums numeric cells (negatives kept), zero-Planned worked, active and negative pairs', () => {
     const met = metricsOf(model.workstreams[0]!.rows, { spikeSlots: [2] });
@@ -154,12 +180,24 @@ describe('slot model and metrics', () => {
     expect(met).toMatchObject({ ratio: null, zeroPlannedShare: 0, spikeShare: 0, activePairs: 0 });
   });
   it('fixed-price 7xx blocks are kept apart and never rated', () => {
-    const mm = buildPvaModel(pvaBundle([...wsRows('700', '711', { S040: rep(3, [5, null]) }), ...wsRows('610', '612', { S040: rep(3, [5, 5]) })]), 'workbook');
+    const mm = buildPvaModel(
+      pvaBundle([
+        ...wsRows('700', '711', { S040: rep(3, [5, null]) }),
+        ...wsRows('610', '612', { S040: rep(3, [5, 5]) }),
+      ]),
+      'workbook',
+    );
     expect(mm.fixedPrice.map((w) => w.code)).toEqual(['711']);
     expect(mm.workstreams.map((w) => w.code)).toEqual(['612']);
   });
   it('every block gets every S-code of its sheet (5 × 52 slots per workstream)', () => {
-    const mm = buildPvaModel(pvaBundle([...wsRows('610', '612', { S036: rep(2, [1, 1]) }), ...wsRows('610', '613', { S040: rep(2, [1, 1]) })]), 'workbook');
+    const mm = buildPvaModel(
+      pvaBundle([
+        ...wsRows('610', '612', { S036: rep(2, [1, 1]) }),
+        ...wsRows('610', '613', { S040: rep(2, [1, 1]) }),
+      ]),
+      'workbook',
+    );
     expect(mm.workstreams.map((w) => w.rows.map((r) => r.hull))).toEqual([
       ['S036', 'S040'],
       ['S036', 'S040'],
@@ -170,7 +208,18 @@ describe('slot model and metrics', () => {
 describe('slot modes on the 610/620 header trap', () => {
   // positions 1–3 labelled Week 1, 2, 4 (report 3 missing from the sheet), as positions 42–43 hold reports 44–45.
   const reportOf = (p: number): number => (p >= 3 ? p + 1 : p);
-  const rows = wsRows('610', '612', { S040: [[1, 1], [2, 2], [4, 4]] }, { reportOf });
+  const rows = wsRows(
+    '610',
+    '612',
+    {
+      S040: [
+        [1, 1],
+        [2, 2],
+        [4, 4],
+      ],
+    },
+    { reportOf },
+  );
   const psr = [{ report: 3, ship: 'S040', code: '612', periodProgress: 3, periodActual: 3 }];
 
   it('workbook mode maps by column position (no gap)', () => {

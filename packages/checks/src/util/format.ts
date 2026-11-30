@@ -55,14 +55,20 @@ export type TemplateValue = string | number | boolean | null | undefined;
  * for numbers without one is *not* applied – they print as-is); strings are inserted verbatim. Unknown
  * placeholders are left untouched so a missing value is visible in tests.
  */
-export function renderTemplate(template: string, values: Readonly<Record<string, TemplateValue>>): string {
-  return template.replace(/\{([A-Za-z_][\w]*)(?::([^}]+))?\}/g, (whole, name: string, format?: string) => {
-    if (!(name in values)) return whole;
-    const v = values[name];
-    if (v === null || v === undefined) return '';
-    if (typeof v === 'number') return format ? formatNumber(v, format) : String(v);
-    return String(v);
-  });
+export function renderTemplate(
+  template: string,
+  values: Readonly<Record<string, TemplateValue>>,
+): string {
+  return template.replace(
+    /\{([A-Za-z_][\w]*)(?::([^}]+))?\}/g,
+    (whole, name: string, format?: string) => {
+      if (!(name in values)) return whole;
+      const v = values[name];
+      if (v === null || v === undefined) return '';
+      if (typeof v === 'number') return format ? formatNumber(v, format) : String(v);
+      return String(v);
+    },
+  );
 }
 
 /** Week list as text: `[14, 36]` → `W14 and W36`; three or more → `W1, W2 and W3`. */

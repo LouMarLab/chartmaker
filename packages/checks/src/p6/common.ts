@@ -80,7 +80,11 @@ export interface GroupedRule {
  * Runs a row rule on every assignment dataset and reports one finding per team (or other group), with the
  * flagged rows as source references (first 50) and totals in the values.
  */
-export function groupedRowCheck(def: CheckDefinition, ctx: CheckContext, rule: GroupedRule): CheckResult {
+export function groupedRowCheck(
+  def: CheckDefinition,
+  ctx: CheckContext,
+  rule: GroupedRule,
+): CheckResult {
   const t: ThresholdMap = ctx.thresholds;
   const bundles = asgBundles(ctx);
   if (bundles.length === 0) return noAsg(def, ctx);
@@ -97,7 +101,8 @@ export function groupedRowCheck(def: CheckDefinition, ctx: CheckContext, rule: G
     counts.actual! += tt.actual;
     counts.remaining! += tt.remaining;
     if (rule.extraCounts)
-      for (const [k, v] of Object.entries(rule.extraCounts(flagged, pop))) counts[k] = (counts[k] ?? 0) + v;
+      for (const [k, v] of Object.entries(rule.extraCounts(flagged, pop)))
+        counts[k] = (counts[k] ?? 0) + v;
     const groups = new Map<string, FactAssignment[]>();
     for (const r of flagged) {
       const k = keyOf(r);
@@ -122,7 +127,11 @@ export function groupedRowCheck(def: CheckDefinition, ctx: CheckContext, rule: G
       );
     }
   }
-  return makeResult(def, t, findings, { datasetIds: ids(bundles), counts, value: counts.rows ?? 0 });
+  return makeResult(def, t, findings, {
+    datasetIds: ids(bundles),
+    counts,
+    value: counts.rows ?? 0,
+  });
 }
 
 /** Plural helper: `1 row` / `3 rows`. */
@@ -136,7 +145,11 @@ export function scenarioProjects(ctx: CheckContext): ScenarioProject[] {
   for (const b of ctx.bundles) {
     const ri = b.tables.rebalancing_inputs;
     if (ri && ri.projects.length > 0)
-      return ri.projects.map((p, i) => ({ code: p.code, priority: p.priority ?? i + 1, milestone: p.milestone }));
+      return ri.projects.map((p, i) => ({
+        code: p.code,
+        priority: p.priority ?? i + 1,
+        milestone: p.milestone,
+      }));
   }
   return DEFAULT_SCENARIO_INPUTS.projects.map((p) => ({ ...p }));
 }
@@ -154,7 +167,10 @@ export function planStartOf(rows: readonly FactAssignment[]): number {
 }
 
 /** Historical overrun Σ actual ÷ Σ budget − 1 of completed 600s rows, excluding the listed teams. */
-export function historicalOverrun(rows: readonly FactAssignment[], excluded: readonly string[]): number | null {
+export function historicalOverrun(
+  rows: readonly FactAssignment[],
+  excluded: readonly string[],
+): number | null {
   let a = 0;
   let bud = 0;
   for (const r of rows) {

@@ -59,9 +59,17 @@ export function rateWorkstream(code: string, m: PvaMetrics, o: RatingOptions): R
   const pct = (v: number): string => fmtPct(v, 1);
   const spikeText = weekListText(o.spikeWeeks);
   if (m.nonblankSlots === 0)
-    return { rating: 'No evidence', rule: 'no-evidence-blank', reason: 'every Planned/Actual slot is blank' };
+    return {
+      rating: 'No evidence',
+      rule: 'no-evidence-blank',
+      reason: 'every Planned/Actual slot is blank',
+    };
   if (m.activePairs === 0)
-    return { rating: 'No evidence', rule: 'no-evidence-zero', reason: 'all recorded hours are zero' };
+    return {
+      rating: 'No evidence',
+      rule: 'no-evidence-zero',
+      reason: 'all recorded hours are zero',
+    };
   if (o.notComparableTeams.includes(code))
     return {
       rating: 'Not comparable',
@@ -75,23 +83,37 @@ export function rateWorkstream(code: string, m: PvaMetrics, o: RatingOptions): R
       reason: `it has only ${m.activePairs} active (nonzero) pairs, fewer than ${o.minActivePairs}`,
     };
   if (m.worked <= 0)
-    return { rating: 'Insufficient', rule: 'insufficient-worked', reason: 'it has no worked hours (Worked ≤ 0)' };
+    return {
+      rating: 'Insufficient',
+      rule: 'insufficient-worked',
+      reason: 'it has no worked hours (Worked ≤ 0)',
+    };
   const high: string[] = [];
   if (m.zeroPlannedShare > o.zeroPlannedHigh)
-    high.push(`${pct(m.zeroPlannedShare)} of its worked hours were booked at zero Planned (> ${pct(o.zeroPlannedHigh)})`);
+    high.push(
+      `${pct(m.zeroPlannedShare)} of its worked hours were booked at zero Planned (> ${pct(o.zeroPlannedHigh)})`,
+    );
   if (m.spikeShare > o.spikeHigh)
-    high.push(`${pct(m.spikeShare)} of its Planned hours are in ${spikeText} (> ${pct(o.spikeHigh)})`);
+    high.push(
+      `${pct(m.spikeShare)} of its Planned hours are in ${spikeText} (> ${pct(o.spikeHigh)})`,
+    );
   if (m.oneSidedBlanks > 0) high.push(`${m.oneSidedBlanks} one-sided blank slot(s)`);
   if (m.internalGaps > 0) high.push(`${m.internalGaps} internal gap slot(s)`);
   if (m.nonNumeric > 0) high.push(`${m.nonNumeric} non-numeric slot entr(ies)`);
-  if (high.length > 0) return { rating: 'High review', rule: 'high-review', reason: high.join('; ') };
+  if (high.length > 0)
+    return { rating: 'High review', rule: 'high-review', reason: high.join('; ') };
   const fails: string[] = [];
   if (m.negativePairs > 0) fails.push(`${m.negativePairs} negative pair(s)`);
   if (m.zeroPlannedShare > o.zeroPlannedGood)
-    fails.push(`${pct(m.zeroPlannedShare)} worked at zero Planned (Good needs ≤ ${pct(o.zeroPlannedGood)})`);
+    fails.push(
+      `${pct(m.zeroPlannedShare)} worked at zero Planned (Good needs ≤ ${pct(o.zeroPlannedGood)})`,
+    );
   if (m.spikeShare > o.spikeGood)
-    fails.push(`${pct(m.spikeShare)} of Planned in ${spikeText} (Good needs ≤ ${pct(o.spikeGood)})`);
-  if (fails.length === 0) return { rating: 'Good', rule: 'good', reason: 'all Good conditions hold' };
+    fails.push(
+      `${pct(m.spikeShare)} of Planned in ${spikeText} (Good needs ≤ ${pct(o.spikeGood)})`,
+    );
+  if (fails.length === 0)
+    return { rating: 'Good', rule: 'good', reason: 'all Good conditions hold' };
   return { rating: 'Review', rule: 'review', reason: fails.join('; ') };
 }
 
@@ -131,13 +153,16 @@ export function slotModeOf(t: ThresholdMap): SlotMode {
 export function ratingOptionsOf(t: ThresholdMap): RatingOptions {
   const weeks = weekListT(t, 'spikeWeeks');
   return {
-    notComparableTeams: listT(t, 'notComparableTeams', [...DEFAULT_RATING_OPTIONS.notComparableTeams]),
+    notComparableTeams: listT(t, 'notComparableTeams', [
+      ...DEFAULT_RATING_OPTIONS.notComparableTeams,
+    ]),
     minActivePairs: numT(t, 'minActivePairs', DEFAULT_RATING_OPTIONS.minActivePairs),
     zeroPlannedHigh: numT(t, 'zeroPlannedHigh', DEFAULT_RATING_OPTIONS.zeroPlannedHigh),
     spikeHigh: numT(t, 'spikeHigh', DEFAULT_RATING_OPTIONS.spikeHigh),
     zeroPlannedGood: numT(t, 'zeroPlannedGood', DEFAULT_RATING_OPTIONS.zeroPlannedGood),
     spikeGood: numT(t, 'spikeGood', DEFAULT_RATING_OPTIONS.spikeGood),
-    spikeWeeks: weeks.length > 0 || 'spikeWeeks' in t ? weeks : [...DEFAULT_RATING_OPTIONS.spikeWeeks],
+    spikeWeeks:
+      weeks.length > 0 || 'spikeWeeks' in t ? weeks : [...DEFAULT_RATING_OPTIONS.spikeWeeks],
   };
 }
 
@@ -184,7 +209,13 @@ export function buildReview(model: PvaModel, o: RatingOptions): PvaReview {
     model,
     options: o,
     workstreams: rated,
-    sheets: sheetKeys.map((s) => rollup(s, rated.filter((r) => r.ws.sheet === s), o)),
+    sheets: sheetKeys.map((s) =>
+      rollup(
+        s,
+        rated.filter((r) => r.ws.sheet === s),
+        o,
+      ),
+    ),
     hulls,
     overall: rollup('all', rated, o),
     register: rated.flatMap((r) => negativePairs(r.ws)),

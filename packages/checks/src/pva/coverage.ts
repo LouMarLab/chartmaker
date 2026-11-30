@@ -29,7 +29,8 @@ export const PVA16 = defineCheck(
     id: 'PVA-16',
     name: 'Early stop / late start per hull',
     datasets: ['pva-workbook', 'psr-raw'],
-    description: 'First and last reported week per hull and S-code row; rows that stop early or start late.',
+    description:
+      'First and last reported week per hull and S-code row; rows that stop early or start late.',
     logic:
       'First and last report week with a non-blank value per hull (and per S-code row); flag hulls whose last week ' +
       'is at least {minWeeksBeforeEnd} weeks before the dataset’s last report week ("closure or reporting cutoff?") ' +
@@ -74,7 +75,10 @@ export const PVA16 = defineCheck(
         const late = f > first;
         if (!early && !late) continue;
         const parts: string[] = [];
-        if (early) parts.push(`stops at report ${l} while the data runs to ${last} – closure or reporting cutoff?`);
+        if (early)
+          parts.push(
+            `stops at report ${l} while the data runs to ${last} – closure or reporting cutoff?`,
+          );
         if (late) parts.push(`starts at report ${f} (data from ${first})`);
         findings.push(
           makeFinding(def, t, {
@@ -89,7 +93,10 @@ export const PVA16 = defineCheck(
         );
       }
     }
-    return makeResult(def, t, findings, { datasetIds: ids(bundles), counts: { rowsStoppingEarly: rowsEarly, rowsStartingLate: rowsLate } });
+    return makeResult(def, t, findings, {
+      datasetIds: ids(bundles),
+      counts: { rowsStoppingEarly: rowsEarly, rowsStartingLate: rowsLate },
+    });
   },
 );
 
@@ -125,9 +132,12 @@ export const PVA26 = defineCheck(
       if (psr.length === 0) continue;
       evaluated = true;
       const sheetCodes = new Map<string, string>();
-      for (const r of teamSheetRows(b)) if (!sheetCodes.has(r.team)) sheetCodes.set(r.team, r.teamSheet ?? '');
+      for (const r of teamSheetRows(b))
+        if (!sheetCodes.has(r.team)) sheetCodes.set(r.team, r.teamSheet ?? '');
       const psrCodes = new Set(psr.map((r) => r.code!));
-      for (const [code, sheet] of [...sheetCodes.entries()].sort((a, c) => compareCodes(a[0], c[0]))) {
+      for (const [code, sheet] of [...sheetCodes.entries()].sort((a, c) =>
+        compareCodes(a[0], c[0]),
+      )) {
         if (psrCodes.has(code) || !isProductionCode(code)) continue;
         findings.push(
           makeFinding(def, t, {
@@ -158,11 +168,21 @@ export const PVA26 = defineCheck(
       const ships = new Set(psr.filter((r) => !r.isAllShips).map((r) => r.ship));
       const shipsByCode = new Map<string, Set<string>>();
       for (const r of psr)
-        if (!r.isAllShips) shipsByCode.set(r.code!, (shipsByCode.get(r.code!) ?? new Set()).add(r.ship));
+        if (!r.isAllShips)
+          shipsByCode.set(r.code!, (shipsByCode.get(r.code!) ?? new Set()).add(r.ship));
       for (const s of shipsByCode.values()) if (s.size < ships.size) partialShips++;
     }
-    if (!evaluated) return notEnoughData(def, t, 'no PSR Code rows to compare the team sheets with', ids(bundles));
-    return makeResult(def, t, findings, { datasetIds: ids(bundles), counts: { codesOnSomeShipsOnly: partialShips } });
+    if (!evaluated)
+      return notEnoughData(
+        def,
+        t,
+        'no PSR Code rows to compare the team sheets with',
+        ids(bundles),
+      );
+    return makeResult(def, t, findings, {
+      datasetIds: ids(bundles),
+      counts: { codesOnSomeShipsOnly: partialShips },
+    });
   },
 );
 
@@ -172,7 +192,8 @@ export const PVA29 = defineCheck(
     id: 'PVA-29',
     name: 'Team-sheet cells vs PSR Code rows',
     datasets: ['pva-workbook', 'psr-raw'],
-    description: 'Every S-code cell joined to its PSR Code row: Planned vs Period Progress, Actual vs Period Actual.',
+    description:
+      'Every S-code cell joined to its PSR Code row: Planned vs Period Progress, Actual vs Period Actual.',
     logic:
       'Join each numeric S-code cell by (report week from the label, hull, code) to the PSR Code row; |cell − PSR| > ' +
       '{tolerance} h is a mismatch (High); zero cells with no PSR value are counted (Info); codes absent from the ' +
@@ -188,7 +209,14 @@ export const PVA29 = defineCheck(
     if (bundles.length === 0) return noPva(def, ctx);
     const tol = numT(t, 'tolerance', 0.5);
     const findings: Finding[] = [];
-    const counts = { plannedMatches: 0, actualMatches: 0, mismatches: 0, plannedZeroNoPsr: 0, actualZeroNoPsr: 0, codesAbsent: 0 };
+    const counts = {
+      plannedMatches: 0,
+      actualMatches: 0,
+      mismatches: 0,
+      plannedZeroNoPsr: 0,
+      actualZeroNoPsr: 0,
+      codesAbsent: 0,
+    };
     let evaluated = false;
     for (const b of bundles) {
       const psr = psrFor(ctx, b);
@@ -196,12 +224,31 @@ export const PVA29 = defineCheck(
       evaluated = true;
       const idx = psrCodeIndex(psr);
       const psrCodes = new Set(psr.filter((r) => r.level === 'Code').map((r) => r.code));
-      const byWs = new Map<string, { sheet: string; code: string; title: string; bad: string[]; refs: SourceRef[]; zeros: number; zeroRefs: SourceRef[] }>();
+      const byWs = new Map<
+        string,
+        {
+          sheet: string;
+          code: string;
+          title: string;
+          bad: string[];
+          refs: SourceRef[];
+          zeros: number;
+          zeroRefs: SourceRef[];
+        }
+      >();
       for (const r of teamSheetRows(b)) {
         const k = `${r.teamSheet}|${r.team}`;
         let w = byWs.get(k);
         if (!w) {
-          w = { sheet: r.teamSheet ?? '', code: r.team, title: r.workstream, bad: [], refs: [], zeros: 0, zeroRefs: [] };
+          w = {
+            sheet: r.teamSheet ?? '',
+            code: r.team,
+            title: r.workstream,
+            bad: [],
+            refs: [],
+            zeros: 0,
+            zeroRefs: [],
+          };
           byWs.set(k, w);
         }
         const p = idx.get(`${r.reportIndex}|${r.hull}|${r.team}`);
@@ -229,7 +276,9 @@ export const PVA29 = defineCheck(
             else counts.actualMatches++;
           } else {
             counts.mismatches++;
-            w.bad.push(`${r.hull} W${r.reportIndex} ${name} ${fmtHours(cell)} vs PSR ${fmtHours(ref)}`);
+            w.bad.push(
+              `${r.hull} W${r.reportIndex} ${name} ${fmtHours(cell)} vs PSR ${fmtHours(ref)}`,
+            );
             w.refs.push(r.sourceRef);
           }
         }
@@ -265,7 +314,13 @@ export const PVA29 = defineCheck(
           );
       }
     }
-    if (!evaluated) return notEnoughData(def, t, 'no PSR Code rows to compare the team sheets with', ids(bundles));
+    if (!evaluated)
+      return notEnoughData(
+        def,
+        t,
+        'no PSR Code rows to compare the team sheets with',
+        ids(bundles),
+      );
     return makeResult(def, t, findings, { datasetIds: ids(bundles), counts });
   },
 );
@@ -296,12 +351,30 @@ export const PVA37 = defineCheck(
       if (psr.length === 0) continue;
       evaluated = true;
       const idx = psrCodeIndex(psr);
-      const byBlock = new Map<string, { sheet: string; code: string; title: string; hulls: Map<string, number[]>; refs: SourceRef[] }>();
+      const byBlock = new Map<
+        string,
+        {
+          sheet: string;
+          code: string;
+          title: string;
+          hulls: Map<string, number[]>;
+          refs: SourceRef[];
+        }
+      >();
       for (const r of teamSheetRows(b)) {
-        const zero = (r.planned === 0 || r.planned === null) && (r.actual === 0 || r.actual === null) && (r.planned === 0 || r.actual === 0);
+        const zero =
+          (r.planned === 0 || r.planned === null) &&
+          (r.actual === 0 || r.actual === null) &&
+          (r.planned === 0 || r.actual === 0);
         if (!zero || idx.has(`${r.reportIndex}|${r.hull}|${r.team}`)) continue;
         const k = `${r.teamSheet}|${r.team}`;
-        const blk = byBlock.get(k) ?? { sheet: r.teamSheet ?? '', code: r.team, title: r.workstream, hulls: new Map<string, number[]>(), refs: [] as SourceRef[] };
+        const blk = byBlock.get(k) ?? {
+          sheet: r.teamSheet ?? '',
+          code: r.team,
+          title: r.workstream,
+          hulls: new Map<string, number[]>(),
+          refs: [] as SourceRef[],
+        };
         blk.hulls.set(r.hull, [...(blk.hulls.get(r.hull) ?? []), r.position]);
         blk.refs.push(r.sourceRef);
         byBlock.set(k, blk);
@@ -327,7 +400,13 @@ export const PVA37 = defineCheck(
         );
       }
     }
-    if (!evaluated) return notEnoughData(def, t, 'no PSR Code rows to compare the team sheets with', ids(bundles));
+    if (!evaluated)
+      return notEnoughData(
+        def,
+        t,
+        'no PSR Code rows to compare the team sheets with',
+        ids(bundles),
+      );
     return makeResult(def, t, findings, { datasetIds: ids(bundles) });
   },
 );

@@ -35,7 +35,8 @@ export const INSIGHT_TEMPLATES: readonly InsightTemplate[] = [
     title: '{team} {name} – batch postings',
     template:
       '{team} {name}: {spikeShare:0%} of its Planned hours were posted in {spikeWeeks}, so its YTD ratio of {ytdRatio:0.00} overstates recent performance ({recentLabel} ratio {recentRatio:0.00}).',
-    nextStep: 'Confirm with the PSR owner whether {spikeWeeks} are batch credits; judge the team on the recent window.',
+    nextStep:
+      'Confirm with the PSR owner whether {spikeWeeks} are batch credits; judge the team on the recent window.',
     severity: 'review',
   },
   {
@@ -72,7 +73,8 @@ export const INSIGHT_TEMPLATES: readonly InsightTemplate[] = [
     sourceCheckIds: ['PVA-13'],
     when: 'current streak ≥ {minStreak}',
     title: '{sheet} – Actual above Planned',
-    template: '{sheet}: Actual has exceeded Planned for {streak} weeks in a row ({hours:#,##0} h over).',
+    template:
+      '{sheet}: Actual has exceeded Planned for {streak} weeks in a row ({hours:#,##0} h over).',
     nextStep: 'Check whether earned hours are being credited late.',
     severity: 'review',
   },
@@ -189,7 +191,8 @@ export interface InsightInput {
 
 function numbersOf(v: Record<string, TemplateValue>): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const [k, x] of Object.entries(v)) if (typeof x === 'number' && Number.isFinite(x)) out[k] = x;
+  for (const [k, x] of Object.entries(v))
+    if (typeof x === 'number' && Number.isFinite(x)) out[k] = x;
   return out;
 }
 
@@ -263,24 +266,47 @@ function pvaInsights(input: InsightInput): Insight[] {
   const reviews = pvaReviews(ctx, t11);
   const spikeText = weekListText(o.spikeWeeks);
   for (const r of reviews) {
-    const win = recentWindowOf(t12, r.workstreams.flatMap((w) => w.ws.rows));
+    const win = recentWindowOf(
+      t12,
+      r.workstreams.flatMap((w) => w.ws.rows),
+    );
     for (const w of r.workstreams) {
       const { team, name } = { team: w.ws.code, name: titleName(w.ws.title, w.ws.code) };
-      const showMe = { chartPresetId: 'pva.spikeWeeks', filter: wsFilter(w.ws), datasetId: r.model.datasetId };
+      const showMe = {
+        chartPresetId: 'pva.spikeWeeks',
+        filter: wsFilter(w.ws),
+        datasetId: r.model.datasetId,
+      };
       // INS-SPIKE-MASK
       const rec = windowSums(w.ws.rows, win.inWindow);
       const recent = rec.worked === 0 ? null : rec.planned / rec.worked;
       const ytd = w.metrics.ratio;
       const s = w.metrics.spikeShare;
-      if (ytd !== null && recent !== null && (s > o.spikeHigh || (s > o.spikeGood && recent < 0.9 * ytd)))
+      if (
+        ytd !== null &&
+        recent !== null &&
+        (s > o.spikeHigh || (s > o.spikeGood && recent < 0.9 * ytd))
+      )
         out.push(
           make(
             'INS-SPIKE-MASK',
             `${w.ws.sheet}:${team}`,
-            { team, name, spikeShare: s, spikeWeeks: spikeText, ytdRatio: ytd, recentRatio: recent, recentLabel: win.label },
+            {
+              team,
+              name,
+              spikeShare: s,
+              spikeWeeks: spikeText,
+              ytdRatio: ytd,
+              recentRatio: recent,
+              recentLabel: win.label,
+            },
             {
               impactHours: w.metrics.spikePlanned,
-              thresholds: { spikeHigh: o.spikeHigh, spikeGood: o.spikeGood, spikeWeeks: o.spikeWeeks.map(String) },
+              thresholds: {
+                spikeHigh: o.spikeHigh,
+                spikeGood: o.spikeGood,
+                spikeWeeks: o.spikeWeeks.map(String),
+              },
               entityLabel: wsLabel(w.ws),
               showMe,
             },
@@ -305,10 +331,15 @@ function pvaInsights(input: InsightInput): Insight[] {
     }
     // INS-NEGATIVE
     const byWs = new Map<string, typeof r.register>();
-    for (const p of r.register) byWs.set(`${p.sheet}:${p.code}`, [...(byWs.get(`${p.sheet}:${p.code}`) ?? []), p]);
+    for (const p of r.register)
+      byWs.set(`${p.sheet}:${p.code}`, [...(byWs.get(`${p.sheet}:${p.code}`) ?? []), p]);
     for (const [k, list] of byWs) {
       if (list.length < 3) continue;
-      const hours = list.reduce((s0, p) => s0 + Math.abs(Math.min(p.planned ?? 0, 0)) + Math.abs(Math.min(p.actual ?? 0, 0)), 0);
+      const hours = list.reduce(
+        (s0, p) =>
+          s0 + Math.abs(Math.min(p.planned ?? 0, 0)) + Math.abs(Math.min(p.actual ?? 0, 0)),
+        0,
+      );
       const p0 = list[0]!;
       out.push(
         make(
@@ -319,7 +350,11 @@ function pvaInsights(input: InsightInput): Insight[] {
             impactHours: hours,
             thresholds: { minCount: 3 },
             entityLabel: `${p0.code} ${titleName(p0.workstream, p0.code)}`,
-            showMe: { chartPresetId: 'pva.pairs.register', filter: wsFilter({ sheet: p0.sheet, code: p0.code }), datasetId: r.model.datasetId },
+            showMe: {
+              chartPresetId: 'pva.pairs.register',
+              filter: wsFilter({ sheet: p0.sheet, code: p0.code }),
+              datasetId: r.model.datasetId,
+            },
           },
         ),
       );
@@ -332,12 +367,17 @@ function pvaInsights(input: InsightInput): Insight[] {
     if (f.entity.kind === 'workstream' && num(f, 'share') > high) {
       const { team, name } = teamParts(f.entity.label ?? f.entity.key);
       out.push(
-        make('INS-ZERO-PLANNED', f.entity.key, { team, name, share: num(f, 'share'), hours: num(f, 'zeroPlannedWorked') }, {
-          impactHours: num(f, 'zeroPlannedWorked'),
-          thresholds: { high },
-          entityLabel: f.entity.label ?? f.entity.key,
-          showMe: f.showMe,
-        }),
+        make(
+          'INS-ZERO-PLANNED',
+          f.entity.key,
+          { team, name, share: num(f, 'share'), hours: num(f, 'zeroPlannedWorked') },
+          {
+            impactHours: num(f, 'zeroPlannedWorked'),
+            thresholds: { high },
+            entityLabel: f.entity.label ?? f.entity.key,
+            showMe: f.showMe,
+          },
+        ),
       );
     }
   // INS-RECENT-DROP
@@ -349,8 +389,20 @@ function pvaInsights(input: InsightInput): Insight[] {
         make(
           'INS-RECENT-DROP',
           f.entity.key,
-          { team, name, ytdRatio: num(f, 'ytdRatio'), recentRatio: num(f, 'recentRatio'), recentLabel: String(f.values.window ?? ''), gap },
-          { impactHours: gap, thresholds: { ...f.thresholdsUsed }, entityLabel: f.entity.label ?? f.entity.key, showMe: f.showMe },
+          {
+            team,
+            name,
+            ytdRatio: num(f, 'ytdRatio'),
+            recentRatio: num(f, 'recentRatio'),
+            recentLabel: String(f.values.window ?? ''),
+            gap,
+          },
+          {
+            impactHours: gap,
+            thresholds: { ...f.thresholdsUsed },
+            entityLabel: f.entity.label ?? f.entity.key,
+            showMe: f.showMe,
+          },
         ),
       );
     }
@@ -358,24 +410,43 @@ function pvaInsights(input: InsightInput): Insight[] {
   for (const f of result(results, 'PVA-13')?.findings ?? [])
     if (f.severity === 'review')
       out.push(
-        make('INS-STREAK', f.entity.key, { sheet: f.entity.label ?? f.entity.key, streak: num(f, 'current'), hours: num(f, 'currentHours') }, {
-          impactHours: num(f, 'currentHours'),
-          thresholds: { ...f.thresholdsUsed },
-          entityLabel: f.entity.label ?? f.entity.key,
-          showMe: f.showMe,
-        }),
+        make(
+          'INS-STREAK',
+          f.entity.key,
+          {
+            sheet: f.entity.label ?? f.entity.key,
+            streak: num(f, 'current'),
+            hours: num(f, 'currentHours'),
+          },
+          {
+            impactHours: num(f, 'currentHours'),
+            thresholds: { ...f.thresholdsUsed },
+            entityLabel: f.entity.label ?? f.entity.key,
+            showMe: f.showMe,
+          },
+        ),
       );
   // INS-HEADER-TRAP
   for (const f of result(results, 'PVA-27')?.findings ?? []) {
-    const missing = String(f.values.missing ?? '').split(',').filter(Boolean);
-    const text = missing.length <= 1 ? missing.join('') : `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}`;
+    const missing = String(f.values.missing ?? '')
+      .split(',')
+      .filter(Boolean);
+    const text =
+      missing.length <= 1
+        ? missing.join('')
+        : `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}`;
     out.push(
-      make('INS-HEADER-TRAP', f.entity.key, { sheet: f.entity.key.replace(/^sheet:/, ''), missing: text }, {
-        impactHours: 0,
-        thresholds: {},
-        entityLabel: f.entity.label ?? f.entity.key,
-        showMe: f.showMe,
-      }),
+      make(
+        'INS-HEADER-TRAP',
+        f.entity.key,
+        { sheet: f.entity.key.replace(/^sheet:/, ''), missing: text },
+        {
+          impactHours: 0,
+          thresholds: {},
+          entityLabel: f.entity.label ?? f.entity.key,
+          showMe: f.showMe,
+        },
+      ),
     );
   }
   return out;
@@ -390,8 +461,19 @@ function p6Insights(input: InsightInput): Insight[] {
       make(
         'INS-GROWTH',
         f.entity.key,
-        { entity: f.entity.label ?? f.entity.key, growth: num(f, 'growth'), eac: num(f, 'eac'), budget: num(f, 'budget'), causeNextStep: causeNextStep('Hours growing beyond budget') },
-        { impactHours: num(f, 'eac') - num(f, 'budget'), thresholds: { growthHigh: numT(thresholds['P6-01'] ?? {}, 'growthHigh', 0.15) }, entityLabel: f.entity.label ?? f.entity.key, showMe: f.showMe },
+        {
+          entity: f.entity.label ?? f.entity.key,
+          growth: num(f, 'growth'),
+          eac: num(f, 'eac'),
+          budget: num(f, 'budget'),
+          causeNextStep: causeNextStep('Hours growing beyond budget'),
+        },
+        {
+          impactHours: num(f, 'eac') - num(f, 'budget'),
+          thresholds: { growthHigh: numT(thresholds['P6-01'] ?? {}, 'growthHigh', 0.15) },
+          entityLabel: f.entity.label ?? f.entity.key,
+          showMe: f.showMe,
+        },
       ),
     );
   }
@@ -401,8 +483,18 @@ function p6Insights(input: InsightInput): Insight[] {
         make(
           'INS-OVERDUE',
           f.entity.key,
-          { team: f.entity.label ?? f.entity.key, share: num(f, 'share'), hours: num(f, 'firstWeekHours'), causeNextStep: causeNextStep('Overdue work dated on the data date') },
-          { impactHours: num(f, 'firstWeekHours'), thresholds: { review: numT(thresholds['P6-07'] ?? {}, 'review', 0.15) }, entityLabel: f.entity.label ?? f.entity.key, showMe: f.showMe },
+          {
+            team: f.entity.label ?? f.entity.key,
+            share: num(f, 'share'),
+            hours: num(f, 'firstWeekHours'),
+            causeNextStep: causeNextStep('Overdue work dated on the data date'),
+          },
+          {
+            impactHours: num(f, 'firstWeekHours'),
+            thresholds: { review: numT(thresholds['P6-07'] ?? {}, 'review', 0.15) },
+            entityLabel: f.entity.label ?? f.entity.key,
+            showMe: f.showMe,
+          },
         ),
       );
   for (const f of result(results, 'P6-09')?.findings ?? [])
@@ -410,8 +502,17 @@ function p6Insights(input: InsightInput): Insight[] {
       make(
         'INS-NO-FLOAT',
         f.entity.key,
-        { team: f.entity.label ?? f.entity.key, share: num(f, 'share'), causeNextStep: causeNextStep('No float') },
-        { impactHours: num(f, 'noFloatHours'), thresholds: { teamShare: numT(thresholds['P6-09'] ?? {}, 'teamShare', 0.3) }, entityLabel: f.entity.label ?? f.entity.key, showMe: f.showMe },
+        {
+          team: f.entity.label ?? f.entity.key,
+          share: num(f, 'share'),
+          causeNextStep: causeNextStep('No float'),
+        },
+        {
+          impactHours: num(f, 'noFloatHours'),
+          thresholds: { teamShare: numT(thresholds['P6-09'] ?? {}, 'teamShare', 0.3) },
+          entityLabel: f.entity.label ?? f.entity.key,
+          showMe: f.showMe,
+        },
       ),
     );
   const mult = numT(thresholds['P6-21'] ?? {}, 'multiple', 1.5);
@@ -431,7 +532,12 @@ function p6Insights(input: InsightInput): Insight[] {
           ratio: need / recent,
           causeNextStep: `${causeNextStep('Not enough capacity')} ${causeNextStep('Crew below its proven rate')}`,
         },
-        { impactHours: num(f, 'remaining'), thresholds: { multiple: mult }, entityLabel: f.entity.label ?? f.entity.key, showMe: f.showMe },
+        {
+          impactHours: num(f, 'remaining'),
+          thresholds: { multiple: mult },
+          entityLabel: f.entity.label ?? f.entity.key,
+          showMe: f.showMe,
+        },
       ),
     );
   }
@@ -445,7 +551,8 @@ function historyInsights(input: InsightInput): Insight[] {
     if (f.severity !== 'high') continue;
     const a = String(f.values.a ?? '');
     const b = String(f.values.b ?? '');
-    const bundle = histBundles(ctx).find((x) => x.meta.id === f.showMe.datasetId) ?? histBundles(ctx)[0];
+    const bundle =
+      histBundles(ctx).find((x) => x.meta.id === f.showMe.datasetId) ?? histBundles(ctx)[0];
     if (!bundle) continue;
     const rows = histRows(bundle);
     const counted = new Set(rows.filter((r) => r.isCountedHull).map((r) => r.project));
@@ -453,12 +560,17 @@ function historyInsights(input: InsightInput): Insight[] {
     const withA = capacityBasis(rows, end, (p) => counted.has(p)).best13;
     const without = capacityBasis(rows, end, (p) => p !== a && counted.has(p)).best13;
     out.push(
-      make('INS-COUNTED-DUP', f.entity.key, { a, b, share: num(f, 'share'), with: withA, without }, {
-        impactHours: withA - without,
-        thresholds: { ...f.thresholdsUsed },
-        entityLabel: f.entity.label ?? f.entity.key,
-        showMe: f.showMe,
-      }),
+      make(
+        'INS-COUNTED-DUP',
+        f.entity.key,
+        { a, b, share: num(f, 'share'), with: withA, without },
+        {
+          impactHours: withA - without,
+          thresholds: { ...f.thresholdsUsed },
+          entityLabel: f.entity.label ?? f.entity.key,
+          showMe: f.showMe,
+        },
+      ),
     );
   }
   const h4 = result(results, 'H-04');
@@ -466,11 +578,24 @@ function historyInsights(input: InsightInput): Insight[] {
   const hours = notCounted.reduce((s, f) => s + num(f, 'hours'), 0);
   if (hours > 0)
     out.push(
-      make('INS-COPY-HOURS', 'all', { hours, projects: notCounted.map((f) => f.entity.label ?? f.entity.key).join(', ') }, {
-        impactHours: hours,
-        thresholds: { ...(notCounted[0]?.thresholdsUsed ?? {}) },
-        showMe: { chartPresetId: 'hist.byProject.stacked', filter: [valuesClause('project', notCounted.map((f) => f.entity.label ?? ''))] },
-      }),
+      make(
+        'INS-COPY-HOURS',
+        'all',
+        { hours, projects: notCounted.map((f) => f.entity.label ?? f.entity.key).join(', ') },
+        {
+          impactHours: hours,
+          thresholds: { ...(notCounted[0]?.thresholdsUsed ?? {}) },
+          showMe: {
+            chartPresetId: 'hist.byProject.stacked',
+            filter: [
+              valuesClause(
+                'project',
+                notCounted.map((f) => f.entity.label ?? ''),
+              ),
+            ],
+          },
+        },
+      ),
     );
   return out;
 }
@@ -488,19 +613,33 @@ function rebalanceInsights(input: InsightInput): Insight[] {
       make(
         'INS-BOTTLENECK',
         b.code,
-        { family: b.family, cause, evidence: b.evidence.replace(/\n/g, ' ').trim(), action: b.action, causeNextStep: causeNextStep(cause) },
+        {
+          family: b.family,
+          cause,
+          evidence: b.evidence.replace(/\n/g, ' ').trim(),
+          action: b.action,
+          causeNextStep: causeNextStep(cause),
+        },
         {
           severity: b.severity === 'High' ? 'high' : 'review',
           impactHours: trade?.peakBacklog ?? trade?.remainingInclMargin ?? 0,
           thresholds: {},
           entityLabel: b.family,
-          showMe: { chartPresetId: 'rb.results.columns', filter: [valuesClause('family', [b.code])] },
+          showMe: {
+            chartPresetId: 'rb.results.columns',
+            filter: [valuesClause('family', [b.code])],
+          },
         },
       ),
     );
   }
   for (const w of run.result.teamsToWatch) {
-    if (!w.reading || w.reading === 'Keeping pace at its current rate.' || w.reading === 'No remaining hours.') continue;
+    if (
+      !w.reading ||
+      w.reading === 'Keeping pace at its current rate.' ||
+      w.reading === 'No remaining hours.'
+    )
+      continue;
     const cause = w.reading.startsWith('Overdue work')
       ? 'Overdue work dated on the data date'
       : w.reading.startsWith('Not enough capacity')
@@ -509,13 +648,28 @@ function rebalanceInsights(input: InsightInput): Insight[] {
           ? 'Crew below its proven rate'
           : '';
     out.push(
-      make('INS-WATCH', w.team, { team: w.team, reading: w.reading, cause: cause || 'No capacity history', causeNextStep: causeNextStep(cause) }, {
-        impactHours: w.remainingInclMargin,
-        thresholds: {},
-        entityLabel: `Team ${w.team}`,
-        showMe: { chartPresetId: 'p6.rateNeeded.bars', filter: [valuesClause('team', [w.team])] },
-        ...(cause ? {} : { nextStep: 'Enter a manual capacity for this trade, or confirm its hours are booked under another Team code.' }),
-      }),
+      make(
+        'INS-WATCH',
+        w.team,
+        {
+          team: w.team,
+          reading: w.reading,
+          cause: cause || 'No capacity history',
+          causeNextStep: causeNextStep(cause),
+        },
+        {
+          impactHours: w.remainingInclMargin,
+          thresholds: {},
+          entityLabel: `Team ${w.team}`,
+          showMe: { chartPresetId: 'p6.rateNeeded.bars', filter: [valuesClause('team', [w.team])] },
+          ...(cause
+            ? {}
+            : {
+                nextStep:
+                  'Enter a manual capacity for this trade, or confirm its hours are booked under another Team code.',
+              }),
+        },
+      ),
     );
   }
   return out;
@@ -523,7 +677,12 @@ function rebalanceInsights(input: InsightInput): Insight[] {
 
 /** Runs every insight rule and returns the insights ranked (severity, then impact hours). */
 export function buildInsights(input: InsightInput): Insight[] {
-  return rankInsights([...pvaInsights(input), ...p6Insights(input), ...historyInsights(input), ...rebalanceInsights(input)]);
+  return rankInsights([
+    ...pvaInsights(input),
+    ...p6Insights(input),
+    ...historyInsights(input),
+    ...rebalanceInsights(input),
+  ]);
 }
 
 export { BOTTLENECK_CAUSES, causeNextStep };

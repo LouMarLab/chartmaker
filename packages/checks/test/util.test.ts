@@ -1,8 +1,44 @@
 import { describe, expect, it } from 'vitest';
-import { endOfMonth, isoToSerial, isoWeekKeyOfSerial, mondayOfIsoWeek, serialToIso, timeOfDay, weekdayMon0, weekdayName } from '../src/util/dates';
-import { fmtHours, fmtPct, fmtRatio, formatNumber, renderTemplate, weekListText } from '../src/util/format';
-import { listT, makeFinding, makeResult, notEnoughData, numT, textT, thresholdText, weekListT, highestSeverity } from '../src/util/result';
-import { compareCodes, groupBy, mad, median, modifiedZ, percentile, ratio, roundHalfAway, sum } from '../src/util/stats';
+import {
+  endOfMonth,
+  isoToSerial,
+  isoWeekKeyOfSerial,
+  mondayOfIsoWeek,
+  serialToIso,
+  timeOfDay,
+  weekdayMon0,
+  weekdayName,
+} from '../src/util/dates';
+import {
+  fmtHours,
+  fmtPct,
+  fmtRatio,
+  formatNumber,
+  renderTemplate,
+  weekListText,
+} from '../src/util/format';
+import {
+  listT,
+  makeFinding,
+  makeResult,
+  notEnoughData,
+  numT,
+  textT,
+  thresholdText,
+  weekListT,
+  highestSeverity,
+} from '../src/util/result';
+import {
+  compareCodes,
+  groupBy,
+  mad,
+  median,
+  modifiedZ,
+  percentile,
+  ratio,
+  roundHalfAway,
+  sum,
+} from '../src/util/stats';
 import { chronological, refRow, refText, teamLabel, titleName } from '../src/util/bundles';
 import { createContext, getCheck } from '../src';
 import { emptyBundle } from './adapter';
@@ -49,7 +85,15 @@ describe('format', () => {
     expect(fmtRatio(0.8767)).toBe('0.88');
   });
   it('templates and week lists', () => {
-    expect(renderTemplate('{a} {b:0%} {c:#,##0} {d} {missing} {n}', { a: 'x', b: 0.5, c: 1234, d: null, n: 2 })).toBe('x 50% 1,234  {missing} 2');
+    expect(
+      renderTemplate('{a} {b:0%} {c:#,##0} {d} {missing} {n}', {
+        a: 'x',
+        b: 0.5,
+        c: 1234,
+        d: null,
+        n: 2,
+      }),
+    ).toBe('x 50% 1,234  {missing} 2');
     expect(weekListText([14, 36])).toBe('W14 and W36');
     expect(weekListText([1, 2, 3])).toBe('W1, W2 and W3');
     expect(weekListText([7])).toBe('W7');
@@ -73,8 +117,17 @@ describe('stats', () => {
     expect(ratio(1, 4)).toBe(0.25);
     expect(roundHalfAway(-2.5)).toBe(-3);
     expect(roundHalfAway(1.005, 2)).toBe(1.01);
-    expect([...groupBy([1, 2, 3], (x) => (x % 2 ? 'odd' : 'even')).keys()]).toEqual(['odd', 'even']);
-    expect(['6100', '612', 'P600', '7', 'A'].sort(compareCodes)).toEqual(['7', '612', '6100', 'A', 'P600']);
+    expect([...groupBy([1, 2, 3], (x) => (x % 2 ? 'odd' : 'even')).keys()]).toEqual([
+      'odd',
+      'even',
+    ]);
+    expect(['6100', '612', 'P600', '7', 'A'].sort(compareCodes)).toEqual([
+      '7',
+      '612',
+      '6100',
+      'A',
+      'P600',
+    ]);
   });
 });
 
@@ -93,11 +146,30 @@ describe('result helpers and bundle helpers', () => {
     expect(thresholdText(0.2)).toBe('0.2');
   });
   it('findings and results', () => {
-    const f = makeFinding(def, { under: 0.85 }, { key: 'k', severity: 'info', message: 'm', hours: NaN, datasetId: 'd' });
-    expect(f).toMatchObject({ id: 'PVA-01:d:k', entity: { kind: 'workstream', key: 'k' }, showMe: { chartPresetId: 'pva.ratio.byWorkstream', datasetId: 'd' } });
+    const f = makeFinding(
+      def,
+      { under: 0.85 },
+      { key: 'k', severity: 'info', message: 'm', hours: NaN, datasetId: 'd' },
+    );
+    expect(f).toMatchObject({
+      id: 'PVA-01:d:k',
+      entity: { kind: 'workstream', key: 'k' },
+      showMe: { chartPresetId: 'pva.ratio.byWorkstream', datasetId: 'd' },
+    });
     expect(f.hours).toBeUndefined();
-    const r = makeResult(def, {}, [f, { ...f, severity: 'high', hours: -5 }], { datasetIds: ['d'], value: 1, summary: 's' });
-    expect(r).toMatchObject({ status: 'finding', severity: 'high', hoursInvolved: 5, value: 1, summary: 's', counts: { findings: 2 } });
+    const r = makeResult(def, {}, [f, { ...f, severity: 'high', hours: -5 }], {
+      datasetIds: ['d'],
+      value: 1,
+      summary: 's',
+    });
+    expect(r).toMatchObject({
+      status: 'finding',
+      severity: 'high',
+      hoursInvolved: 5,
+      value: 1,
+      summary: 's',
+      counts: { findings: 2 },
+    });
     expect(makeResult(def, {}, [], { datasetIds: [], severity: 'info' }).status).toBe('finding');
     expect(makeResult(def, {}, [], { datasetIds: [] }).status).toBe('ok');
     expect(notEnoughData(def, {}, 'why').summary).toBe('Not enough data: why.');
@@ -115,7 +187,21 @@ describe('result helpers and bundle helpers', () => {
     const b = emptyBundle('p6-history', 'b', 'b', '2026-11-20T00:00:00Z');
     const c = emptyBundle('p6-history', 'c', 'c', '2026-11-30T00:00:00Z');
     expect(chronological([a, b, c]).map((x) => x.meta.id)).toEqual(['b', 'a', 'c']);
-    a.tables.dim_team = [{ code: '618', name: 'E/R Final', nameHistory: [], hasNameDrift: false, family: '61', department: '6100', class: 'Direct', isSupervisor: false, isDepartmentCode: false, comparableForProductivity: true, sources: [] }];
+    a.tables.dim_team = [
+      {
+        code: '618',
+        name: 'E/R Final',
+        nameHistory: [],
+        hasNameDrift: false,
+        family: '61',
+        department: '6100',
+        class: 'Direct',
+        isSupervisor: false,
+        isDepartmentCode: false,
+        comparableForProductivity: true,
+        sources: [],
+      },
+    ];
     const ctx = createContext([a]).ctx;
     expect(teamLabel(ctx, '618')).toBe('618 E/R Final');
     expect(teamLabel(ctx, '619')).toBe('619');

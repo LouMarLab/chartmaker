@@ -9,7 +9,14 @@ import { defineCheck, SHARED, sev, th } from '../define';
 import type { CheckContext } from '../types';
 import { ids, ratioRows, titleName, weeklyBundles } from '../util/bundles';
 import { fmtHours, fmtPct, fmtRatio } from '../util/format';
-import { makeFinding, makeResult, notEnoughData, numT, valuesClause, weekListT } from '../util/result';
+import {
+  makeFinding,
+  makeResult,
+  notEnoughData,
+  numT,
+  valuesClause,
+  weekListT,
+} from '../util/result';
 import { modifiedZ } from '../util/stats';
 import { hullFilter, noPva, sheetFilter } from './common';
 import { isFixedPriceCode } from './model';
@@ -51,7 +58,10 @@ interface Acc {
   weeks: Map<number, { planned: number; worked: number; present: boolean }>;
 }
 
-function accumulate(rows: readonly FactWeekly[], keyOf: (r: FactWeekly) => Entity | null): Map<string, Acc> {
+function accumulate(
+  rows: readonly FactWeekly[],
+  keyOf: (r: FactWeekly) => Entity | null,
+): Map<string, Acc> {
   const out = new Map<string, Acc>();
   for (const r of rows) {
     const e = keyOf(r);
@@ -78,7 +88,10 @@ function presentWeeks(a: Acc): [number, { planned: number; worked: number }][] {
   return [...a.weeks.entries()].filter(([, v]) => v.present).sort((x, y) => x[0] - y[0]);
 }
 
-function noWeekly(ctx: CheckContext, def: Parameters<typeof notEnoughData>[0]): ReturnType<typeof notEnoughData> {
+function noWeekly(
+  ctx: CheckContext,
+  def: Parameters<typeof notEnoughData>[0],
+): ReturnType<typeof notEnoughData> {
   return notEnoughData(def, ctx.thresholds, 'no Planned/Worked weekly rows in the current scope');
 }
 
@@ -88,7 +101,8 @@ export const PVA01 = defineCheck(
     id: 'PVA-01',
     name: 'Planned/Worked ratio bands',
     datasets: ['pva-workbook', 'psr-raw'],
-    description: 'Planned ÷ Worked by workstream, team sheet, hull, week and rolling window, banded.',
+    description:
+      'Planned ÷ Worked by workstream, team sheet, hull, week and rolling window, banded.',
     logic:
       'ratio = Σ Planned ÷ Σ Worked (numeric cells, negatives kept); n/a when Σ Worked = 0. Under < {under}, On ' +
       'plan {under}…{over}, Over > {over}. Ratio > 1 = more hours credited than worked. Rolling ratio over the last ' +
@@ -112,7 +126,14 @@ export const PVA01 = defineCheck(
     const band = (r: number | null): 'n/a' | 'Under' | 'On plan' | 'Over' =>
       r === null ? 'n/a' : r < under ? 'Under' : r > over ? 'Over' : 'On plan';
     const findings: Finding[] = [];
-    const counts: Record<string, number> = { Under: 0, 'On plan': 0, Over: 0, 'n/a': 0, weeksUnder: 0, weeksOver: 0 };
+    const counts: Record<string, number> = {
+      Under: 0,
+      'On plan': 0,
+      Over: 0,
+      'n/a': 0,
+      weeksUnder: 0,
+      weeksOver: 0,
+    };
     let P = 0;
     let W = 0;
     for (const b of bundles) {
@@ -126,12 +147,25 @@ export const PVA01 = defineCheck(
         [
           accumulate(rows, (r) =>
             r.teamSheet !== undefined
-              ? { key: `sheet:${r.teamSheet}`, label: `Sheet ${r.teamSheet}`, kind: 'sheet', filter: sheetFilter(r.teamSheet) }
+              ? {
+                  key: `sheet:${r.teamSheet}`,
+                  label: `Sheet ${r.teamSheet}`,
+                  kind: 'sheet',
+                  filter: sheetFilter(r.teamSheet),
+                }
               : null,
           ),
           false,
         ],
-        [accumulate(rows, (r) => ({ key: `hull:${r.hull}`, label: r.hull, kind: 'hull', filter: hullFilter(r.hull) })), false],
+        [
+          accumulate(rows, (r) => ({
+            key: `hull:${r.hull}`,
+            label: r.hull,
+            kind: 'hull',
+            filter: hullFilter(r.hull),
+          })),
+          false,
+        ],
       ];
       for (const [acc, primary] of groups)
         for (const a of acc.values()) {
@@ -155,7 +189,13 @@ export const PVA01 = defineCheck(
                 `${a.e.label}: Planned/Worked ${fmtRatio(ratio!)} (${fmtHours(a.planned)} / ${fmtHours(a.worked)} h) is ` +
                 `${bnd === 'Under' ? `under ${under}` : `over ${over}`} (${bnd}); rolling ${rollN}-week ratio ` +
                 `${rolling === null ? 'n/a' : fmtRatio(rolling)}.`,
-              values: { ratio, band: bnd, planned: a.planned, worked: a.worked, rollingRatio: rolling },
+              values: {
+                ratio,
+                band: bnd,
+                planned: a.planned,
+                worked: a.worked,
+                rollingRatio: rolling,
+              },
               hours: Math.abs(a.worked - a.planned),
               filter: a.e.filter,
             }),
@@ -204,7 +244,8 @@ export const PVA02 = defineCheck(
     id: 'PVA-02',
     name: 'Worked − Planned gap and sign changes',
     datasets: ['pva-workbook', 'psr-raw'],
-    description: 'Weekly and cumulative Worked − Planned, and how long the cumulative gap has kept its sign.',
+    description:
+      'Weekly and cumulative Worked − Planned, and how long the cumulative gap has kept its sign.',
     logic:
       'gap = Worked − Planned per report week and cumulative (report order); for each entity the weeks since the ' +
       'cumulative gap last changed sign and the current cumulative gap. Reported when the sign has held at least ' +
@@ -224,10 +265,20 @@ export const PVA02 = defineCheck(
     for (const b of bundles) {
       const rows = comparableRows(b);
       const groups = [
-        accumulate(rows, () => ({ key: 'all', label: 'All workstreams', kind: 'sheet', filter: [] })),
+        accumulate(rows, () => ({
+          key: 'all',
+          label: 'All workstreams',
+          kind: 'sheet',
+          filter: [],
+        })),
         accumulate(rows, (r) =>
           r.teamSheet !== undefined
-            ? { key: `sheet:${r.teamSheet}`, label: `Sheet ${r.teamSheet}`, kind: 'sheet', filter: sheetFilter(r.teamSheet) }
+            ? {
+                key: `sheet:${r.teamSheet}`,
+                label: `Sheet ${r.teamSheet}`,
+                kind: 'sheet',
+                filter: sheetFilter(r.teamSheet),
+              }
             : null,
         ),
         accumulate(rows, entityOfRow),
@@ -251,7 +302,13 @@ export const PVA02 = defineCheck(
                 `${a.e.label}: Worked − Planned is ${fmtHours(gap)} h; the cumulative gap has been ` +
                 `${s.sign > 0 ? 'positive (worked more than credited)' : 'negative (credited more than worked)'} for ` +
                 `${s.weeks} report week(s) (reported from ${minWeeks}).`,
-              values: { gap, weeksSameSign: s.weeks, sign: s.sign, planned: a.planned, worked: a.worked },
+              values: {
+                gap,
+                weeksSameSign: s.weeks,
+                sign: s.sign,
+                planned: a.planned,
+                worked: a.worked,
+              },
               hours: Math.abs(gap),
               filter: a.e.filter,
             }),
@@ -268,7 +325,8 @@ export const PVA05 = defineCheck(
     id: 'PVA-05',
     name: 'Timing sensitivity excluding spike weeks',
     datasets: ['pva-workbook'],
-    description: 'Planned/Worked with the spike weeks left out – timing sensitivity, not adjusted performance.',
+    description:
+      'Planned/Worked with the spike weeks left out – timing sensitivity, not adjusted performance.',
     logic: 'ratio excluding spike weeks = (Σ P − Σ P[spike]) ÷ (Σ W − Σ W[spike]).',
     thresholds: [SHARED.spikeWeeks(), SHARED.slotMode()],
     severityRules: [sev('info', 'always (informational)')],
@@ -282,12 +340,20 @@ export const PVA05 = defineCheck(
     const weeks = weekListT(t, 'spikeWeeks');
     const spikeName = weeks.map((w) => `W${w}`).join('+');
     const findings: Finding[] = [];
-    const text = (m: { planned: number; worked: number; spikePlanned: number; spikeWorked: number }): {
+    const text = (m: {
+      planned: number;
+      worked: number;
+      spikePlanned: number;
+      spikeWorked: number;
+    }): {
       share: number;
       ex: number | null;
     } => {
       const den = m.worked - m.spikeWorked;
-      return { share: m.planned > 0 ? m.spikePlanned / m.planned : 0, ex: den === 0 ? null : (m.planned - m.spikePlanned) / den };
+      return {
+        share: m.planned > 0 ? m.spikePlanned / m.planned : 0,
+        ex: den === 0 ? null : (m.planned - m.spikePlanned) / den,
+      };
     };
     for (const r of reviews)
       for (const s of [r.overall, ...r.sheets]) {
@@ -302,7 +368,12 @@ export const PVA05 = defineCheck(
             message:
               `${label}: ${spikeName} account for ${fmtPct(share, 1)} of Planned hours. Excluding those weeks, ` +
               `Planned/worked is ${ex === null ? 'n/a' : fmtPct(ex, 1)} (timing sensitivity only, not adjusted performance).`,
-            values: { spikeShare: share, exSpikeRatio: ex, planned: s.metrics.planned, worked: s.metrics.worked },
+            values: {
+              spikeShare: share,
+              exSpikeRatio: ex,
+              planned: s.metrics.planned,
+              worked: s.metrics.worked,
+            },
             filter: s.key === 'all' ? [] : sheetFilter(s.key),
           }),
         );
@@ -324,7 +395,8 @@ export const PVA22 = defineCheck(
     id: 'PVA-22',
     name: 'Robust outlier weeks',
     datasets: ['pva-workbook', 'psr-raw'],
-    description: 'Weeks whose Planned, Actual or ratio is far from the team median (modified z-score).',
+    description:
+      'Weeks whose Planned, Actual or ratio is far from the team median (modified z-score).',
     logic:
       'Per team, modified z = 0.6745 × (x − median) / MAD on weekly Planned, Actual and ratio (MAD = 0 → skipped; ' +
       'teams with fewer than {minWeeks} reported weeks skipped); flag |z| > {z}.',
@@ -332,7 +404,10 @@ export const PVA22 = defineCheck(
       th('z', 'Modified z above', 3.5, 'z-score', { min: 0, max: 20 }),
       th('minWeeks', 'Minimum weeks', 8, 'weeks', { min: 2, max: 52 }),
     ],
-    severityRules: [sev('review', 'an outlier week holds > 20 % of the team’s Planned'), sev('info', '|z| > {z}')],
+    severityRules: [
+      sev('review', 'an outlier week holds > 20 % of the team’s Planned'),
+      sev('info', '|z| > {z}'),
+    ],
     entity: 'workstream',
     showMeChartPresetId: 'pva.control',
   },
@@ -354,14 +429,26 @@ export const PVA22 = defineCheck(
           const z = modifiedZ(pts.map((p) => p[1]));
           if (!z) return;
           z.forEach((zz, i) => {
-            if (Math.abs(zz) > zLim) flagged.push({ week: pts[i]![0], measure, value: pts[i]![1], z: zz });
+            if (Math.abs(zz) > zLim)
+              flagged.push({ week: pts[i]![0], measure, value: pts[i]![1], z: zz });
           });
         };
-        scan('Planned', weeks.map(([w, v]) => [w, v.planned]));
-        scan('Actual', weeks.map(([w, v]) => [w, v.worked]));
-        scan('ratio', weeks.filter(([, v]) => v.worked !== 0).map(([w, v]) => [w, v.planned / v.worked]));
+        scan(
+          'Planned',
+          weeks.map(([w, v]) => [w, v.planned]),
+        );
+        scan(
+          'Actual',
+          weeks.map(([w, v]) => [w, v.worked]),
+        );
+        scan(
+          'ratio',
+          weeks.filter(([, v]) => v.worked !== 0).map(([w, v]) => [w, v.planned / v.worked]),
+        );
         if (flagged.length === 0) continue;
-        const heavy = flagged.filter((f) => f.measure === 'Planned' && a.planned > 0 && f.value / a.planned > 0.2);
+        const heavy = flagged.filter(
+          (f) => f.measure === 'Planned' && a.planned > 0 && f.value / a.planned > 0.2,
+        );
         findings.push(
           makeFinding(def, t, {
             key: a.e.key,
@@ -371,20 +458,35 @@ export const PVA22 = defineCheck(
             severity: heavy.length > 0 ? 'review' : 'info',
             message:
               `${a.e.label}: ${flagged.length} outlier week value(s) with |modified z| > ${zLim}: ` +
-              flagged.map((f) => `W${f.week} ${f.measure} ${f.measure === 'ratio' ? fmtRatio(f.value) : fmtHours(f.value)} (z ${fmtRatio(f.z)})`).join('; ') +
-              (heavy.length > 0 ? `; W${heavy.map((h) => h.week).join(', W')} hold${heavy.length === 1 ? 's' : ''} > 20 % of its Planned.` : '.'),
+              flagged
+                .map(
+                  (f) =>
+                    `W${f.week} ${f.measure} ${f.measure === 'ratio' ? fmtRatio(f.value) : fmtHours(f.value)} (z ${fmtRatio(f.z)})`,
+                )
+                .join('; ') +
+              (heavy.length > 0
+                ? `; W${heavy.map((h) => h.week).join(', W')} hold${heavy.length === 1 ? 's' : ''} > 20 % of its Planned.`
+                : '.'),
             values: { outliers: flagged.length, weeks: flagged.map((f) => f.week).join(',') },
-            hours: flagged.filter((f) => f.measure === 'Planned').reduce((s, f) => s + Math.abs(f.value), 0),
+            hours: flagged
+              .filter((f) => f.measure === 'Planned')
+              .reduce((s, f) => s + Math.abs(f.value), 0),
             filter: a.e.filter,
           }),
         );
       }
-    return makeResult(def, t, findings, { datasetIds: ids(bundles), counts: { teamsTested: teams } });
+    return makeResult(def, t, findings, {
+      datasetIds: ids(bundles),
+      counts: { teamsTested: teams },
+    });
   },
 );
 
 /** Rolling ratios over consecutive reported weeks (window sums); `null` where the window's Worked is 0. */
-export function rollingRatios(weeks: readonly { planned: number; worked: number }[], window: number): (number | null)[] {
+export function rollingRatios(
+  weeks: readonly { planned: number; worked: number }[],
+  window: number,
+): (number | null)[] {
   const out: (number | null)[] = [];
   for (let i = window - 1; i < weeks.length; i++) {
     let p = 0;
@@ -426,13 +528,23 @@ export const PVA23 = defineCheck(
     for (const b of bundles)
       for (const a of accumulate(comparableRows(b), entityOfRow).values()) {
         const weeks = presentWeeks(a);
-        const ratios = rollingRatios(weeks.map(([, v]) => v), window);
+        const ratios = rollingRatios(
+          weeks.map(([, v]) => v),
+          window,
+        );
         let run = 0;
         let best: { end: number; len: number } | null = null;
         for (let i = 1; i < ratios.length; i++) {
           const prev = ratios[i - 1];
           const cur = ratios[i];
-          if (prev !== null && prev !== undefined && cur !== null && cur !== undefined && cur < prev) run++;
+          if (
+            prev !== null &&
+            prev !== undefined &&
+            cur !== null &&
+            cur !== undefined &&
+            cur < prev
+          )
+            run++;
           else run = 0;
           if (run >= need) best = { end: i, len: run };
         }

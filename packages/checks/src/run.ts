@@ -34,7 +34,15 @@ export interface RunOptions {
 }
 
 /** Fields whose values become filter-panel badge keys (`team:618`). */
-const BADGE_FIELDS = new Set(['team', 'hull', 'teamSheet', 'family', 'project', 'department', 'resource']);
+const BADGE_FIELDS = new Set([
+  'team',
+  'hull',
+  'teamSheet',
+  'family',
+  'project',
+  'department',
+  'resource',
+]);
 
 function defaultClock(): number {
   return globalThis.performance?.now() ?? 0;
@@ -111,7 +119,10 @@ export function runCheck(
 }
 
 /** PVA-11 ratings keyed `sheet:code` (e.g. `610:612`). */
-export function ratingsOf(ctx: CheckContext, thresholds: Record<string, ThresholdMap>): Record<string, DataConfidenceRating> {
+export function ratingsOf(
+  ctx: CheckContext,
+  thresholds: Record<string, ThresholdMap>,
+): Record<string, DataConfidenceRating> {
   const out: Record<string, DataConfidenceRating> = {};
   for (const r of pvaReviews(ctx, thresholds['PVA-11'] ?? {}))
     for (const w of r.workstreams) {
@@ -132,7 +143,8 @@ export function badgesOf(results: readonly CheckResult[]): Record<string, CheckS
           if (v === null) continue;
           const k = `${c.field}:${String(v)}`;
           const cur = out[k];
-          if (!cur || SEVERITY_ORDER.indexOf(f.severity) > SEVERITY_ORDER.indexOf(cur)) out[k] = f.severity;
+          if (!cur || SEVERITY_ORDER.indexOf(f.severity) > SEVERITY_ORDER.indexOf(cur))
+            out[k] = f.severity;
         }
       }
   return out;

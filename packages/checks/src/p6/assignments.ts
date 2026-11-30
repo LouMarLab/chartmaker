@@ -8,7 +8,15 @@ import { defineCheck, sev, th } from '../define';
 import { asgBundles, asgRows, histBundles, histRows, ids, pairedHistory } from '../util/bundles';
 import { day, endOfMonth, isoToSerial, serialToIso, timeOfDay } from '../util/dates';
 import { fmtHours, fmtPct, fmtRatio, formatNumber } from '../util/format';
-import { listT, makeFinding, makeResult, notEnoughData, numT, textT, valuesClause } from '../util/result';
+import {
+  listT,
+  makeFinding,
+  makeResult,
+  notEnoughData,
+  numT,
+  textT,
+  valuesClause,
+} from '../util/result';
 import { compareCodes, median, percentile } from '../util/stats';
 import {
   groupedRowCheck,
@@ -27,7 +35,11 @@ import {
 const P6 = ['p6-assignments' as const];
 
 /** Pooled growth of a group. */
-function pooled(rows: readonly FactAssignment[]): { budget: number; eac: number; growth: number | null } {
+function pooled(rows: readonly FactAssignment[]): {
+  budget: number;
+  eac: number;
+  growth: number | null;
+} {
   let budget = 0;
   let eac = 0;
   for (const r of rows) {
@@ -43,7 +55,8 @@ export const P601 = defineCheck(
     id: 'P6-01',
     name: 'Growth vs budget',
     datasets: P6,
-    description: 'Estimate at completion (Actual + Remaining) against Budget by assignment, team, family and hull.',
+    description:
+      'Estimate at completion (Actual + Remaining) against Budget by assignment, team, family and hull.',
     logic:
       'EAC = Actual + Remaining; growth = EAC ÷ Budget − 1 (Budget > {minBudget}); VAC = Budget − EAC. Rows with ' +
       'A + R ≠ B (±0.005 h) are counted. A team or family whose pooled growth is ≥ {growthHigh} is flagged: High ' +
@@ -68,8 +81,16 @@ export const P601 = defineCheck(
     const excluded = listT(ctx.allThresholds?.['P6-17'] ?? {}, 'backChargeTeams', ['607', '655']);
     const findings: Finding[] = [];
     const counts: Record<string, number> = {
-      rows: 0, aPlusRNeB: 0, overRows: 0, overHours: 0, underRows: 0, underHours: 0,
-      growthHighRows: 0, growthHighBudget: 0, growthHighEac: 0, growthHighVac: 0,
+      rows: 0,
+      aPlusRNeB: 0,
+      overRows: 0,
+      overHours: 0,
+      underRows: 0,
+      underHours: 0,
+      growthHighRows: 0,
+      growthHighBudget: 0,
+      growthHighEac: 0,
+      growthHighVac: 0,
     };
     let overrun: number | null = null;
     for (const b of bundles) {
@@ -167,7 +188,8 @@ export const P603 = defineCheck(
     groupedRowCheck(def, ctx, {
       flag: (r) => r.status === 'Not Started' && (r.actualHrs > 0 || r.actualStart !== null),
       severity: () => 'high',
-      describe: (rows) => `${rowsText(rows.length)} are Not Started but have actual hours or an Actual Start`,
+      describe: (rows) =>
+        `${rowsText(rows.length)} are Not Started but have actual hours or an Actual Start`,
     }),
 );
 
@@ -188,7 +210,8 @@ export const P604 = defineCheck(
     groupedRowCheck(def, ctx, {
       flag: (r) => r.budgetHrs === 0 && (r.actualHrs > 0 || r.remainingHrs > 0),
       severity: (_rows, t) => (t.actual + t.remaining >= 100 ? 'review' : 'info'),
-      describe: (rows) => `${rowsText(rows.length)} have no budget but carry hours (unbudgeted work)`,
+      describe: (rows) =>
+        `${rowsText(rows.length)} have no budget but carry hours (unbudgeted work)`,
       extraCounts: (flagged, all) => ({
         zeroBudgetRows: all.filter((r) => r.budgetHrs === 0).length,
         withActual: flagged.filter((r) => r.actualHrs > 0).length,
@@ -226,7 +249,8 @@ export const P606 = defineCheck(
     name: 'Remaining hours with zero remaining duration',
     datasets: P6,
     description: 'Remaining hours on assignments whose remaining window has no duration.',
-    logic: 'Remaining > 0 and Remaining Start = Remaining Finish (exact serial); the same-calendar-day variant is counted.',
+    logic:
+      'Remaining > 0 and Remaining Start = Remaining Finish (exact serial); the same-calendar-day variant is counted.',
     thresholds: [],
     severityRules: [sev('review', 'any row')],
     entity: 'team',
@@ -234,9 +258,11 @@ export const P606 = defineCheck(
   },
   (ctx, def) =>
     groupedRowCheck(def, ctx, {
-      flag: (r) => r.remainingHrs > 0 && r.remainingStart !== null && r.remainingStart === r.remainingFinish,
+      flag: (r) =>
+        r.remainingHrs > 0 && r.remainingStart !== null && r.remainingStart === r.remainingFinish,
       severity: () => 'review',
-      describe: (rows) => `${rowsText(rows.length)} carry Remaining hours with Remaining Start = Remaining Finish`,
+      describe: (rows) =>
+        `${rowsText(rows.length)} carry Remaining hours with Remaining Start = Remaining Finish`,
       hours: (t) => t.remaining,
       extraCounts: (_f, all) => {
         const same = all.filter(
@@ -246,7 +272,10 @@ export const P606 = defineCheck(
             r.remainingFinish !== null &&
             day(r.remainingStart) === day(r.remainingFinish),
         );
-        return { sameDayRows: same.length, sameDayRemaining: same.reduce((s, r) => s + r.remainingHrs, 0) };
+        return {
+          sameDayRows: same.length,
+          sameDayRemaining: same.reduce((s, r) => s + r.remainingHrs, 0),
+        };
       },
     }),
 );
@@ -257,7 +286,8 @@ export const P607 = defineCheck(
     id: 'P6-07',
     name: 'Overdue work stacked on the data date',
     datasets: P6,
-    description: 'Share of 600s remaining hours whose whole remaining window lies in the first plan week.',
+    description:
+      'Share of 600s remaining hours whose whole remaining window lies in the first plan week.',
     logic:
       'Workbook definition: Σ Remaining [600s, modelled hulls, Remaining Finish < plan start + 7] ÷ Σ Remaining ' +
       '[600s, modelled hulls], overall and per team. P6-07b: assignments starting on the first day after the data ' +
@@ -283,10 +313,13 @@ export const P607 = defineCheck(
     for (const b of bundles) {
       const all = asgRows(b);
       const planStart = planStartOf(all);
-      const rows = all.filter((r) => r.isSixHundreds && projects.has(r.project.trim().toLowerCase()));
+      const rows = all.filter(
+        (r) => r.isSixHundreds && projects.has(r.project.trim().toLowerCase()),
+      );
       // Workbook: a blank Remaining Finish counts as 0, i.e. in the first week.
       const first = (r: FactAssignment): boolean => (r.remainingFinish ?? 0) < planStart + 7;
-      const grade = (s: number): 'review' | 'info' | null => (s > reviewT ? 'review' : s > infoT ? 'info' : null);
+      const grade = (s: number): 'review' | 'info' | null =>
+        s > reviewT ? 'review' : s > infoT ? 'info' : null;
       const total = rows.reduce((s, r) => s + r.remainingHrs, 0);
       const fw = rows.filter(first).reduce((s, r) => s + r.remainingHrs, 0);
       const share = total > 0 ? fw / total : 0;
@@ -342,7 +375,11 @@ export const P607 = defineCheck(
           counts[`overdue:${r.status}`] = (counts[`overdue:${r.status}`] ?? 0) + 1;
         }
     }
-    return makeResult(def, t, findings, { datasetIds: ids(bundles), counts, ...(value !== null ? { value } : {}) });
+    return makeResult(def, t, findings, {
+      datasetIds: ids(bundles),
+      counts,
+      ...(value !== null ? { value } : {}),
+    });
   },
 );
 
@@ -371,7 +408,11 @@ export const P608 = defineCheck(
       flag: (r) => {
         const end = ms.get(r.project.trim().toLowerCase());
         return (
-          end !== undefined && r.isSixHundreds && r.remainingHrs > 0 && r.remainingFinish !== null && day(r.remainingFinish) > end
+          end !== undefined &&
+          r.isSixHundreds &&
+          r.remainingHrs > 0 &&
+          r.remainingFinish !== null &&
+          day(r.remainingFinish) > end
         );
       },
       severity: () => 'review',
@@ -408,7 +449,13 @@ export const P609 = defineCheck(
     if (bundles.length === 0) return noAsg(def, ctx);
     const share = numT(t, 'teamShare', 0.3);
     const findings: Finding[] = [];
-    const counts: Record<string, number> = { rows: 0, remaining: 0, negativeRows: 0, negativeRemaining: 0, blankFloatRows: 0 };
+    const counts: Record<string, number> = {
+      rows: 0,
+      remaining: 0,
+      negativeRows: 0,
+      negativeRemaining: 0,
+      blankFloatRows: 0,
+    };
     let value: number | null = null;
     for (const b of bundles) {
       const rows = asgRows(b).filter((r) => r.remainingHrs > 0);
@@ -456,7 +503,11 @@ export const P609 = defineCheck(
         );
       }
     }
-    return makeResult(def, t, findings, { datasetIds: ids(bundles), counts, ...(value !== null ? { value } : {}) });
+    return makeResult(def, t, findings, {
+      datasetIds: ids(bundles),
+      counts,
+      ...(value !== null ? { value } : {}),
+    });
   },
 );
 
@@ -467,7 +518,8 @@ export const P610 = defineCheck(
     name: 'Actual dates vs the data date',
     datasets: P6,
     description: 'Actual dates after the data date or out of order.',
-    logic: 'Actual Start or Actual Finish after the data date (calendar days); Actual Finish without Actual Start; Actual Start after Actual Finish.',
+    logic:
+      'Actual Start or Actual Finish after the data date (calendar days); Actual Finish without Actual Start; Actual Start after Actual Finish.',
     thresholds: [],
     severityRules: [sev('high', 'any row')],
     entity: 'team',
@@ -477,20 +529,34 @@ export const P610 = defineCheck(
     const reasons = (r: FactAssignment): string[] => {
       const out: string[] = [];
       const dd = day(r.dataDate);
-      if (r.actualStart !== null && day(r.actualStart) > dd) out.push(`Actual Start ${serialToIso(r.actualStart)} after the data date`);
-      if (r.actualFinish !== null && day(r.actualFinish) > dd) out.push(`Actual Finish ${serialToIso(r.actualFinish)} after the data date`);
-      if (r.actualFinish !== null && r.actualStart === null) out.push('Actual Finish without Actual Start');
-      if (r.actualStart !== null && r.actualFinish !== null && day(r.actualStart) > day(r.actualFinish)) out.push('Actual Start after Actual Finish');
+      if (r.actualStart !== null && day(r.actualStart) > dd)
+        out.push(`Actual Start ${serialToIso(r.actualStart)} after the data date`);
+      if (r.actualFinish !== null && day(r.actualFinish) > dd)
+        out.push(`Actual Finish ${serialToIso(r.actualFinish)} after the data date`);
+      if (r.actualFinish !== null && r.actualStart === null)
+        out.push('Actual Finish without Actual Start');
+      if (
+        r.actualStart !== null &&
+        r.actualFinish !== null &&
+        day(r.actualStart) > day(r.actualFinish)
+      )
+        out.push('Actual Start after Actual Finish');
       return out;
     };
     return groupedRowCheck(def, ctx, {
       flag: (r) => reasons(r).length > 0,
       severity: () => 'high',
-      describe: (rows) => `${rowsText(rows.length)} with impossible actual dates – ${[...new Set(rows.flatMap(reasons))].slice(0, 4).join('; ')}`,
+      describe: (rows) =>
+        `${rowsText(rows.length)} with impossible actual dates – ${[...new Set(rows.flatMap(reasons))].slice(0, 4).join('; ')}`,
       extraCounts: (f, all) => ({
-        actualFinishAfterDataDate: f.filter((r) => r.actualFinish !== null && day(r.actualFinish) > day(r.dataDate)).length,
-        actualStartAfterDataDate: f.filter((r) => r.actualStart !== null && day(r.actualStart) > day(r.dataDate)).length,
-        finishWithoutStart: all.filter((r) => r.actualFinish !== null && r.actualStart === null).length,
+        actualFinishAfterDataDate: f.filter(
+          (r) => r.actualFinish !== null && day(r.actualFinish) > day(r.dataDate),
+        ).length,
+        actualStartAfterDataDate: f.filter(
+          (r) => r.actualStart !== null && day(r.actualStart) > day(r.dataDate),
+        ).length,
+        finishWithoutStart: all.filter((r) => r.actualFinish !== null && r.actualStart === null)
+          .length,
       }),
     });
   },
@@ -503,7 +569,8 @@ export const P611 = defineCheck(
     name: 'Finish before start',
     datasets: P6,
     description: 'Planned, remaining or early finish dates before their start.',
-    logic: 'Planned, Remaining or Early Finish < its Start (serials incl. time of day). Remaining Finish before the plan start is counted.',
+    logic:
+      'Planned, Remaining or Early Finish < its Start (serials incl. time of day). Remaining Finish before the plan start is counted.',
     thresholds: [],
     severityRules: [sev('high', 'any row')],
     entity: 'team',
@@ -526,14 +593,17 @@ export const P611 = defineCheck(
     return groupedRowCheck(def, ctx, {
       flag: (r) => bad(r).length > 0,
       severity: () => 'high',
-      describe: (rows) => `${rowsText(rows.length)} finish before they start (${[...new Set(rows.flatMap(bad))].join(', ')})`,
+      describe: (rows) =>
+        `${rowsText(rows.length)} finish before they start (${[...new Set(rows.flatMap(bad))].join(', ')})`,
       extraCounts: (f, all) => {
         const ps = planStartOf(all);
         return {
           planned: f.filter((r) => bad(r).includes('Planned')).length,
           remaining: f.filter((r) => bad(r).includes('Remaining')).length,
           early: f.filter((r) => bad(r).includes('Early')).length,
-          remainingFinishBeforePlanStart: all.filter((r) => r.remainingFinish !== null && r.remainingFinish < ps).length,
+          remainingFinishBeforePlanStart: all.filter(
+            (r) => r.remainingFinish !== null && r.remainingFinish < ps,
+          ).length,
         };
       },
     });
@@ -547,7 +617,8 @@ export const P612 = defineCheck(
     name: 'Missing or non-600s team',
     datasets: P6,
     description: 'Assignments without a team, and teams outside the 600s model (hours excluded).',
-    logic: 'Team blank → High; Team not starting with 6 → Info (excluded from the 600s model, hours shown).',
+    logic:
+      'Team blank → High; Team not starting with 6 → Info (excluded from the 600s model, hours shown).',
     thresholds: [],
     severityRules: [sev('high', 'team blank'), sev('info', 'team not starting with 6')],
     entity: 'team',
@@ -579,7 +650,8 @@ export const P613 = defineCheck(
     id: 'P6-13',
     name: 'Team vs Resource / Department mismatch',
     datasets: P6,
-    description: 'Team code different from the Resource ID (info) or from the expected department (review).',
+    description:
+      'Team code different from the Resource ID (info) or from the expected department (review).',
     logic:
       '(a) Team ≠ Resource ID (Info; supervisor resource / same family / other family counted); (b) Department ≠ the ' +
       'expected department (60x → P600; 6[1-9]x → 6[1-9]00; 6x00 → itself; 7xx → 7100) or blank (Review).',
@@ -593,11 +665,22 @@ export const P613 = defineCheck(
     const bundles = asgBundles(ctx);
     if (bundles.length === 0) return noAsg(def, ctx);
     const findings: Finding[] = [];
-    const counts: Record<string, number> = { teamVsResource: 0, supervisorResource: 0, sameFamily: 0, otherFamily: 0, departmentMismatch: 0 };
+    const counts: Record<string, number> = {
+      teamVsResource: 0,
+      supervisorResource: 0,
+      sameFamily: 0,
+      otherFamily: 0,
+      departmentMismatch: 0,
+    };
     for (const b of bundles) {
       const rows = asgRows(b);
       const res = rows.filter((r) => r.resourceId !== null && r.resourceId !== r.team);
-      const dep = rows.filter((r) => r.department === null || r.department.trim() === '' || r.department !== r.expectedDepartment);
+      const dep = rows.filter(
+        (r) =>
+          r.department === null ||
+          r.department.trim() === '' ||
+          r.department !== r.expectedDepartment,
+      );
       counts.teamVsResource! += res.length;
       counts.departmentMismatch! += dep.length;
       for (const r of res) {
@@ -610,7 +693,9 @@ export const P613 = defineCheck(
         for (const r of list) m.set(r.team, [...(m.get(r.team) ?? []), r]);
         return m;
       };
-      for (const [team, list] of [...byTeam(dep).entries()].sort((a, c) => compareCodes(a[0], c[0]))) {
+      for (const [team, list] of [...byTeam(dep).entries()].sort((a, c) =>
+        compareCodes(a[0], c[0]),
+      )) {
         const pairs = [...new Set(list.map((r) => `${team}→${r.department ?? 'blank'}`))];
         const tt = totals(list);
         findings.push(
@@ -627,7 +712,9 @@ export const P613 = defineCheck(
           }),
         );
       }
-      for (const [team, list] of [...byTeam(res).entries()].sort((a, c) => compareCodes(a[0], c[0]))) {
+      for (const [team, list] of [...byTeam(res).entries()].sort((a, c) =>
+        compareCodes(a[0], c[0]),
+      )) {
         const resources = [...new Set(list.map((r) => r.resourceId))].sort();
         const tt = totals(list);
         findings.push(
@@ -667,7 +754,11 @@ export const P614 = defineCheck(
     const bundles = asgBundles(ctx);
     if (bundles.length === 0) return noAsg(def, ctx);
     const findings: Finding[] = [];
-    const counts = { duplicateTaskrsrcId: 0, sameTaskSameResource: 0, tasksWithMultipleAssignments: 0 };
+    const counts = {
+      duplicateTaskrsrcId: 0,
+      sameTaskSameResource: 0,
+      tasksWithMultipleAssignments: 0,
+    };
     for (const b of bundles) {
       const byId = new Map<number, FactAssignment[]>();
       const byTaskRes = new Map<string, FactAssignment[]>();
@@ -738,7 +829,8 @@ export const P615 = defineCheck(
     const findings: Finding[] = [];
     for (const b of bundles) {
       const byDate = new Map<number, Set<string>>();
-      for (const r of asgRows(b)) byDate.set(day(r.dataDate), (byDate.get(day(r.dataDate)) ?? new Set()).add(r.project));
+      for (const r of asgRows(b))
+        byDate.set(day(r.dataDate), (byDate.get(day(r.dataDate)) ?? new Set()).add(r.project));
       if (byDate.size < 2) continue;
       findings.push(
         makeFinding(def, t, {
@@ -775,7 +867,8 @@ export const P616 = defineCheck(
     return groupedRowCheck(def, ctx, {
       flag: (r) => r.calendarHrsPerWeek !== null && Math.abs(r.calendarHrsPerWeek - std) > 1e-9,
       severity: () => 'info',
-      describe: (rows) => `${rowsText(rows.length)} use a ${[...new Set(rows.map((r) => r.calendarHrsPerWeek))].join('/')} h/week calendar (standard ${std})`,
+      describe: (rows) =>
+        `${rowsText(rows.length)} use a ${[...new Set(rows.map((r) => r.calendarHrsPerWeek))].join('/')} h/week calendar (standard ${std})`,
     });
   },
 );
@@ -836,7 +929,12 @@ export const P617 = defineCheck(
               (withBc !== null && without !== null
                 ? `; excluding them moves the historical overrun from ${fmtPct(withBc, 2)} to ${fmtPct(without, 2)}.`
                 : '.'),
-            values: { rows: list.length, budget: lt.budget, actual: lt.actual, remaining: lt.remaining },
+            values: {
+              rows: list.length,
+              budget: lt.budget,
+              actual: lt.actual,
+              remaining: lt.remaining,
+            },
             hours: lt.actual,
             sourceRefs: list.map((r) => r.sourceRef),
             filter: teamFilter(team),
@@ -862,7 +960,10 @@ export const P618 = defineCheck(
       th('lateDays', 'Late beyond', 0.5, 'days', { min: 0, max: 365 }),
       th('reviewDays', 'Team mean above', 30, 'days', { min: 0, max: 730 }),
     ],
-    severityRules: [sev('review', "team's weighted mean > {reviewDays}"), sev('info', 'overall distribution')],
+    severityRules: [
+      sev('review', "team's weighted mean > {reviewDays}"),
+      sev('info', 'overall distribution'),
+    ],
     entity: 'team',
     showMeChartPresetId: 'p6.slippage.histogram',
   },
@@ -875,12 +976,19 @@ export const P618 = defineCheck(
     const findings: Finding[] = [];
     const counts: Record<string, number> = {};
     for (const b of bundles) {
-      const rows = asgRows(b).filter((r) => r.remainingHrs > 0 && r.remainingFinish !== null && r.plannedFinish !== null);
+      const rows = asgRows(b).filter(
+        (r) => r.remainingHrs > 0 && r.remainingFinish !== null && r.plannedFinish !== null,
+      );
       if (rows.length === 0) continue;
       // Raw serial difference (research B): keeps the time of day, so a 14:30 vs 06:00 finish is −0.35 d.
       const slip = (r: FactAssignment): number => r.remainingFinish! - r.plannedFinish!;
       const s = rows.map(slip);
-      const wMean = rows.reduce((a, r) => a + slip(r) * r.remainingHrs, 0) / Math.max(1e-9, rows.reduce((a, r) => a + r.remainingHrs, 0));
+      const wMean =
+        rows.reduce((a, r) => a + slip(r) * r.remainingHrs, 0) /
+        Math.max(
+          1e-9,
+          rows.reduce((a, r) => a + r.remainingHrs, 0),
+        );
       Object.assign(counts, {
         rows: rows.length,
         later: s.filter((x) => x > late).length,
@@ -931,7 +1039,13 @@ export const P618 = defineCheck(
         }
       }
     }
-    if (Object.keys(counts).length === 0) return notEnoughData(def, t, 'no assignment with remaining hours and finish dates', ids(bundles));
+    if (Object.keys(counts).length === 0)
+      return notEnoughData(
+        def,
+        t,
+        'no assignment with remaining hours and finish dates',
+        ids(bundles),
+      );
     return makeResult(def, t, findings, { datasetIds: ids(bundles), counts });
   },
 );
@@ -942,7 +1056,8 @@ export const P619 = defineCheck(
     id: 'P6-19',
     name: 'Largest assignments and longest durations',
     datasets: P6,
-    description: 'The biggest remaining-hours assignments and the longest remaining durations, for review.',
+    description:
+      'The biggest remaining-hours assignments and the longest remaining durations, for review.',
     logic:
       'Rows with Remaining > 0 at or above the (1 − {topShare}) percentile of remaining hours, and remaining durations ' +
       '(Remaining Finish − Remaining Start, days) above their p99; reported per team.',
@@ -957,25 +1072,39 @@ export const P619 = defineCheck(
     const thresholdsByDataset = new Map<string, { hours: number; duration: number }>();
     for (const b of asgBundles(ctx)) {
       const rows = asgRows(b).filter((r) => r.remainingHrs > 0);
-      const durs = rows.filter((r) => r.remainingStart !== null && r.remainingFinish !== null).map((r) => r.remainingFinish! - r.remainingStart!);
+      const durs = rows
+        .filter((r) => r.remainingStart !== null && r.remainingFinish !== null)
+        .map((r) => r.remainingFinish! - r.remainingStart!);
       thresholdsByDataset.set(b.meta.id, {
-        hours: percentile(rows.map((r) => r.remainingHrs), 1 - top) ?? Infinity,
+        hours:
+          percentile(
+            rows.map((r) => r.remainingHrs),
+            1 - top,
+          ) ?? Infinity,
         duration: percentile(durs, 0.99) ?? Infinity,
       });
     }
     const dur = (r: FactAssignment): number | null =>
-      r.remainingStart !== null && r.remainingFinish !== null ? r.remainingFinish - r.remainingStart : null;
+      r.remainingStart !== null && r.remainingFinish !== null
+        ? r.remainingFinish - r.remainingStart
+        : null;
     const res = groupedRowCheck(def, ctx, {
       flag: (r, b) => {
         const th0 = thresholdsByDataset.get(b.meta.id)!;
         const d = dur(r);
-        return r.remainingHrs > 0 && (r.remainingHrs >= th0.hours || (d !== null && d > th0.duration));
+        return (
+          r.remainingHrs > 0 && (r.remainingHrs >= th0.hours || (d !== null && d > th0.duration))
+        );
       },
       severity: () => 'info',
-      describe: (rows) => `${rowsText(rows.length)} among the largest remaining-hours assignments or longest remaining durations`,
+      describe: (rows) =>
+        `${rowsText(rows.length)} among the largest remaining-hours assignments or longest remaining durations`,
       hours: (tt) => tt.remaining,
       extraCounts: (f, all) => {
-        const th0 = thresholdsByDataset.get(all[0]?.datasetId ?? '') ?? { hours: Infinity, duration: Infinity };
+        const th0 = thresholdsByDataset.get(all[0]?.datasetId ?? '') ?? {
+          hours: Infinity,
+          duration: Infinity,
+        };
         const big = f.filter((r) => r.remainingHrs >= th0.hours);
         const rem = all.reduce((s, r) => s + r.remainingHrs, 0);
         return {
@@ -1016,7 +1145,8 @@ export const P620 = defineCheck(
       severity: () => 'high',
       groupBy: (r) => r.activityId,
       groupLabel: 'Activity',
-      describe: (rows) => `${rowsText(rows.length)} of one task carry different statuses (${[...new Set(rows.map((r) => r.status))].join(', ')})`,
+      describe: (rows) =>
+        `${rowsText(rows.length)} of one task carry different statuses (${[...new Set(rows.map((r) => r.status))].join(', ')})`,
     });
   },
 );
@@ -1027,7 +1157,8 @@ export const P621 = defineCheck(
     id: 'P6-21',
     name: 'Rate needed vs recent rate',
     datasets: ['p6-assignments', 'p6-history'],
-    description: 'Weekly hours a team needs to finish by its last Remaining Finish against what it booked recently.',
+    description:
+      'Weekly hours a team needs to finish by its last Remaining Finish against what it booked recently.',
     logic:
       'Per 600s team on the modelled hulls: need = remaining ÷ max(1, weeks from plan start to its latest Remaining ' +
       'Finish); recent = counted-hull history with Period Start > HistEnd − 7 × {recentWeeks} days ÷ {recentWeeks}. ' +
@@ -1036,7 +1167,10 @@ export const P621 = defineCheck(
       th('multiple', 'High when need exceeds recent ×', 1.5, 'multiple', { min: 1, max: 20 }),
       th('recentWeeks', 'Recent window', 26, 'weeks', { min: 1, max: 156 }),
     ],
-    severityRules: [sev('high', 'need > {multiple} × recent or no recent history'), sev('review', 'need > recent')],
+    severityRules: [
+      sev('high', 'need > {multiple} × recent or no recent history'),
+      sev('review', 'need > recent'),
+    ],
     entity: 'team',
     showMeChartPresetId: 'p6.rateNeeded.bars',
   },
@@ -1050,13 +1184,19 @@ export const P621 = defineCheck(
     const weeks = Math.max(1, numT(t, 'recentWeeks', 26));
     const projects = modelledProjects(ctx);
     const findings: Finding[] = [];
-    const counts: Record<string, number> = { teams: 0, needAboveRecent: 0, needAboveMultiple: 0, noRecentHistory: 0 };
+    const counts: Record<string, number> = {
+      teams: 0,
+      needAboveRecent: 0,
+      needAboveMultiple: 0,
+      noRecentHistory: 0,
+    };
     for (const b of asg) {
       const h = histRows(pairedHistory(hist, b));
       const histEnd = Math.max(...h.map((r) => r.periodStart));
       const recentBy = new Map<string, number>();
       for (const r of h)
-        if (r.isCountedHull && r.periodStart > histEnd - 7 * weeks) recentBy.set(r.team, (recentBy.get(r.team) ?? 0) + r.actualHrs);
+        if (r.isCountedHull && r.periodStart > histEnd - 7 * weeks)
+          recentBy.set(r.team, (recentBy.get(r.team) ?? 0) + r.actualHrs);
       const all = asgRows(b);
       const ps = planStartOf(all);
       const teams = new Map<string, FactAssignment[]>();
@@ -1089,7 +1229,13 @@ export const P621 = defineCheck(
             datasetId: b.meta.id,
             severity,
             message: `Team ${team} needs ${fmtHours(need)} hrs/week to finish by ${serialToIso(lastRf)} but ${why}.`,
-            values: { need, recent, ratio: recent > 0 ? need / recent : null, finish: serialToIso(lastRf), remaining: rem },
+            values: {
+              need,
+              recent,
+              ratio: recent > 0 ? need / recent : null,
+              finish: serialToIso(lastRf),
+              remaining: rem,
+            },
             hours: rem,
             filter: teamFilter(team),
           }),
@@ -1117,7 +1263,8 @@ export const P622 = defineCheck(
     groupedRowCheck(def, ctx, {
       flag: (r) => r.status === 'Completed' && (r.actualStart === null || r.actualFinish === null),
       severity: () => 'review',
-      describe: (rows) => `${rowsText(rows.length)} are Completed without an Actual Start or Actual Finish`,
+      describe: (rows) =>
+        `${rowsText(rows.length)} are Completed without an Actual Start or Actual Finish`,
     }),
 );
 
@@ -1137,7 +1284,11 @@ export const P623 = defineCheck(
   (ctx, def) =>
     groupedRowCheck(def, ctx, {
       flag: (r) =>
-        r.status !== 'Completed' && (r.earlyStart === null || r.earlyFinish === null || r.lateFinish === null || r.totalFloatHrs === null),
+        r.status !== 'Completed' &&
+        (r.earlyStart === null ||
+          r.earlyFinish === null ||
+          r.lateFinish === null ||
+          r.totalFloatHrs === null),
       severity: () => 'review',
       describe: (rows) => `${rowsText(rows.length)} are open but have no early/late dates or float`,
     }),
@@ -1150,7 +1301,8 @@ export const P624 = defineCheck(
     name: 'Activity-name bracket code ≠ Department',
     datasets: P6,
     description: 'The `[code]` at the end of the activity name differs from the Department column.',
-    logic: 'Bracket code (trimmed) present and ≠ Department (supplementary consistency check, never a source).',
+    logic:
+      'Bracket code (trimmed) present and ≠ Department (supplementary consistency check, never a source).',
     thresholds: [],
     severityRules: [sev('info', 'any row')],
     entity: 'team',
@@ -1158,7 +1310,8 @@ export const P624 = defineCheck(
   },
   (ctx, def) =>
     groupedRowCheck(def, ctx, {
-      flag: (r) => r.nameBracketCode !== null && r.nameBracketCode.trim() !== (r.department ?? '').trim(),
+      flag: (r) =>
+        r.nameBracketCode !== null && r.nameBracketCode.trim() !== (r.department ?? '').trim(),
       severity: () => 'info',
       describe: (rows) =>
         `${rowsText(rows.length)} name a bracket code different from their Department (${[...new Set(rows.map((r) => `[${r.nameBracketCode}] vs ${r.department ?? 'blank'}`))].slice(0, 4).join(', ')})`,
@@ -1193,7 +1346,8 @@ export const P629 = defineCheck(
     name: 'Non-standard times of day',
     datasets: P6,
     description: 'Start and finish dates not at the standard shift times (non-default calendars).',
-    logic: 'Planned/Remaining/Early starts not at {startTime}; Planned/Remaining/Early/Late finishes not at {finishTime}; counted per time of day.',
+    logic:
+      'Planned/Remaining/Early starts not at {startTime}; Planned/Remaining/Early/Late finishes not at {finishTime}; counted per time of day.',
     thresholds: [
       th('startTime', 'Standard start time', '06:00', 'text'),
       th('finishTime', 'Standard finish time', '14:30', 'text'),
@@ -1209,7 +1363,12 @@ export const P629 = defineCheck(
     const st = textT(t, 'startTime', '06:00');
     const ft = textT(t, 'finishTime', '14:30');
     const starts: (keyof FactAssignment)[] = ['plannedStart', 'remainingStart', 'earlyStart'];
-    const fins: (keyof FactAssignment)[] = ['plannedFinish', 'remainingFinish', 'earlyFinish', 'lateFinish'];
+    const fins: (keyof FactAssignment)[] = [
+      'plannedFinish',
+      'remainingFinish',
+      'earlyFinish',
+      'lateFinish',
+    ];
     const findings: Finding[] = [];
     const counts: Record<string, number> = {};
     for (const b of bundles) {
@@ -1257,7 +1416,8 @@ export const P630 = defineCheck(
     name: 'Resource ID is not a team code',
     datasets: P6,
     description: 'Assignments whose resource is a supervisor (6x0) or not a team code at all.',
-    logic: 'Resource ID is a supervisor 6x0 other than the row’s own team, or is not one of the Team codes of the upload (e.g. 300, 310, 720).',
+    logic:
+      'Resource ID is a supervisor 6x0 other than the row’s own team, or is not one of the Team codes of the upload (e.g. 300, 310, 720).',
     thresholds: [],
     severityRules: [sev('info', 'any row')],
     entity: 'resource',
@@ -1302,7 +1462,9 @@ export const P631 = defineCheck(
   (ctx, def) =>
     groupedRowCheck(def, ctx, {
       flag: (r) =>
-        Math.abs(r.budgetHrs) <= HOURS_EPS && Math.abs(r.actualHrs) <= HOURS_EPS && Math.abs(r.remainingHrs) <= HOURS_EPS,
+        Math.abs(r.budgetHrs) <= HOURS_EPS &&
+        Math.abs(r.actualHrs) <= HOURS_EPS &&
+        Math.abs(r.remainingHrs) <= HOURS_EPS,
       severity: () => 'info',
       describe: (rows) => `${rowsText(rows.length)} are all-zero placeholders`,
       hours: () => 0,

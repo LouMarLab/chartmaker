@@ -56,5 +56,10 @@ export {
   type ScodeRow,
   type SlotCell,
 } from './pva/model';
-export { rebalanceRunOf, scenarioFromWorkbookInputs, rebalanceDataOf, rbSummary } from './rebalance';
+export {
+  rebalanceRunOf,
+  scenarioFromWorkbookInputs,
+  rebalanceDataOf,
+  rbSummary,
+} from './rebalance';
 export { formatNumber, renderTemplate } from './util/format';

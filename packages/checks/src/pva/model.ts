@@ -9,7 +9,13 @@
  *
  * @packageDocumentation
  */
-import type { CellKind, DatasetBundle, FactPsr, FactWeekly, SourceRef } from '@chartmaker/contracts';
+import type {
+  CellKind,
+  DatasetBundle,
+  FactPsr,
+  FactWeekly,
+  SourceRef,
+} from '@chartmaker/contracts';
 import { psrRows, refRow, teamSheetRows } from '../util/bundles';
 
 /** Number of week slots per S-code row (D … BC). */
@@ -171,7 +177,10 @@ export function psrCodeIndex(rows: readonly FactPsr[]): Map<string, FactPsr> {
 export function buildPvaModel(bundle: DatasetBundle, mode: SlotMode): PvaModel {
   const rows = teamSheetRows(bundle);
   const hullsBySheet = new Map<string, Map<string, number>>();
-  const blocks = new Map<string, { sheet: string; code: string; title: string; order: number; rows: FactWeekly[] }>();
+  const blocks = new Map<
+    string,
+    { sheet: string; code: string; title: string; order: number; rows: FactWeekly[] }
+  >();
   for (const r of rows) {
     const sheet = r.teamSheet ?? r.team;
     const o = refRow(r.sourceRef);
@@ -187,7 +196,8 @@ export function buildPvaModel(bundle: DatasetBundle, mode: SlotMode): PvaModel {
   }
 
   // Report weeks present per block (labels), for the PSR back-fill.
-  const psrIdx = mode === 'report-index' ? psrCodeIndex(psrRows(bundle)) : new Map<string, FactPsr>();
+  const psrIdx =
+    mode === 'report-index' ? psrCodeIndex(psrRows(bundle)) : new Map<string, FactPsr>();
   let lastReport = bundle.meta.reportWeekRange?.last ?? 0;
   if (lastReport === 0)
     for (const r of rows)
@@ -206,7 +216,9 @@ export function buildPvaModel(bundle: DatasetBundle, mode: SlotMode): PvaModel {
     const scodes: ScodeRow[] = [...hullOrder.entries()]
       .sort((x, y) => x[1] - y[1] || (x[0] < y[0] ? -1 : 1))
       .map(([hull]) => {
-        const cells: (SlotCell | undefined)[] = new Array<SlotCell | undefined>(PVA_SLOTS).fill(undefined);
+        const cells: (SlotCell | undefined)[] = new Array<SlotCell | undefined>(PVA_SLOTS).fill(
+          undefined,
+        );
         const facts = byHull.get(hull) ?? [];
         for (const r of facts) {
           const slot = mode === 'workbook' ? r.position : r.reportIndex;
@@ -293,7 +305,11 @@ export function auditRow(row: ScodeRow): {
   first: number | null;
   last: number | null;
 } {
-  const out = { oneSidedBlanks: [] as number[], internalGaps: [] as number[], nonNumeric: [] as number[] };
+  const out = {
+    oneSidedBlanks: [] as number[],
+    internalGaps: [] as number[],
+    nonNumeric: [] as number[],
+  };
   let lo = -1;
   let hi = -1;
   for (let i = 0; i < PVA_SLOTS; i++) {
@@ -342,8 +358,10 @@ export function metricsOf(rows: readonly ScodeRow[], opts: MetricOptions): PvaMe
         m.spikePlanned += p;
         m.spikeWorked += w;
       }
-      if ((c.planned !== null && c.planned < 0) || (c.actual !== null && c.actual < 0)) m.negativePairs++;
-      if ((c.planned !== null && c.planned !== 0) || (c.actual !== null && c.actual !== 0)) m.activePairs++;
+      if ((c.planned !== null && c.planned < 0) || (c.actual !== null && c.actual < 0))
+        m.negativePairs++;
+      if ((c.planned !== null && c.planned !== 0) || (c.actual !== null && c.actual !== 0))
+        m.activePairs++;
     }
   }
   m.ratio = m.worked === 0 ? null : m.planned / m.worked;
@@ -363,7 +381,9 @@ export function negativePairs(ws: Workstream): NegativePair[] {
       const pn = c.planned !== null && c.planned < 0;
       const an = c.actual !== null && c.actual < 0;
       if (!pn && !an) continue;
-      const cellText = c.ref ? `${c.ref.sheet}!${c.ref.range ?? c.ref.cell ?? `row ${c.ref.row ?? ''}`}` : ws.sheet;
+      const cellText = c.ref
+        ? `${c.ref.sheet}!${c.ref.range ?? c.ref.cell ?? `row ${c.ref.row ?? ''}`}`
+        : ws.sheet;
       out.push({
         sheet: ws.sheet,
         workstream: ws.title,

@@ -1,7 +1,12 @@
 /**
  * Test helpers: compact builders for workstreams and a one-call check runner.
  */
-import type { CheckResult, DatasetBundle, ThresholdProfileBody, ThresholdValue } from '@chartmaker/contracts';
+import type {
+  CheckResult,
+  DatasetBundle,
+  ThresholdProfileBody,
+  ThresholdValue,
+} from '@chartmaker/contracts';
 import { runCheck } from '../src';
 import type { WeeklyIn } from './adapter';
 
@@ -47,12 +52,19 @@ export function rep(n: number, s: Slot): Slot[] {
 }
 
 /** A profile overriding thresholds of one check. */
-export function profileOf(checkId: string, values: Record<string, ThresholdValue>): ThresholdProfileBody {
+export function profileOf(
+  checkId: string,
+  values: Record<string, ThresholdValue>,
+): ThresholdProfileBody {
   return { values: { [checkId]: values }, isTeamDefault: false };
 }
 
 /** Runs one check with optional threshold overrides of that check. */
-export function run(id: string, bundles: DatasetBundle[], overrides?: Record<string, ThresholdValue>): CheckResult {
+export function run(
+  id: string,
+  bundles: DatasetBundle[],
+  overrides?: Record<string, ThresholdValue>,
+): CheckResult {
   return runCheck(id, bundles, overrides ? profileOf(id, overrides) : undefined);
 }
 

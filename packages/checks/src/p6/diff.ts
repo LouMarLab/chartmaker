@@ -3,7 +3,13 @@
  *
  * @packageDocumentation
  */
-import type { CheckDefinition, CheckResult, DatasetBundle, FactAssignment, Finding } from '@chartmaker/contracts';
+import type {
+  CheckDefinition,
+  CheckResult,
+  DatasetBundle,
+  FactAssignment,
+  Finding,
+} from '@chartmaker/contracts';
 import { defineCheck, sev, th } from '../define';
 import type { CheckContext } from '../types';
 import { asgBundles, asgRows, chronological } from '../util/bundles';
@@ -46,7 +52,8 @@ export const P626 = defineCheck(
     id: 'P6-26',
     name: 'Late Finish / float shift between uploads',
     datasets: ['p6-assignments'],
-    description: 'Late Finish and Total Float changes between two pulls with the same data date (constraint changes).',
+    description:
+      'Late Finish and Total Float changes between two pulls with the same data date (constraint changes).',
     logic:
       'Per taskrsrc_id present in both pulls with equal data dates: Late Finish shift (days) and Total Float change ' +
       '(hours); hulls with rows whose Late Finish moved by at least {minDays} days are reported.',
@@ -61,7 +68,12 @@ export const P626 = defineCheck(
     if (pairs.length === 0) return noPair(def, ctx);
     const minDays = numT(t, 'minDays', 7);
     const findings: Finding[] = [];
-    const counts: Record<string, number> = { lateFinishChanged: 0, floatChanged: 0, medianLateFinishShiftDays: 0, medianFloatChangeHrs: 0 };
+    const counts: Record<string, number> = {
+      lateFinishChanged: 0,
+      floatChanged: 0,
+      medianLateFinishShiftDays: 0,
+      medianFloatChangeHrs: 0,
+    };
     for (const [a, b] of pairs) {
       const lf: number[] = [];
       const fl: number[] = [];
@@ -78,7 +90,11 @@ export const P626 = defineCheck(
             byHull.set(c.project, h);
           }
         }
-        if (p.totalFloatHrs !== null && c.totalFloatHrs !== null && p.totalFloatHrs !== c.totalFloatHrs)
+        if (
+          p.totalFloatHrs !== null &&
+          c.totalFloatHrs !== null &&
+          p.totalFloatHrs !== c.totalFloatHrs
+        )
           fl.push(c.totalFloatHrs - p.totalFloatHrs);
       }
       counts.lateFinishChanged! += lf.length;
@@ -99,7 +115,10 @@ export const P626 = defineCheck(
           }),
         );
     }
-    return makeResult(def, t, findings, { datasetIds: pairs.flatMap(([a, b]) => [a.meta.id, b.meta.id]), counts });
+    return makeResult(def, t, findings, {
+      datasetIds: pairs.flatMap(([a, b]) => [a.meta.id, b.meta.id]),
+      counts,
+    });
   },
 );
 
@@ -125,7 +144,8 @@ export const P627 = defineCheck(
     for (const [a, b] of pairs) {
       const byTeam = new Map<string, FactAssignment[]>();
       for (const [p, c] of joined(a, b))
-        if (p.activityName !== c.activityName) byTeam.set(c.team, [...(byTeam.get(c.team) ?? []), c]);
+        if (p.activityName !== c.activityName)
+          byTeam.set(c.team, [...(byTeam.get(c.team) ?? []), c]);
       for (const [team, rows] of [...byTeam.entries()].sort((x, y) => compareCodes(x[0], y[0]))) {
         renamed += rows.length;
         findings.push(
@@ -142,7 +162,11 @@ export const P627 = defineCheck(
         );
       }
     }
-    return makeResult(def, t, findings, { datasetIds: pairs.flatMap(([a, b]) => [a.meta.id, b.meta.id]), counts: { renamed }, value: renamed });
+    return makeResult(def, t, findings, {
+      datasetIds: pairs.flatMap(([a, b]) => [a.meta.id, b.meta.id]),
+      counts: { renamed },
+      value: renamed,
+    });
   },
 );
 
@@ -154,12 +178,16 @@ export const P628 = defineCheck(
     id: 'P6-28',
     name: 'Progress without a data-date change',
     datasets: ['p6-assignments'],
-    description: 'Status or hours changed between two pulls whose data dates are equal; status regressions.',
+    description:
+      'Status or hours changed between two pulls whose data dates are equal; status regressions.',
     logic:
       'Per taskrsrc_id in two pulls with the same data date: status changes and actual/remaining changes (Review); ' +
       'status regressions (Completed → In Progress → Not Started) are High.',
     thresholds: [],
-    severityRules: [sev('high', 'status regression'), sev('review', 'progress with the data date unchanged')],
+    severityRules: [
+      sev('high', 'status regression'),
+      sev('review', 'progress with the data date unchanged'),
+    ],
     entity: 'assignment',
     showMeChartPresetId: 'x.diff.table',
   },
@@ -172,10 +200,13 @@ export const P628 = defineCheck(
     for (const [a, b] of pairs) {
       const groups = new Map<string, { rows: FactAssignment[]; regression: boolean }>();
       for (const [p, c] of joined(a, b)) {
-        const hours = Math.abs(p.actualHrs - c.actualHrs) > HOURS_EPS || Math.abs(p.remainingHrs - c.remainingHrs) > HOURS_EPS;
+        const hours =
+          Math.abs(p.actualHrs - c.actualHrs) > HOURS_EPS ||
+          Math.abs(p.remainingHrs - c.remainingHrs) > HOURS_EPS;
         if (p.status === c.status && !hours) continue;
         const regression = (STATUS_RANK[c.status] ?? 0) < (STATUS_RANK[p.status] ?? 0);
-        const k = p.status !== c.status ? `${p.status} → ${c.status}` : 'hours changed, status unchanged';
+        const k =
+          p.status !== c.status ? `${p.status} → ${c.status}` : 'hours changed, status unchanged';
         if (p.status !== c.status) counts.statusChanges!++;
         if (hours) counts.hoursChanges!++;
         if (regression) counts.regressions!++;
@@ -198,6 +229,9 @@ export const P628 = defineCheck(
           }),
         );
     }
-    return makeResult(def, t, findings, { datasetIds: pairs.flatMap(([a, b]) => [a.meta.id, b.meta.id]), counts });
+    return makeResult(def, t, findings, {
+      datasetIds: pairs.flatMap(([a, b]) => [a.meta.id, b.meta.id]),
+      counts,
+    });
   },
 );

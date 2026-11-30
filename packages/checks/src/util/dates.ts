@@ -22,7 +22,9 @@ export function serialToIso(serial: number): string {
 export function isoToSerial(iso: string): number | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   if (!m) return null;
-  return Math.round((Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) - EPOCH_MS) / MS_PER_DAY);
+  return Math.round(
+    (Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) - EPOCH_MS) / MS_PER_DAY,
+  );
 }
 
 /** Time of day of a serial as `HH:MM` (rounded to the minute). */
@@ -42,7 +44,9 @@ export function weekdayMon0(serial: number): number {
 /** Short English weekday name of an ISO date (`Tue`). */
 export function weekdayName(iso: string): string {
   const s = isoToSerial(iso);
-  return s === null ? '' : (['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][weekdayMon0(s)] ?? '');
+  return s === null
+    ? ''
+    : (['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][weekdayMon0(s)] ?? '');
 }
 
 /** ISO 8601 week key `YYYY-Www` of a serial (Monday–Sunday weeks, year of the Thursday). */

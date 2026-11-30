@@ -26,10 +26,21 @@ import {
 import { runScenario } from '@chartmaker/rebalance';
 import { defineCheck, sev } from '../define';
 import type { CheckContext, CheckImplementation, RebalanceRun } from '../types';
-import { asgBundles, asgRows, chronological, histBundles, histRows, pairedHistory } from '../util/bundles';
+import {
+  asgBundles,
+  asgRows,
+  chronological,
+  histBundles,
+  histRows,
+  pairedHistory,
+} from '../util/bundles';
 import { makeFinding, makeResult, notEnoughData } from '../util/result';
 
-function fromLabel<K extends string>(labels: Readonly<Record<K, string>>, text: string, fallback: K): K {
+function fromLabel<K extends string>(
+  labels: Readonly<Record<K, string>>,
+  text: string,
+  fallback: K,
+): K {
   const t = text.trim().toLowerCase();
   for (const [k, v] of Object.entries(labels) as [K, string][]) if (v.toLowerCase() === t) return k;
   return fallback;
@@ -42,7 +53,11 @@ export function scenarioFromWorkbookInputs(ri: RebalancingWorkbookInputs): Scena
     ...d,
     projects:
       ri.projects.length > 0
-        ? ri.projects.map((p, i) => ({ code: p.code, priority: p.priority ?? i + 1, milestone: p.milestone }))
+        ? ri.projects.map((p, i) => ({
+            code: p.code,
+            priority: p.priority ?? i + 1,
+            milestone: p.milestone,
+          }))
         : d.projects,
     margin: {
       method: fromLabel(MARGIN_METHOD_LABELS, ri.marginMethod, d.margin.method),
@@ -66,9 +81,13 @@ export function scenarioFromWorkbookInputs(ri: RebalancingWorkbookInputs): Scena
     targetDate: ri.targetCompletionDate,
     chartFamily: ri.chartFamily ?? d.chartFamily,
     lists: {
-      tradeFamilies: ri.tradeFamilies.length > 0 ? ri.tradeFamilies.map((f) => ({ ...f })) : d.lists.tradeFamilies,
+      tradeFamilies:
+        ri.tradeFamilies.length > 0
+          ? ri.tradeFamilies.map((f) => ({ ...f }))
+          : d.lists.tradeFamilies,
       countedHulls: ri.countedHulls.length > 0 ? [...ri.countedHulls] : d.lists.countedHulls,
-      marginExcludedTeams: ri.excludedTeams.length > 0 ? [...ri.excludedTeams] : d.lists.marginExcludedTeams,
+      marginExcludedTeams:
+        ri.excludedTeams.length > 0 ? [...ri.excludedTeams] : d.lists.marginExcludedTeams,
       teamsToWatch: ri.teamsToWatch.length > 0 ? [...ri.teamsToWatch] : d.lists.teamsToWatch,
     },
   };
@@ -121,7 +140,9 @@ export function rebalanceRunOf(ctx: CheckContext): RebalanceRun | null {
     run = {
       inputs,
       result,
-      datasetIds: [...new Set([a.meta.id, h.meta.id, ...(inputsBundle ? [inputsBundle.meta.id] : [])])],
+      datasetIds: [
+        ...new Set([a.meta.id, h.meta.id, ...(inputsBundle ? [inputsBundle.meta.id] : [])]),
+      ],
     };
   }
   ctx.cache.set('rebalance-run', run);
@@ -130,8 +151,16 @@ export function rebalanceRunOf(ctx: CheckContext): RebalanceRun | null {
 
 /** Catalogue data of the 12 workbook data checks. */
 const RB_CATALOGUE: { name: string; logic: string; preset: string }[] = [
-  { name: 'P6_Data rows loaded', logic: 'Count of numeric Remaining cells. Status IF(value>0,"OK","Refresh the P6 queries").', preset: 'p6.table' },
-  { name: 'P6_History rows loaded', logic: 'Count of numeric Actual Hrs cells. Status IF(value>0,"OK","Refresh the P6 queries").', preset: 'hist.weekly.line' },
+  {
+    name: 'P6_Data rows loaded',
+    logic: 'Count of numeric Remaining cells. Status IF(value>0,"OK","Refresh the P6 queries").',
+    preset: 'p6.table',
+  },
+  {
+    name: 'P6_History rows loaded',
+    logic: 'Count of numeric Actual Hrs cells. Status IF(value>0,"OK","Refresh the P6 queries").',
+    preset: 'hist.weekly.line',
+  },
   {
     name: 'Team codes stored as text',
     logic:
@@ -141,27 +170,32 @@ const RB_CATALOGUE: { name: string; logic: string; preset: string }[] = [
   },
   {
     name: 'Remaining 600s hours on projects not listed on Inputs',
-    logic: 'Σ Remaining [600s, Project ∉ project list]. Status IF(value<1,"OK","Add the project on Inputs").',
+    logic:
+      'Σ Remaining [600s, Project ∉ project list]. Status IF(value<1,"OK","Add the project on Inputs").',
     preset: 'p6.table',
   },
   {
     name: 'Remaining 600s hours in trade families not listed on Inputs',
-    logic: 'Σ Remaining [600s, LEFT(team,2) ∉ family list]. Status IF(value<1,"OK","Add the family on Inputs").',
+    logic:
+      'Σ Remaining [600s, LEFT(team,2) ∉ family list]. Status IF(value<1,"OK","Add the family on Inputs").',
     preset: 'p6.table',
   },
   {
     name: 'Hours in the quarterly grid minus P6 remaining with margin',
-    logic: 'Σ planned-demand grid − Σ Remaining × margin factor [600s, modelled hulls]. Status IF(ABS(value)<1,"OK","Check P6 dates").',
+    logic:
+      'Σ planned-demand grid − Σ Remaining × margin factor [600s, modelled hulls]. Status IF(ABS(value)<1,"OK","Check P6 dates").',
     preset: 'rb.results.columns',
   },
   {
     name: 'Priorities 1, 2, 3 each used once',
-    logic: 'Each priority 1…n used exactly once. Status IF(value="OK","OK","Fix on Inputs"); the plan is blocked while it fails.',
+    logic:
+      'Each priority 1…n used exactly once. Status IF(value="OK","OK","Fix on Inputs"); the plan is blocked while it fails.',
     preset: 'rb.results.columns',
   },
   {
     name: 'Hours not scheduled within 12 quarters',
-    logic: 'Σ unscheduled hours of the rebalanced plan. Status IF(value<1,"OK","Capacity too low – review Inputs").',
+    logic:
+      'Σ unscheduled hours of the rebalanced plan. Status IF(value<1,"OK","Capacity too low – review Inputs").',
     preset: 'rb.results.columns',
   },
   {
@@ -173,12 +207,14 @@ const RB_CATALOGUE: { name: string; logic: string; preset: string }[] = [
   },
   {
     name: 'History weeks dated after the P6 data date',
-    logic: 'Weeks of the 104-week capacity grid with start > data date. Status IF(value=0,"OK","Info – confirm the period calendar with the P6 administrator").',
+    logic:
+      'Weeks of the 104-week capacity grid with start > data date. Status IF(value=0,"OK","Info – confirm the period calendar with the P6 administrator").',
     preset: 'rb.capacity.history',
   },
   {
     name: '600s history rows with negative hours (P6 corrections)',
-    logic: 'History rows with Actual Hrs < 0 and team "6*". Status IF(value=0,"OK","Info – corrections are netted into the weekly totals").',
+    logic:
+      'History rows with Actual Hrs < 0 and team "6*". Status IF(value=0,"OK","Info – corrections are netted into the weekly totals").',
     preset: 'hist.weekly.line',
   },
   {
@@ -206,15 +242,30 @@ function rbCheck(n: number): CheckImplementation {
       description: `Rebalancing workbook data check ${n} (Results row ${36 + n}): ${c.name}.`,
       logic: c.logic,
       thresholds: [],
-      severityRules: [sev('ok', 'status "OK"'), sev('info', 'status "Info – …"'), sev('high', 'any other status (an action)')],
+      severityRules: [
+        sev('ok', 'status "OK"'),
+        sev('info', 'status "Info – …"'),
+        sev('high', 'any other status (an action)'),
+      ],
       entity: 'scenario',
       showMeChartPresetId: c.preset,
     },
     (ctx, def) => {
       const run = rebalanceRunOf(ctx);
-      if (!run) return notEnoughData(def, ctx.thresholds, 'needs P6 assignments and P6 history to run the rebalancing model');
+      if (!run)
+        return notEnoughData(
+          def,
+          ctx.thresholds,
+          'needs P6 assignments and P6 history to run the rebalancing model',
+        );
       const dc = run.result.dataChecks[n - 1];
-      if (!dc) return notEnoughData(def, ctx.thresholds, 'the rebalancing model returned no such data check', run.datasetIds);
+      if (!dc)
+        return notEnoughData(
+          def,
+          ctx.thresholds,
+          'the rebalancing model returned no such data check',
+          run.datasetIds,
+        );
       const severity = rbSeverity(dc.level);
       const findings =
         severity === 'ok'
@@ -242,7 +293,9 @@ function rbCheck(n: number): CheckImplementation {
 }
 
 /** RB-01 … RB-12. */
-export const RB_CHECKS: CheckImplementation[] = Array.from({ length: 12 }, (_v, i) => rbCheck(i + 1));
+export const RB_CHECKS: CheckImplementation[] = Array.from({ length: 12 }, (_v, i) =>
+  rbCheck(i + 1),
+);
 
 /** The Results B6 summary sentence of the run ("OK – 3 item(s) for information below"), or `null`. */
 export function rbSummary(ctx: CheckContext): string | null {

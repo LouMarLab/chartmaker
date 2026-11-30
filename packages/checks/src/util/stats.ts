@@ -80,6 +80,7 @@ export function groupBy<T>(items: readonly T[], key: (item: T) => string): Map<s
 export function compareCodes(a: string, b: string): number {
   const na = Number(a);
   const nb = Number(b);
-  if (a !== '' && b !== '' && Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+  if (a !== '' && b !== '' && Number.isFinite(na) && Number.isFinite(nb) && na !== nb)
+    return na - nb;
   return a < b ? -1 : a > b ? 1 : 0;
 }

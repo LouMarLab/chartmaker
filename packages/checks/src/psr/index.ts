@@ -24,7 +24,12 @@ function noPsr(def: CheckDefinition, ctx: CheckContext): CheckResult {
 }
 
 type Measure = 'overallActual' | 'overallProgress' | 'periodActual' | 'periodProgress';
-const MEASURES: readonly Measure[] = ['overallActual', 'overallProgress', 'periodActual', 'periodProgress'];
+const MEASURES: readonly Measure[] = [
+  'overallActual',
+  'overallProgress',
+  'periodActual',
+  'periodProgress',
+];
 const MEASURE_LABEL: Record<Measure, string> = {
   overallActual: 'Overall Actual',
   overallProgress: 'Overall Progress',
@@ -48,7 +53,8 @@ export const PVA18 = defineCheck(
     id: 'PVA-18',
     name: 'PSR roll-up',
     datasets: ['psr-raw', 'pva-workbook'],
-    description: 'Code rows sum to their Group, Groups (and Codes without group) to their Category, Categories to the Yard Total.',
+    description:
+      'Code rows sum to their Group, Groups (and Codes without group) to their Category, Categories to the Yard Total.',
     logic:
       'Per ship × report and measure (Overall Actual/Progress, Period Actual/Progress): children sum to their parent ' +
       'node; Yard Total = Σ categories except FIXED PRICE LABOR CONTRACTS and PRODUCTION TOTAL (INDIRECT). ' +
@@ -64,7 +70,18 @@ export const PVA18 = defineCheck(
     if (bundles.length === 0) return noPsr(def, ctx);
     const tol = numT(t, 'tolerance', 3);
     const counts: Record<string, number> = { ok: 0, withinTolerance: 0, overTolerance: 0 };
-    const groups = new Map<string, { b: DatasetBundle; ship: string; node: FactPsr; measure: Measure; reports: number[]; max: number; sev: 'info' | 'review' }>();
+    const groups = new Map<
+      string,
+      {
+        b: DatasetBundle;
+        ship: string;
+        node: FactPsr;
+        measure: Measure;
+        reports: number[];
+        max: number;
+        sev: 'info' | 'review';
+      }
+    >();
     for (const b of bundles) {
       const rows = psrRows(b);
       const byPage = new Map<string, FactPsr[]>();
@@ -74,10 +91,13 @@ export const PVA18 = defineCheck(
       }
       for (const page of byPage.values()) {
         const children = new Map<string, FactPsr[]>();
-        for (const r of page) if (r.parentKey !== null) children.set(r.parentKey, [...(children.get(r.parentKey) ?? []), r]);
+        for (const r of page)
+          if (r.parentKey !== null)
+            children.set(r.parentKey, [...(children.get(r.parentKey) ?? []), r]);
         for (const parent of page) {
           let kids = children.get(parent.nodeKey) ?? [];
-          if (parent.level === 'Yard Total') kids = kids.filter((k) => k.level === 'Category' && !excludedFromYardTotal(k.category));
+          if (parent.level === 'Yard Total')
+            kids = kids.filter((k) => k.level === 'Category' && !excludedFromYardTotal(k.category));
           if (kids.length === 0 || parent.level === 'Code') continue;
           for (const m of MEASURES) {
             const pv = parent[m];
@@ -92,7 +112,15 @@ export const PVA18 = defineCheck(
             if (s === 'review') counts.overTolerance!++;
             else counts.withinTolerance!++;
             const k = `${b.meta.id}|${parent.ship}|${parent.nodeKey}|${m}`;
-            const g = groups.get(k) ?? { b, ship: parent.ship, node: parent, measure: m, reports: [], max: 0, sev: 'info' };
+            const g = groups.get(k) ?? {
+              b,
+              ship: parent.ship,
+              node: parent,
+              measure: m,
+              reports: [],
+              max: 0,
+              sev: 'info',
+            };
             g.reports.push(parent.reportIndex);
             g.max = Math.max(g.max, diff);
             if (s === 'review') g.sev = 'review';
@@ -126,7 +154,8 @@ export const PVA19 = defineCheck(
     id: 'PVA-19',
     name: 'PSR period vs cumulative',
     datasets: ['psr-raw', 'pva-workbook'],
-    description: 'Period values equal the change of the cumulative values from the previous report.',
+    description:
+      'Period values equal the change of the cumulative values from the previous report.',
     logic:
       'Per ship × Code line (category, code): Period Actual(w) ≈ Overall Actual(w) − Overall Actual(w − 1), same for ' +
       'Progress, where report w − 1 exists; |difference| > {tolerance} h is off.',
@@ -221,13 +250,35 @@ export const PVA20 = defineCheck(
     const bundles = psrBundles(ctx);
     if (bundles.length === 0) return noPsr(def, ctx);
     const tol = numT(t, 'tolerance', 0.1);
-    const counts = { overallProdOk: 0, overallProdOff: 0, periodProdOk: 0, periodProdOff: 0, pctCompDecreases: 0, pctCompOver100: 0 };
+    const counts = {
+      overallProdOk: 0,
+      overallProdOff: 0,
+      periodProdOk: 0,
+      periodProdOff: 0,
+      pctCompDecreases: 0,
+      pctCompOver100: 0,
+    };
     const findings: Finding[] = [];
     for (const b of bundles) {
-      const lines = new Map<string, { first: FactPsr; prodOff: number; dec: number[]; over: number[]; byRep: Map<number, FactPsr> }>();
+      const lines = new Map<
+        string,
+        {
+          first: FactPsr;
+          prodOff: number;
+          dec: number[];
+          over: number[];
+          byRep: Map<number, FactPsr>;
+        }
+      >();
       for (const r of psrRows(b)) {
         const k = `${r.ship}|${r.level}|${r.category ?? ''}|${r.nodeKey}`;
-        const l = lines.get(k) ?? { first: r, prodOff: 0, dec: [] as number[], over: [] as number[], byRep: new Map<number, FactPsr>() };
+        const l = lines.get(k) ?? {
+          first: r,
+          prodOff: 0,
+          dec: [] as number[],
+          over: [] as number[],
+          byRep: new Map<number, FactPsr>(),
+        };
         if (!l.byRep.has(r.reportIndex)) l.byRep.set(r.reportIndex, r);
         lines.set(k, l);
         for (const [scope, prog, act, rep] of [
@@ -236,7 +287,8 @@ export const PVA20 = defineCheck(
         ] as const) {
           if (prog === null || act === null || act === 0 || rep === null) continue;
           const ok = Math.abs(roundHalfAway((prog / act) * 100, 1) - rep) <= tol + 1e-9;
-          const key = `${scope}Prod${ok ? 'Ok' : 'Off'}` as 'overallProdOk' | 'overallProdOff' | 'periodProdOk' | 'periodProdOff';
+          const key = `${scope}Prod${ok ? 'Ok' : 'Off'}` as
+            'overallProdOk' | 'overallProdOff' | 'periodProdOk' | 'periodProdOff';
           counts[key]++;
           if (!ok) l.prodOff++;
         }
@@ -258,9 +310,15 @@ export const PVA20 = defineCheck(
         }
         if (l.prodOff === 0 && l.dec.length === 0 && l.over.length === 0) continue;
         const parts: string[] = [];
-        if (l.dec.length) parts.push(`% Comp decreases in report(s) ${l.dec.slice(0, 6).join(', ')}${l.dec.length > 6 ? ', …' : ''}`);
+        if (l.dec.length)
+          parts.push(
+            `% Comp decreases in report(s) ${l.dec.slice(0, 6).join(', ')}${l.dec.length > 6 ? ', …' : ''}`,
+          );
         if (l.over.length) parts.push(`% Comp above 100 in report(s) ${l.over.join(', ')}`);
-        if (l.prodOff) parts.push(`${l.prodOff} Prod % value(s) differ from Progress ÷ Actual × 100 by more than ${tol} points`);
+        if (l.prodOff)
+          parts.push(
+            `${l.prodOff} Prod % value(s) differ from Progress ÷ Actual × 100 by more than ${tol} points`,
+          );
         findings.push(
           makeFinding(def, t, {
             key: `${l.first.ship}:${l.first.nodeKey}`,
@@ -268,7 +326,11 @@ export const PVA20 = defineCheck(
             datasetId: b.meta.id,
             severity: l.dec.length || l.over.length ? 'review' : 'info',
             message: `${l.first.ship} ${l.first.level} ${l.first.nodeKey}: ${parts.join('; ')}.`,
-            values: { pctCompDecreases: l.dec.length, pctCompOver100: l.over.length, prodPctOff: l.prodOff },
+            values: {
+              pctCompDecreases: l.dec.length,
+              pctCompOver100: l.over.length,
+              prodPctOff: l.prodOff,
+            },
             sourceRefs: [l.first.sourceRef],
             filter: shipFilter(l.first.ship),
           }),
@@ -293,7 +355,8 @@ export function calendarOf(b: DatasetBundle): ReportCalendarEntry[] {
         reportDate: r.reportDate,
         sourceRef: r.sourceRef,
       });
-    else if (by.get(r.reportIndex)!.reportDate === null && r.reportDate !== null) by.get(r.reportIndex)!.reportDate = r.reportDate;
+    else if (by.get(r.reportIndex)!.reportDate === null && r.reportDate !== null)
+      by.get(r.reportIndex)!.reportDate = r.reportDate;
   return [...by.values()].sort((a, c) => a.reportIndex - c.reportIndex);
 }
 
@@ -303,7 +366,8 @@ export const PVA21 = defineCheck(
     id: 'PVA-21',
     name: 'Report-week calendar',
     datasets: ['psr-raw', 'pva-workbook'],
-    description: 'Missing reports, repeated ISO weeks, combined weeks and late or unusual report dates.',
+    description:
+      'Missing reports, repeated ISO weeks, combined weeks and late or unusual report dates.',
     logic:
       'Missing report indices and ISO weeks covered by more than one report (High); combined weeks (Info); report ' +
       'dates more than {maxDaysAfterSunday} days after the period’s Sunday or not on {expectedWeekdays} (Info); ' +
@@ -322,17 +386,33 @@ export const PVA21 = defineCheck(
   },
   (ctx, def) => {
     const t = ctx.thresholds;
-    const bundles = ctx.bundles.filter((b) => psrRows(b).length > 0 || (b.structure.pva?.reportCalendar.length ?? 0) > 0);
+    const bundles = ctx.bundles.filter(
+      (b) => psrRows(b).length > 0 || (b.structure.pva?.reportCalendar.length ?? 0) > 0,
+    );
     if (bundles.length === 0) return noPsr(def, ctx);
     const maxDays = numT(t, 'maxDaysAfterSunday', 5);
     const weekdays = listT(t, 'expectedWeekdays', ['Tue', 'Wed', 'Thu', 'Fri']);
     const findings: Finding[] = [];
-    const counts: Record<string, number> = { reports: 0, missing: 0, repeatedWeeks: 0, combined: 0, late: 0, weekday: 0, conflicts: 0 };
+    const counts: Record<string, number> = {
+      reports: 0,
+      missing: 0,
+      repeatedWeeks: 0,
+      combined: 0,
+      late: 0,
+      weekday: 0,
+      conflicts: 0,
+    };
     const weekdayCount: Record<string, number> = {};
     for (const b of bundles) {
       const cal = calendarOf(b);
       counts.reports! += cal.length;
-      const f = (key: string, severity: 'high' | 'review' | 'info', message: string, values: Finding['values'], e?: ReportCalendarEntry): void => {
+      const f = (
+        key: string,
+        severity: 'high' | 'review' | 'info',
+        message: string,
+        values: Finding['values'],
+        e?: ReportCalendarEntry,
+      ): void => {
         findings.push(
           makeFinding(def, t, {
             key,
@@ -342,7 +422,16 @@ export const PVA21 = defineCheck(
             message,
             values,
             ...(e ? { sourceRefs: [e.sourceRef] } : {}),
-            filter: e ? [{ id: `reportWeek=${e.reportIndex}`, kind: 'reportWeekRange', from: e.reportIndex, to: e.reportIndex }] : [],
+            filter: e
+              ? [
+                  {
+                    id: `reportWeek=${e.reportIndex}`,
+                    kind: 'reportWeekRange',
+                    from: e.reportIndex,
+                    to: e.reportIndex,
+                  },
+                ]
+              : [],
           }),
         );
       };
@@ -351,7 +440,12 @@ export const PVA21 = defineCheck(
       for (let r = 1; r <= max; r++)
         if (!idx.includes(r)) {
           counts.missing!++;
-          f(`report:${r}:missing`, 'high', `Report ${r} is missing from the calendar (reports 1–${max}).`, { report: r });
+          f(
+            `report:${r}:missing`,
+            'high',
+            `Report ${r} is missing from the calendar (reports 1–${max}).`,
+            { report: r },
+          );
         }
       const weekOwner = new Map<string, number>();
       for (const c of cal) {
@@ -359,12 +453,24 @@ export const PVA21 = defineCheck(
           const prev = weekOwner.get(w);
           if (prev !== undefined && prev !== c.reportIndex) {
             counts.repeatedWeeks!++;
-            f(`week:${w}`, 'high', `ISO week ${w} is covered by reports ${prev} and ${c.reportIndex}.`, { isoWeek: w }, c);
+            f(
+              `week:${w}`,
+              'high',
+              `ISO week ${w} is covered by reports ${prev} and ${c.reportIndex}.`,
+              { isoWeek: w },
+              c,
+            );
           } else weekOwner.set(w, c.reportIndex);
         }
         if (c.isoWeeks.length > 1) {
           counts.combined!++;
-          f(`report:${c.reportIndex}:combined`, 'info', `Report ${c.reportIndex} (${c.reportWeekLabel}) combines ISO weeks ${c.isoWeeks.join(' + ')}.`, { report: c.reportIndex }, c);
+          f(
+            `report:${c.reportIndex}:combined`,
+            'info',
+            `Report ${c.reportIndex} (${c.reportWeekLabel}) combines ISO weeks ${c.isoWeeks.join(' + ')}.`,
+            { report: c.reportIndex },
+            c,
+          );
         }
         if (!c.reportDate) continue;
         const lastWeek = c.isoWeeks[c.isoWeeks.length - 1];
@@ -376,23 +482,41 @@ export const PVA21 = defineCheck(
           const days = date - (monday + 6);
           if (days > maxDays || days < 0) {
             counts.late!++;
-            f(`report:${c.reportIndex}:late`, 'info', `Report ${c.reportIndex} is dated ${c.reportDate}, ${days} day(s) after the period's Sunday ${serialToIso(monday + 6)} (expected 0–${maxDays}).`, { report: c.reportIndex, days }, c);
+            f(
+              `report:${c.reportIndex}:late`,
+              'info',
+              `Report ${c.reportIndex} is dated ${c.reportDate}, ${days} day(s) after the period's Sunday ${serialToIso(monday + 6)} (expected 0–${maxDays}).`,
+              { report: c.reportIndex, days },
+              c,
+            );
           }
         }
         if (!weekdays.includes(wd)) {
           counts.weekday!++;
-          f(`report:${c.reportIndex}:weekday`, 'info', `Report ${c.reportIndex} is dated on a ${wd} (${c.reportDate}); expected ${weekdays.join('/')}.`, { report: c.reportIndex, weekday: wd }, c);
+          f(
+            `report:${c.reportIndex}:weekday`,
+            'info',
+            `Report ${c.reportIndex} is dated on a ${wd} (${c.reportDate}); expected ${weekdays.join('/')}.`,
+            { report: c.reportIndex, weekday: wd },
+            c,
+          );
         }
       }
       const calDate = new Map(cal.map((c) => [c.reportIndex, c.reportDate]));
       const conflicts = new Map<number, number>();
       for (const r of psrRows(b)) {
         const cd = calDate.get(r.reportIndex);
-        if (r.reportDate && cd && r.reportDate !== cd) conflicts.set(r.reportIndex, (conflicts.get(r.reportIndex) ?? 0) + 1);
+        if (r.reportDate && cd && r.reportDate !== cd)
+          conflicts.set(r.reportIndex, (conflicts.get(r.reportIndex) ?? 0) + 1);
       }
       for (const [rep, n] of conflicts) {
         counts.conflicts!++;
-        f(`report:${rep}:conflict`, 'review', `Report ${rep}: ${n} row(s) carry a report date different from the calendar's ${calDate.get(rep)}.`, { report: rep, rows: n });
+        f(
+          `report:${rep}:conflict`,
+          'review',
+          `Report ${rep}: ${n} row(s) carry a report date different from the calendar's ${calDate.get(rep)}.`,
+          { report: rep, rows: n },
+        );
       }
     }
     for (const [wd, n] of Object.entries(weekdayCount)) counts[`weekday:${wd}`] = n;
@@ -406,7 +530,8 @@ export const PVA25 = defineCheck(
     id: 'PVA-25',
     name: 'Name drift',
     datasets: ['psr-raw', 'pva-workbook'],
-    description: 'The same code carries more than one description across ships, report weeks or sources.',
+    description:
+      'The same code carries more than one description across ships, report weeks or sources.',
     logic:
       'Per code: distinct non-blank PSR descriptions over ships and reports; and team-sheet block titles that differ ' +
       'from the latest PSR description (whitespace-normalised). Falls back to the team master name history.',
@@ -417,7 +542,12 @@ export const PVA25 = defineCheck(
   },
   (ctx, def) => {
     const t = ctx.thresholds;
-    const bundles = ctx.bundles.filter((b) => psrRows(b).length > 0 || teamSheetRows(b).length > 0 || (b.tables.dim_team ?? []).some((d) => d.hasNameDrift));
+    const bundles = ctx.bundles.filter(
+      (b) =>
+        psrRows(b).length > 0 ||
+        teamSheetRows(b).length > 0 ||
+        (b.tables.dim_team ?? []).some((d) => d.hasNameDrift),
+    );
     if (bundles.length === 0) return notEnoughData(def, t, 'no team names in the current scope');
     const norm = (s: string): string => s.replace(/\s+/g, ' ').trim();
     const findings: Finding[] = [];
@@ -441,7 +571,10 @@ export const PVA25 = defineCheck(
       for (const [code, m] of [...names.entries()].sort((a, c) => compareCodes(a[0], c[0]))) {
         if (m.size < 2) continue;
         psrDrift++;
-        const desc = [...m.entries()].map(([n, e]) => `${n} (${[...e.ships].sort().join(', ')}; reports ${Math.min(...e.reports)}–${Math.max(...e.reports)})`);
+        const desc = [...m.entries()].map(
+          ([n, e]) =>
+            `${n} (${[...e.ships].sort().join(', ')}; reports ${Math.min(...e.reports)}–${Math.max(...e.reports)})`,
+        );
         findings.push(
           makeFinding(def, t, {
             key: `psr:${code}`,
@@ -455,7 +588,8 @@ export const PVA25 = defineCheck(
         );
       }
       const titles = new Map<string, string>();
-      for (const r of teamSheetRows(b)) if (!titles.has(r.team)) titles.set(r.team, norm(titleName(r.workstream, r.team)));
+      for (const r of teamSheetRows(b))
+        if (!titles.has(r.team)) titles.set(r.team, norm(titleName(r.workstream, r.team)));
       for (const [code, title] of [...titles.entries()].sort((a, c) => compareCodes(a[0], c[0]))) {
         const l = latest.get(code);
         if (!l || l.name === title) continue;
@@ -489,7 +623,10 @@ export const PVA25 = defineCheck(
           );
         }
     }
-    return makeResult(def, t, findings, { datasetIds: ids(bundles), counts: { psrCodes: psrDrift, titlesDiffering: titleDiff } });
+    return makeResult(def, t, findings, {
+      datasetIds: ids(bundles),
+      counts: { psrCodes: psrDrift, titlesDiffering: titleDiff },
+    });
   },
 );
 
@@ -538,7 +675,8 @@ export const PVA35 = defineCheck(
     name: 'Hull coverage in the PSR',
     datasets: ['psr-raw', 'pva-workbook'],
     description: 'Report weeks with a page per ship: sporadic coverage, late start, early stop.',
-    logic: 'Per ship (incl. ALL), the report weeks with rows; gaps between first and last, start after the first report, stop before the last.',
+    logic:
+      'Per ship (incl. ALL), the report weeks with rows; gaps between first and last, start after the first report, stop before the last.',
     thresholds: [],
     severityRules: [sev('info', 'gap, late start or early stop')],
     entity: 'hull',
@@ -561,7 +699,8 @@ export const PVA35 = defineCheck(
         const l = reps[reps.length - 1]!;
         const gaps = l - f + 1 - reps.length;
         const parts: string[] = [];
-        if (gaps > 0) parts.push(`sporadic: ${reps.length} of ${l - f + 1} reports between ${f} and ${l}`);
+        if (gaps > 0)
+          parts.push(`sporadic: ${reps.length} of ${l - f + 1} reports between ${f} and ${l}`);
         if (f > first) parts.push(`starts at report ${f}`);
         if (l < last) parts.push(`stops at report ${l} (data runs to ${last})`);
         if (parts.length === 0) continue;
@@ -589,7 +728,8 @@ export const PVA36 = defineCheck(
     name: 'Duplicate PSR keys',
     datasets: ['psr-raw', 'pva-workbook'],
     description: 'More than one row per (report, ship, level, code).',
-    logic: 'Groups Code rows by report × ship × code and other rows by report × ship × level × node key, and reports groups with more than one row.',
+    logic:
+      'Groups Code rows by report × ship × code and other rows by report × ship × level × node key, and reports groups with more than one row.',
     thresholds: [],
     severityRules: [sev('review', 'each duplicated key')],
     entity: 'psrLine',
@@ -610,7 +750,11 @@ export const PVA36 = defineCheck(
       for (const [k, list] of by) {
         if (list.length < 2) continue;
         const r = list[0]!;
-        const descs = [...new Set(list.map((x) => `${x.description ?? '(blank)'}${x.class ? ` [${x.class}]` : ''}`))];
+        const descs = [
+          ...new Set(
+            list.map((x) => `${x.description ?? '(blank)'}${x.class ? ` [${x.class}]` : ''}`),
+          ),
+        ];
         findings.push(
           makeFinding(def, t, {
             key: k,

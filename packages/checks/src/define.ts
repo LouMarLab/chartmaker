@@ -62,7 +62,8 @@ export const SHARED = {
     }),
   notComparableTeams: (): ThresholdDef =>
     th('notComparableTeams', 'Not-comparable teams', ['693', '697'], 'code-list', {
-      description: 'Indirect codes reported "as reported" and excluded from productivity comparisons.',
+      description:
+        'Indirect codes reported "as reported" and excluded from productivity comparisons.',
     }),
   minActivePairs: (): ThresholdDef =>
     th('minActivePairs', 'Minimum active pairs', 10, 'count', { min: 0, max: 1000 }),

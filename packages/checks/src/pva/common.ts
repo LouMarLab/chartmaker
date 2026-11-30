@@ -31,10 +31,19 @@ export function hullFilter(hull: string): FilterClause[] {
 
 /** `not-enough-data` for checks without PvA team-sheet data. */
 export function noPva(def: CheckDefinition, ctx: CheckContext): CheckResult {
-  return notEnoughData(def, ctx.thresholds, 'no Planned vs Actual team-sheet rows in the current scope');
+  return notEnoughData(
+    def,
+    ctx.thresholds,
+    'no Planned vs Actual team-sheet rows in the current scope',
+  );
 }
 
 /** `not-enough-data` for checks without rated workstreams. */
 export function noWorkstreams(def: CheckDefinition, ctx: CheckContext, ids: string[]): CheckResult {
-  return notEnoughData(def, ctx.thresholds, 'no workstream with Planned/Actual slots in the current filter', ids);
+  return notEnoughData(
+    def,
+    ctx.thresholds,
+    'no workstream with Planned/Actual slots in the current filter',
+    ids,
+  );
 }

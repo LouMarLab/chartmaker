@@ -20,15 +20,45 @@ type Accessor = (row: Row) => unknown;
 type TableName = 'fact_weekly' | 'fact_psr' | 'fact_assignment' | 'fact_history';
 
 const DATE_FIELDS = new Set([
-  'plannedStart', 'plannedFinish', 'actualStart', 'actualFinish', 'remainingStart', 'remainingFinish',
-  'earlyStart', 'earlyFinish', 'lateFinish', 'dataDate', 'periodStart', 'periodEnd',
+  'plannedStart',
+  'plannedFinish',
+  'actualStart',
+  'actualFinish',
+  'remainingStart',
+  'remainingFinish',
+  'earlyStart',
+  'earlyFinish',
+  'lateFinish',
+  'dataDate',
+  'periodStart',
+  'periodEnd',
 ]);
 
 const COLUMN: Record<TableName, Record<string, string>> = {
   fact_weekly: { dataset: 'datasetId', project: 'sourceProject', reportWeek: 'reportIndex' },
-  fact_psr: { dataset: 'datasetId', project: 'ship', team: 'code', reportWeek: 'reportIndex', reportLabel: 'reportWeekLabel', planned: 'periodProgress', actual: 'periodActual', budget: 'budget' },
-  fact_assignment: { dataset: 'datasetId', resource: 'resourceId', budget: 'budgetHrs', remaining: 'remainingHrs', totalFloat: 'totalFloatHrs' },
-  fact_history: { dataset: 'datasetId', actual: 'actualHrs', weekStart: 'periodStart', weekEnd: 'periodEnd' },
+  fact_psr: {
+    dataset: 'datasetId',
+    project: 'ship',
+    team: 'code',
+    reportWeek: 'reportIndex',
+    reportLabel: 'reportWeekLabel',
+    planned: 'periodProgress',
+    actual: 'periodActual',
+    budget: 'budget',
+  },
+  fact_assignment: {
+    dataset: 'datasetId',
+    resource: 'resourceId',
+    budget: 'budgetHrs',
+    remaining: 'remainingHrs',
+    totalFloat: 'totalFloatHrs',
+  },
+  fact_history: {
+    dataset: 'datasetId',
+    actual: 'actualHrs',
+    weekStart: 'periodStart',
+    weekEnd: 'periodEnd',
+  },
 };
 
 /** Normalises a scope argument (clauses or a full filter state) to the enabled clauses. */
@@ -36,7 +66,10 @@ export function scopeClauses(scope?: readonly FilterClause[] | FilterState | nul
   if (!scope) return [];
   const list = Array.isArray(scope)
     ? [...(scope as readonly FilterClause[])]
-    : [...((scope as FilterState).global?.clauses ?? []), ...((scope as FilterState).crossFilter ?? [])];
+    : [
+        ...((scope as FilterState).global?.clauses ?? []),
+        ...((scope as FilterState).crossFilter ?? []),
+      ];
   return list.filter((c) => c.enabled !== false && c.kind !== 'flagged' && c.kind !== 'rating');
 }
 
@@ -53,16 +86,22 @@ function accessor(table: TableName, field: string, teams: Map<string, DimTeam>):
   const col = COLUMN[table][field];
   if (col) return (r) => r[col];
   if (field === 'family')
-    return (r) => (typeof r.family === 'string' ? r.family : teams.get(String(r.team ?? r.code ?? ''))?.family ?? String(r.team ?? r.code ?? '').slice(0, 2));
+    return (r) =>
+      typeof r.family === 'string'
+        ? r.family
+        : (teams.get(String(r.team ?? r.code ?? ''))?.family ??
+          String(r.team ?? r.code ?? '').slice(0, 2));
   if (field === 'department')
     return (r) => {
       if (r.department !== undefined) return r.department;
       const code = String(r.team ?? r.code ?? '');
       return teams.get(code)?.department ?? departmentOf(code);
     };
-  if (field === 'teamName') return (r) => teams.get(String(r.team ?? r.code ?? ''))?.name ?? r.description ?? null;
+  if (field === 'teamName')
+    return (r) => teams.get(String(r.team ?? r.code ?? ''))?.name ?? r.description ?? null;
   const wbs = /^wbsL([1-6])$/.exec(field);
-  if (wbs && table === 'fact_assignment') return (r) => (r.wbsLevels as string[] | undefined)?.[Number(wbs[1]) - 1] ?? null;
+  if (wbs && table === 'fact_assignment')
+    return (r) => (r.wbsLevels as string[] | undefined)?.[Number(wbs[1]) - 1] ?? null;
   if (field === 'isoWeek' && table === 'fact_assignment') return null;
   return (r) => (field in r ? r[field] : undefined);
 }
@@ -136,11 +175,13 @@ function predicate(
       if (!a || !rows.some((r) => a(r) !== undefined)) return null;
       const weeks = rows.map((r) => String(a(r))).filter((w) => /^\d{4}-W\d{2}$/.test(w));
       const latest = weeks.reduce((m, w) => (w > m ? w : m), '');
-      const anchor = c.anchor && c.anchor !== 'latestWeek' && c.anchor !== 'dataDate' ? c.anchor : latest;
+      const anchor =
+        c.anchor && c.anchor !== 'latestWeek' && c.anchor !== 'dataDate' ? c.anchor : latest;
       const anchorMon = mondayOfIsoWeek(anchor);
       return (r) => {
         const w = String(a(r));
-        if (c.preset === 'custom') return (c.from === undefined || w >= c.from) && (c.to === undefined || w <= c.to);
+        if (c.preset === 'custom')
+          return (c.from === undefined || w >= c.from) && (c.to === undefined || w <= c.to);
         if (c.preset === 'quarter') return quarterOf(w) === c.quarter;
         if (anchorMon === null) return true;
         const mon = mondayOfIsoWeek(w);
@@ -160,7 +201,11 @@ function predicate(
       const needle = c.text.toLowerCase();
       return (r) => {
         const v = String(a(r) ?? '').toLowerCase();
-        return c.match === 'equals' ? v === needle : c.match === 'startsWith' ? v.startsWith(needle) : v.includes(needle);
+        return c.match === 'equals'
+          ? v === needle
+          : c.match === 'startsWith'
+            ? v.startsWith(needle)
+            : v.includes(needle);
       };
     }
     case 'tree': {
@@ -170,7 +215,11 @@ function predicate(
           : (r) => {
               const team = String(r.team ?? r.code ?? '');
               const d = teams.get(team);
-              const dept = (r.department as string | null | undefined) ?? d?.department ?? departmentOf(team) ?? '';
+              const dept =
+                (r.department as string | null | undefined) ??
+                d?.department ??
+                departmentOf(team) ??
+                '';
               const fam = (r.family as string | undefined) ?? d?.family ?? team.slice(0, 2);
               return [dept ?? '', fam, team, String(r.subTeam ?? '')];
             };
@@ -180,7 +229,10 @@ function predicate(
       const under = (p: string[], sel: string[]): boolean => sel.every((x, i) => p[i] === x);
       return (r) => {
         const p = pathOf(r);
-        return (inc.length === 0 || inc.some((s) => under(p, s.path))) && !exc.some((s) => under(p, s.path));
+        return (
+          (inc.length === 0 || inc.some((s) => under(p, s.path))) &&
+          !exc.some((s) => under(p, s.path))
+        );
       };
     }
     default:
@@ -192,18 +244,26 @@ function predicate(
  * Returns bundles whose fact tables keep only the rows matching every clause (dimension tables and structure facts
  * are kept). Without clauses the input is returned unchanged.
  */
-export function applyScope(bundles: readonly DatasetBundle[], clauses: readonly FilterClause[]): DatasetBundle[] {
+export function applyScope(
+  bundles: readonly DatasetBundle[],
+  clauses: readonly FilterClause[],
+): DatasetBundle[] {
   if (clauses.length === 0) return [...bundles];
   const teams = new Map<string, DimTeam>();
-  for (const b of bundles) for (const t of b.tables.dim_team ?? []) if (!teams.has(t.code)) teams.set(t.code, t);
+  for (const b of bundles)
+    for (const t of b.tables.dim_team ?? []) if (!teams.has(t.code)) teams.set(t.code, t);
   return bundles.map((b) => {
     const tables: CanonicalTables = { ...b.tables };
     for (const name of ['fact_weekly', 'fact_psr', 'fact_assignment', 'fact_history'] as const) {
       const rows = b.tables[name] as Row[] | undefined;
       if (!rows || rows.length === 0) continue;
-      const preds = clauses.map((c) => predicate(c, name, rows, teams)).filter((p): p is (r: Row) => boolean => p !== null);
+      const preds = clauses
+        .map((c) => predicate(c, name, rows, teams))
+        .filter((p): p is (r: Row) => boolean => p !== null);
       if (preds.length === 0) continue;
-      (tables as unknown as Record<string, unknown>)[name] = rows.filter((r) => preds.every((p) => p(r)));
+      (tables as unknown as Record<string, unknown>)[name] = rows.filter((r) =>
+        preds.every((p) => p(r)),
+      );
     }
     return { ...b, tables };
   });

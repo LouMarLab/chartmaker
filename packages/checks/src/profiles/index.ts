@@ -79,7 +79,8 @@ export function validateThresholdValue(t: ThresholdDef, value: unknown): string 
   }
   if (typeof t.default === 'string') {
     if (typeof value !== 'string') return `${t.label} must be text`;
-    if (t.options && !t.options.includes(value)) return `${t.label} must be one of ${t.options.join(', ')}`;
+    if (t.options && !t.options.includes(value))
+      return `${t.label} must be one of ${t.options.join(', ')}`;
     return null;
   }
   if (typeof value !== 'number' || !Number.isFinite(value)) return `${t.label} must be a number`;
@@ -112,10 +113,13 @@ export function validateProfile(
     }
   }
   for (const id of profile.disabledChecks ?? [])
-    if (!byId.has(id)) issues.push({ checkId: id, key: '', message: `unknown check ${id} in disabledChecks` });
+    if (!byId.has(id))
+      issues.push({ checkId: id, key: '', message: `unknown check ${id} in disabledChecks` });
   for (const [id, s] of Object.entries(profile.severityOverrides ?? {})) {
-    if (!byId.has(id)) issues.push({ checkId: id, key: '', message: `unknown check ${id} in severityOverrides` });
-    else if (!['info', 'review', 'high'].includes(s)) issues.push({ checkId: id, key: '', message: `invalid severity ${String(s)}` });
+    if (!byId.has(id))
+      issues.push({ checkId: id, key: '', message: `unknown check ${id} in severityOverrides` });
+    else if (!['info', 'review', 'high'].includes(s))
+      issues.push({ checkId: id, key: '', message: `invalid severity ${String(s)}` });
   }
   return issues;
 }

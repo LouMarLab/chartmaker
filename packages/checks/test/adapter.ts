@@ -20,7 +20,20 @@ import type {
 import { isoWeekKeyOfSerial, serialToIso } from '../src/util/dates';
 
 /** Default counted hulls (workbook Inputs H44:H57). */
-export const COUNTED_HULLS = ['S.033', 'S.034', 'S.035', 'S.036', 'S.037', 'S.038', 'S.040', 'S.041', 'S.042', 'ST02', 'T.120', 'T.121'];
+export const COUNTED_HULLS = [
+  'S.033',
+  'S.034',
+  'S.035',
+  'S.036',
+  'S.037',
+  'S.038',
+  'S.040',
+  'S.041',
+  'S.042',
+  'ST02',
+  'T.120',
+  'T.121',
+];
 
 /** Project normalisation (DATA_DICTIONARY §1.7): canonical hull and copy flag. */
 export function canonicalProject(raw: string): { hull: string; isCopy: boolean } {
@@ -38,7 +51,8 @@ export function canonicalProject(raw: string): { hull: string; isCopy: boolean }
 /** Cell kind of a numeric slot value. */
 export function kindOf(v: number | string | null | undefined): CellKind {
   if (v === null || v === undefined || v === '') return 'blank';
-  if (typeof v === 'string') return v === '#N/A' ? 'na' : v.startsWith('#') ? 'value-error' : 'text';
+  if (typeof v === 'string')
+    return v === '#N/A' ? 'na' : v.startsWith('#') ? 'value-error' : 'text';
   return v === 0 ? 'zero' : v < 0 ? 'negative' : 'number';
 }
 
@@ -104,7 +118,12 @@ export function weeklyRow(w: WeeklyIn, datasetId = 'pva', fileName = 'pva.xlsx')
 }
 
 /** Empty bundle of a kind. */
-export function emptyBundle(kind: DatasetKind, id: string, fileName = `${id}.xlsx`, uploadedAt = '2026-11-30T00:00:00Z'): DatasetBundle {
+export function emptyBundle(
+  kind: DatasetKind,
+  id: string,
+  fileName = `${id}.xlsx`,
+  uploadedAt = '2026-11-30T00:00:00Z',
+): DatasetBundle {
   return {
     meta: {
       id,
@@ -124,7 +143,14 @@ export function emptyBundle(kind: DatasetKind, id: string, fileName = `${id}.xls
 /** A PvA bundle from compact weekly rows (and optional PSR rows / blocks). */
 export function pvaBundle(
   rows: readonly WeeklyIn[],
-  opts: { id?: string; fileName?: string; psr?: readonly PsrIn[]; blocks?: PvaBlock[]; lastReport?: number; teams?: DimTeam[] } = {},
+  opts: {
+    id?: string;
+    fileName?: string;
+    psr?: readonly PsrIn[];
+    blocks?: PvaBlock[];
+    lastReport?: number;
+    teams?: DimTeam[];
+  } = {},
 ): DatasetBundle {
   const id = opts.id ?? 'pva';
   const fileName = opts.fileName ?? 'pva.xlsx';
@@ -208,7 +234,11 @@ export function psrRow(p: PsrIn, datasetId = 'psr', fileName = 'psr.xlsx'): Fact
 }
 
 /** A PSR-only bundle. */
-export function psrBundle(rows: readonly PsrIn[], id = 'psr', fileName = 'psr.xlsx'): DatasetBundle {
+export function psrBundle(
+  rows: readonly PsrIn[],
+  id = 'psr',
+  fileName = 'psr.xlsx',
+): DatasetBundle {
   const b = emptyBundle('psr-raw', id, fileName);
   b.tables.fact_psr = rows.map((r) => psrRow(r, id, fileName));
   return b;
@@ -273,7 +303,9 @@ export function assignmentRow(a: AsgIn, datasetId = 'asg', fileName = 'asg.xlsx'
   const name = a.activityName ?? `Activity ${id}`;
   const br = /\[([^\]]*)\]\s*$/.exec(name);
   const wbs = a.wbs ?? `${project}.07.BLK.DCNS.001.02`;
-  const rest = wbs.startsWith(`${project}.`) ? wbs.slice(project.length + 1).split('.') : wbs.split('.');
+  const rest = wbs.startsWith(`${project}.`)
+    ? wbs.slice(project.length + 1).split('.')
+    : wbs.split('.');
   const cal = a.calendarHrsPerWeek === undefined ? 40 : a.calendarHrsPerWeek;
   const tf = a.totalFloatHrs === undefined ? null : a.totalFloatHrs;
   return {
@@ -327,7 +359,12 @@ export function assignmentRow(a: AsgIn, datasetId = 'asg', fileName = 'asg.xlsx'
 }
 
 /** An assignment bundle. */
-export function asgBundle(rows: readonly AsgIn[], id = 'asg', fileName = 'asg.xlsx', uploadedAt = '2026-11-30T00:00:00Z'): DatasetBundle {
+export function asgBundle(
+  rows: readonly AsgIn[],
+  id = 'asg',
+  fileName = 'asg.xlsx',
+  uploadedAt = '2026-11-30T00:00:00Z',
+): DatasetBundle {
   const b = emptyBundle('p6-assignments', id, fileName, uploadedAt);
   b.tables.fact_assignment = rows.map((r) => assignmentRow(r, id, fileName));
   return b;
@@ -347,7 +384,13 @@ export interface HistIn {
 }
 
 /** Full `FactHistory` with derived fields. */
-export function historyRow(h: HistIn, datasetId = 'hist', fileName = 'hist.xlsx', counted = COUNTED_HULLS, dataDate = 46341): FactHistory {
+export function historyRow(
+  h: HistIn,
+  datasetId = 'hist',
+  fileName = 'hist.xlsx',
+  counted = COUNTED_HULLS,
+  dataDate = 46341,
+): FactHistory {
   const project = h.project ?? 'S.040';
   const team = h.team ?? '612';
   const { hull, isCopy } = canonicalProject(project);
@@ -356,7 +399,9 @@ export function historyRow(h: HistIn, datasetId = 'hist', fileName = 'hist.xlsx'
     project,
     hull,
     isCopy,
-    projectGroup: h.projectGroup ?? (['S.040', 'S.041', 'S.042'].includes(project) ? 'In Scope' : 'Other Project'),
+    projectGroup:
+      h.projectGroup ??
+      (['S.040', 'S.041', 'S.042'].includes(project) ? 'In Scope' : 'Other Project'),
     periodName: h.periodName ?? serialToIso(h.periodStart),
     periodStart: h.periodStart,
     periodEnd: h.periodEnd ?? h.periodStart + 6,
@@ -374,14 +419,23 @@ export function historyRow(h: HistIn, datasetId = 'hist', fileName = 'hist.xlsx'
 }
 
 /** A history bundle. */
-export function histBundle(rows: readonly HistIn[], id = 'hist', fileName = 'hist.xlsx', uploadedAt = '2026-11-30T00:00:00Z'): DatasetBundle {
+export function histBundle(
+  rows: readonly HistIn[],
+  id = 'hist',
+  fileName = 'hist.xlsx',
+  uploadedAt = '2026-11-30T00:00:00Z',
+): DatasetBundle {
   const b = emptyBundle('p6-history', id, fileName, uploadedAt);
   b.tables.fact_history = rows.map((r) => historyRow(r, id, fileName));
   return b;
 }
 
 /** A rebalancing-inputs bundle with the workbook defaults (optionally overridden). */
-export function rebalanceInputsBundle(over: Partial<RebalancingWorkbookInputs> = {}, id = 'rb', fileName = 'rb.xlsx'): DatasetBundle {
+export function rebalanceInputsBundle(
+  over: Partial<RebalancingWorkbookInputs> = {},
+  id = 'rb',
+  fileName = 'rb.xlsx',
+): DatasetBundle {
   const b = emptyBundle('rebalancing-workbook', id, fileName);
   b.tables.rebalancing_inputs = {
     projects: [

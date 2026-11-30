@@ -16,7 +16,9 @@ import type { CheckContext } from '../types';
 
 /** Bundles with at least one `fact_weekly` row from a PvA team sheet. */
 export function pvaBundles(ctx: CheckContext): DatasetBundle[] {
-  return ctx.bundles.filter((b) => (b.tables.fact_weekly ?? []).some((r) => r.source === 'pva-team-sheet'));
+  return ctx.bundles.filter((b) =>
+    (b.tables.fact_weekly ?? []).some((r) => r.source === 'pva-team-sheet'),
+  );
 }
 
 /** Bundles with PSR long-table rows. */
@@ -79,7 +81,11 @@ export function chronological(bundles: readonly DatasetBundle[]): DatasetBundle[
   return bundles
     .map((b, i) => ({ b, i }))
     .sort((x, y) =>
-      x.b.meta.uploadedAt < y.b.meta.uploadedAt ? -1 : x.b.meta.uploadedAt > y.b.meta.uploadedAt ? 1 : x.i - y.i,
+      x.b.meta.uploadedAt < y.b.meta.uploadedAt
+        ? -1
+        : x.b.meta.uploadedAt > y.b.meta.uploadedAt
+          ? 1
+          : x.i - y.i,
     )
     .map((x) => x.b);
 }
@@ -91,7 +97,8 @@ export function teamNameOf(ctx: CheckContext, code: string): string | undefined 
   if (!names) {
     names = new Map<string, string>();
     for (const b of ctx.bundles)
-      for (const t of b.tables.dim_team ?? []) if (t.name && !names.has(t.code)) names.set(t.code, t.name);
+      for (const t of b.tables.dim_team ?? [])
+        if (t.name && !names.has(t.code)) names.set(t.code, t.name);
     ctx.cache.set(key, names);
   }
   return names.get(code);
@@ -107,7 +114,12 @@ export function teamLabel(ctx: CheckContext, code: string, fallbackName?: string
 export function titleName(title: string, code: string): string {
   const t = title.trim();
   if (!t.startsWith(code)) return t;
-  return t.slice(code.length).replace(/^\s*[-–]\s*/, '').trim() || t;
+  return (
+    t
+      .slice(code.length)
+      .replace(/^\s*[-–]\s*/, '')
+      .trim() || t
+  );
 }
 
 /** Row sourceRef for a table row (`fileName`, `sheet`, `row`). */
@@ -131,5 +143,7 @@ export function refRow(ref: SourceRef | undefined): number {
  * else the most recently uploaded one.
  */
 export function pairedHistory(hist: readonly DatasetBundle[], asg: DatasetBundle): DatasetBundle {
-  return hist.find((h) => h.meta.fileName === asg.meta.fileName) ?? chronological(hist)[hist.length - 1]!;
+  return (
+    hist.find((h) => h.meta.fileName === asg.meta.fileName) ?? chronological(hist)[hist.length - 1]!
+  );
 }

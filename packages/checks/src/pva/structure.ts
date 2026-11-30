@@ -19,7 +19,13 @@ import { ids, psrBundles, psrRows, pvaBundles, teamSheetRows } from '../util/bun
 import { fmtHours, fmtPct } from '../util/format';
 import { listT, makeFinding, makeResult, notEnoughData, numT } from '../util/result';
 import { noPva, sheetFilter, wsFilter } from './common';
-import { isFixedPriceCode, PVA_SLOTS, type PvaMetrics, type ScodeRow, type Workstream } from './model';
+import {
+  isFixedPriceCode,
+  PVA_SLOTS,
+  type PvaMetrics,
+  type ScodeRow,
+  type Workstream,
+} from './model';
 import { pvaModels, pvaReviews } from './review';
 
 function structured(ctx: CheckContext): DatasetBundle[] {
@@ -27,7 +33,11 @@ function structured(ctx: CheckContext): DatasetBundle[] {
 }
 
 function noStructure(def: CheckDefinition, ctx: CheckContext): CheckResult {
-  return notEnoughData(def, ctx.thresholds, 'the upload carries no Planned vs Actual sheet layout (block headers and totals)');
+  return notEnoughData(
+    def,
+    ctx.thresholds,
+    'the upload carries no Planned vs Actual sheet layout (block headers and totals)',
+  );
 }
 
 function rangeText(cells: readonly string[]): string {
@@ -41,13 +51,17 @@ export function headerIssues(block: PvaBlock): {
   duplicates: number[];
   skipped: number[];
 } {
-  const mismatched = block.header.filter((h) => h.reportIndex !== null && h.reportIndex !== h.position);
+  const mismatched = block.header.filter(
+    (h) => h.reportIndex !== null && h.reportIndex !== h.position,
+  );
   const seen = new Map<number, number>();
-  for (const h of block.header) if (h.reportIndex !== null) seen.set(h.reportIndex, (seen.get(h.reportIndex) ?? 0) + 1);
+  for (const h of block.header)
+    if (h.reportIndex !== null) seen.set(h.reportIndex, (seen.get(h.reportIndex) ?? 0) + 1);
   const duplicates = [...seen.entries()].filter(([, n]) => n > 1).map(([k]) => k);
   const skipped: number[] = [];
   const nums = block.header.map((h) => h.reportIndex).filter((n): n is number => n !== null);
-  for (let i = 1; i < nums.length; i++) for (let k = nums[i - 1]! + 1; k < nums[i]!; k++) skipped.push(k);
+  for (let i = 1; i < nums.length; i++)
+    for (let k = nums[i - 1]! + 1; k < nums[i]!; k++) skipped.push(k);
   return { mismatched, duplicates, skipped };
 }
 
@@ -57,7 +71,8 @@ export const PVA14 = defineCheck(
     id: 'PVA-14',
     name: 'Week header label ≠ position',
     datasets: ['pva-workbook'],
-    description: 'Week header labels that disagree with their column position, are duplicated or skip numbers.',
+    description:
+      'Week header labels that disagree with their column position, are duplicated or skip numbers.',
     logic:
       'Per block, header label `Week N` ≠ its column position, duplicated labels, skipped labels. The label is the ' +
       'report week (verified 13,797 / 0 against the PSR); values are mapped by label.',
@@ -143,8 +158,12 @@ export const PVA14 = defineCheck(
               skipped: skipped.join(','),
               cells,
             },
-            sourceRefs: cells ? [{ fileName: b.meta.fileName, sheet: blk.sheet, range: cells }] : [blk.sourceRef],
-            filter: blk.isAllTables ? sheetFilter(blk.sheet) : wsFilter({ sheet: blk.sheet, code: blk.workstream }),
+            sourceRefs: cells
+              ? [{ fileName: b.meta.fileName, sheet: blk.sheet, range: cells }]
+              : [blk.sourceRef],
+            filter: blk.isAllTables
+              ? sheetFilter(blk.sheet)
+              : wsFilter({ sheet: blk.sheet, code: blk.workstream }),
           }),
         );
       }
@@ -154,7 +173,10 @@ export const PVA14 = defineCheck(
 );
 
 /** Totals by column position of S-code rows (Excel semantics: `null` = #N/A when no numeric value). */
-export function columnTotals(rows: readonly ScodeRow[]): { planned: (number | null)[]; actual: (number | null)[] } {
+export function columnTotals(rows: readonly ScodeRow[]): {
+  planned: (number | null)[];
+  actual: (number | null)[];
+} {
   const planned: (number | null)[] = [];
   const actual: (number | null)[] = [];
   for (let i = 0; i < PVA_SLOTS; i++) {
@@ -203,7 +225,8 @@ export const PVA15 = defineCheck(
     id: 'PVA-15',
     name: 'Totals reconciliation',
     datasets: ['pva-workbook'],
-    description: 'Block totals, ALL TABLES totals and cumulative rows recomputed from the S-code rows.',
+    description:
+      'Block totals, ALL TABLES totals and cumulative rows recomputed from the S-code rows.',
     logic:
       'Recompute block totals, ALL TABLES totals and cumulative rows from the S-code rows by column with Excel ' +
       'semantics (#N/A when no S-code value in the column); compare with the reported rows; |difference| > ' +
@@ -217,7 +240,8 @@ export const PVA15 = defineCheck(
   (ctx, def) => {
     const t = ctx.thresholds;
     const bundles = structured(ctx);
-    if (bundles.length === 0) return pvaBundles(ctx).length === 0 ? noPva(def, ctx) : noStructure(def, ctx);
+    if (bundles.length === 0)
+      return pvaBundles(ctx).length === 0 ? noPva(def, ctx) : noStructure(def, ctx);
     const tol = numT(t, 'tolerance', 0.5);
     const findings: Finding[] = [];
     let compared = 0;
@@ -244,7 +268,9 @@ export const PVA15 = defineCheck(
             const bad = v === null || c === null ? v !== c : Math.abs(v - c) > tol;
             if (!bad) continue;
             if (v !== null && c !== null) maxDiff = Math.max(maxDiff, Math.abs(v - c));
-            diffs.push(`${rr.label} position ${p}: reported ${v === null ? '#N/A' : fmtHours(v)}, recomputed ${c === null ? '#N/A' : fmtHours(c)}`);
+            diffs.push(
+              `${rr.label} position ${p}: reported ${v === null ? '#N/A' : fmtHours(v)}, recomputed ${c === null ? '#N/A' : fmtHours(c)}`,
+            );
           }
         }
         if (diffs.length === 0) continue;
@@ -258,12 +284,17 @@ export const PVA15 = defineCheck(
             values: { differences: diffs.length, maxDifference: maxDiff },
             hours: maxDiff,
             sourceRefs: blk.reportedRows.map((r) => r.sourceRef),
-            filter: blk.isAllTables ? sheetFilter(blk.sheet) : wsFilter({ sheet: blk.sheet, code: blk.workstream }),
+            filter: blk.isAllTables
+              ? sheetFilter(blk.sheet)
+              : wsFilter({ sheet: blk.sheet, code: blk.workstream }),
           }),
         );
       }
     }
-    return makeResult(def, t, findings, { datasetIds: ids(bundles), counts: { cellsCompared: compared } });
+    return makeResult(def, t, findings, {
+      datasetIds: ids(bundles),
+      counts: { cellsCompared: compared },
+    });
   },
 );
 
@@ -286,7 +317,8 @@ export const PVA24 = defineCheck(
   (ctx, def) => {
     const t = ctx.thresholds;
     const bundles = structured(ctx);
-    if (bundles.length === 0) return pvaBundles(ctx).length === 0 ? noPva(def, ctx) : noStructure(def, ctx);
+    if (bundles.length === 0)
+      return pvaBundles(ctx).length === 0 ? noPva(def, ctx) : noStructure(def, ctx);
     const tol = numT(t, 'tolerance', 0.5);
     const findings: Finding[] = [];
     for (const b of bundles) {
@@ -309,7 +341,10 @@ export const PVA24 = defineCheck(
           for (const [p, v] of byPosition(all, reported)) {
             const s = sumByPos.get(p) ?? null;
             const bad = v === null || s === null ? v !== s : Math.abs(v - s) > tol;
-            if (bad) diffs.push(`${reported.label} position ${p}: ALL TABLES ${v === null ? '#N/A' : fmtHours(v)} vs Σ blocks ${s === null ? '#N/A' : fmtHours(s)}`);
+            if (bad)
+              diffs.push(
+                `${reported.label} position ${p}: ALL TABLES ${v === null ? '#N/A' : fmtHours(v)} vs Σ blocks ${s === null ? '#N/A' : fmtHours(s)}`,
+              );
           }
         }
         if (diffs.length === 0) continue;
@@ -342,7 +377,8 @@ export const PVA17 = defineCheck(
     id: 'PVA-17',
     name: 'Excluded from productivity comparisons',
     datasets: ['pva-workbook', 'psr-raw'],
-    description: 'Indirect, supervisor, fixed-price and not-comparable codes left out of productivity comparisons.',
+    description:
+      'Indirect, supervisor, fixed-price and not-comparable codes left out of productivity comparisons.',
     logic:
       'Lists codes excluded from productivity comparisons: fixed-price 7xx contracts (rows without Actual are ' +
       'expected), supervisors 6x0, Indirect codes (team master) and the not-comparable list {notComparableTeams}.',
@@ -361,7 +397,8 @@ export const PVA17 = defineCheck(
     const classOf = new Map<string, { cls: string | null; comparable: boolean | null }>();
     for (const b of ctx.bundles)
       for (const d of b.tables.dim_team ?? [])
-        if (!classOf.has(d.code)) classOf.set(d.code, { cls: d.class, comparable: d.comparableForProductivity });
+        if (!classOf.has(d.code))
+          classOf.set(d.code, { cls: d.class, comparable: d.comparableForProductivity });
     for (const b of bundles) {
       // Fixed-price sheets: blocks, blank Actual cells and #N/A Actual totals – expected.
       const rows = teamSheetRows(b).filter((r) => isFixedPriceCode(r.team));
@@ -374,7 +411,8 @@ export const PVA17 = defineCheck(
         for (const blk of b.structure.pva?.blocks ?? [])
           if (blk.sheet === sheet)
             for (const rr of blk.reportedRows)
-              if (rr.measure === 'actual') naActual += Object.values(rr.kindsByReport).filter((k) => k === 'na').length;
+              if (rr.measure === 'actual')
+                naActual += Object.values(rr.kindsByReport).filter((k) => k === 'na').length;
         findings.push(
           makeFinding(def, t, {
             key: `sheet:${sheet}`,
@@ -397,10 +435,12 @@ export const PVA17 = defineCheck(
         if (!/^6\d\d$/.test(code)) continue;
         const info = classOf.get(code);
         let reason: string | null = null;
-        if (notComparable.includes(code)) reason = `in the not-comparable list (${notComparable.join(', ')})`;
+        if (notComparable.includes(code))
+          reason = `in the not-comparable list (${notComparable.join(', ')})`;
         else if (isSupervisorCode(code)) reason = 'a supervisor code (6x0)';
         else if (info?.cls === 'Indirect') reason = 'an Indirect code';
-        else if (info && info.comparable === false) reason = 'marked not comparable in the team master';
+        else if (info && info.comparable === false)
+          reason = 'marked not comparable in the team master';
         if (!reason) continue;
         if (findings.some((f) => f.entity.key === code)) continue;
         findings.push(
@@ -411,7 +451,15 @@ export const PVA17 = defineCheck(
             severity: 'info',
             message: `${code} is excluded from productivity comparisons: it is ${reason}.`,
             values: { reason },
-            filter: [{ id: `team=${code}`, kind: 'values', field: 'team', mode: 'include', values: [code] }],
+            filter: [
+              {
+                id: `team=${code}`,
+                kind: 'values',
+                field: 'team',
+                mode: 'include',
+                values: [code],
+              },
+            ],
           }),
         );
       }
@@ -447,7 +495,8 @@ export const PVA27 = defineCheck(
     id: 'PVA-27',
     name: 'Report weeks missing from a team sheet',
     datasets: ['pva-workbook', 'psr-raw'],
-    description: "PSR report weeks for a sheet's codes that are absent from the sheet's block headers.",
+    description:
+      "PSR report weeks for a sheet's codes that are absent from the sheet's block headers.",
     logic:
       "Report weeks present in the PSR Code rows for a sheet's codes but absent from the sheet's sub-block header " +
       'labels (610/620: reports 42 and 43 were overwritten by 44–45).',
@@ -462,7 +511,8 @@ export const PVA27 = defineCheck(
     const bundles = pvaBundles(ctx);
     if (bundles.length === 0) return noPva(def, ctx);
     const psr = psrBundles(ctx);
-    if (psr.length === 0) return notEnoughData(def, t, 'no PSR rows to compare the team sheets with', ids(bundles));
+    if (psr.length === 0)
+      return notEnoughData(def, t, 'no PSR rows to compare the team sheets with', ids(bundles));
     const findings: Finding[] = [];
     for (const b of bundles) {
       const p = psrRows(b).length > 0 ? psrRows(b) : psr.flatMap((x) => psrRows(x));
@@ -475,7 +525,11 @@ export const PVA27 = defineCheck(
       }
       for (const [sheet, codes] of codesBySheet) {
         const have = reports.get(sheet) ?? new Set<number>();
-        const psrReports = new Set(p.filter((r) => r.level === 'Code' && r.code !== null && codes.has(r.code)).map((r) => r.reportIndex));
+        const psrReports = new Set(
+          p
+            .filter((r) => r.level === 'Code' && r.code !== null && codes.has(r.code))
+            .map((r) => r.reportIndex),
+        );
         const missing = [...psrReports].filter((r) => !have.has(r)).sort((x, y) => x - y);
         if (missing.length === 0) continue;
         findings.push(
@@ -501,8 +555,10 @@ export const PVA28 = defineCheck(
     id: 'PVA-28',
     name: 'ALL TABLES labels disagree with sub-block labels',
     datasets: ['pva-workbook'],
-    description: "The ALL TABLES header label set differs from the sub-blocks' label set on the same sheet.",
-    logic: "Compares the set of `Week N` labels of the ALL TABLES header with the union of the sub-blocks' labels.",
+    description:
+      "The ALL TABLES header label set differs from the sub-blocks' label set on the same sheet.",
+    logic:
+      "Compares the set of `Week N` labels of the ALL TABLES header with the union of the sub-blocks' labels.",
     thresholds: [],
     severityRules: [sev('review', 'label sets differ')],
     entity: 'sheet',
@@ -512,12 +568,15 @@ export const PVA28 = defineCheck(
   (ctx, def) => {
     const t = ctx.thresholds;
     const bundles = structured(ctx);
-    if (bundles.length === 0) return pvaBundles(ctx).length === 0 ? noPva(def, ctx) : noStructure(def, ctx);
+    if (bundles.length === 0)
+      return pvaBundles(ctx).length === 0 ? noPva(def, ctx) : noStructure(def, ctx);
     const findings: Finding[] = [];
     for (const b of bundles) {
       const blocks = b.structure.pva!.blocks;
       for (const all of blocks.filter((x) => x.isAllTables)) {
-        const allSet = new Set(all.header.map((h) => h.reportIndex).filter((x): x is number => x !== null));
+        const allSet = new Set(
+          all.header.map((h) => h.reportIndex).filter((x): x is number => x !== null),
+        );
         const subSet = new Set(
           blocks
             .filter((x) => !x.isAllTables && x.sheet === all.sheet)
@@ -571,14 +630,19 @@ function warningCheck(
           label: w.code,
           datasetId: b.meta.id,
           severity: 'info',
-          message: `${w.message}${w.count !== undefined ? ` (${fmtHours(w.count)} cell(s))` : ''}.`.replace(/\.\.$/, '.'),
-          values: { code: w.code, count: w.count ?? (w.sourceRefs?.length ?? 1) },
+          message:
+            `${w.message}${w.count !== undefined ? ` (${fmtHours(w.count)} cell(s))` : ''}.`.replace(
+              /\.\.$/,
+              '.',
+            ),
+          values: { code: w.code, count: w.count ?? w.sourceRefs?.length ?? 1 },
           sourceRefs: w.sourceRefs ?? [],
           filter: [],
         }),
       );
     }
-    if (b.report.items.some((i) => i.reasonCode !== undefined && codes(i.reasonCode))) evidence = true;
+    if (b.report.items.some((i) => i.reasonCode !== undefined && codes(i.reasonCode)))
+      evidence = true;
   }
   if (requireEvidence && !evidence)
     return notEnoughData(def, t, 'the parser reported no inventory for this audit', ids(bundles));
@@ -592,7 +656,8 @@ export const PVA30 = defineCheck(
     name: 'Hard-coded totals',
     datasets: ['pva-workbook'],
     description: 'Total cells holding a value where the block pattern expects a formula.',
-    logic: 'Reads the parser warnings `hardcoded-total` (values where a total formula is expected); they reconcile (PVA-15).',
+    logic:
+      'Reads the parser warnings `hardcoded-total` (values where a total formula is expected); they reconcile (PVA-15).',
     thresholds: [],
     severityRules: [sev('info', 'each hard-coded range')],
     entity: 'cell',
@@ -608,7 +673,8 @@ export const PVA31 = defineCheck(
     id: 'PVA-31',
     name: 'Uncached or stale formula values',
     datasets: ['pva-workbook'],
-    description: 'Formula cells without a cached value, and cached values that disagree with recomputation.',
+    description:
+      'Formula cells without a cached value, and cached values that disagree with recomputation.',
     logic:
       'Reads the parser warnings `uncached-formula` and `stale-cache`; the app always recomputes, which explains ' +
       'differences with what Excel shows before recalculation.',
@@ -618,7 +684,8 @@ export const PVA31 = defineCheck(
     showMeChartPresetId: 'quality.register',
     structural: true,
   },
-  (ctx, def) => warningCheck(def, ctx, (c) => c === 'uncached-formula' || c === 'stale-cache', false),
+  (ctx, def) =>
+    warningCheck(def, ctx, (c) => c === 'uncached-formula' || c === 'stale-cache', false),
 );
 
 /** PVA-32 Dashboard KPI errors and stale labels. */
@@ -627,7 +694,8 @@ export const PVA32 = defineCheck(
     id: 'PVA-32',
     name: 'Dashboard KPI errors and stale labels',
     datasets: ['pva-workbook'],
-    description: 'Error values in team-sheet dashboard KPIs and stale "Latest week with data" labels.',
+    description:
+      'Error values in team-sheet dashboard KPIs and stale "Latest week with data" labels.',
     logic:
       'Dashboard KPI cells (`BH9`/`BJ9`) whose cached value is an error, plus parser warnings `stale-label` ("Latest ' +
       'week with data" ≠ the last report week present).',
@@ -671,7 +739,8 @@ export const PVA33 = defineCheck(
     id: 'PVA-33',
     name: 'Chart reference audit',
     datasets: ['pva-workbook'],
-    description: 'Workbook charts whose titles, bands, series names or category labels are inconsistent.',
+    description:
+      'Workbook charts whose titles, bands, series names or category labels are inconsistent.',
     logic:
       'Reads the parser chart-inventory warnings (`chart-*` codes): titles naming another code than the referenced ' +
       'block, charts in the wrong dashboard band, series without names, category labels from trapped headers.',
@@ -743,7 +812,8 @@ export const PVA38 = defineCheck(
     const t = ctx.thresholds;
     const bundles = pvaBundles(ctx).filter((b) => b.structure.pva?.reviewSheet);
     if (pvaBundles(ctx).length === 0) return noPva(def, ctx);
-    if (bundles.length === 0) return notEnoughData(def, t, 'the workbook has no 610-690 Review sheet');
+    if (bundles.length === 0)
+      return notEnoughData(def, t, 'the workbook has no 610-690 Review sheet');
     const reviews = pvaReviews(ctx, t);
     const findings: Finding[] = [];
     const counts = { valuesCompared: 0, valuesDiffering: 0, ratingsDiffering: 0 };
@@ -752,8 +822,13 @@ export const PVA38 = defineCheck(
       if (!r) continue;
       const rs = b.structure.pva!.reviewSheet!;
       const sheetName = '610-690 Review';
-      const ref = (cell: string): SourceRef => ({ fileName: b.meta.fileName, sheet: sheetName, cell });
-      const live = (sheet: string, code: string) => r.workstreams.find((w) => w.ws.sheet === sheet && w.ws.code === code);
+      const ref = (cell: string): SourceRef => ({
+        fileName: b.meta.fileName,
+        sheet: sheetName,
+        cell,
+      });
+      const live = (sheet: string, code: string) =>
+        r.workstreams.find((w) => w.ws.sheet === sheet && w.ws.code === code);
       for (const wr of rs.ratings) {
         const code = reviewCode(wr.workstream);
         const lw = live(String(wr.sheet), code);
@@ -795,7 +870,9 @@ export const PVA38 = defineCheck(
           values[`${metric}Workbook`] = v;
           values[`${metric}Live`] = lv;
           const pct = metric === 'zeroPlannedShare' || metric === 'spikeShare';
-          diffs.push(`${col} ${pct ? fmtPct(v, 2) : fmtHours(v)} (workbook) vs ${pct ? fmtPct(lv, 2) : fmtHours(lv)} (live)`);
+          diffs.push(
+            `${col} ${pct ? fmtPct(v, 2) : fmtHours(v)} (workbook) vs ${pct ? fmtPct(lv, 2) : fmtHours(lv)} (live)`,
+          );
         }
         if (diffs.length === 0) return;
         findings.push(
@@ -815,12 +892,21 @@ export const PVA38 = defineCheck(
         const label = String(row.values['Team / workstream'] ?? row.values.Workstream ?? '');
         const sheet = String(row.values.Sheet ?? '');
         const lw = live(sheet, reviewCode(label));
-        if (lw) compareRow(`${sheet}:${lw.ws.code}:table`, label, row, lw.metrics, null, wsFilter(lw.ws));
+        if (lw)
+          compareRow(`${sheet}:${lw.ws.code}:table`, label, row, lw.metrics, null, wsFilter(lw.ws));
       }
       for (const row of rs.tables?.sheets ?? []) {
         const sheet = String(row.values.Sheet ?? '');
         const s = r.sheets.find((x) => x.key === sheet);
-        if (s) compareRow(`sheet:${sheet}:table`, `Sheet ${sheet}`, row, s.metrics, s.activeTeams, sheetFilter(sheet));
+        if (s)
+          compareRow(
+            `sheet:${sheet}:table`,
+            `Sheet ${sheet}`,
+            row,
+            s.metrics,
+            s.activeTeams,
+            sheetFilter(sheet),
+          );
       }
       const o = r.overall.metrics;
       for (const [k, v] of Object.entries(rs.headline)) {

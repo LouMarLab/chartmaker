@@ -48,7 +48,11 @@ export interface FindingInput {
 }
 
 /** Builds a {@link Finding} for a check. */
-export function makeFinding(def: CheckDefinition, thresholds: ThresholdMap, f: FindingInput): Finding {
+export function makeFinding(
+  def: CheckDefinition,
+  thresholds: ThresholdMap,
+  f: FindingInput,
+): Finding {
   const out: Finding = {
     id: `${def.id}:${f.datasetId ? `${f.datasetId}:` : ''}${f.key}`,
     checkId: def.id,
@@ -69,7 +73,9 @@ export function makeFinding(def: CheckDefinition, thresholds: ThresholdMap, f: F
 }
 
 /** Highest severity of a list of findings, or `ok`. */
-export function highestSeverity(findings: readonly { severity: CheckSeverityOrOk }[]): CheckSeverityOrOk {
+export function highestSeverity(
+  findings: readonly { severity: CheckSeverityOrOk }[],
+): CheckSeverityOrOk {
   let best = 0;
   for (const f of findings) best = Math.max(best, SEVERITY_ORDER.indexOf(f.severity));
   return SEVERITY_ORDER[best]!;
@@ -102,7 +108,10 @@ export function makeResult(
   const res: CheckResult = {
     checkId: def.id,
     datasetIds: opts.datasetIds,
-    status: findings.length > 0 || (opts.severity !== undefined && opts.severity !== 'ok') ? 'finding' : 'ok',
+    status:
+      findings.length > 0 || (opts.severity !== undefined && opts.severity !== 'ok')
+        ? 'finding'
+        : 'ok',
     severity,
     counts: { findings: findings.length, ...(opts.counts ?? {}) },
     hoursInvolved: hours,
@@ -152,7 +161,11 @@ export function textT(t: ThresholdMap, key: string, fallback = ''): string {
 export function listT(t: ThresholdMap, key: string, fallback: string[] = []): string[] {
   const v = t[key];
   if (Array.isArray(v)) return v.map((x) => String(x).trim()).filter((x) => x !== '');
-  if (typeof v === 'string') return v.split(',').map((x) => x.trim()).filter((x) => x !== '');
+  if (typeof v === 'string')
+    return v
+      .split(',')
+      .map((x) => x.trim())
+      .filter((x) => x !== '');
   if (typeof v === 'number') return [String(v)];
   return fallback;
 }
@@ -166,7 +179,13 @@ export function weekListT(t: ThresholdMap, key: string): number[] {
 
 /** A values-include filter clause with a deterministic id. */
 export function valuesClause(field: string, values: Scalar[]): FilterClause {
-  return { id: `${field}=${values.map(String).join(',')}`, kind: 'values', field, mode: 'include', values };
+  return {
+    id: `${field}=${values.map(String).join(',')}`,
+    kind: 'values',
+    field,
+    mode: 'include',
+    values,
+  };
 }
 
 /** Threshold value as display text (`['693','697']` → `693, 697`). */
