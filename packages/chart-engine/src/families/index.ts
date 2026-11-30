@@ -8,11 +8,17 @@ import type { ChartTypePlugin } from '../plugins/types.js';
 import { barOfPiePlugin, doughnutPlugin, pieOfPiePlugin, piePlugin } from './pie.js';
 import { bubblePlugin, radarPlugin } from './bubble-radar.js';
 import { calendarHeatmapPlugin, contourPlugin, heatmapPlugin, severityHeatmapPlugin } from './heatmap.js';
+import { stockPlugin } from './stock.js';
+import { boxWhiskerPlugin, histogramPlugin, paretoPlugin } from './distribution.js';
+import { funnelPlugin, waterfallPlugin } from './waterfall-funnel.js';
 
 export * from './shared.js';
 export * from './pie.js';
 export * from './bubble-radar.js';
 export * from './heatmap.js';
+export * from './stock.js';
+export * from './distribution.js';
+export * from './waterfall-funnel.js';
 
 /** Every family plugin, in gallery order. */
 export const familyPlugins: readonly ChartTypePlugin[] = [
@@ -26,4 +32,10 @@ export const familyPlugins: readonly ChartTypePlugin[] = [
   severityHeatmapPlugin,
   contourPlugin,
   calendarHeatmapPlugin,
+  stockPlugin,
+  histogramPlugin,
+  paretoPlugin,
+  boxWhiskerPlugin,
+  waterfallPlugin,
+  funnelPlugin,
 ];

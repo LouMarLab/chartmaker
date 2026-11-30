@@ -41,4 +41,14 @@ export const familyGallery: GalleryEntry[] = [
   ['contour', spec('contour', { type: 'contour', encodings: { x: 'x', y: 'z', series: 'y' }, axes: { x: { labels: { interval: 2 } } } }), F.surfaceGrid()],
   ['contour-wireframe', spec('contour-wireframe', { type: 'contour', encodings: { x: 'x', y: 'z', series: 'y' }, options: { contour: { filled: false, majorUnit: 10 } } }), F.surfaceGrid()],
   ['calendar-heatmap', spec('calendar-heatmap', { type: 'calendarHeatmap', title: 'Daily hours 2026', encodings: { x: 'date', y: 'hours' } }), F.dailyHours()],
+
+  ['stock-ohlc-volume', spec('stock-ohlc-volume', { type: 'stock', encodings: { x: 'date', open: 'open', high: 'high', low: 'low', close: 'close', volume: 'volume' }, axes: { x: { baseUnit: 'day' } } }), F.stockData()],
+  ['stock-hlc', spec('stock-hlc', { type: 'stock', encodings: { x: 'date', high: 'high', low: 'low', close: 'close' }, options: { stock: { kind: 'hlc' } } }), F.stockData()],
+  ['histogram', spec('histogram', { type: 'histogram', title: 'Activity durations', encodings: { y: 'hours' }, axes: { x: { title: 'Hours' } } }), F.durations()],
+  ['histogram-overflow', spec('histogram-overflow', { type: 'histogram', encodings: { y: 'hours' }, options: { histogram: { binWidth: 5, underflow: 15, overflow: 50 } }, dataLabels: { visible: true } }), F.durations()],
+  ['pareto', spec('pareto', { type: 'pareto', title: 'Delay reasons', encodings: { x: 'reason', y: 'hours' } }), F.durations()],
+  ['box-whisker', spec('box-whisker', { type: 'boxWhisker', encodings: { x: 'team', y: 'hours' }, options: { boxWhisker: { showMeanLine: true } } }), F.durations()],
+  ['box-whisker-inner', spec('box-whisker-inner', { type: 'boxWhisker', encodings: { y: 'hours', series: 'team' }, options: { boxWhisker: { quartileMethod: 'inclusive', showInnerPoints: true, jitter: 0.6 } } }), F.durations()],
+  ['waterfall', spec('waterfall', { type: 'waterfall', title: 'Plan to forecast bridge', encodings: { x: 'step', y: 'delta' }, options: { waterfall: { totalField: 'isTotal' } }, dataLabels: { visible: true } }), F.bridge()],
+  ['funnel', spec('funnel', { type: 'funnel', encodings: { x: 'stage', y: 'count' }, options: { funnel: { labels: 'percentOfFirst' } } }), F.funnelStages()],
 ];
