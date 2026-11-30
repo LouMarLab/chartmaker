@@ -5,3 +5,4 @@ coverage/
 server/
 docs/research/golden/
 *.md
+fixtures/**/*.json

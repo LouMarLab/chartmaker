@@ -8,7 +8,7 @@ export default defineConfig({
   test: {
     projects: [
       'packages/*/vitest.config.ts',
-      'apps/web/vitest.config.ts',
+      'apps/*/vitest.config.ts',
     ],
     coverage: {
       provider: 'v8',
