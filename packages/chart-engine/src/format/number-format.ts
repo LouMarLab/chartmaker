@@ -147,12 +147,13 @@ function numericSection(section: string): (abs: number) => string {
     let fixed = v.toFixed(maxDec);
     if (maxDec > minDec) {
       // Trim optional decimals (# and ?) down to minDec.
-      let [i, d = ''] = fixed.split('.');
+      const [i, d0 = ''] = fixed.split('.');
+      let d = d0;
       while (d.length > minDec && d.endsWith('0')) d = d.slice(0, -1);
       fixed = d ? `${i}.${d}` : (i as string);
     }
-    let [intPart = '', decPart] = fixed.split('.');
-    if (intPart === '0' && minInt === 0) intPart = '';
+    const [int0 = '', decPart] = fixed.split('.');
+    let intPart = int0 === '0' && minInt === 0 ? '' : int0;
     intPart = intPart.padStart(minInt, '0');
     if (grouping) intPart = groupThousands(intPart);
     return decPart !== undefined ? `${intPart}.${decPart}` : intPart;

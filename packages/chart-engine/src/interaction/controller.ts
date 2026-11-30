@@ -191,7 +191,7 @@ export class InteractionController {
   /** Pointer moved to (x, y) in chart coordinates. */
   pointerMove(x: number, y: number): void {
     if (this.drag) {
-      this.dragTo(x, y);
+      this.dragTo(this.drag, x);
       return;
     }
     const mark = this.index.hit(x, y) ?? (this.inPlot(x, y) ? this.index.nearest(x, y, 16, this.dataMark) : undefined);
@@ -240,11 +240,10 @@ export class InteractionController {
     const mode = mods.shift && brushOn ? 'brush' : (this.opts.dragMode ?? (brushOn ? 'brush' : 'pan'));
     if (mode === 'pan' && (this.spec.zoom?.enabled === false || this.spec.zoom?.drag === false)) return;
     this.drag = { x, y, mode, viewport: this.st.viewport };
+    this.st.brush = null;
   }
 
-  private dragTo(x: number, _y: number): void {
-    const d = this.drag;
-    if (!d) return;
+  private dragTo(d: NonNullable<InteractionController['drag']>, x: number): void {
     if (d.mode === 'pan') {
       const xs = this.xScale();
       if (!xs || !d.viewport?.x) return;
@@ -258,12 +257,12 @@ export class InteractionController {
   }
 
   /** Pointer released: finishes a brush (emits range) or rubber-band zoom. */
-  pointerUp(x: number, y: number): void {
+  pointerUp(x: number, _y: number): void {
     const d = this.drag;
     this.drag = null;
     if (!d) return;
     if (d.mode === 'pan') return;
-    this.dragTo(x, y);
+    this.dragTo(d, x);
     const b = this.st.brush;
     if (!b || b[1] - b[0] < 3) {
       this.st.brush = null;
@@ -490,8 +489,19 @@ export class InteractionController {
       const m = mid ? this.index.marks.find((mk) => mk.id === mid) : undefined;
       if (!m) continue;
       const b = m.bounds;
-      if (b.width < 1 && b.height < 1) {
-        children.push({ kind: 'circle', id: id(key), role: 'focus-ring', cx: m.anchor[0], cy: m.anchor[1], r: key === 'focus' ? 7 : 5, fill: key === 'hover' ? colors.focus : undefined, stroke: { paint: colors.focus, width: 2 } } as SceneNode);
+      if (m.role === 'marker') {
+        const invisible = b.width < 1 && b.height < 1;
+        const r = Math.max(b.width, b.height) / 2 + (key === 'focus' ? 4 : invisible ? 4 : 2);
+        children.push({
+          kind: 'circle',
+          id: id(key),
+          role: 'focus-ring',
+          cx: m.anchor[0],
+          cy: m.anchor[1],
+          r,
+          ...(key === 'hover' && invisible ? { fill: colors.focus } : {}),
+          stroke: { paint: colors.focus, width: 2 },
+        });
       } else if (key === 'focus') {
         children.push({ kind: 'rect', id: id(key), role: 'focus-ring', x: b.x - 2, y: b.y - 2, width: b.width + 4, height: b.height + 4, rx: 3, stroke: { paint: colors.focus, width: 2 } });
       }

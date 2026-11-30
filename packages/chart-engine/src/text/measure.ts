@@ -45,7 +45,7 @@ const ITALIC_WEIGHTS = [400, 700];
 
 function variant(key: string): FontVariantMetrics {
   const v = inter.variants[key];
-  /* c8 ignore next */
+  /* v8 ignore next */
   if (!v) throw new Error(`Missing font metrics variant ${key}`);
   return v;
 }
@@ -60,7 +60,7 @@ function bracket(weight: number, italic: boolean): [FontVariantMetrics, FontVari
     const hi = weights[i + 1] as number;
     if (w <= hi) return [variant(`${lo}${suffix}`), variant(`${hi}${suffix}`), (w - lo) / (hi - lo)];
   }
-  /* c8 ignore next 2 */
+  /* v8 ignore next 2 */
   const last = weights[weights.length - 1] as number;
   return [variant(`${last}${suffix}`), variant(`${last}${suffix}`), 0];
 }

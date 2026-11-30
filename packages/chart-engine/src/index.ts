@@ -89,6 +89,8 @@ export { InteractionController } from './interaction/controller.js';
 export type { InteractionEvent, InteractionOptions, InteractionState, TooltipModel } from './interaction/controller.js';
 export { interpolateScene } from './interaction/transition.js';
 
+export { mountChart } from './dom/mount.js';
+export type { ChartView, MountOptions } from './dom/mount.js';
 export { describeChart } from './a11y/describe.js';
 export { presets, plannedVsActualShadedGap } from './presets.js';
 

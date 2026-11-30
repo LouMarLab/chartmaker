@@ -314,7 +314,7 @@ export function buildDateScale(
   const um = unitMs(unit);
   const fixedMin = parseAxisDate(spec.min);
   const fixedMax = parseAxisDate(spec.max);
-  let min = fixedMin ?? (Number.isFinite(dataMin) ? floorUnit(dataMin, unit) : 0);
+  const min = fixedMin ?? (Number.isFinite(dataMin) ? floorUnit(dataMin, unit) : 0);
   let max = fixedMax ?? (Number.isFinite(dataMax) ? dataMax : min + um);
   if (max <= min) max = addUnits(min, unit, 1);
   const pad = opts.padHalfUnit ? um / 2 : 0;
