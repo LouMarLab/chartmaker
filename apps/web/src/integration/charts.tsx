@@ -253,7 +253,7 @@ export function ChartView({ spec, result, height = 320, onCrossFilter, showTable
   const titleId = useId();
   const descId = useId();
   const data = useMemo(() => (result ? extractSeries(spec, result) : null), [spec, result]);
-  if (!result || !data) return <div className="skeleton" style={{ height }} aria-label="Loading chart" />;
+  if (!result || !data) return <div className="skeleton" role="status" style={{ height }} aria-label="Loading chart" />;
   if (data.series.length === 0 || data.categories.length === 0) {
     return (
       <div className="empty" style={{ minHeight: height }}>
@@ -449,5 +449,38 @@ export function DataTable({ data, onCrossFilter }: { data: SeriesData; onCrossFi
         </tbody>
       </table>
     </div>
+  );
+}
+
+// ── Ad-hoc series (rebalancing results, comparisons) ────────────────────────────────────────
+
+/** Builds a query-result-shaped table from plain series (for model outputs that do not come from a query). */
+export function seriesToResult(xLabel: string, categories: string[], series: { name: string; values: (number | null)[] }[]): QueryResult {
+  return {
+    fields: [
+      { name: xLabel, type: 'string', role: 'dimension', label: xLabel },
+      ...series.map((s, i) => ({ name: `m${i}`, type: 'number' as const, role: 'measure' as const, label: s.name })),
+    ],
+    columns: [categories, ...series.map((s) => s.values)],
+    rowCount: categories.length,
+    matchedRows: categories.length,
+  };
+}
+
+/** A builder spec for ad-hoc series. */
+export function seriesSpec(chartType: ChartTypeId, title: string, xLabel: string, count: number): BuilderSpec {
+  const base = emptySpec();
+  return { ...base, chartType, title, wells: { ...base.wells, x: [xLabel], y: Array.from({ length: count }, (_, i) => `m${i}`) } };
+}
+
+/** Convenience: a chart of ad-hoc series. */
+export function SeriesChart({ chartType, title, xLabel, categories, series, height = 280 }: { chartType: ChartTypeId; title: string; xLabel: string; categories: string[]; series: { name: string; values: (number | null)[] }[]; height?: number }): ReactElement {
+  const spec = useMemo(() => seriesSpec(chartType, title, xLabel, series.length), [chartType, title, xLabel, series.length]);
+  const result = useMemo(() => seriesToResult(xLabel, categories, series), [xLabel, categories, series]);
+  return (
+    <figure className="chart-frame" style={{ margin: 0, minHeight: 0 }}>
+      <figcaption style={{ fontWeight: 600, marginBottom: 4 }}>{title}</figcaption>
+      <ChartView spec={spec} result={result} height={height} />
+    </figure>
   );
 }

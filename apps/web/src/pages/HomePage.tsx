@@ -1,0 +1,210 @@
+/** Home: drag-and-drop upload, loaded datasets, recent definitions. */
+import { useEffect, useState, type DragEvent, type ReactElement } from 'react';
+import { KIND_LABELS, useSession } from '../state/sessionStore';
+import { useDefinitions, listDefinitions } from '../definitions/definitionsStore';
+import type { DefinitionRecord } from '../definitions/types';
+import { UploadButton } from '../shell/Header';
+import { Icon } from '../components/Icon';
+import { EmptyState, Skeleton } from '../components/ui';
+import { fmtBytes, fmtInt } from '../lib/format';
+import { useRouter } from '../router/router';
+
+const TYPE_ROUTE: Record<string, string> = {
+  chart: '/explore',
+  dashboard: '/dashboards',
+  report: '/reports',
+  scenario: '/rebalancing',
+  template: '/templates',
+  filterSet: '/explore',
+  checkProfile: '/settings',
+  teamMaster: '/data',
+};
+
+function Dropzone(): ReactElement {
+  const [over, setOver] = useState(false);
+  const upload = useSession((s) => s.uploadFiles);
+  const loading = useSession((s) => s.loading);
+  const engineInfo = useSession((s) => s.engineInfo);
+  const loadDemo = useSession((s) => s.loadDemo);
+  const onDrop = (e: DragEvent<HTMLDivElement>): void => {
+    e.preventDefault();
+    setOver(false);
+    const files = [...e.dataTransfer.files];
+    if (files.length) void upload(files);
+  };
+  return (
+    <div
+      className="dropzone"
+      data-over={over}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={onDrop}
+      data-testid="dropzone"
+    >
+      <Icon name="upload" />
+      <h2 style={{ margin: '8px 0 4px' }}>Drop workbooks here</h2>
+      <p className="muted">
+        Planned vs Actual PSR workbook, Manhour Rebalancing workbook, or the raw P6 query exports (Query2 / Query3). Several files at once are fine. Files
+        are read in your browser and never uploaded to a server.
+      </p>
+      <div className="row" style={{ justifyContent: 'center' }}>
+        <UploadButton label="Choose files" />
+        {engineInfo?.standIn ? (
+          <button type="button" className="btn" onClick={() => void loadDemo()} disabled={loading}>
+            <Icon name="database" size="sm" /> Load synthetic demo data
+          </button>
+        ) : null}
+      </div>
+      {engineInfo?.standIn ? (
+        <p className="xs muted" style={{ marginTop: 12 }}>
+          This build runs the stand-in engine: workbook parsing arrives with the data-engine integration. The demo data is generated in the browser
+          (no company data).
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Datasets(): ReactElement | null {
+  const datasets = useSession((s) => s.datasets);
+  const remove = useSession((s) => s.removeDataset);
+  const setReportOpen = useSession((s) => s.setReportOpen);
+  const lastLoad = useSession((s) => s.lastLoad);
+  if (!datasets.length) return null;
+  return (
+    <section className="card" aria-labelledby="ds-h">
+      <div className="card-title">
+        <h2 id="ds-h">Loaded datasets</h2>
+        {lastLoad ? (
+          <button type="button" className="btn sm" onClick={() => setReportOpen(true)}>
+            Show upload report
+          </button>
+        ) : null}
+      </div>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Kind</th>
+              <th scope="col">File</th>
+              <th scope="col">Data date</th>
+              <th scope="col" className="num">Rows</th>
+              <th scope="col"><span className="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {datasets.map((d) => (
+              <tr key={d.id}>
+                <td>{d.name}</td>
+                <td>{KIND_LABELS[d.kind]}</td>
+                <td>
+                  {d.fileName} <span className="xs muted">{fmtBytes(d.fileSize)}</span>
+                </td>
+                <td>{d.dataDate ?? '–'}</td>
+                <td className="num">{fmtInt(Object.values(d.rowCounts).reduce((a, b) => a + (b ?? 0), 0))}</td>
+                <td>
+                  <button type="button" className="btn sm ghost" onClick={() => void remove(d.id)} aria-label={`Remove ${d.name}`}>
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function Recent(): ReactElement {
+  const client = useDefinitions((s) => s.client);
+  const revision = useDefinitions((s) => s.revision);
+  const [items, setItems] = useState<DefinitionRecord[] | null>(null);
+  const navigate = useRouter((s) => s.navigate);
+  useEffect(() => {
+    if (!client) return;
+    let cancel = false;
+    listDefinitions(['chart', 'dashboard', 'report', 'scenario', 'template', 'filterSet'])
+      .then((d) => !cancel && setItems(d.slice(0, 10)))
+      .catch(() => !cancel && setItems([]));
+    return () => {
+      cancel = true;
+    };
+  }, [client, revision]);
+  return (
+    <section className="card" aria-labelledby="recent-h">
+      <div className="card-title">
+        <h2 id="recent-h">Recent definitions</h2>
+        <span className="xs muted">{client?.mode === 'local' ? 'Saved in this browser' : 'Saved on the server'}</span>
+      </div>
+      {items === null ? (
+        <Skeleton count={3} />
+      ) : items.length === 0 ? (
+        <EmptyState icon="file" title="Nothing saved yet">
+          Charts, dashboards, reports, filter sets and scenarios you save appear here.
+        </EmptyState>
+      ) : (
+        <ul className="stack" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 4 }}>
+          {items.map((d) => (
+            <li key={d.id} className="row between">
+              <a
+                href={`#${TYPE_ROUTE[d.type] ?? '/'}?open=${encodeURIComponent(d.id)}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(TYPE_ROUTE[d.type] ?? '/', { open: d.id });
+                }}
+              >
+                {d.name}
+              </a>
+              <span className="xs muted">
+                {d.type} · v{d.version} · {d.updatedAt?.slice(0, 10)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Home page. */
+export function HomePage(): ReactElement {
+  return (
+    <div className="stack" style={{ gap: 16 }}>
+      <div className="page-header">
+        <div className="grow">
+          <h1>Welcome to Chartmaker</h1>
+          <p>Upload the weekly workbooks, check them automatically, build charts, dashboards and reports, and test manhour rebalancing scenarios.</p>
+        </div>
+      </div>
+      <Dropzone />
+      <Datasets />
+      <div className="grid grid-2">
+        <Recent />
+        <section className="card" aria-labelledby="start-h">
+          <div className="card-title">
+            <h2 id="start-h">Start here</h2>
+          </div>
+          <ul className="stack" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 8 }}>
+            <li>
+              <a href="#/explore">Build a Planned vs Actual chart with the shaded gap</a>
+            </li>
+            <li>
+              <a href="#/checks">Read the check register</a>
+            </li>
+            <li>
+              <a href="#/rebalancing">Run a rebalancing scenario</a>
+            </li>
+            <li>
+              <a href="#/help">How weeks, checks and rebalancing work</a>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+}

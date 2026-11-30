@@ -28,6 +28,9 @@ interface FilterStore {
   /** Where panel edits go: the global filters, or the filters pinned to one chart. */
   scope: FilterScope;
   setScope(scope: FilterScope): void;
+  /** Id of the chart currently open for editing (enables "pin to this chart"); null elsewhere. */
+  pinTarget: string | null;
+  setPinTarget(chartId: string | null): void;
   /** Replaces the whole state (URL load, saved filter set). */
   replace(state: FilterState): void;
   setClause(clause: FilterClause, scope?: FilterScope): void;
@@ -58,6 +61,9 @@ export const useFilterStore = create<FilterStore>((set, get) => {
     state: emptyFilterState(),
     scope: { kind: 'global' },
     setScope: (scope) => set({ scope }),
+    pinTarget: null,
+    setPinTarget: (chartId) =>
+      set({ pinTarget: chartId, ...(chartId === null || (get().scope.kind === 'chart' && (get().scope as { chartId: string }).chartId !== chartId) ? { scope: { kind: 'global' } } : {}) }),
     replace: (state) => set({ state }),
     setClause: (clause, scope) => edit(scope, (cs) => upsertClause(cs, clause)),
     removeClause: (id, scope) => edit(scope, (cs) => removeClause(cs, id)),

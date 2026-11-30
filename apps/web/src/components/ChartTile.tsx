@@ -1,0 +1,100 @@
+/**
+ * Renders a stored chart (inline `ChartDefinitionBody` or a `DefinitionRef` to a saved chart) with the given
+ * filters, plus the KPI and insights tiles used by dashboards and reports.
+ */
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import type { ChartDefinitionBody, DefinitionRef, FilterClause, KpiSpec, Scalar } from '@chartmaker/contracts';
+import { ChartView, fromChartSpec } from '../integration/charts';
+import { useChartQuery } from '../explore/useChartQuery';
+import { emptySpec, type BuilderSpec } from '../explore/model';
+import { definitions } from '../definitions/definitionsStore';
+import { useActiveDataset, useSession } from '../state/sessionStore';
+import { getEngine } from '../integration/engineClient';
+import { fmtInt, fmt2 } from '../lib/format';
+import { SeverityBadge } from './ui';
+
+/** Resolves a chart reference to its body. */
+export function useChartBody(chart: ChartDefinitionBody | DefinitionRef | undefined): ChartDefinitionBody | null {
+  const [body, setBody] = useState<ChartDefinitionBody | null>(chart && 'spec' in chart ? chart : null);
+  const ref = chart && 'ref' in chart ? chart.ref : null;
+  useEffect(() => {
+    if (chart && 'spec' in chart) {
+      setBody(chart);
+      return;
+    }
+    if (!ref) return;
+    let cancel = false;
+    void definitions()
+      .get<ChartDefinitionBody>(ref)
+      .then((r) => !cancel && setBody(r.body))
+      .catch(() => !cancel && setBody(null));
+    return () => {
+      cancel = true;
+    };
+  }, [chart, ref]);
+  return body;
+}
+
+/** A chart tile. */
+export function ChartTile({ chart, filters, height = 220, onCrossFilter, style }: { chart: ChartDefinitionBody | DefinitionRef | undefined; filters: FilterClause[]; height?: number; onCrossFilter?: (field: string, value: Scalar) => void; style?: Record<string, unknown> }): ReactElement {
+  const body = useChartBody(chart);
+  const dataset = useActiveDataset();
+  const fieldsMap = useSession((s) => s.fields);
+  const fields = useMemo(() => (dataset ? (fieldsMap[dataset.id] ?? []) : []), [dataset, fieldsMap]);
+  const spec: BuilderSpec = useMemo(() => {
+    const s = body ? fromChartSpec(body.spec) : null;
+    const base = s ?? emptySpec();
+    return style ? { ...base, style } : base;
+  }, [body, style]);
+  const all = useMemo(() => [...filters, ...(body?.pinnedFilters ?? [])], [filters, body]);
+  const ids = useMemo(() => (dataset ? [dataset.id] : []), [dataset]);
+  const { result } = useChartQuery(spec, fields, ids, all);
+  if (!dataset) return <p className="small muted">Load data to see this chart.</p>;
+  if (!body) return <div className="skeleton" role="status" aria-label="Loading chart" style={{ height }} />;
+  return <ChartView spec={spec} result={result} height={height} showTable={false} {...(onCrossFilter ? { onCrossFilter } : {})} />;
+}
+
+/** A KPI tile: one aggregated number. */
+export function KpiTile({ kpi, filters }: { kpi: KpiSpec; filters: FilterClause[] }): ReactElement {
+  const dataset = useActiveDataset();
+  const [value, setValue] = useState<number | null>(null);
+  const key = JSON.stringify([kpi, filters, dataset?.id]);
+  useEffect(() => {
+    if (!dataset) return;
+    let cancel = false;
+    void getEngine()
+      .query({ datasetIds: [dataset.id], table: kpi.table, filters: [...filters, ...(kpi.filters ?? [])], groupBy: [], measures: [kpi.measure] })
+      .then((r) => {
+        const col = r.columns[0] as ArrayLike<unknown> | undefined;
+        const v = col?.[0];
+        if (!cancel) setValue(typeof v === 'number' ? v : null);
+      })
+      .catch(() => !cancel && setValue(null));
+    return () => {
+      cancel = true;
+    };
+  }, [key]);
+  const pct = kpi.format?.includes('%');
+  return (
+    <div className="stack" style={{ gap: 2 }}>
+      <span className="small muted">{kpi.label}</span>
+      <span className="kpi-value">{value === null ? '–' : pct ? `${(value * 100).toFixed(1)}%` : Math.abs(value) < 10 ? fmt2(value) : fmtInt(value)}</span>
+    </div>
+  );
+}
+
+/** Top findings tile. */
+export function InsightsTile({ max = 5 }: { max?: number }): ReactElement {
+  const checks = useSession((s) => s.checks);
+  const insights = checks?.insights ?? [];
+  if (!insights.length) return <p className="small muted">No findings for the loaded data.</p>;
+  return (
+    <ol className="stack" style={{ margin: 0, paddingLeft: 18, gap: 6 }}>
+      {insights.slice(0, max).map((i) => (
+        <li key={i.id} className="small">
+          <SeverityBadge severity={i.severity} /> {i.text}
+        </li>
+      ))}
+    </ol>
+  );
+}
