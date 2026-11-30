@@ -554,8 +554,10 @@ export interface DuplicatePair {
   a: string;
   /** Project holding the identical rows. */
   b: string;
-  /** Share of `a`'s rows inside the overlap period found in `b`. */
+  /** Share of all of `a`'s distinct rows found identically in `b` (the larger of the two directions). */
   share: number;
+  /** Largest share of either project's rows inside the overlap period found in the other. */
+  overlapShare: number;
   /** Hours of the matched rows. */
   hours: number;
   /** Weeks both projects have rows in. */
@@ -570,7 +572,8 @@ export interface DuplicatePair {
 
 /**
  * Project pairs sharing identical rows (Period Start, Team, Actual Hrs, Activities Worked) whose identical-row share
- * inside the overlap period reaches `minShare` in either direction. With `countedOnly`, pairs where neither project
+ * reaches `minShare` in either direction, over all rows or inside the overlap period (the reported share is the
+ * all-rows share of the direction with the larger share: T.120 → S.040 94.68 %). With `countedOnly`, pairs where neither project
  * is counted in capacity are skipped.
  */
 export function duplicatePairs(rows: readonly FactHistory[], minShare: number, countedOnly: boolean): DuplicatePair[] {
@@ -595,18 +598,24 @@ export function duplicatePairs(rows: readonly FactHistory[], minShare: number, c
     const [p, q] = c.split('|') as [string, string];
     if (countedOnly && !counted.get(p) && !counted.get(q)) continue;
     const ov = new Set([...periods.get(p)!].filter((x) => periods.get(q)!.has(x)));
-    const dir = (a: string, z: string): { share: number; hours: number } => {
-      const list = [...keyRows.get(a)!.entries()].filter(([, r]) => ov.has(r.periodStart));
-      const hit = list.filter(([k]) => keyRows.get(z)!.has(k));
-      return { share: list.length ? hit.length / list.length : 0, hours: hit.reduce((s, [, r]) => s + r.actualHrs, 0) };
+    const dir = (a: string, z: string): { share: number; overlapShare: number; hours: number } => {
+      const all = [...keyRows.get(a)!.entries()];
+      const hit = all.filter(([k]) => keyRows.get(z)!.has(k));
+      const inOverlap = all.filter(([, r]) => ov.has(r.periodStart)).length;
+      return {
+        share: all.length ? hit.length / all.length : 0,
+        overlapShare: inOverlap ? hit.length / inOverlap : 0,
+        hours: hit.reduce((s, [, r]) => s + r.actualHrs, 0),
+      };
     };
     const ab = dir(p, q);
     const ba = dir(q, p);
     const [a, z, best] = ab.share >= ba.share ? ([p, q, ab] as const) : ([q, p, ba] as const);
-    if (best.share < minShare - 1e-12) continue;
+    const overlapShare = Math.max(ab.overlapShare, ba.overlapShare);
+    if (Math.max(best.share, overlapShare) < minShare - 1e-12) continue;
     const ac = !!counted.get(a);
     const zc = !!counted.get(z);
-    out.push({ a, b: z, share: best.share, hours: best.hours, overlapWeeks: ov.size, aCounted: ac, bCounted: zc, bothCounted: ac && zc });
+    out.push({ a, b: z, share: best.share, overlapShare, hours: best.hours, overlapWeeks: ov.size, aCounted: ac, bCounted: zc, bothCounted: ac && zc });
   }
   return out;
 }
@@ -620,8 +629,9 @@ export const H08 = defineCheck(
     description: 'Two projects with (nearly) identical history where at least one is counted in capacity.',
     logic:
       'For project pairs sharing identical rows (Period Start, Team, Actual Hrs, Activities Worked): share of a ' +
-      'project’s rows inside the overlap period found in the other, either direction; ≥ {share} with at least one ' +
-      'project counted is flagged – High when both are counted (double counting in capacity), Review otherwise.',
+      'project’s rows found in the other – over all its rows or inside the overlap period, either direction; ≥ ' +
+      '{share} with at least one project counted is flagged – High when both are counted (double counting in ' +
+      'capacity), Review otherwise. The reported share is the all-rows share (T.120 in S.040: 94.68 %).',
     thresholds: [th('share', 'Identical-row share at least', 0.9, 'fraction', { min: 0.5, max: 1 })],
     severityRules: [sev('high', 'both counted'), sev('review', 'one counted')],
     entity: 'project',
@@ -644,10 +654,10 @@ export const H08 = defineCheck(
             datasetId: b.meta.id,
             severity: d.bothCounted ? 'high' : 'review',
             message:
-              `${d.a} duplicates ${fmtPct(d.share, 2)} of its rows in ${d.b}'s history over their ${d.overlapWeeks} shared week(s) ` +
-              `(${fmtHours(d.hours)} h)` +
+              `${d.a} duplicates ${fmtPct(d.share, 2)} of its rows in ${d.b}'s history (${fmtPct(d.overlapShare, 2)} over their ${d.overlapWeeks} shared week(s); ` +
+              `${fmtHours(d.hours)} h)` +
               (d.bothCounted ? ' and both are counted in capacity – double counting.' : `; ${d.aCounted ? d.a : d.b} is counted in capacity.`),
-            values: { share: d.share, hours: d.hours, a: d.a, b: d.b, bothCounted: d.bothCounted },
+            values: { share: d.share, overlapShare: d.overlapShare, hours: d.hours, a: d.a, b: d.b, bothCounted: d.bothCounted },
             hours: d.hours,
             filter: [valuesClause('project', [d.a, d.b])],
           }),

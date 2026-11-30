@@ -1071,16 +1071,14 @@ export const P621 = defineCheck(
         const recent = (recentBy.get(team) ?? 0) / weeks;
         let severity: 'high' | 'review' | null = null;
         let why = '';
+        if (need > recent) counts.needAboveRecent!++;
+        if (need > mult * recent) counts.needAboveMultiple!++;
         if (recent <= 0) {
           counts.noRecentHistory!++;
           severity = 'high';
           why = `has booked no hours on counted hulls in the last ${weeks} weeks`;
         } else if (need > recent) {
-          counts.needAboveRecent!++;
-          if (need > mult * recent) {
-            counts.needAboveMultiple!++;
-            severity = 'high';
-          } else severity = 'review';
+          severity = need > mult * recent ? 'high' : 'review';
           why = `has booked ${fmtHours(recent)} hrs/week over the last ${weeks} weeks (${formatNumber(need / recent, '0.0')}×${severity === 'high' ? `, above ${mult}×` : ''})`;
         }
         if (!severity) continue;
@@ -1259,7 +1257,7 @@ export const P630 = defineCheck(
     name: 'Resource ID is not a team code',
     datasets: P6,
     description: 'Assignments whose resource is a supervisor (6x0) or not a team code at all.',
-    logic: 'Resource ID is a supervisor 6x0, or is not one of the Team codes of the upload (e.g. 300, 310, 720).',
+    logic: 'Resource ID is a supervisor 6x0 other than the row’s own team, or is not one of the Team codes of the upload (e.g. 300, 310, 720).',
     thresholds: [],
     severityRules: [sev('info', 'any row')],
     entity: 'resource',
@@ -1270,7 +1268,7 @@ export const P630 = defineCheck(
     for (const b of asgBundles(ctx)) teamsBy.set(b.meta.id, new Set(asgRows(b).map((r) => r.team)));
     const kind = (r: FactAssignment, b: { meta: { id: string } }): string | null => {
       if (r.resourceId === null) return null;
-      if (isSupervisor(r.resourceId)) return 'supervisor';
+      if (isSupervisor(r.resourceId)) return r.resourceId === r.team ? null : 'supervisor';
       return teamsBy.get(b.meta.id)?.has(r.resourceId) ? null : 'non-team';
     };
     return groupedRowCheck(def, ctx, {

@@ -128,8 +128,8 @@ export const PVA19 = defineCheck(
     datasets: ['psr-raw', 'pva-workbook'],
     description: 'Period values equal the change of the cumulative values from the previous report.',
     logic:
-      'Per ship × line: Period Actual(w) ≈ Overall Actual(w) − Overall Actual(w − 1), same for Progress; ' +
-      '|difference| > {tolerance} h is off.',
+      'Per ship × Code line (category, code): Period Actual(w) ≈ Overall Actual(w) − Overall Actual(w − 1), same for ' +
+      'Progress, where report w − 1 exists; |difference| > {tolerance} h is off.',
     thresholds: [SHARED.tolerance(1)],
     severityRules: [sev('review', '|diff| > {tolerance}')],
     entity: 'psrLine',
@@ -145,7 +145,8 @@ export const PVA19 = defineCheck(
     for (const b of bundles) {
       const byLine = new Map<string, Map<number, FactPsr>>();
       for (const r of psrRows(b)) {
-        const k = `${r.ship}|${r.level}|${r.nodeKey}`;
+        if (r.level !== 'Code') continue;
+        const k = `${r.ship}|${r.category ?? ''}|${r.nodeKey}`;
         const m = byLine.get(k) ?? new Map<number, FactPsr>();
         if (!m.has(r.reportIndex)) m.set(r.reportIndex, r);
         byLine.set(k, m);
@@ -208,7 +209,8 @@ export const PVA20 = defineCheck(
     description: 'Prod % recomputed from Progress ÷ Actual; % Comp decreasing or above 100.',
     logic:
       'Prod % = Progress ÷ Actual × 100 rounded to 1 dp, for Overall and Period, vs the reported value (|diff| > ' +
-      '{tolerance} points is a mismatch; Actual = 0 skipped). % Comp decreasing from one report to the next or > 100.',
+      '{tolerance} points is a mismatch; Actual = 0 skipped). % Comp of a Code line decreasing from one report to the ' +
+      'next (blank reports skipped) or > 100.',
     thresholds: [SHARED.tolerance(0.1, 'count', 100)],
     severityRules: [sev('review', '% Comp decreasing or > 100'), sev('info', 'Prod % mismatch')],
     entity: 'psrLine',
@@ -224,7 +226,7 @@ export const PVA20 = defineCheck(
     for (const b of bundles) {
       const lines = new Map<string, { first: FactPsr; prodOff: number; dec: number[]; over: number[]; byRep: Map<number, FactPsr> }>();
       for (const r of psrRows(b)) {
-        const k = `${r.ship}|${r.level}|${r.nodeKey}`;
+        const k = `${r.ship}|${r.level}|${r.category ?? ''}|${r.nodeKey}`;
         const l = lines.get(k) ?? { first: r, prodOff: 0, dec: [] as number[], over: [] as number[], byRep: new Map<number, FactPsr>() };
         if (!l.byRep.has(r.reportIndex)) l.byRep.set(r.reportIndex, r);
         lines.set(k, l);
@@ -245,13 +247,14 @@ export const PVA20 = defineCheck(
       }
       for (const l of lines.values()) {
         const reps = [...l.byRep.keys()].sort((a, c) => a - c);
-        for (let i = 1; i < reps.length; i++) {
-          const a = l.byRep.get(reps[i - 1]!)!.pctComplete;
-          const c = l.byRep.get(reps[i]!)!.pctComplete;
-          if (a !== null && c !== null && c < a) {
+        let prev: number | null = null;
+        for (const rep of l.first.level === 'Code' ? reps : []) {
+          const c = l.byRep.get(rep)!.pctComplete;
+          if (c !== null && prev !== null && c < prev - 1e-9) {
             counts.pctCompDecreases++;
-            l.dec.push(reps[i]!);
+            l.dec.push(rep);
           }
+          if (c !== null) prev = c;
         }
         if (l.prodOff === 0 && l.dec.length === 0 && l.over.length === 0) continue;
         const parts: string[] = [];
@@ -600,7 +603,7 @@ export const PVA36 = defineCheck(
     for (const b of bundles) {
       const by = new Map<string, FactPsr[]>();
       for (const r of psrRows(b)) {
-        const k = `${r.reportIndex}|${r.ship}|${r.level}|${r.code ?? r.nodeKey}`;
+        const k = `${r.reportIndex}|${r.ship}|${r.level}|${r.code ?? `${r.nodeKey}|${r.category ?? ''}|${r.groupNo ?? ''}`}`;
         by.set(k, [...(by.get(k) ?? []), r]);
       }
       for (const [k, list] of by) {
