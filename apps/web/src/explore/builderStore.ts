@@ -3,6 +3,7 @@
  * copied and pasted between charts, and the format painter applies a copied style to the next chart clicked.
  */
 import { create } from 'zustand';
+import type { ChartStyleSpec } from '@chartmaker/contracts';
 import { CommandStack, snapshotCommand, stackFlags, type UndoableSlice } from '../state/commandStack';
 import { emptySpec, type BuilderSpec } from './model';
 
@@ -20,7 +21,7 @@ interface BuilderState extends UndoableSlice {
   saved: Saved | null;
   dirty: boolean;
   /** Copied style (copy/paste style, format painter). Shared app-wide. */
-  styleClipboard: Record<string, unknown> | null;
+  styleClipboard: ChartStyleSpec | null;
   /** Format painter armed: the next chart clicked receives the clipboard style. */
   painterActive: boolean;
   apply(label: string, fn: (s: BuilderSpec) => BuilderSpec, mergeKey?: string): void;
@@ -29,12 +30,12 @@ interface BuilderState extends UndoableSlice {
   /** Loads a spec (new chart, preset or saved definition) and clears the history. */
   load(spec: BuilderSpec, saved?: Saved | null): void;
   markSaved(saved: Saved): void;
-  copyStyle(from?: Record<string, unknown>): void;
+  copyStyle(from?: ChartStyleSpec): void;
   /** Pastes the copied style onto the current chart (undoable). */
   pasteStyle(): void;
   setPainter(active: boolean): void;
   /** Format-painter hook: returns the style to apply to a target chart and disarms the painter. */
-  takePaint(): Record<string, unknown> | null;
+  takePaint(): ChartStyleSpec | null;
 }
 
 const stack = new CommandStack<BuilderSpec>();

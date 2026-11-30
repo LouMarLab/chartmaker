@@ -7,6 +7,7 @@
  */
 import type {
   CanonicalTableName,
+  ChartStyleSpec,
   DatasetKind,
   FieldDef,
   FilterClause,
@@ -14,7 +15,6 @@ import type {
   MeasureSpec,
   QuerySpec,
   TimeBin,
-  WindowSpec,
 } from '@chartmaker/contracts';
 
 /** Chart types offered by the gallery (ids follow docs/CHART_CATALOGUE.md families). */
@@ -91,8 +91,8 @@ export interface BuilderSpec {
   timeBin?: TimeBin;
   /** Preset it came from. */
   presetId?: string;
-  /** Style overrides (copy/paste style, format painter; the element inspector writes here). */
-  style: Record<string, unknown>;
+  /** Chart style (copy/paste style, format painter; the element inspector writes here). */
+  style: ChartStyleSpec;
 }
 
 /** An empty spec for a table. */
@@ -140,8 +140,9 @@ function isTime(f: FieldDef | undefined): boolean {
 }
 
 /**
- * Builds the worker query for a spec. Dimensions in X/series/colour/facet group the rows; Y fields that are
- * measures are aggregated with the spec's aggregation (or their default ratio); windows are applied per series.
+ * Builds the worker query for a spec: filter, group by the dimensions in X/series/colour/facet and aggregate the
+ * measures (each output column is named after its field). Windows (cumulative, rolling, share of total, ratio of
+ * two measures) are chart transforms applied by the chart engine on this aggregated table (see `toChartSpec`).
  */
 export function toQuerySpec(spec: BuilderSpec, fields: readonly FieldDef[], datasetIds: string[], filters: FilterClause[]): QuerySpec {
   const byName = new Map(fields.map((f) => [f.name, f]));
@@ -150,48 +151,34 @@ export function toQuerySpec(spec: BuilderSpec, fields: readonly FieldDef[], data
   );
   const groupBy: GroupBySpec[] = dims.map((f) => {
     const g: GroupBySpec = { field: f };
-    if (spec.timeBin && isTime(byName.get(f)) && byName.get(f)?.type === 'week') g.timeBin = spec.timeBin;
+    if (spec.timeBin && byName.get(f)?.type === 'week') g.timeBin = spec.timeBin;
     return g;
   });
   const measureFields = [...spec.wells.y, ...spec.wells.size, ...spec.wells.x, ...spec.wells.color].filter(
     (f, i, a) => a.indexOf(f) === i && byName.get(f)?.role === 'measure',
   );
+  if (spec.window.kind === 'ratio') {
+    for (const f of [spec.window.numerator, spec.window.denominator]) if (!measureFields.includes(f)) measureFields.push(f);
+  }
   const measures: MeasureSpec[] = measureFields.map((f) => {
     const def = byName.get(f);
     if (def?.defaultAgg === 'ratio' && def.ratioOf) {
       return { as: f, agg: 'ratio', numerator: { agg: 'sum', field: def.ratioOf[0] }, denominator: { agg: 'sum', field: def.ratioOf[1] } };
     }
-    if (spec.window.kind === 'shareOfTotal') {
-      const within = spec.wells.series.length ? dims.filter((d) => !spec.wells.series.includes(d)) : [];
-      return { as: f, agg: 'share-of-total', of: { agg: spec.aggregation === 'count' ? 'count' : spec.aggregation, field: f }, ...(within.length ? { within } : {}) };
-    }
+    if (spec.window.kind === 'ratio' && (f === spec.window.numerator || f === spec.window.denominator)) return { as: f, agg: 'sum', field: f };
     return { as: f, agg: spec.aggregation, field: f };
   });
-  if (spec.window.kind === 'ratio') {
-    const w = spec.window;
-    measures.push({ as: `${w.numerator}÷${w.denominator}`, agg: 'ratio', numerator: { agg: 'sum', field: w.numerator }, denominator: { agg: 'sum', field: w.denominator } });
-  }
-  const windows: WindowSpec[] = [];
-  const partitionBy = [...spec.wells.series, ...spec.wells.color, ...spec.wells.facet].filter((f) => byName.get(f)?.role !== 'measure');
-  const orderBy = spec.wells.x[0];
-  if (spec.window.kind === 'cumulative' || spec.window.kind === 'rolling') {
-    for (const m of measureFields) {
-      const w: WindowSpec = {
-        kind: spec.window.kind,
-        measure: m,
-        as: spec.window.kind === 'cumulative' ? `${m} (cumulative)` : `${m} (rolling ${spec.window.n})`,
-      };
-      if (spec.window.kind === 'rolling') w.n = spec.window.n;
-      if (partitionBy.length) w.partitionBy = partitionBy;
-      if (orderBy) w.orderBy = orderBy;
-      windows.push(w);
-    }
-  }
   const q: QuerySpec = { datasetIds, table: spec.table, filters, groupBy, measures };
-  if (windows.length) q.windows = windows;
-  if (spec.chartType === 'bar' && measures[0]) q.sort = [{ field: measures[0].as, direction: 'desc' }];
+  const firstMeasure = measures[0];
+  if (spec.chartType === 'bar' && firstMeasure) q.sort = [{ field: firstMeasure.as, direction: 'desc' }];
+  else if (dims[0]) q.sort = [{ field: dims[0], direction: 'asc' }];
   q.limit = 5000;
   return q;
+}
+
+/** Output column of a builder window (`planned (cumulative)` style names are not used: windows replace values). */
+export function ratioName(w: Extract<BuilderWindow, { kind: 'ratio' }>): string {
+  return `${w.numerator} ÷ ${w.denominator}`;
 }
 
 /** A gallery recommendation. */

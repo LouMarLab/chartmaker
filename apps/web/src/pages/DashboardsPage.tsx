@@ -88,8 +88,7 @@ function Tile({ item, d, selected, onSelect, filters }: { item: DashboardItem; d
           const paint = useBuilder.getState().takePaint();
           if (paint && item.chart && 'spec' in item.chart) {
             const chart = item.chart;
-            const spec = chart.spec as Record<string, unknown> & { specVersion: number; builder?: { style?: unknown } };
-            apply('Format painter', (doc) => ({ ...doc, items: doc.items.map((i) => (i.id === item.id ? { ...i, chart: { ...chart, spec: { ...spec, builder: { ...(spec.builder ?? {}), style: paint } } } } : i)) }));
+            apply('Format painter', (doc) => ({ ...doc, items: doc.items.map((i) => (i.id === item.id ? { ...i, chart: { ...chart, spec: { ...chart.spec, style: paint } } } : i)) }));
           }
         }
       }}
@@ -100,7 +99,7 @@ function Tile({ item, d, selected, onSelect, filters }: { item: DashboardItem; d
         <IconButton icon="x" size="sm" label={`Remove ${item.title ?? 'tile'}`} onClick={() => apply('Remove tile', (doc) => removeTile(doc, item.id))} />
       </div>
       <div className="dash-tile-body">
-        {item.kind === 'chart' ? <ChartTile chart={item.chart} filters={item.ignoreSharedFilters ? [] : filters} height={Math.max(120, item.h * d.layout.rowHeight - 70)} {...(onCross ? { onCrossFilter: onCross } : {})} /> : null}
+        {item.kind === 'chart' ? <ChartTile instanceId={item.id} chart={item.chart} filters={item.ignoreSharedFilters ? [] : filters} height={Math.max(120, item.h * d.layout.rowHeight - 70)} {...(onCross ? { onCrossFilter: onCross } : {})} /> : null}
         {item.kind === 'kpi' && item.kpi ? <KpiTile kpi={item.kpi} filters={item.ignoreSharedFilters ? [] : filters} /> : null}
         {item.kind === 'text' ? <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{item.text?.text}</p> : null}
         {item.kind === 'insights' ? <InsightsTile max={item.insights?.max ?? 5} /> : null}

@@ -3,8 +3,8 @@
  * for PvA data), drag-and-drop field wells with a keyboard alternative, aggregation and window options, undo/redo,
  * copy/paste style, format painter, save as chart or template, and exports.
  */
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactElement } from 'react';
-import type { ChartDefinitionBody, FieldDef, Scalar, TemplateBody, TimeBin } from '@chartmaker/contracts';
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactElement } from 'react';
+import type { ChartDefinitionBody, FieldDef, Scalar, Scene, TemplateBody, TimeBin } from '@chartmaker/contracts';
 import { useShallow } from 'zustand/react/shallow';
 import { useBuilder, EXPLORE_CHART_ID } from '../explore/builderStore';
 import {
@@ -21,7 +21,7 @@ import {
 } from '../explore/model';
 import { useChartQuery } from '../explore/useChartQuery';
 import { ChartView, CHART_PRESETS, fromChartSpec, presetSpec, toChartSpec } from '../integration/charts';
-import { exportChart, exportRowsCsv, APP_VERSION } from '../integration/exporters';
+import { exportChart, exportChartsPptx, exportRowsXlsx, makeMeta } from '../integration/exporters';
 import { getEngine } from '../integration/engineClient';
 import { useFilterStore } from '../filters/filterStore';
 import { describeClause, mergedClauses } from '../filters/model';
@@ -323,6 +323,10 @@ export default function ExplorePage(): ReactElement {
   const setParams = useRouter((s) => s.setParams);
   const [saveOpen, setSaveOpen] = useState<null | 'chart' | 'template'>(null);
   const frameRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<Scene | null>(null);
+  const onScene = useCallback((sc: Scene | null) => {
+    sceneRef.current = sc;
+  }, []);
   const table = tableForKind(dataset?.kind);
   const fields = useMemo(() => (dataset ? (allFields[dataset.id] ?? []) : []), [dataset, allFields]);
   const labelOf = (f: string): string => fields.find((x) => x.name === f)?.label ?? f;
@@ -388,12 +392,15 @@ export default function ExplorePage(): ReactElement {
   const onCross = (field: string, value: Scalar): void =>
     crossFilter({ id: `cross:${field}`, kind: 'values', field, mode: 'include', values: [value], label: `${labelOf(field)} = ${String(value)}` });
 
-  const exportMeta = {
-    datasetName: dataset?.name ?? '',
-    dataDate: dataset?.dataDate,
-    filters: filters.map((c) => describeClause(c, labelOf)).join('; '),
-    appVersion: APP_VERSION,
-    title: spec.title,
+  const exportMeta = (): ReturnType<typeof makeMeta> =>
+    makeMeta({ datasetName: dataset?.name, dataDate: dataset?.dataDate, filters: filters.map((c) => describeClause(c, labelOf)), title: spec.title });
+  const withScene = (fn: (scene: Scene) => Promise<void>) => () => {
+    const scene = sceneRef.current;
+    if (!scene) {
+      toast('warning', 'This chart type is not exportable yet', 'Exports use the chart-engine scene.');
+      return;
+    }
+    fn(scene).catch((e: unknown) => toast('error', 'Export failed', e instanceof Error ? e.message : String(e)));
   };
 
   if (!dataset) {
@@ -449,16 +456,20 @@ export default function ExplorePage(): ReactElement {
               </button>
             }
             items={[
-              { label: 'PNG (2×)', onSelect: () => void svgOf(frameRef.current).then((svg) => svg && exportChart(svg, 'png', exportMeta, 2)) },
-              { label: 'SVG', onSelect: () => void svgOf(frameRef.current).then((svg) => svg && exportChart(svg, 'svg', exportMeta)) },
+              { label: 'PNG (1×)', onSelect: withScene((sc) => exportChart(sc, 'png', exportMeta(), 1)) },
+              { label: 'PNG (2×)', onSelect: withScene((sc) => exportChart(sc, 'png', exportMeta(), 2)) },
+              { label: 'PNG (3×)', onSelect: withScene((sc) => exportChart(sc, 'png', exportMeta(), 3)) },
+              { label: 'SVG (fonts embedded)', onSelect: withScene((sc) => exportChart(sc, 'svg', exportMeta())) },
+              { label: 'SVG (text outlined, for Office)', onSelect: withScene((sc) => exportChart(sc, 'svg-outlined', exportMeta())) },
+              { label: 'PowerPoint slide', onSelect: withScene((sc) => exportChartsPptx([{ title: spec.title, scene: sc }], exportMeta())) },
               {
-                label: 'Filtered data (CSV)',
+                label: 'Filtered data + check register (Excel)',
                 onSelect: () =>
                   void getEngine()
                     .exportRows({ datasetIds, table, filters, groupBy: [], measures: [] })
-                    .then((rows) => exportRowsCsv(rows, exportMeta)),
+                    .then((rows) => exportRowsXlsx(rows, exportMeta(), { checks: useSession.getState().checks?.results ?? [] }))
+                    .catch((e: unknown) => toast('error', 'Export failed', e instanceof Error ? e.message : String(e))),
               },
-              { label: 'PowerPoint / Excel (coming with the export package)', disabled: true, onSelect: () => undefined },
             ]}
           />
           <button type="button" className="btn" onClick={() => setSaveOpen('template')}>
@@ -574,7 +585,7 @@ export default function ExplorePage(): ReactElement {
           >
             {error ? <p className="callout danger">{error}</p> : null}
             {result?.unresolvedFields?.length ? <p className="callout warning small">Not on this dataset: {result.unresolvedFields.map(labelOf).join(', ')}.</p> : null}
-            <ChartView spec={spec} result={result} fields={fields} onCrossFilter={onCross} />
+            <ChartView spec={spec} result={result} fields={fields} onCrossFilter={onCross} onScene={onScene} instanceId={EXPLORE_CHART_ID} />
             <p className="xs muted" style={{ margin: '8px 0 0' }}>
               Preview renderer – the full chart engine replaces it on integration. Click a mark to cross-filter.
               {result ? ` ${result.matchedRows.toLocaleString('en-US')} rows matched.` : ''}
@@ -598,10 +609,4 @@ export default function ExplorePage(): ReactElement {
       <SaveDialog open={saveOpen !== null} onOpenChange={(o) => !o && setSaveOpen(null)} asTemplate={saveOpen === 'template'} />
     </div>
   );
-}
-
-async function svgOf(frame: HTMLDivElement | null): Promise<SVGSVGElement | null> {
-  const svg = frame?.querySelector('svg');
-  if (!svg) toast('warning', 'Nothing to export yet');
-  return svg ?? null;
 }

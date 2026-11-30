@@ -6,7 +6,8 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactElement } from 'react';
 import type { ChartDefinitionBody, PageOrientation, PageSize, ReportItem, ReportItemKind, ReportLayoutBody } from '@chartmaker/contracts';
 import { createUndoableDoc } from '../state/undoableDoc';
-import { itemRectMm, newReport, pageDims, paginate, PAGE_SIZES_MM, renderTokens, type TokenContext } from '../reports/model';
+import { newReport, paginate, PAGE_SIZES_MM, renderTokens, type TokenContext } from '../reports/model';
+import { effectiveFooter, gridBox, pageGeometry, PT_PER_MM } from '@chartmaker/export';
 import { DefinitionBar } from '../components/DefinitionBar';
 import { ChartTile, InsightsTile, KpiTile } from '../components/ChartTile';
 import { InspectorContent } from '../shell/Inspector';
@@ -17,7 +18,10 @@ import { describeClause, mergedClauses } from '../filters/model';
 import { useActiveDataset, useSession, tableForKind } from '../state/sessionStore';
 import { useBuilder } from '../explore/builderStore';
 import { toChartSpec } from '../integration/charts';
-import { APP_VERSION, exportReportPdf } from '../integration/exporters';
+import { APP_VERSION, exportReportPdf, exportReportPptx, makeMeta, toReportExport, type ReportContent } from '../integration/exporters';
+import { sceneRegistry } from '../integration/charts';
+import { kpiRegistry } from '../components/ChartTile';
+import { toast } from '../state/toastStore';
 import { listDefinitions, useDefinitions } from '../definitions/definitionsStore';
 import type { DefinitionRecord } from '../definitions/types';
 import { LIGHT } from '../theme/tokens';
@@ -48,11 +52,11 @@ function ItemContent({ item, ctx, heightPx, filters }: { item: ReportItem; ctx: 
       return (
         <>
           {item.title ? <div style={{ fontWeight: 600, fontSize: 11 }}>{item.title}</div> : null}
-          <ChartTile chart={item.chart} filters={filters} height={Math.max(80, heightPx - 40)} />
+          <ChartTile instanceId={item.id} chart={item.chart} filters={filters} height={Math.max(80, heightPx - 40)} />
         </>
       );
     case 'kpi':
-      return item.kpi ? <KpiTile kpi={item.kpi} filters={filters} /> : <span />;
+      return item.kpi ? <KpiTile kpi={item.kpi} filters={filters} instanceId={item.id} /> : <span />;
     case 'text':
       return <div style={{ whiteSpace: 'pre-wrap', fontSize: 11 }}>{renderTokens(item.text?.text ?? '', ctx)}</div>;
     case 'sectionTitle':
@@ -117,6 +121,26 @@ export default function ReportsPage(): ReactElement {
     if (!sel) return;
     rep.apply('Edit item', (b) => ({ ...b, pages: b.pages.map((p) => ({ ...p, items: p.items.map((i) => (i.id === sel.id ? { ...i, ...patch } : i)) })) }), mergeKey);
   };
+  const checks = useSession((s) => s.checks);
+  const runExport = async (format: 'pdf' | 'pptx'): Promise<void> => {
+    const findings = checks?.results.flatMap((r) => r.findings) ?? [];
+    const content: ReportContent = {
+      scenes: sceneRegistry,
+      kpiValues: kpiRegistry,
+      insights: (checks?.insights ?? []).map((i) => i.text),
+      checksText: `${plural(findings.filter((f) => f.severity === 'high').length, 'high finding')}, ${plural(findings.filter((f) => f.severity === 'review').length, 'review finding')}.`,
+      token: (page, pagesN) => ({ dataDate: dataset?.dataDate, reportWeek: dataset?.reportWeekRange?.last, page, pages: pagesN, datasetName: dataset?.name, filters: filtersText, appVersion: APP_VERSION }),
+    };
+    const title = rep.saved?.name ?? 'Report';
+    const report = toReportExport(body, content, title);
+    const meta = makeMeta({ datasetName: dataset?.name, dataDate: dataset?.dataDate, filters: filters.map((c) => describeClause(c)), title, reportWeek: dataset?.reportWeekRange ? `Report ${dataset.reportWeekRange.last}` : undefined });
+    try {
+      if (format === 'pdf') await exportReportPdf(report, meta);
+      else await exportReportPptx(report, meta);
+    } catch (e) {
+      toast('error', 'Export failed', e instanceof Error ? e.message : String(e));
+    }
+  };
   const setPage = (patch: Partial<ReportLayoutBody['page']>): void => rep.apply('Page setup', (b) => ({ ...b, page: { ...b.page, ...patch } }));
 
   return (
@@ -175,8 +199,11 @@ export default function ReportsPage(): ReactElement {
         >
           <Icon name="plus" size="sm" /> Page
         </button>
-        <button type="button" className="btn primary" onClick={exportReportPdf}>
-          <Icon name="download" size="sm" /> Print / PDF
+        <button type="button" className="btn" onClick={() => void runExport('pptx')}>
+          PowerPoint
+        </button>
+        <button type="button" className="btn primary" onClick={() => void runExport('pdf')}>
+          <Icon name="download" size="sm" /> PDF
         </button>
       </div>
       <div className="row no-print">
@@ -199,42 +226,50 @@ export default function ReportsPage(): ReactElement {
       <div className="report-pages" aria-label="Report preview" role="region">
         {pages.map((p, pi) => {
           const orientation: PageOrientation = p.orientation ?? body.page.orientation;
-          const dims = pageDims(body.page.size, orientation);
+          // Same page geometry as the PDF exporter (pt), scaled to screen pixels.
+          const g = pageGeometry({ ...body, pages }, pi, orientation);
+          const k = zoom / PT_PER_MM;
           const ctx: TokenContext = { dataDate: dataset?.dataDate, reportWeek: dataset?.reportWeekRange?.last, page: pi + 1, pages: pages.length, datasetName: dataset?.name, filters: filtersText, appVersion: APP_VERSION };
-          const m = body.page.marginsMm;
+          const band = (b: { x: number; y: number; width: number; height: number }): CSSProperties => ({ left: b.x * k, top: b.y * k, width: b.width * k, height: b.height * k, alignItems: 'center' });
           return (
-            <div key={p.id} className="report-page" style={{ width: dims.w * zoom, height: dims.h * zoom, ...LIGHT_VARS }} aria-label={`Page ${pi + 1} of ${pages.length}`} role="group">
-              {body.header && (pi > 0 || body.header.showOnFirstPage !== false) ? (
-                <div className="rp-header" style={{ top: m.top * zoom * 0.5, padding: `0 ${m.left * zoom}px` }}>
+            <div key={p.id} className="report-page" style={{ width: g.width * k, height: g.height * k, ...LIGHT_VARS }} aria-label={`Page ${pi + 1} of ${pages.length}`} role="group">
+              {body.header && g.header.height > 0 ? (
+                <div className="rp-header" style={band(g.header)}>
                   <span>{renderTokens(body.header.left ?? '', ctx)}</span>
                   <span>{renderTokens(body.header.center ?? '', ctx)}</span>
                   <span>{renderTokens(body.header.right ?? '', ctx)}</span>
                 </div>
               ) : null}
-              <div className="rp-grid no-print" style={{ left: m.left * zoom, top: (m.top + (body.header?.heightMm ?? 0)) * zoom, right: m.right * zoom, bottom: (m.bottom + (body.footer?.heightMm ?? 0)) * zoom, backgroundSize: `${((dims.w - m.left - m.right) / body.grid.columns) * zoom}px ${((dims.h - m.top - m.bottom - (body.header?.heightMm ?? 0) - (body.footer?.heightMm ?? 0)) / body.grid.rows) * zoom}px` }} />
+              <div className="rp-grid no-print" style={{ left: g.grid.x * k, top: g.grid.y * k, width: g.grid.width * k, height: g.grid.height * k, backgroundSize: `${(g.columnWidth + g.gutter) * k}px ${(g.rowHeight + g.gutter) * k}px` }} />
               {p.items.map((it) => {
-                const r = itemRectMm(body, it, orientation);
+                const r = gridBox(g, { x: it.x, y: it.y, w: Math.max(1, it.w), h: Math.max(1, it.h) });
                 return (
                   <div
                     key={it.id}
                     className="rp-item"
+                    role="group"
+                    tabIndex={0}
+                    aria-label={`${ITEM_LABELS[it.kind] ?? it.kind}${it.title ? `: ${it.title}` : ''} – press Enter to edit`}
                     data-selected={it.id === selected}
-                    style={{ left: r.x * zoom, top: r.y * zoom, width: r.w * zoom, height: r.h * zoom }}
+                    style={{ left: r.x * k, top: r.y * k, width: r.width * k, height: r.height * k }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && e.target === e.currentTarget) setSelected(it.id);
+                    }}
                     onClick={() => {
                       setSelected(it.id);
                       const idx = body.pages.findIndex((bp) => bp.items.some((x) => x.id === it.id));
                       if (idx >= 0) setPageIdx(idx);
                     }}
                   >
-                    <ItemContent item={it} ctx={ctx} heightPx={r.h * zoom} filters={filters} />
+                    <ItemContent item={it} ctx={ctx} heightPx={r.height * k} filters={filters} />
                   </div>
                 );
               })}
-              {body.footer ? (
-                <div className="rp-footer" style={{ bottom: m.bottom * zoom * 0.5, padding: `0 ${m.left * zoom}px` }}>
-                  <span>{renderTokens(body.footer.left ?? '', ctx)}</span>
-                  <span>{renderTokens(body.footer.center ?? '', ctx)}</span>
-                  <span>{renderTokens(body.footer.right ?? '', ctx)}</span>
+              {g.footer.height > 0 ? (
+                <div className="rp-footer" style={band(g.footer)}>
+                  <span>{renderTokens(effectiveFooter(body).left ?? '', ctx)}</span>
+                  <span>{renderTokens(effectiveFooter(body).center ?? '', ctx)}</span>
+                  <span>{renderTokens(effectiveFooter(body).right ?? '', ctx)}</span>
                 </div>
               ) : null}
             </div>

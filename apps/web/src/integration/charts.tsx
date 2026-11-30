@@ -1,19 +1,22 @@
 /**
  * Chart integration adapter: the only place the app touches the chart engine.
  *
- * Until `@chartmaker/chart-engine` is integrated, `ChartView` draws a deliberately simple PLACEHOLDER SVG (lines,
- * columns, the shaded gap) from the query result so the builder, dashboards and reports can be used and tested.
+ * `ChartView` compiles the builder spec to a chart-engine `ChartSpec` (explore/chartSpec.ts), binds the worker's
+ * aggregated query result as a `DataTable`, compiles the Scene and mounts it with the engine's interaction controller
+ * (tooltips, crosshair, legend toggle, keyboard navigation of marks; mark clicks → `onCrossFilter`). Chart types the
+ * merged engine core does not render yet (heatmap, donut, bubble, table, KPI – chart-type stream 3) use the small
+ * built-in preview renderer below.
  *
- * TODO(integration):
- * - `toChartSpec(builder)` → chart-engine `ChartSpec` (contracts/src/chart) incl. `presets.plannedVsActualShadedGap`;
- * - render with the chart-engine SVG/Canvas renderers (`renderToSvgString` for exports) and mount its interaction
- *   controller (tooltips, zoom/pan, brush → `onBrush`, legend toggle, keyboard navigation of marks);
- * - cross-filter: forward the controller's mark-click events to `onCrossFilter`;
- * - the element inspector (another stream) mounts into `#element-inspector-mount` and writes `spec.style`.
+ * TODO(integration): when stream 3 registers more plugins, add their ids to `ENGINE_TYPES`; the element inspector
+ * (another stream) mounts into `#element-inspector-mount` and writes `spec.style`.
  */
-import { useId, useMemo, type ReactElement } from 'react';
-import type { FieldDef, QueryResult, Scalar } from '@chartmaker/contracts';
+import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from 'react';
+import type { FieldDef, QueryResult, Scalar, Scene } from '@chartmaker/contracts';
+import { compileChart, mountChart, type ChartView as MountedChart } from '@chartmaker/chart-engine';
 import { emptySpec, type BuilderSpec, type ChartTypeId } from '../explore/model';
+import { ENGINE_TYPES, toChartSpec, toDataTable } from '../explore/chartSpec';
+import { useThemeStore, prefersReducedMotion } from '../theme/themeStore';
+import { effectivePalette, readPalette } from '../theme/palette';
 import { fmtInt, fmtValue } from '../lib/format';
 
 // ── Presets ──────────────────────────────────────────────────────────────────────────────────
@@ -90,19 +93,7 @@ export function presetSpec(id: string): BuilderSpec {
   return p.build();
 }
 
-/**
- * The chart-engine spec stored in a chart definition. TODO(integration): build the real `ChartSpec`; until then the
- * builder spec is embedded so saved charts round-trip.
- */
-export function toChartSpec(spec: BuilderSpec): { specVersion: number } & Record<string, unknown> {
-  return { specVersion: 1, builder: spec };
-}
-
-/** Reads a builder spec back from a stored chart spec. */
-export function fromChartSpec(spec: { specVersion: number } & Record<string, unknown>): BuilderSpec | null {
-  const b = spec.builder as BuilderSpec | undefined;
-  return b && typeof b === 'object' && 'chartType' in b ? b : null;
-}
+export { toChartSpec, fromChartSpec } from '../explore/chartSpec';
 
 // ── Result → series ──────────────────────────────────────────────────────────────────────────
 
@@ -242,14 +233,112 @@ export interface ChartViewProps {
   onCrossFilter?(field: string, value: Scalar): void;
   /** Show the data-table alternative. */
   showTable?: boolean;
+  /** Receives the compiled Scene (exports use the same scene as the screen). */
+  onScene?(scene: Scene | null): void;
+  /** Id scoping mark ids when one spec renders several times on a page. */
+  instanceId?: string;
 }
 
 const W = 800;
 
 /**
- * Renders a chart for a builder spec and query result. PLACEHOLDER renderer until the chart engine is integrated.
+ * Renders a chart: the chart engine for its supported types, the simple preview otherwise.
  */
-export function ChartView({ spec, result, height = 320, onCrossFilter, showTable = true }: ChartViewProps): ReactElement {
+export function ChartView(props: ChartViewProps): ReactElement {
+  if (ENGINE_TYPES.has(props.spec.chartType === 'stackedColumn' || props.spec.chartType === 'combo' ? 'column' : props.spec.chartType)) {
+    return <EngineChart {...props} />;
+  }
+  return <PreviewChart {...props} />;
+}
+
+/** Latest compiled scene per chart instance id (report/dashboard exports read the scenes shown on screen). */
+export const sceneRegistry = new Map<string, Scene>();
+
+/** Chart-engine rendering (SVG or Canvas chosen by the engine) with its interaction controller. */
+function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = true, onScene, instanceId }: ChartViewProps): ReactElement {
+  const host = useRef<HTMLDivElement>(null);
+  const mounted = useRef<MountedChart | null>(null);
+  const crossRef = useRef(onCrossFilter);
+  crossRef.current = onCrossFilter;
+  const [width, setWidth] = useState(800);
+  const scheme = useThemeStore((s) => s.scheme);
+  useEffect(() => {
+    const el = host.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      const w = Math.round(entries[0]?.contentRect.width ?? 0);
+      if (w > 50) setWidth(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const compiled = useMemo(() => {
+    if (!result) return null;
+    const chartSpec = toChartSpec(spec, instanceId ?? 'chart');
+    const overrides = readPalette();
+    if (overrides[scheme].some(Boolean)) chartSpec.style = { ...(chartSpec.style ?? {}), palette: effectivePalette(scheme, overrides) };
+    try {
+      return compileChart(chartSpec, toDataTable(result), { width, height, theme: scheme, ...(instanceId ? { instanceId } : {}) });
+    } catch (e) {
+      return e instanceof Error ? e : new Error(String(e));
+    }
+  }, [spec, result, width, height, scheme, instanceId]);
+  const scene = compiled && !(compiled instanceof Error) ? compiled.scene : null;
+  useEffect(() => {
+    onScene?.(scene);
+    if (instanceId && scene) sceneRegistry.set(instanceId, scene);
+  }, [scene, onScene, instanceId]);
+  useEffect(() => () => void (instanceId && sceneRegistry.delete(instanceId)), [instanceId]);
+  useEffect(() => {
+    const el = host.current;
+    if (!el || !scene) return;
+    if (!mounted.current) {
+      el.innerHTML = '';
+      mounted.current = mountChart(el, scene, {
+        reducedMotion: prefersReducedMotion(),
+        onEvent: (e) => {
+          if (e.type !== 'select') return;
+          const x = spec.wells.x[0];
+          const key = x && x in e.filter ? x : Object.keys(e.filter)[0];
+          if (key !== undefined) crossRef.current?.(key, (e.filter[key] ?? null) as Scalar);
+        },
+      });
+    } else mounted.current.update(scene);
+  }, [scene]);
+  useEffect(
+    () => () => {
+      mounted.current?.destroy();
+      mounted.current = null;
+    },
+    [],
+  );
+  const data = useMemo(() => (result ? extractSeries(spec, result) : null), [spec, result]);
+  if (!result) return <div className="skeleton" role="status" style={{ height }} aria-label="Loading chart" />;
+  if (result.rowCount === 0) {
+    return (
+      <div className="empty" style={{ minHeight: height }}>
+        <h3>Nothing to draw yet</h3>
+        <p className="small">Add a field to Y values, or relax the filters.</p>
+      </div>
+    );
+  }
+  const problems = compiled instanceof Error ? [compiled.message] : (compiled?.diagnostics ?? []).filter((d) => d.level === 'error').map((d) => d.message);
+  return (
+    <div style={{ margin: 0 }}>
+      {problems.length ? <p className="callout warning small">{problems.join(' ')}</p> : null}
+      <div ref={host} className="engine-chart" data-testid="engine-chart" style={{ minHeight: height }} />
+      {showTable && data ? (
+        <details style={{ marginTop: 8 }}>
+          <summary className="small muted">Data table</summary>
+          <DataTable data={data} onCrossFilter={onCrossFilter} />
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
+/** Simple preview renderer for chart types the engine core does not draw yet. */
+function PreviewChart({ spec, result, height = 320, onCrossFilter, showTable = true }: ChartViewProps): ReactElement {
   const titleId = useId();
   const descId = useId();
   const data = useMemo(() => (result ? extractSeries(spec, result) : null), [spec, result]);

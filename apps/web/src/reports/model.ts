@@ -1,5 +1,5 @@
 /** Report layout helpers: page sizes, header/footer tokens, pagination (tested in model.test.ts). */
-import type { PageOrientation, PageSize, ReportItem, ReportLayoutBody, ReportPage } from '@chartmaker/contracts';
+import type { PageSize, ReportItem, ReportLayoutBody, ReportPage } from '@chartmaker/contracts';
 
 /** Page sizes in millimetres (portrait). `Tabloid` = 11 × 17 in. */
 export const PAGE_SIZES_MM: Record<PageSize, { w: number; h: number; label: string }> = {
@@ -8,12 +8,6 @@ export const PAGE_SIZES_MM: Record<PageSize, { w: number; h: number; label: stri
   A3: { w: 297, h: 420, label: 'A3' },
   Tabloid: { w: 279.4, h: 431.8, label: '11 × 17 in (Tabloid)' },
 };
-
-/** Page size in mm for a size and orientation. */
-export function pageDims(size: PageSize, orientation: PageOrientation): { w: number; h: number } {
-  const p = PAGE_SIZES_MM[size];
-  return orientation === 'landscape' ? { w: p.h, h: p.w } : { w: p.w, h: p.h };
-}
 
 /** A new report (A4 landscape, 12 × 8 grid, header and footer with tokens). */
 export function newReport(): ReportLayoutBody {
@@ -82,23 +76,4 @@ export function paginate(body: ReportLayoutBody): ReportPage[] {
   }
   if (cur.length || out.length === 0) flush();
   return out;
-}
-
-/** Item rectangle in mm inside the page (margins and gutter applied). */
-export function itemRectMm(body: ReportLayoutBody, item: Pick<ReportItem, 'x' | 'y' | 'w' | 'h'>, orientation?: PageOrientation): { x: number; y: number; w: number; h: number } {
-  const page = pageDims(body.page.size, orientation ?? body.page.orientation);
-  const m = body.page.marginsMm;
-  const headerH = body.header?.heightMm ?? 0;
-  const footerH = body.footer?.heightMm ?? 0;
-  const innerW = page.w - m.left - m.right;
-  const innerH = page.h - m.top - m.bottom - headerH - footerH;
-  const g = body.grid.gutterMm;
-  const cw = (innerW - g * (body.grid.columns - 1)) / body.grid.columns;
-  const rh = (innerH - g * (body.grid.rows - 1)) / body.grid.rows;
-  return {
-    x: m.left + item.x * (cw + g),
-    y: m.top + headerH + item.y * (rh + g),
-    w: item.w * cw + Math.max(0, item.w - 1) * g,
-    h: item.h * rh + Math.max(0, item.h - 1) * g,
-  };
 }

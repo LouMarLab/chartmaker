@@ -36,26 +36,28 @@ export function useChartBody(chart: ChartDefinitionBody | DefinitionRef | undefi
 }
 
 /** A chart tile. */
-export function ChartTile({ chart, filters, height = 220, onCrossFilter, style }: { chart: ChartDefinitionBody | DefinitionRef | undefined; filters: FilterClause[]; height?: number; onCrossFilter?: (field: string, value: Scalar) => void; style?: Record<string, unknown> }): ReactElement {
+export function ChartTile({ chart, filters, height = 220, onCrossFilter, instanceId }: { chart: ChartDefinitionBody | DefinitionRef | undefined; filters: FilterClause[]; height?: number; onCrossFilter?: (field: string, value: Scalar) => void; instanceId?: string }): ReactElement {
   const body = useChartBody(chart);
   const dataset = useActiveDataset();
   const fieldsMap = useSession((s) => s.fields);
   const fields = useMemo(() => (dataset ? (fieldsMap[dataset.id] ?? []) : []), [dataset, fieldsMap]);
   const spec: BuilderSpec = useMemo(() => {
     const s = body ? fromChartSpec(body.spec) : null;
-    const base = s ?? emptySpec();
-    return style ? { ...base, style } : base;
-  }, [body, style]);
+    return s ?? emptySpec();
+  }, [body]);
   const all = useMemo(() => [...filters, ...(body?.pinnedFilters ?? [])], [filters, body]);
   const ids = useMemo(() => (dataset ? [dataset.id] : []), [dataset]);
   const { result } = useChartQuery(spec, fields, ids, all);
   if (!dataset) return <p className="small muted">Load data to see this chart.</p>;
   if (!body) return <div className="skeleton" role="status" aria-label="Loading chart" style={{ height }} />;
-  return <ChartView spec={spec} result={result} height={height} showTable={false} {...(onCrossFilter ? { onCrossFilter } : {})} />;
+  return <ChartView spec={spec} result={result} height={height} showTable={false} {...(instanceId ? { instanceId } : {})} {...(onCrossFilter ? { onCrossFilter } : {})} />;
 }
 
+/** Latest formatted KPI value per tile/item id (report exports). */
+export const kpiRegistry = new Map<string, string>();
+
 /** A KPI tile: one aggregated number. */
-export function KpiTile({ kpi, filters }: { kpi: KpiSpec; filters: FilterClause[] }): ReactElement {
+export function KpiTile({ kpi, filters, instanceId }: { kpi: KpiSpec; filters: FilterClause[]; instanceId?: string }): ReactElement {
   const dataset = useActiveDataset();
   const [value, setValue] = useState<number | null>(null);
   const key = JSON.stringify([kpi, filters, dataset?.id]);
@@ -75,10 +77,12 @@ export function KpiTile({ kpi, filters }: { kpi: KpiSpec; filters: FilterClause[
     };
   }, [key]);
   const pct = kpi.format?.includes('%');
+  const text = value === null ? '–' : pct ? `${(value * 100).toFixed(1)}%` : Math.abs(value) < 10 ? fmt2(value) : fmtInt(value);
+  if (instanceId) kpiRegistry.set(instanceId, text);
   return (
     <div className="stack" style={{ gap: 2 }}>
       <span className="small muted">{kpi.label}</span>
-      <span className="kpi-value">{value === null ? '–' : pct ? `${(value * 100).toFixed(1)}%` : Math.abs(value) < 10 ? fmt2(value) : fmtInt(value)}</span>
+      <span className="kpi-value">{text}</span>
     </div>
   );
 }
