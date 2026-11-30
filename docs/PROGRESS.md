@@ -1,17 +1,27 @@
 # Progress log
 
-## Done
-- Repo scaffold: pnpm workspace, TS 6.0.3 strict base config, ESLint (chart/AI import bans), Prettier, Vitest projects.
-- .NET 10 SDK installed in the dev container (Microsoft Debian packages).
-- Phase 0 research agents launched (A PvA, B P6 queries, C rebalancing, D Excel charts, E exports). B and D done.
-- GitHub remote: private repo TheKaylohh/chartmaker (origin); main pushed.
+## Done (merged to main, pushed to TheKaylohh/chartmaker)
+- Scaffold: pnpm workspace, TS 6.0.3 strict, ESLint (chart/AI import bans), Prettier, Vitest projects (globbed).
+- .NET 10 SDK in the dev container (Microsoft Debian packages; see ASSUMPTIONS).
+- Phase 0 research A–E (docs/research/*, golden/*.json, tools/research/*).
+- Phase 1 contracts: data, query, checks, definitions, validation, DatasetBundle, EngineApi; JSON Schemas (draft-07,
+  generated); DATA_DICTIONARY.md; CHECKS.md (101 checks).
+- Stream 8 backend (server/): definitions API, auth hook, row-data guard; 129 xUnit tests.
+- Stream 5 rebalance: all 2,803 golden values; 130 tests; REBALANCING_SPEC.md.
+- Stream 2 chart-engine core: spec v1, layout, scene graph, SVG/Canvas, interaction, bar/line/area/scatter/combo,
+  shaded gap; 201 tests; CHART_ENGINE.md.
 
-## In progress
-- Phase 0 research.
+## In progress (worktree branches)
+- Stream 1 data-engine (own XLSX reader, parsers, calendar, store/query, RPC).
+- Stream 4 checks + insights (golden tests enabled after data-engine merges).
+- Stream 6 web app (apps/web) with integration adapters.
+- Stream 3 remaining chart types + packages/inspector + CHART_CATALOGUE.md.
+- Stream 7 export (SVG/PNG/PDF/PPTX/XLSX).
 
 ## Next
-- Consolidate research → DATA_DICTIONARY, REBALANCING_SPEC, CHECKS, CHART_CATALOGUE.
-- Phase 1 contracts; Phase 2 parallel build streams.
+- Phase 3 integration: wire worker (data-engine + checks + rebalance), chart-engine + inspector + export into apps/web;
+  built-in templates as definitions; Help pages; themes.
+- Phase 4: e2e, visual regression, axe, perf benchmarks, no-data-egress test, independent review, VERIFICATION.md, README.
 
 ## Decisions
-- See `docs/adr/` and `docs/ASSUMPTIONS.md`.
+- See docs/adr/ and docs/ASSUMPTIONS.md.

@@ -13,18 +13,19 @@
  * @packageDocumentation
  */
 import type { ScenarioInputs } from '../rebalance/inputs';
+import type { ChartSpec, ChartStyleSpec, ChartTheme } from '../chart/index';
 
 /**
  * Placeholder for the chart-engine `ChartSpec` (declarative, versioned chart spec bound to semantic
  * field names). Only `specVersion` is required here.
  */
-export type ChartSpecRef = { specVersion: number } & Record<string, unknown>;
+export type ChartSpecRef = ChartSpec;
 
 /** Placeholder for the chart-engine theme (design tokens, light/dark variants, palettes). */
-export type ThemeRef = Record<string, unknown>;
+export type ThemeRef = ChartTheme;
 
 /** Placeholder for a reusable chart style (element formatting copied between charts). */
-export type StyleRef = Record<string, unknown>;
+export type StyleRef = ChartStyleSpec;
 
 /** The rebalance contracts' `ScenarioInputs` (every lever of research C §1), saved as a "scenario" definition. */
 export type ScenarioInputsRef = ScenarioInputs;

@@ -1,0 +1,296 @@
+/**
+ * Legend layout and marks. Top/bottom legends flow entries into centred rows (wrapping, max 3 rows); left/right
+ * legends stack entries in a column (labels truncated to 30 % of the chart width); inside/custom positions float
+ * over the plot. Entries are ordered by `legend.order`, filtered by `legend.hidden` and relabelled by
+ * `legend.labels`.
+ *
+ * @packageDocumentation
+ */
+import type { ChartTheme, LegendPosition, LegendSpec, SceneFont, SceneNode } from '@chartmaker/contracts';
+import type { LegendItem } from '../plugins/types.js';
+import type { IdFactory } from '../scene/ids.js';
+import { markerMark, round, textMark } from '../scene/marks.js';
+import type { PaintRegistry } from '../scene/style.js';
+import { insets, resolveFont } from '../scene/style.js';
+import { LINE_HEIGHT, measureText, truncateText, verticalMetrics } from '../text/measure.js';
+import type { Box } from '../layout/label-placement.js';
+import type { MarkerShape } from '@chartmaker/contracts';
+
+const SWATCH = 12;
+const SWATCH_GAP = 6;
+const ITEM_GAP = 16;
+const ROW_GAP = 4;
+const MAX_ROWS = 3;
+
+/** Applies order / hidden / labels / reverse from the legend spec. */
+export function arrangeLegendItems(items: LegendItem[], spec: LegendSpec | undefined, reverseDefault: boolean): LegendItem[] {
+  const hidden = new Set(spec?.hidden ?? []);
+  let out = items.filter((i) => !hidden.has(i.key)).map((i) => ({ ...i, label: spec?.labels?.[i.key] ?? i.label }));
+  if (spec?.reverse ?? reverseDefault) out = out.reverse();
+  const order = spec?.order ?? [];
+  if (order.length) {
+    const rank = (k: string): number => {
+      const r = order.indexOf(k);
+      return r < 0 ? order.length : r;
+    };
+    out = out.map((item, i) => ({ item, i })).sort((a, b) => rank(a.item.key) - rank(b.item.key) || a.i - b.i).map((x) => x.item);
+  }
+  return out;
+}
+
+/** Placed legend entry. */
+interface PlacedEntry {
+  item: LegendItem;
+  x: number;
+  y: number;
+  label: string;
+  width: number;
+}
+
+/** Legend layout result. */
+export interface LegendLayout {
+  /** Space taken from each side of the chart (0 when overlaid). */
+  reserve: { top: number; right: number; bottom: number; left: number };
+  /** Placement function given the final plot/chart boxes. */
+  entries: PlacedEntry[];
+  box: Box;
+  font: SceneFont;
+  color: string;
+  position: LegendPosition;
+  inside: boolean;
+}
+
+/** Computes legend size and reserved space within `area` (chart inner box). */
+export function layoutLegend(
+  items: LegendItem[],
+  spec: LegendSpec | undefined,
+  area: Box,
+  theme: ChartTheme,
+  family: string,
+): LegendLayout | undefined {
+  if (spec?.visible === false || items.length === 0) return undefined;
+  const { font, color } = resolveFont(spec?.style?.font, { family, size: theme.fonts.legend, weight: theme.fonts.weight, color: theme.colors.textMuted });
+  const pad = insets(spec?.style?.padding, 0);
+  const position: LegendPosition = spec?.position ?? 'bottom';
+  const inside = position.startsWith('inside') || position === 'custom' || spec?.overlay === true;
+  const lh = font.size * LINE_HEIGHT;
+  const rowH = Math.max(SWATCH, lh);
+  const vertical = position === 'left' || position === 'right' || inside;
+  const maxLabel = vertical ? Math.max(40, area.width * 0.3 - SWATCH - SWATCH_GAP) : Math.max(40, area.width - SWATCH - SWATCH_GAP);
+  const titleH = spec?.title ? rowH + ROW_GAP : 0;
+  const labelled = items.map((item) => {
+    const label = truncateText(item.label, font, maxLabel);
+    return { item, label, width: SWATCH + SWATCH_GAP + measureText(label, font) };
+  });
+  const entries: PlacedEntry[] = [];
+  let boxW: number;
+  let boxH: number;
+  if (vertical) {
+    boxW = Math.max(...labelled.map((l) => l.width), spec?.title ? measureText(spec.title, font) : 0);
+    let y = titleH;
+    for (const l of labelled) {
+      entries.push({ ...l, x: 0, y });
+      y += rowH + ROW_GAP;
+    }
+    boxH = y - ROW_GAP;
+  } else {
+    const rows: (typeof labelled)[] = [[]];
+    let rowW = 0;
+    for (const l of labelled) {
+      const cur = rows[rows.length - 1] as typeof labelled;
+      if (cur.length && rowW + ITEM_GAP + l.width > area.width) {
+        if (rows.length >= MAX_ROWS) break;
+        rows.push([l]);
+        rowW = l.width;
+      } else {
+        rowW += (cur.length ? ITEM_GAP : 0) + l.width;
+        cur.push(l);
+      }
+    }
+    const widths = rows.map((r) => r.reduce((s, l, i) => s + l.width + (i ? ITEM_GAP : 0), 0));
+    boxW = Math.max(...widths);
+    rows.forEach((r, ri) => {
+      let x = (boxW - (widths[ri] as number)) / 2;
+      for (const l of r) {
+        entries.push({ ...l, x, y: titleH + ri * (rowH + ROW_GAP) });
+        x += l.width + ITEM_GAP;
+      }
+    });
+    boxH = titleH + rows.length * rowH + (rows.length - 1) * ROW_GAP;
+  }
+  boxW += pad.left + pad.right;
+  boxH += pad.top + pad.bottom;
+  const gap = theme.spacing[3] ?? 12;
+  const reserve = { top: 0, right: 0, bottom: 0, left: 0 };
+  let box: Box;
+  if (inside) box = { x: 0, y: 0, width: boxW, height: boxH }; // placed against the plot later
+  else {
+    switch (position) {
+      case 'top':
+        reserve.top = boxH + gap;
+        box = { x: area.x + (area.width - boxW) / 2, y: area.y, width: boxW, height: boxH };
+        break;
+      case 'left':
+        reserve.left = boxW + gap;
+        box = { x: area.x, y: area.y + (area.height - boxH) / 2, width: boxW, height: boxH };
+        break;
+      case 'right':
+      case 'topRight':
+      case 'bottomRight':
+        reserve.right = boxW + gap;
+        box = {
+          x: area.x + area.width - boxW,
+          y: position === 'topRight' ? area.y : position === 'bottomRight' ? area.y + area.height - boxH : area.y + (area.height - boxH) / 2,
+          width: boxW,
+          height: boxH,
+        };
+        break;
+      case 'topLeft':
+      case 'bottomLeft':
+        reserve.left = boxW + gap;
+        box = { x: area.x, y: position === 'topLeft' ? area.y : area.y + area.height - boxH, width: boxW, height: boxH };
+        break;
+      default:
+        reserve.bottom = boxH + gap;
+        box = { x: area.x + (area.width - boxW) / 2, y: area.y + area.height - boxH, width: boxW, height: boxH };
+    }
+  }
+  return {
+    reserve,
+    entries: entries.map((e) => ({ ...e, x: e.x + pad.left, y: e.y + pad.top })),
+    box,
+    font,
+    color,
+    position,
+    inside,
+  };
+}
+
+/** Positions an inside/custom legend against the plot box. */
+export function placeInsideLegend(layout: LegendLayout, plot: Box, chart: Box, spec: LegendSpec | undefined): Box {
+  const m = 8;
+  const { width, height } = layout.box;
+  switch (layout.position) {
+    case 'insideTopLeft':
+      return { x: plot.x + m, y: plot.y + m, width, height };
+    case 'insideBottomLeft':
+      return { x: plot.x + m, y: plot.y + plot.height - height - m, width, height };
+    case 'insideBottomRight':
+      return { x: plot.x + plot.width - width - m, y: plot.y + plot.height - height - m, width, height };
+    case 'custom':
+      return { x: chart.x + (spec?.x ?? 0) * chart.width, y: chart.y + (spec?.y ?? 0) * chart.height, width, height };
+    default:
+      // insideTopRight, or any edge position with `overlay: true`
+      return { x: plot.x + plot.width - width - m, y: plot.y + m, width, height };
+  }
+}
+
+/** Legend marks. Each entry is a `legend-item` group with a transparent hit rect carrying the series key. */
+export function legendMarks(
+  layout: LegendLayout,
+  box: Box,
+  spec: LegendSpec | undefined,
+  theme: ChartTheme,
+  paints: PaintRegistry,
+  ids: IdFactory,
+): SceneNode {
+  const children: SceneNode[] = [];
+  const style = spec?.style;
+  const bgFill = paints.paint(style?.fill ?? (layout.inside ? theme.colors.background : undefined));
+  const bgStroke = paints.stroke(style?.stroke, { color: theme.colors.border, width: layout.inside ? 1 : 0 });
+  if (bgFill !== undefined || bgStroke) {
+    const shadow = paints.shadow(style?.shadow);
+    children.push({
+      kind: 'rect',
+      id: ids.id('legend', 'bg'),
+      role: 'legend',
+      x: round(box.x - (layout.inside ? 6 : 0)),
+      y: round(box.y - (layout.inside ? 4 : 0)),
+      width: round(box.width + (layout.inside ? 12 : 0)),
+      height: round(box.height + (layout.inside ? 8 : 0)),
+      ...(style?.cornerRadius !== undefined ? { rx: style.cornerRadius } : layout.inside ? { rx: 4 } : {}),
+      ...(bgFill !== undefined ? { fill: bgFill } : {}),
+      ...(bgStroke ? { stroke: bgStroke } : {}),
+      ...(shadow ? { shadow } : {}),
+      ...(layout.inside && style?.opacity === undefined ? { opacity: 0.92 } : style?.opacity !== undefined ? { opacity: style.opacity } : {}),
+    });
+  }
+  const lh = layout.font.size * LINE_HEIGHT;
+  const rowH = Math.max(SWATCH, lh);
+  const vm = verticalMetrics(layout.font);
+  if (spec?.title) {
+    children.push(textMark(ids.id('legend', 'title'), 'legend-label', spec.title, box.x, box.y + vm.ascent, { ...layout.font, weight: 600 }, layout.color));
+  }
+  layout.entries.forEach((e, i) => {
+    const x = box.x + e.x;
+    const y = box.y + e.y;
+    const cy = y + rowH / 2;
+    const key = e.item.key;
+    const sw: SceneNode[] = [];
+    const s = e.item.swatch;
+    const sid = ids.id('legend', 'item', key, 'swatch');
+    if (s.kind === 'rect') {
+      sw.push({
+        kind: 'rect',
+        id: sid,
+        role: 'legend-swatch',
+        x: round(x),
+        y: round(cy - SWATCH / 2),
+        width: SWATCH,
+        height: SWATCH,
+        rx: 2,
+        ...(s.fill !== undefined ? { fill: s.fill } : {}),
+        ...(s.stroke ? { stroke: s.stroke } : {}),
+      });
+    }
+    if (s.kind === 'line' || s.kind === 'lineMarker') {
+      sw.push({
+        kind: 'line',
+        id: `${sid}-line`,
+        role: 'legend-swatch',
+        x1: round(x),
+        y1: round(cy),
+        x2: round(x + SWATCH),
+        y2: round(cy),
+        stroke: s.stroke ?? { paint: theme.colors.text, width: 2 },
+      });
+    }
+    if ((s.kind === 'marker' || s.kind === 'lineMarker') && s.marker) {
+      sw.push(
+        markerMark(`${sid}-marker`, 'legend-swatch', s.marker.shape as MarkerShape, x + SWATCH / 2, cy, Math.min(s.marker.size, SWATCH - 2), s.marker.fill, s.marker.stroke),
+      );
+    }
+    const label = textMark(
+      ids.id('legend', 'item', key, 'label'),
+      'legend-label',
+      e.label,
+      x + SWATCH + SWATCH_GAP,
+      cy + vm.capHeight / 2,
+      layout.font,
+      layout.color,
+    );
+    children.push({
+      kind: 'group',
+      id: ids.id('legend', 'item', key),
+      role: 'legend-item',
+      ...(e.item.inactive ? { opacity: 0.4 } : {}),
+      aria: { label: `${e.label}${e.item.inactive ? ' (hidden)' : ''}`, role: 'button', focusable: true },
+      children: [
+        {
+          kind: 'rect',
+          id: ids.id('legend', 'item', key, 'hit'),
+          role: 'legend-item',
+          x: round(x - 2),
+          y: round(y - 2),
+          width: round(e.width + 4),
+          height: round(rowH + 4),
+          datum: { seriesKey: e.item.seriesKey ?? key, index: -1 - i, values: { legendKey: key } },
+          aria: { hidden: true },
+        },
+        ...sw,
+        label,
+      ],
+    });
+  });
+  return { kind: 'group', id: ids.id('legend'), role: 'legend', children, aria: { label: 'Legend' } };
+}

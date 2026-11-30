@@ -2,28 +2,34 @@
   "id": "style-pva-k1",
   "type": "style",
   "name": "PvA weekly (workbook K1 look)",
-  "tags": ["pva"],
+  "tags": [
+    "pva"
+  ],
   "schemaVersion": 1,
   "visibility": "team",
   "version": 1,
   "body": {
     "style": {
-      "series": [
-        {
-          "name": "Planned (earned hrs)",
-          "stroke": "#1F4E79",
-          "strokeWidth": 1.73,
-          "marker": "circle"
-        },
-        {
-          "name": "Actual (hrs worked)",
-          "stroke": "#C00000",
-          "strokeWidth": 1.73,
-          "marker": "diamond"
+      "theme": "auto",
+      "palette": "okabeIto",
+      "font": {
+        "family": "Inter",
+        "size": 12
+      },
+      "chartArea": {
+        "fill": {
+          "type": "solid",
+          "color": "#FFFFFF"
         }
-      ],
-      "upDownBars": { "up": "#F4B183", "down": "#A9D18E" }
+      },
+      "series": {
+        "stroke": {
+          "width": 2
+        }
+      }
     },
-    "appliesTo": ["line"]
+    "appliesTo": [
+      "line"
+    ]
   }
 }

@@ -8,10 +8,92 @@
   "version": 1,
   "body": {
     "theme": {
-      "name": "Calm",
-      "light": { "background": "#FFFFFF", "text": "#1F2933" },
-      "dark": { "background": "#111827", "text": "#E5E7EB" },
-      "palette": ["#1F4E79", "#C00000", "#70AD47", "#E53935"]
+      "id": "default-light",
+      "name": "Default (light)",
+      "mode": "light",
+      "colors": {
+        "background": "#ffffff",
+        "surface": "#f9f9f9",
+        "text": "#191919",
+        "textMuted": "#666666",
+        "axis": "#c2c2c2",
+        "grid": "#e7e7e7",
+        "gridMinor": "#f2f2f2",
+        "border": "rgba(11,11,11,0.10)",
+        "textOnFill": "#ffffff",
+        "tooltipBackground": "#191919",
+        "tooltipText": "#efefef",
+        "positive": "#0aac23",
+        "negative": "#dc3c3d",
+        "neutral": "#9c9c9c",
+        "focus": "#257de0",
+        "brush": "rgba(37,125,224,0.15)"
+      },
+      "palettes": {
+        "categorical": [
+          "#257de0",
+          "#f47230",
+          "#00b894",
+          "#f2a600",
+          "#ee7fac",
+          "#008a17",
+          "#6a4ce2",
+          "#ec4647"
+        ],
+        "sequential": [
+          "#cce3fd",
+          "#9dc8f7",
+          "#6aabf1",
+          "#338ced",
+          "#2370cd",
+          "#1757ac",
+          "#0e3d7e"
+        ],
+        "diverging": [
+          "#1757ac",
+          "#519ced",
+          "#b6d5f8",
+          "#efefef",
+          "#f6b3b3",
+          "#ec4647",
+          "#a82526"
+        ]
+      },
+      "fonts": {
+        "family": "Inter",
+        "monoFamily": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "title": 16,
+        "subtitle": 12,
+        "axisTitle": 12,
+        "tick": 11,
+        "legend": 12,
+        "label": 11,
+        "dataTable": 11,
+        "annotation": 11,
+        "titleWeight": 600,
+        "weight": 400,
+        "lineHeight": 1.25
+      },
+      "marks": {
+        "lineWidth": 2,
+        "axisWidth": 1,
+        "gridWidth": 1,
+        "markerSize": 8,
+        "barRadius": 2,
+        "fillGap": 1,
+        "bandOpacity": 0.35,
+        "areaOpacity": 0.85
+      },
+      "spacing": [
+        0,
+        4,
+        8,
+        12,
+        16,
+        24,
+        32,
+        48
+      ]
     }
   }
 }
