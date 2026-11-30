@@ -22,6 +22,7 @@ import type { DefinitionRecord } from '../definitions/types';
 import { EmptyState, SeverityBadge, Skeleton, Tabs } from '../components/ui';
 import { fmt1, fmt2, fmtDelta, fmtInt, fmtPct } from '../lib/format';
 import { toast } from '../state/toastStore';
+import { exportRowsXlsx, makeMeta } from '../integration/exporters';
 
 /** The scenario being edited. */
 export const useScenario = createUndoableDoc<ScenarioDefinitionBody>(() => ({ inputs: defaultScenarioInputs() }));
@@ -663,7 +664,25 @@ export default function RebalancingPage(): ReactElement {
             <Skeleton count={6} height={32} />
           ) : (
             <>
-              <StatusLine r={result} />
+              <div className="row between">
+                <StatusLine r={result} />
+                <button
+                  type="button"
+                  className="btn sm"
+                  onClick={() =>
+                    void exportRowsXlsx(
+                      {
+                        columns: ['Quarter', 'Working weeks', 'Capacity', 'Demand', 'Rebalanced', 'Backlog'],
+                        rows: result.quarters.map((q, i) => [q.label, q.workingWeeks, q.capacityHours, result.demand.totalByQuarter[i] ?? null, result.plan?.totalByQuarter[i] ?? null, result.plan?.backlog[i] ?? null]),
+                      },
+                      makeMeta({ datasetName: source.kind === 'engine' ? p6?.name : 'Synthetic P6 data', dataDate: result.dates.dataDateIso, filters: [], title: scenario.saved?.name ?? 'Rebalancing scenario' }),
+                      { scenario: result },
+                    ).catch((e: unknown) => toast('error', 'Export failed', e instanceof Error ? e.message : String(e)))
+                  }
+                >
+                  Export tables (Excel)
+                </button>
+              </div>
               <Tabs
                 label="Rebalancing results"
                 value={tab}
