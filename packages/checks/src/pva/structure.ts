@@ -11,14 +11,15 @@ import type {
   Finding,
   PvaBlock,
   ReportedRow,
+  SourceRef,
 } from '@chartmaker/contracts';
 import { defineCheck, SHARED, sev } from '../define';
 import type { CheckContext } from '../types';
 import { ids, psrBundles, psrRows, pvaBundles, teamSheetRows } from '../util/bundles';
-import { fmtHours } from '../util/format';
+import { fmtHours, fmtPct } from '../util/format';
 import { listT, makeFinding, makeResult, notEnoughData, numT } from '../util/result';
 import { noPva, sheetFilter, wsFilter } from './common';
-import { isFixedPriceCode, PVA_SLOTS, type ScodeRow, type Workstream } from './model';
+import { isFixedPriceCode, PVA_SLOTS, type PvaMetrics, type ScodeRow, type Workstream } from './model';
 import { pvaModels, pvaReviews } from './review';
 
 function structured(ctx: CheckContext): DatasetBundle[] {
@@ -683,6 +684,44 @@ export const PVA33 = defineCheck(
   (ctx, def) => warningCheck(def, ctx, (c) => c.startsWith('chart-'), true),
 );
 
+/** Code of a Review workstream label (`612 - General Services` → `612`). */
+function reviewCode(label: string): string {
+  const m = /^\s*(\d{3,4})\b/.exec(label);
+  return m ? m[1]! : label.trim();
+}
+
+/** Normalised header / headline key (`PLANNED HOURS` → `plannedhours`). */
+function norm(k: string): string {
+  return k.toLowerCase().replace(/[^a-z0-9%]/g, '');
+}
+
+/** Review column (normalised) → live metric, for the workstream and sheet tables. */
+const REVIEW_COLUMNS: Record<string, keyof PvaMetrics | 'activeTeams'> = {
+  plannedhrs: 'planned',
+  workedhrs: 'worked',
+  '0plannedworked%': 'zeroPlannedShare',
+  'w1436planned%': 'spikeShare',
+  negativepairs: 'negativePairs',
+  activepairs: 'activePairs',
+  activeteams: 'activeTeams',
+};
+
+/** Headline key (normalised) → live overall metric. */
+const HEADLINE_KEYS: Record<string, keyof PvaMetrics> = {
+  planned: 'planned',
+  plannedhours: 'planned',
+  worked: 'worked',
+  workedhours: 'worked',
+  ratio: 'ratio',
+  plannedworked: 'ratio',
+  negativepairs: 'negativePairs',
+  activepairs: 'activePairs',
+};
+
+function differs(a: number, b: number): boolean {
+  return Math.abs(a - b) > 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+}
+
 /** PVA-38 Review sheet vintage. */
 export const PVA38 = defineCheck(
   {
@@ -691,8 +730,9 @@ export const PVA38 = defineCheck(
     datasets: ['pva-workbook'],
     description: "Compares the workbook's own `610-690 Review` values with the live recomputation.",
     logic:
-      'Compares the Review’s hard-coded ratings and headline values with the live recomputation and reports every ' +
-      'differing value (the Review is a W1–43 snapshot while the sheets run further).',
+      'Compares the Review’s ratings, its workstream and sheet tables (planned, worked, 0-Planned %, W14+36 %, ' +
+      'negative / active pairs, active teams) and headline values with the live recomputation and reports every ' +
+      'differing value – the Review’s hard-coded columns are a W1–43 snapshot while the sheets run further.',
     thresholds: [SHARED.slotMode()],
     severityRules: [sev('info', 'each differing value')],
     entity: 'workstream',
@@ -706,43 +746,90 @@ export const PVA38 = defineCheck(
     if (bundles.length === 0) return notEnoughData(def, t, 'the workbook has no 610-690 Review sheet');
     const reviews = pvaReviews(ctx, t);
     const findings: Finding[] = [];
-    let compared = 0;
+    const counts = { valuesCompared: 0, valuesDiffering: 0, ratingsDiffering: 0 };
     for (const b of bundles) {
       const r = reviews.find((x) => x.model.datasetId === b.meta.id);
       if (!r) continue;
       const rs = b.structure.pva!.reviewSheet!;
+      const sheetName = '610-690 Review';
+      const ref = (cell: string): SourceRef => ({ fileName: b.meta.fileName, sheet: sheetName, cell });
+      const live = (sheet: string, code: string) => r.workstreams.find((w) => w.ws.sheet === sheet && w.ws.code === code);
       for (const wr of rs.ratings) {
-        const live = r.workstreams.find((w) => w.ws.sheet === wr.sheet && w.ws.code === wr.workstream);
-        compared++;
-        if (live && live.outcome.rating === wr.rating) continue;
+        const code = reviewCode(wr.workstream);
+        const lw = live(String(wr.sheet), code);
+        counts.valuesCompared++;
+        if (lw && lw.outcome.rating === wr.rating) continue;
+        counts.ratingsDiffering++;
+        counts.valuesDiffering++;
         findings.push(
           makeFinding(def, t, {
-            key: `${wr.sheet}:${wr.workstream}`,
-            label: `${wr.workstream}`,
+            key: `${wr.sheet}:${code}:rating`,
+            label: wr.workstream,
             datasetId: b.meta.id,
             severity: 'info',
-            message: `Review ${wr.cell}: ${wr.workstream} is rated "${wr.rating}" in the workbook but "${live?.outcome.rating ?? 'not found'}" live.`,
-            values: { workbook: wr.rating, live: live?.outcome.rating ?? null },
-            sourceRefs: [{ fileName: b.meta.fileName, sheet: '610-690 Review', cell: wr.cell }],
-            filter: wsFilter({ sheet: wr.sheet, code: wr.workstream }),
+            message: `Review ${wr.cell}: ${wr.workstream} is rated "${wr.rating}" in the workbook but "${lw?.outcome.rating ?? 'not found'}" live.`,
+            values: { workbook: wr.rating, live: lw?.outcome.rating ?? null },
+            sourceRefs: [ref(wr.cell)],
+            filter: wsFilter({ sheet: String(wr.sheet), code }),
           }),
         );
       }
-      const o = r.overall.metrics;
-      const live: Record<string, number | null> = {
-        planned: o.planned,
-        worked: o.worked,
-        ratio: o.ratio,
-        negativePairs: o.negativePairs,
-        activePairs: o.activePairs,
+      const compareRow = (
+        key: string,
+        label: string,
+        row: { row: number; values: Record<string, number | string | null> },
+        m: PvaMetrics,
+        activeTeams: number | null,
+        filter: Finding['showMe']['filter'],
+      ): void => {
+        const diffs: string[] = [];
+        const values: Record<string, number | null> = {};
+        for (const [col, v] of Object.entries(row.values)) {
+          const metric = REVIEW_COLUMNS[norm(col)];
+          if (!metric || typeof v !== 'number') continue;
+          const lv = metric === 'activeTeams' ? activeTeams : (m[metric] as number | null);
+          if (lv === null) continue;
+          counts.valuesCompared++;
+          if (!differs(v, lv)) continue;
+          counts.valuesDiffering++;
+          values[`${metric}Workbook`] = v;
+          values[`${metric}Live`] = lv;
+          const pct = metric === 'zeroPlannedShare' || metric === 'spikeShare';
+          diffs.push(`${col} ${pct ? fmtPct(v, 2) : fmtHours(v)} (workbook) vs ${pct ? fmtPct(lv, 2) : fmtHours(lv)} (live)`);
+        }
+        if (diffs.length === 0) return;
+        findings.push(
+          makeFinding(def, t, {
+            key,
+            label,
+            datasetId: b.meta.id,
+            severity: 'info',
+            message: `Review row ${row.row} (${label}): ${diffs.join('; ')} – the Review holds an earlier snapshot.`,
+            values,
+            sourceRefs: [{ fileName: b.meta.fileName, sheet: sheetName, row: row.row }],
+            filter,
+          }),
+        );
       };
+      for (const row of rs.tables?.workstreams ?? []) {
+        const label = String(row.values['Team / workstream'] ?? row.values.Workstream ?? '');
+        const sheet = String(row.values.Sheet ?? '');
+        const lw = live(sheet, reviewCode(label));
+        if (lw) compareRow(`${sheet}:${lw.ws.code}:table`, label, row, lw.metrics, null, wsFilter(lw.ws));
+      }
+      for (const row of rs.tables?.sheets ?? []) {
+        const sheet = String(row.values.Sheet ?? '');
+        const s = r.sheets.find((x) => x.key === sheet);
+        if (s) compareRow(`sheet:${sheet}:table`, `Sheet ${sheet}`, row, s.metrics, s.activeTeams, sheetFilter(sheet));
+      }
+      const o = r.overall.metrics;
       for (const [k, v] of Object.entries(rs.headline)) {
-        const norm = k.replace(/[_\s-]/g, '').toLowerCase();
-        const lk = Object.keys(live).find((x) => x.toLowerCase() === norm);
-        if (!lk || typeof v !== 'number') continue;
-        compared++;
-        const lv = live[lk]!;
-        if (lv !== null && Math.abs(lv - v) <= 1e-6 * Math.max(1, Math.abs(v))) continue;
+        const metric = HEADLINE_KEYS[norm(k)];
+        if (!metric || typeof v !== 'number') continue;
+        const lv = o[metric] as number | null;
+        counts.valuesCompared++;
+        if (lv !== null && !differs(v, lv)) continue;
+        counts.valuesDiffering++;
         findings.push(
           makeFinding(def, t, {
             key: `headline:${k}`,
@@ -757,7 +844,13 @@ export const PVA38 = defineCheck(
         );
       }
     }
-    return makeResult(def, t, findings, { datasetIds: ids(bundles), counts: { valuesCompared: compared } });
+    return makeResult(def, t, findings, {
+      datasetIds: ids(bundles),
+      counts,
+      summary:
+        counts.valuesDiffering === 0
+          ? 'The Review sheet agrees with the live recomputation.'
+          : `${counts.valuesDiffering} of ${counts.valuesCompared} Review values differ from the live recomputation (${counts.ratingsDiffering} rating(s)); the Review's hard-coded columns are an earlier snapshot.`,
+    });
   },
 );
-

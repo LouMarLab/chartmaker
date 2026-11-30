@@ -255,7 +255,7 @@ describe('parser-reported audits PVA-30 / 31 / 32 / 33 and PVA-38 vintage', () =
     expect(run('PVA-33', [pvaBundle(rows612)]).status).toBe('not-enough-data');
     expect(run('PVA-30', [pvaBundle(rows612)]).status).toBe('ok');
   });
-  it('PVA-38 compares the workbook Review ratings and headline with the live values', () => {
+  it('PVA-38 compares the workbook Review ratings, tables and headline with the live values', () => {
     const b = pvaBundle(wsRows('610', '612', { S040: rep(12, [10, 10]) }));
     b.structure.pva = {
       blocks: [],
@@ -263,16 +263,30 @@ describe('parser-reported audits PVA-30 / 31 / 32 / 33 and PVA-38 vintage', () =
       kpiCells: [],
       reviewSheet: {
         ratings: [
-          { workstream: '612', sheet: '610', rating: 'Good', cell: 'G37' },
-          { workstream: '613', sheet: '610', rating: 'Review', cell: 'G38' },
+          { workstream: '612 - Team 612', sheet: '610', rating: 'Good', cell: 'G37' },
+          { workstream: '613 - Other', sheet: '610', rating: 'Review', cell: 'G38' },
         ],
-        headline: { planned: 120, worked: 110, ratio: 'x', unknown: 3 },
+        headline: { 'PLANNED HOURS': 120, 'WORKED HOURS': 110, 'Planned / WORKED': 'x', unknown: 3 },
+        tables: {
+          workstreams: [
+            { row: 37, values: { Sheet: 610, 'Team / workstream': '612 - Team 612', 'Planned hrs': 120, 'Active pairs': 11, '0-Planned worked %': 0.05, Note: 'x' } },
+            { row: 38, values: { Sheet: 610, 'Team / workstream': '699 - Gone', 'Planned hrs': 1 } },
+          ],
+          sheets: [{ row: 17, values: { Sheet: 610, 'Planned hrs': 120, 'Active teams': 1, 'W14+36 Planned %': null } }],
+        },
       },
     };
     const r = run('PVA-38', [b]);
-    expect(r.counts.valuesCompared).toBe(4);
-    expect(r.findings.map((f) => f.entity.key)).toEqual(['610:613', 'headline:worked']);
+    expect(r.counts).toEqual({ findings: 3, valuesCompared: 9, valuesDiffering: 4, ratingsDiffering: 1 });
+    expect(r.findings.map((f) => f.entity.key)).toEqual(['610:613:rating', '610:612:table', 'headline:WORKED HOURS']);
     expect(r.findings[0]!.message).toContain('"not found" live');
+    expect(r.findings[1]!.message).toBe(
+      'Review row 37 (612 - Team 612): Active pairs 11 (workbook) vs 12 (live); 0-Planned worked % 5.00% (workbook) vs 0.00% (live) – the Review holds an earlier snapshot.',
+    );
+    expect(r.summary).toContain('4 of 9 Review values differ');
+    const same = pvaBundle(wsRows('610', '612', { S040: rep(12, [10, 10]) }));
+    same.structure.pva = { blocks: [], reportCalendar: [], kpiCells: [], reviewSheet: { ratings: [{ workstream: '612', sheet: '610', rating: 'Good', cell: 'G37' }], headline: {} } };
+    expect(run('PVA-38', [same]).summary).toBe('The Review sheet agrees with the live recomputation.');
     expect(run('PVA-38', [pvaBundle(rows612)]).summary).toContain('no 610-690 Review sheet');
   });
 });

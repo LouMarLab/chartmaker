@@ -38,15 +38,16 @@ describe.skipIf(reason !== null)(`checks golden: P6 exports and rebalancing data
     describe(label, () => {
       const pick = (): DatasetBundle[] => {
         const set = src === 'P6_Data' ? p6 : q;
-        return [withTable(set, 'fact_assignment')[0]!, withTable(set, 'fact_history')[0]!];
+        // A Rebalancing workbook is one bundle carrying both tables; a Queries export is two bundles.
+        return [...new Set([withTable(set, 'fact_assignment')[0]!, withTable(set, 'fact_history')[0]!])];
       };
       const a = (): G => profile.checksAssignments[src];
       const h = (): G => profile.checksHistory[hsrc];
       const c = (id: string): Record<string, number> => runCheck(id, pick()).counts;
 
       it('assignment rows load', () => {
-        expect(pick()[0]!.tables.fact_assignment).toHaveLength(profile.sheets[src].dataRows);
-        expect(pick()[1]!.tables.fact_history).toHaveLength(profile.sheets[hsrc].dataRows);
+        expect(withTable(pick(), 'fact_assignment')[0]!.tables.fact_assignment).toHaveLength(profile.sheets[src].dataRows);
+        expect(withTable(pick(), 'fact_history')[0]!.tables.fact_history).toHaveLength(profile.sheets[hsrc].dataRows);
       });
       it('P6-01 growth', () => {
         const g = a()['P6-01'];

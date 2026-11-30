@@ -589,7 +589,7 @@ export const PVA36 = defineCheck(
     name: 'Duplicate PSR keys',
     datasets: ['psr-raw', 'pva-workbook'],
     description: 'More than one row per (report, ship, level, code).',
-    logic: 'Groups rows by report × ship × level × code (node key for Yard Total / Category / Group) and reports groups with more than one row.',
+    logic: 'Groups Code rows by report × ship × code and other rows by report × ship × level × node key, and reports groups with more than one row.',
     thresholds: [],
     severityRules: [sev('review', 'each duplicated key')],
     entity: 'psrLine',
@@ -603,7 +603,8 @@ export const PVA36 = defineCheck(
     for (const b of bundles) {
       const by = new Map<string, FactPsr[]>();
       for (const r of psrRows(b)) {
-        const k = `${r.reportIndex}|${r.ship}|${r.level}|${r.code ?? `${r.nodeKey}|${r.category ?? ''}|${r.groupNo ?? ''}`}`;
+        // Code rows by code (699 is listed twice, under the Direct and the Indirect category); other levels by node.
+        const k = `${r.reportIndex}|${r.ship}|${r.level}|${r.level === 'Code' && r.code !== null ? r.code : r.nodeKey}`;
         by.set(k, [...(by.get(k) ?? []), r]);
       }
       for (const [k, list] of by) {

@@ -120,7 +120,7 @@ describe.skipIf(reason !== null)(`checks golden: Planned vs Actual workbook${rea
     expect(g.slot_audit).toMatchObject({ pair_slots: 16120, one_sided_blanks: 0, internal_gaps: 0, non_numeric: 0 });
   });
 
-  it('check counts from CHECKS.md: PVA-01, 03, 04, 10, 13, 14, 27, 29 and the §8.1 sentence', () => {
+  it('check counts from CHECKS.md: PVA-01, 03, 04, 10, 13, 14, 27, 29, 36, 38 and the §8.1 sentence', () => {
     expect(runCheck('PVA-01', bundles).counts).toMatchObject({ Under: 5, 'On plan': 22, Over: 27, 'n/a': 8 });
     expect(runCheck('PVA-03', bundles).counts).toMatchObject({ workstreamsAboveReview: 30, workstreamsAboveHigh: 9 });
     expect(runCheck('PVA-04', bundles).counts).toMatchObject({ workstreamsAboveHigh: 12, workstreamsAboveGood: 31, autoSpikeWeeks: 2 });
@@ -132,6 +132,8 @@ describe.skipIf(reason !== null)(`checks golden: Planned vs Actual workbook${rea
       ['sheet:620', '42,43'],
     ]);
     expect(runCheck('PVA-29', bundles).counts).toMatchObject({ plannedMatches: 13797, actualMatches: 10859, mismatches: 0 });
+    expect(runCheck('PVA-36', bundles).findings).toHaveLength(14);
+    expect(runCheck('PVA-38', bundles).counts).toMatchObject({ ratingsDiffering: 0 });
     const s = runAllChecks(bundles);
     expect(s.insights.find((i) => i.id === 'INS-SPIKE-MASK:610:618')?.text).toBe(
       '618 E/R & Machinery Final Outfitting: 64% of its Planned hours were posted in W14 and W36, so its YTD ratio of 1.64 overstates recent performance (W40–43 ratio 0.42).',
