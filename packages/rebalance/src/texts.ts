@@ -50,13 +50,23 @@ export function evidenceText(t: TradeTextInputs): string {
 }
 
 /** The "Also:" fragments (each ends with a space); "" when none applies. */
-export function alsoContributing(t: Pick<TradeTextInputs, 'completedVsBudget' | 'inProgressVsBudget' | 'crewVsProven' | 'shareOtherHulls' | 'shareNoFloat'>): string {
+export function alsoContributing(
+  t: Pick<
+    TradeTextInputs,
+    'completedVsBudget' | 'inProgressVsBudget' | 'crewVsProven' | 'shareOtherHulls' | 'shareNoFloat'
+  >,
+): string {
   let also = '';
-  if (N(t.completedVsBudget) >= 0.15) also += `Completed work ran ${textPct(N(t.completedVsBudget))} over budget. `;
-  if (N(t.inProgressVsBudget) >= 0.15) also += `In-progress work is running ${textPct(N(t.inProgressVsBudget))} over budget. `;
-  if (t.crewVsProven !== null && t.crewVsProven < 0.6) also += `The crew is at ${textPct(t.crewVsProven)} of its proven rate. `;
-  if (N(t.shareOtherHulls) >= 0.3) also += `${textPct(N(t.shareOtherHulls))} of its recent hours went to other hulls. `;
-  if (N(t.shareNoFloat) >= 0.3) also += `${textPct(N(t.shareNoFloat))} of its hours have no float. `;
+  if (N(t.completedVsBudget) >= 0.15)
+    also += `Completed work ran ${textPct(N(t.completedVsBudget))} over budget. `;
+  if (N(t.inProgressVsBudget) >= 0.15)
+    also += `In-progress work is running ${textPct(N(t.inProgressVsBudget))} over budget. `;
+  if (t.crewVsProven !== null && t.crewVsProven < 0.6)
+    also += `The crew is at ${textPct(t.crewVsProven)} of its proven rate. `;
+  if (N(t.shareOtherHulls) >= 0.3)
+    also += `${textPct(N(t.shareOtherHulls))} of its recent hours went to other hulls. `;
+  if (N(t.shareNoFloat) >= 0.3)
+    also += `${textPct(N(t.shareNoFloat))} of its hours have no float. `;
   return also;
 }
 
@@ -109,16 +119,23 @@ export function teamReading(t: TeamTextInputs, stdHours: number): string {
     return `Not enough capacity: needs ${textInt(e)} hrs/week on average against ${textInt(t.best)} proven – about ${roundUp((e - t.best) / stdHours)} more people.`;
   }
   if (t.firstWeek >= 0.25 * t.remaining) return overdue;
-  if (e > t.recent) return `Crew must grow: booking ${textInt(t.recent)} hrs/week now, needs ${textInt(e)} on average.`;
+  if (e > t.recent)
+    return `Crew must grow: booking ${textInt(t.recent)} hrs/week now, needs ${textInt(e)} on average.`;
   return 'Keeping pace at its current rate.';
 }
 
 /** Teams to watch column G ("Measured"). */
-export function teamMeasured(recent: number, best: number, completedBudget: number, completedActual: number): string {
+export function teamMeasured(
+  recent: number,
+  best: number,
+  completedBudget: number,
+  completedActual: number,
+): string {
   let s = `Recent ${textInt(recent)} hrs/week; proven ${textInt(best)} hrs/week. `;
   if (completedBudget === 0) return s + 'No completed work yet.';
   const ratio = completedActual / completedBudget - 1;
   if (Math.abs(ratio) < 0.005) s += 'Completed work came in on budget (';
-  else s += `Completed work ran ${textPct(Math.abs(ratio))}${completedActual >= completedBudget ? ' over' : ' under'} budget (`;
+  else
+    s += `Completed work ran ${textPct(Math.abs(ratio))}${completedActual >= completedBudget ? ' over' : ' under'} budget (`;
   return s + `${textInt(completedBudget)} budget hrs).`;
 }

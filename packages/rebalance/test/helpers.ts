@@ -39,7 +39,9 @@ export function weeklyHistory(
   p: Partial<RebalanceHistoryRow> = {},
   end = PLAN_START - 7,
 ): RebalanceHistoryRow[] {
-  return Array.from({ length: weeks }, (_, i) => hist({ periodStart: end - 7 * i, actualHrs: hours, ...p }));
+  return Array.from({ length: weeks }, (_, i) =>
+    hist({ periodStart: end - 7 * i, actualHrs: hours, ...p }),
+  );
 }
 
 /** Workbook defaults with optional overrides of whole sections. */

@@ -25,7 +25,8 @@ export interface NamedInputs {
   inputs: ScenarioInputs;
 }
 
-const delta = (a: number | null, b: number | null): number | null => (a === null || b === null ? null : a - b);
+const delta = (a: number | null, b: number | null): number | null =>
+  a === null || b === null ? null : a - b;
 
 /** Compares 2–4 scenario results. Throws when fewer than 2 or more than 4 are given. */
 export function compareScenarios(entries: readonly NamedResult[]): ScenarioComparison {
@@ -35,7 +36,8 @@ export function compareScenarios(entries: readonly NamedResult[]): ScenarioCompa
   const base = entries[0]!;
   const warnings: string[] = [];
   const dd = new Set(entries.map((e) => e.result.dates.dataDateIso));
-  if (dd.size > 1) warnings.push(`The scenarios use different P6 data dates (${[...dd].join(', ')}).`);
+  if (dd.size > 1)
+    warnings.push(`The scenarios use different P6 data dates (${[...dd].join(', ')}).`);
 
   // Projects: the baseline's list, then any project only other scenarios model.
   const projectCodes: string[] = [];
@@ -81,14 +83,26 @@ export function compareScenarios(entries: readonly NamedResult[]): ScenarioCompa
   });
 
   // Quarter table aligned on quarter start dates.
-  const starts = [...new Set(entries.flatMap((e) => e.result.quarters.map((q) => q.startIso)))].sort();
+  const starts = [
+    ...new Set(entries.flatMap((e) => e.result.quarters.map((q) => q.startIso))),
+  ].sort();
   const quarters: QuarterDiffRow[] = starts.map((startIso) => {
     const pick = (e: NamedResult) => e.result.quarters.findIndex((q) => q.startIso === startIso);
-    const label = entries.map((e) => e.result.quarters[pick(e)]?.label).find((l) => l !== undefined) ?? startIso;
-    const demand = entries.map((e) => (pick(e) < 0 ? null : e.result.demand.totalByQuarter[pick(e)]!));
-    const capacity = entries.map((e) => (pick(e) < 0 ? null : e.result.quarters[pick(e)]!.capacityHours));
-    const scheduled = entries.map((e) => (pick(e) < 0 || !e.result.plan ? null : e.result.plan.totalByQuarter[pick(e)]!));
-    const backlog = entries.map((e) => (pick(e) < 0 || !e.result.plan ? null : e.result.plan.backlog[pick(e)]!));
+    const label =
+      entries.map((e) => e.result.quarters[pick(e)]?.label).find((l) => l !== undefined) ??
+      startIso;
+    const demand = entries.map((e) =>
+      pick(e) < 0 ? null : e.result.demand.totalByQuarter[pick(e)]!,
+    );
+    const capacity = entries.map((e) =>
+      pick(e) < 0 ? null : e.result.quarters[pick(e)]!.capacityHours,
+    );
+    const scheduled = entries.map((e) =>
+      pick(e) < 0 || !e.result.plan ? null : e.result.plan.totalByQuarter[pick(e)]!,
+    );
+    const backlog = entries.map((e) =>
+      pick(e) < 0 || !e.result.plan ? null : e.result.plan.backlog[pick(e)]!,
+    );
     return {
       label,
       startIso,
@@ -110,5 +124,7 @@ export function runAndCompare(
   data: RebalanceData,
   options?: RunOptions,
 ): ScenarioComparison {
-  return compareScenarios(scenarios.map((s) => ({ name: s.name, result: runScenario(s.inputs, data, options) })));
+  return compareScenarios(
+    scenarios.map((s) => ({ name: s.name, result: runScenario(s.inputs, data, options) })),
+  );
 }

@@ -44,7 +44,8 @@ function plain(v: Cell): unknown {
   if (v === null || v === undefined) return null;
   if (typeof v === 'object' && !(v instanceof Date)) {
     if ('result' in v) return plain((v as { result: Cell }).result);
-    if ('richText' in v) return (v as { richText: { text: string }[] }).richText.map((t) => t.text).join('');
+    if ('richText' in v)
+      return (v as { richText: { text: string }[] }).richText.map((t) => t.text).join('');
     if ('text' in v) return (v as { text: string }).text;
     if ('error' in v) return null;
   }
@@ -77,7 +78,11 @@ function iso(v: Cell): string | null {
   return new Date(EPOCH_MS + Math.floor(s) * 86_400_000).toISOString().slice(0, 10);
 }
 
-const MARGIN: Record<string, MarginMethod> = { Historical: 'historical', Custom: 'custom', Blend: 'blend' };
+const MARGIN: Record<string, MarginMethod> = {
+  Historical: 'historical',
+  Custom: 'custom',
+  Blend: 'blend',
+};
 const APPLY: Record<string, MarginApplyTo> = {
   'All remaining work': 'allRemaining',
   'Not-started work only': 'notStartedOnly',
@@ -174,7 +179,10 @@ export async function loadWorkbook(path: string): Promise<LoadedWorkbook> {
     targetDate: iso(v('C36')),
     chartFamily: text(v('C37')),
     lists: {
-      tradeFamilies: Array.from({ length: 10 }, (_, i) => ({ code: text(v(`B${44 + i}`)), name: text(v(`C${44 + i}`)) })),
+      tradeFamilies: Array.from({ length: 10 }, (_, i) => ({
+        code: text(v(`B${44 + i}`)),
+        name: text(v(`C${44 + i}`)),
+      })),
       countedHulls: Array.from({ length: 14 }, (_, i) => text(v(`H${44 + i}`))),
       marginExcludedTeams: Array.from({ length: 6 }, (_, i) => text(v(`J${44 + i}`))),
       teamsToWatch: Array.from({ length: 12 }, (_, i) => text(v(`M${44 + i}`))),

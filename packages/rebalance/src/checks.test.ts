@@ -62,7 +62,12 @@ describe('data checks', () => {
   });
 
   it('OK with info items', () => {
-    const c = dataChecks({ ...ok, historyWeeksAfterDataDate: 4, negativeHistoryRows: 179, uncountedRecentHours: 5 });
+    const c = dataChecks({
+      ...ok,
+      historyWeeksAfterDataDate: 4,
+      negativeHistoryRows: 179,
+      uncountedRecentHours: 5,
+    });
     expect(dataChecksSummary(c)).toBe('OK – 3 item(s) for information below');
   });
 

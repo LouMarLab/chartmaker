@@ -29,10 +29,17 @@ export class Comparer {
     if (typeof expected === 'number' && typeof actual === 'number') {
       if (Math.abs(expected - actual) <= tol) return;
     } else if (expected === actual) return;
-    this.failures.push(`${name}: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+    this.failures.push(
+      `${name}: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`,
+    );
   }
 
-  arr(name: string, actual: readonly unknown[] | undefined, expected: readonly unknown[], tol = HOURS): void {
+  arr(
+    name: string,
+    actual: readonly unknown[] | undefined,
+    expected: readonly unknown[],
+    tol = HOURS,
+  ): void {
     if (!actual || actual.length !== expected.length) {
       this.checked++;
       this.failures.push(`${name}: length ${actual?.length} vs ${expected.length}`);
@@ -91,7 +98,11 @@ export function compareGolden(r: ScenarioResult, g: Golden, c = new Comparer()):
   c.eq('history end serial', r.dates.historyEndSerial, cap.history_end_serial, 0);
   c.eq('recent 26', r.capacity.recent26, cap.recent_26_week_avg);
   c.eq('best 13', r.capacity.best13, cap.best_13_week_avg);
-  c.eq('best window first', r.capacity.best13Window.firstWeekIso, cap.best_13_week_window.first_week);
+  c.eq(
+    'best window first',
+    r.capacity.best13Window.firstWeekIso,
+    cap.best_13_week_window.first_week,
+  );
   c.eq('best window last', r.capacity.best13Window.lastWeekIso, cap.best_13_week_window.last_week);
   c.eq('if recent', r.capacity.ifRecent, cap.capacity_if_recent);
   c.eq('if best', r.capacity.ifBest, cap.capacity_if_best);
@@ -106,7 +117,12 @@ export function compareGolden(r: ScenarioResult, g: Golden, c = new Comparer()):
     c.eq(`rolling ${w.week}`, r.capacity.weekly[w.week - 1]?.rolling13, w.avg);
   });
   c.arr('family window ends', r.capacity.windowEndsIso, cap.family_window_ends);
-  c.eq('family count', r.capacity.families.length, cap.families.filter((f: Golden) => f.code !== '').length, 0);
+  c.eq(
+    'family count',
+    r.capacity.families.length,
+    cap.families.filter((f: Golden) => f.code !== '').length,
+    0,
+  );
   cap.families
     .filter((f: Golden) => f.code !== '')
     .forEach((f: Golden, i: number) => {
@@ -153,7 +169,8 @@ export function compareGolden(r: ScenarioResult, g: Golden, c = new Comparer()):
   c.arr('variance', r.demand.varianceByQuarter, pd.variance_by_quarter);
 
   const rp = g.rebalanced_plan;
-  if (rp.plan_status === 'OK – plan is current and optimal') c.eq('plan status', r.planStatus.text, rp.plan_status);
+  if (rp.plan_status === 'OK – plan is current and optimal')
+    c.eq('plan status', r.planStatus.text, rp.plan_status);
   else c.eq('plan status code', r.planStatus.code, 'unscheduled');
   rp.by_project.forEach((p: Golden, j: number) => {
     const a = r.plan?.byProject[j];
@@ -182,14 +199,27 @@ export function compareGolden(r: ScenarioResult, g: Golden, c = new Comparer()):
   c.eq('rebalanced finish', r.summary.rebalancedFinish, rs.rebalanced_finish);
   c.eq('peak backlog', r.summary.peakBacklog, rs.peak_backlog);
   c.eq('longest lag', r.summary.longestLag, rs.longest_lag_quarters, 0);
-  c.eq('capacity needed for target', r.summary.capacityNeededForTarget, rs.capacity_needed_for_target);
+  c.eq(
+    'capacity needed for target',
+    r.summary.capacityNeededForTarget,
+    rs.capacity_needed_for_target,
+  );
   c.eq('gap people', r.summary.gapToTargetPeople, rs.gap_to_target_people, RATIO);
   c.eq('P6 hours after target', r.summary.p6HoursAfterTarget, rs.p6_hours_after_target);
   rs.by_project.forEach((p: Golden, j: number) => {
-    c.eq(`${p.project} results remaining`, r.demand.byProject[j]?.totalRequired, p.remaining_incl_margin);
+    c.eq(
+      `${p.project} results remaining`,
+      r.demand.byProject[j]?.totalRequired,
+      p.remaining_incl_margin,
+    );
     c.eq(`${p.project} results P6 finish`, r.demand.byProject[j]?.p6FinishLabel, p.p6_finish);
     c.eq(`${p.project} results finish`, r.plan?.byProject[j]?.finishLabel, p.rebalanced_finish);
-    c.eq(`${p.project} change`, r.plan?.byProject[j]?.changeQuarters ?? 'n/a', p.change_quarters, 0);
+    c.eq(
+      `${p.project} change`,
+      r.plan?.byProject[j]?.changeQuarters ?? 'n/a',
+      p.change_quarters,
+      0,
+    );
   });
   c.eq('families behind', r.trades.familiesBehind, rs.trade_check.families_behind, 0);
   c.eq('furthest behind', r.trades.furthestBehind, rs.trade_check.furthest_behind);
@@ -200,10 +230,15 @@ export function compareGolden(r: ScenarioResult, g: Golden, c = new Comparer()):
   const scen = (key: string) => r.scenarios.find((s) => s.key === key);
   const solver = scen('inUse');
   c.eq('solver scenario capacity', solver?.capacity, sc.solver_plan.capacity);
-  projects.forEach((p, j) => c.eq(`solver scenario ${p}`, solver?.finish[j], sc.solver_plan.finish[p]));
+  projects.forEach((p, j) =>
+    c.eq(`solver scenario ${p}`, solver?.finish[j], sc.solver_plan.finish[p]),
+  );
   c.eq('solver scenario lag', solver?.longestLag, sc.solver_plan.longest_lag, 0);
   c.eq('solver scenario peak', solver?.peakBacklog, sc.solver_plan.peak_backlog);
-  for (const [key, gk] of [['recent26', 'recent_26_week'], ['best13', 'best_13_week']] as const) {
+  for (const [key, gk] of [
+    ['recent26', 'recent_26_week'],
+    ['best13', 'best_13_week'],
+  ] as const) {
     const a = scen(key);
     const e = sc[gk];
     c.eq(`${key} capacity`, a?.capacity, e.capacity);
@@ -246,7 +281,11 @@ export function compareGolden(r: ScenarioResult, g: Golden, c = new Comparer()):
     const a = r.bottlenecks.top[i];
     c.eq(`top ${t.rank} rank`, a?.rank, t.rank, 0);
     // trades_row counts blank family rows of the Inputs list; tradeIndex indexes the (blank-free) trade rows.
-    c.eq(`top ${t.rank} row`, a ? r.trades.rows[a.tradeIndex - 1]?.code : null, tr.rows[t.trades_row - 1].code);
+    c.eq(
+      `top ${t.rank} row`,
+      a ? r.trades.rows[a.tradeIndex - 1]?.code : null,
+      tr.rows[t.trades_row - 1].code,
+    );
     c.eq(`top ${t.rank} family`, a?.family, t.family);
     c.eq(`top ${t.rank} severity`, a?.severity, t.severity);
     c.eq(`top ${t.rank} lag`, a?.lag, t.lag, 0);
@@ -283,7 +322,12 @@ export function compareGolden(r: ScenarioResult, g: Golden, c = new Comparer()):
   g.data_checks.rows.forEach((d: Golden, i: number) => {
     const a = r.dataChecks[i];
     c.eq(`check ${i + 1} label`, a?.check, d.check);
-    c.eq(`check ${i + 1} value`, a?.value, d.value, typeof d.value === 'number' && !Number.isInteger(d.value) ? 1e-6 : HOURS);
+    c.eq(
+      `check ${i + 1} value`,
+      a?.value,
+      d.value,
+      typeof d.value === 'number' && !Number.isInteger(d.value) ? 1e-6 : HOURS,
+    );
     c.eq(`check ${i + 1} status`, a?.status, d.status);
   });
   c.eq('data checks summary', r.dataChecksStatus, g.data_checks.summary);
@@ -311,14 +355,26 @@ export function derivedInputs(base: ScenarioInputs, key: string): ScenarioInputs
 }
 
 /** Compares one `derived_not_in_workbook` entry. */
-export function compareDerived(key: string, r: ScenarioResult, e: Golden, projects: string[], c: Comparer): void {
-  projects.forEach((p, j) => c.arr(`${key} demand ${p}`, r.demand.byProject[j]?.byQuarter, e.demand[p]));
+export function compareDerived(
+  key: string,
+  r: ScenarioResult,
+  e: Golden,
+  projects: string[],
+  c: Comparer,
+): void {
+  projects.forEach((p, j) =>
+    c.arr(`${key} demand ${p}`, r.demand.byProject[j]?.byQuarter, e.demand[p]),
+  );
   c.eq(`${key} objective`, r.plan?.objective, e.objective);
   if (key === 'not_started_only') {
     c.eq(`${key} remaining incl margin`, r.summary.remainingInclMargin, e.remaining_incl_margin);
     c.eq(`${key} margin applied`, r.summary.marginApplied, e.margin_applied, RATIO);
   } else {
-    c.arr(`${key} finish`, r.plan?.byProject.map((p) => p.finishLabel), e.finish);
+    c.arr(
+      `${key} finish`,
+      r.plan?.byProject.map((p) => p.finishLabel),
+      e.finish,
+    );
     c.eq(`${key} peak backlog`, r.summary.peakBacklog, e.peak_backlog);
     c.eq(`${key} longest lag`, r.summary.longestLag, e.longest_lag, 0);
     c.eq(`${key} capacity needed`, r.summary.capacityNeededForTarget, e.capacity_needed);

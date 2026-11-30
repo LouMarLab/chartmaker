@@ -23,7 +23,9 @@ describe.each(['base', 'tight', 'manual'])('synthetic fixture – %s', (variant)
     expect(c.checked).toBeGreaterThan(800);
     if (expected.rebalanced_plan.plan_status === 'UNSCHEDULED') {
       expect(r.planStatus.code).toBe('unscheduled');
-      expect(r.planStatus.text).toMatch(/^Capacity too low – [\d,]+ hrs cannot be scheduled within the 12 quarters/);
+      expect(r.planStatus.text).toMatch(
+        /^Capacity too low – [\d,]+ hrs cannot be scheduled within the 12 quarters/,
+      );
       expect(r.plan?.lp).toBeNull();
     } else {
       expect(r.planStatus.code).toBe('optimal');
@@ -34,7 +36,13 @@ describe.each(['base', 'tight', 'manual'])('synthetic fixture – %s', (variant)
   it.each(Object.keys(expected.derived_not_in_workbook))('reproduces derived variant %s', (key) => {
     const r = runScenario(derivedInputs(inputs, key), syntheticData);
     const c = new Comparer();
-    compareDerived(key, r, expected.derived_not_in_workbook[key], inputs.projects.map((p) => p.code), c);
+    compareDerived(
+      key,
+      r,
+      expected.derived_not_in_workbook[key],
+      inputs.projects.map((p) => p.code),
+      c,
+    );
     expect(c.failures).toEqual([]);
   });
 });

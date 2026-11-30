@@ -105,7 +105,10 @@ export function solveLp(lp: LinearProgram, options: LpOptions = {}): LpSolution 
   };
 
   /** Runs simplex iterations; returns false when unbounded or out of iterations. */
-  const run = (obj: number[], allowed: (j: number) => boolean): 'optimal' | 'unbounded' | 'iterationLimit' => {
+  const run = (
+    obj: number[],
+    allowed: (j: number) => boolean,
+  ): 'optimal' | 'unbounded' | 'iterationLimit' => {
     for (;;) {
       if (iterations >= maxIt) return 'iterationLimit';
       let s = -1;
@@ -123,7 +126,8 @@ export function solveLp(lp: LinearProgram, options: LpOptions = {}): LpSolution 
         if (a > eps) {
           const ratio = T[i]![rhsCol]! / a;
           const tol = 1e-12 * Math.max(1, Math.abs(ratio));
-          const better = r < 0 || ratio < best - tol || (ratio <= best + tol && basis[i]! < basis[r]!);
+          const better =
+            r < 0 || ratio < best - tol || (ratio <= best + tol && basis[i]! < basis[r]!);
           if (better) {
             best = ratio;
             r = i;
@@ -136,7 +140,12 @@ export function solveLp(lp: LinearProgram, options: LpOptions = {}): LpSolution 
     }
   };
 
-  const fail = (status: LpStatus): LpSolution => ({ status, x: new Array<number>(n).fill(0), objective: NaN, iterations });
+  const fail = (status: LpStatus): LpSolution => ({
+    status,
+    x: new Array<number>(n).fill(0),
+    objective: NaN,
+    iterations,
+  });
 
   // Phase 1: minimise the sum of artificials.
   if (artCol.some((c) => c >= 0)) {
@@ -150,7 +159,11 @@ export function solveLp(lp: LinearProgram, options: LpOptions = {}): LpSolution 
     for (let i = 0; i < m; i++) {
       if (!isArt(basis[i]!)) continue;
       let s = -1;
-      for (let j = 0; j < n + mUb; j++) if (Math.abs(T[i]![j]!) > eps) { s = j; break; }
+      for (let j = 0; j < n + mUb; j++)
+        if (Math.abs(T[i]![j]!) > eps) {
+          s = j;
+          break;
+        }
       if (s >= 0) pivot(i, s, obj1);
     }
   }

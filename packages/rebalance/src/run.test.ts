@@ -7,17 +7,52 @@ import { DATA_DATE, PLAN_START, hist, inputs, row, weeklyHistory } from '../test
 
 /** 104 weeks of history for the given teams on S.040, ending 3 weeks after the data date. */
 const history = (teams: Record<string, number>) =>
-  Object.entries(teams).flatMap(([team, hrs]) => weeklyHistory(104, hrs, { team }, PLAN_START + 14));
+  Object.entries(teams).flatMap(([team, hrs]) =>
+    weeklyHistory(104, hrs, { team }, PLAN_START + 14),
+  );
 
-function data(rows: Partial<RebalanceAssignmentRow>[], teams: Record<string, number> = { '671': 2000, '612': 2000 }): RebalanceData {
+function data(
+  rows: Partial<RebalanceAssignmentRow>[],
+  teams: Record<string, number> = { '671': 2000, '612': 2000 },
+): RebalanceData {
   return { assignments: rows.map(row), history: history(teams) };
 }
 
 const base = data([
-  { project: 'S.040', team: '671', remainingHrs: 5000, remainingStart: PLAN_START + 0.25, remainingFinish: dateSerial(2027, 6, 30) },
-  { project: 's.041', team: '612', remainingHrs: 8000, remainingStart: dateSerial(2027, 2, 1), remainingFinish: dateSerial(2027, 12, 1) },
-  { project: 'S.042', team: '612', remainingHrs: 3000, remainingStart: dateSerial(2027, 6, 1), remainingFinish: dateSerial(2028, 1, 1), status: 'In Progress', actualHrs: 50 },
-  { project: 'S.042', team: '671', status: 'Completed', budgetHrs: 1000, actualHrs: 1200, remainingHrs: 0, remainingStart: null, remainingFinish: null, totalFloatHrs: null },
+  {
+    project: 'S.040',
+    team: '671',
+    remainingHrs: 5000,
+    remainingStart: PLAN_START + 0.25,
+    remainingFinish: dateSerial(2027, 6, 30),
+  },
+  {
+    project: 's.041',
+    team: '612',
+    remainingHrs: 8000,
+    remainingStart: dateSerial(2027, 2, 1),
+    remainingFinish: dateSerial(2027, 12, 1),
+  },
+  {
+    project: 'S.042',
+    team: '612',
+    remainingHrs: 3000,
+    remainingStart: dateSerial(2027, 6, 1),
+    remainingFinish: dateSerial(2028, 1, 1),
+    status: 'In Progress',
+    actualHrs: 50,
+  },
+  {
+    project: 'S.042',
+    team: '671',
+    status: 'Completed',
+    budgetHrs: 1000,
+    actualHrs: 1200,
+    remainingHrs: 0,
+    remainingStart: null,
+    remainingFinish: null,
+    totalFloatHrs: null,
+  },
 ]);
 const noMilestones = () =>
   inputs((i) => {
@@ -30,7 +65,8 @@ const finite = (r: ScenarioResult) => {
   const walk = (v: unknown, path: string) => {
     if (typeof v === 'number' && !Number.isFinite(v)) bad.push(path);
     else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`));
-    else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => walk(x, `${path}.${k}`));
+    else if (v && typeof v === 'object')
+      Object.entries(v).forEach(([k, x]) => walk(x, `${path}.${k}`));
   };
   walk(r, 'r');
   return bad;
@@ -91,8 +127,14 @@ describe('runScenario – end to end on a hand-made dataset', () => {
     const r = runScenario(i, base);
     expect(r.capacity.inUse).toBe(0);
     expect(r.planStatus.code).toBe('unscheduled');
-    expect(r.planStatus.text).toMatch(/^Capacity too low – 18,\d{3} hrs cannot be scheduled within the 12 quarters \(to Q3 2029\)/);
-    expect(r.plan!.byProject.every((p) => p.finishLabel === 'After Q3 2029' && p.changeQuarters === null)).toBe(true);
+    expect(r.planStatus.text).toMatch(
+      /^Capacity too low – 18,\d{3} hrs cannot be scheduled within the 12 quarters \(to Q3 2029\)/,
+    );
+    expect(
+      r.plan!.byProject.every(
+        (p) => p.finishLabel === 'After Q3 2029' && p.changeQuarters === null,
+      ),
+    ).toBe(true);
     expect(r.plan!.lp).toBeNull();
     expect(r.dataChecks[7]!.status).toBe('Capacity too low – review Inputs');
   });
@@ -124,7 +166,12 @@ describe('runScenario – end to end on a hand-made dataset', () => {
   it('flags hours dated before the first plan quarter and blank dates (data check 6)', () => {
     const d = data([
       ...base.assignments,
-      { project: 'S.040', remainingHrs: 50, remainingStart: dateSerial(2026, 9, 1), remainingFinish: dateSerial(2026, 9, 2) },
+      {
+        project: 'S.040',
+        remainingHrs: 50,
+        remainingStart: dateSerial(2026, 9, 1),
+        remainingFinish: dateSerial(2026, 9, 2),
+      },
       { project: 'S.041', remainingHrs: 70, remainingStart: null, remainingFinish: null },
     ]);
     const r = runScenario(noMilestones(), d);
@@ -164,8 +211,20 @@ describe('runScenario – end to end on a hand-made dataset', () => {
     const dd = dateSerial(2028, 12, 29); // Friday → plan starts Saturday 30-Dec-2028
     const d: RebalanceData = {
       assignments: [
-        row({ dataDate: dd, remainingStart: dd + 1.25, remainingFinish: dd + 1.6, remainingHrs: 500 }),
-        row({ dataDate: dd, project: 'S.041', team: '612', remainingStart: dd + 1.25, remainingFinish: dd + 200, remainingHrs: 900 }),
+        row({
+          dataDate: dd,
+          remainingStart: dd + 1.25,
+          remainingFinish: dd + 1.6,
+          remainingHrs: 500,
+        }),
+        row({
+          dataDate: dd,
+          project: 'S.041',
+          team: '612',
+          remainingStart: dd + 1.25,
+          remainingFinish: dd + 200,
+          remainingHrs: 900,
+        }),
       ],
       history: [
         ...weeklyHistory(104, 50, { team: '671' }, dd - 4),
@@ -229,11 +288,25 @@ describe('trades and bottlenecks', () => {
 
   it('ranks by score; on an exact tie the later family ranks first; at most 8 rows', () => {
     const fams = ['60', '61', '62', '63', '64', '65', '66', '67', '68', '69'];
-    const rows = fams.map((f) => ({ project: 'S.040', team: `${f}1`, remainingHrs: 50000, remainingFinish: PLAN_START + 0.6 }));
+    const rows = fams.map((f) => ({
+      project: 'S.040',
+      team: `${f}1`,
+      remainingHrs: 50000,
+      remainingFinish: PLAN_START + 0.6,
+    }));
     const teams = Object.fromEntries(fams.map((f) => [`${f}1`, 100]));
     const r = runScenario(noMilestones(), data(rows, teams));
     expect(r.bottlenecks.top).toHaveLength(8);
-    expect(r.bottlenecks.top.map((b) => b.code)).toEqual(['69', '68', '67', '66', '65', '64', '63', '62']);
+    expect(r.bottlenecks.top.map((b) => b.code)).toEqual([
+      '69',
+      '68',
+      '67',
+      '66',
+      '65',
+      '64',
+      '63',
+      '62',
+    ]);
     expect(r.bottlenecks.chart).toHaveLength(8);
     expect(r.trades.furthestBehind).toMatch(/^Production general – \d+ quarters?$/);
   });
@@ -271,7 +344,9 @@ describe('trades and bottlenecks', () => {
     expect(r.teamsToWatch.map((t) => t.team)).toEqual(['671', '999']);
     expect(r.teamsToWatch[1]!.reading).toBe('No remaining hours.');
     expect(r.teamsToWatch[1]!.rateNeeded).toBeNull();
-    expect(r.teamsToWatch[0]!.measured).toContain('Completed work ran 20% over budget (1,000 budget hrs).');
+    expect(r.teamsToWatch[0]!.measured).toContain(
+      'Completed work ran 20% over budget (1,000 budget hrs).',
+    );
   });
 });
 

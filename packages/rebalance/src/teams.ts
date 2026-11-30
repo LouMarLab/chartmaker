@@ -39,7 +39,14 @@ export function teamsToWatch(teams: readonly MeasuredCapacity[], ctx: TeamContex
       firstWeekHours: D,
       rateNeeded: E,
       reading: teamReading(
-        { team: tm.code, remaining: C, firstWeek: D, rateNeeded: E, recent: tm.recent26, best: tm.best13 },
+        {
+          team: tm.code,
+          remaining: C,
+          firstWeek: D,
+          rateNeeded: E,
+          recent: tm.recent26,
+          best: tm.best13,
+        },
         ctx.stdHours,
       ),
       measured: teamMeasured(

@@ -38,7 +38,10 @@ describe('scenario comparison', () => {
 
   it('aligns scenarios on different data dates by calendar quarter and warns', () => {
     const shifted = {
-      assignments: syntheticData.assignments.map((r) => ({ ...r, dataDate: (r.dataDate ?? 0) + 92 })),
+      assignments: syntheticData.assignments.map((r) => ({
+        ...r,
+        dataDate: (r.dataDate ?? 0) + 92,
+      })),
       history: syntheticData.history,
     };
     const a = runScenario(base, syntheticData, { lpCheck: false });
@@ -82,8 +85,8 @@ describe('scenario comparison', () => {
   it('rejects fewer than 2 or more than 4 scenarios', () => {
     const r = runScenario(base, syntheticData, { lpCheck: false });
     expect(() => compareScenarios([{ name: 'a', result: r }])).toThrow(RangeError);
-    expect(() => compareScenarios(Array.from({ length: 5 }, (_, i) => ({ name: String(i), result: r })))).toThrow(
-      /2 to 4/,
-    );
+    expect(() =>
+      compareScenarios(Array.from({ length: 5 }, (_, i) => ({ name: String(i), result: r }))),
+    ).toThrow(/2 to 4/);
   });
 });

@@ -17,7 +17,9 @@ describe('LP cross-check disagreement', () => {
   it('reports the mismatch instead of claiming optimality', () => {
     const r = runScenario(syntheticInputs('base'), syntheticData);
     expect(r.planStatus.code).toBe('lpMismatch');
-    expect(r.planStatus.text).toMatch(/^Check – the LP cross-check gives 1 against [\d,]+ for the plan/);
+    expect(r.planStatus.text).toMatch(
+      /^Check – the LP cross-check gives 1 against [\d,]+ for the plan/,
+    );
     expect(r.plan?.lp?.agrees).toBe(false);
   });
 });

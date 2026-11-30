@@ -42,7 +42,8 @@ export interface Prepared {
   firstTeamIsText: boolean;
 }
 
-const n0 = (v: number | null | undefined): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+const n0 = (v: number | null | undefined): number =>
+  typeof v === 'number' && Number.isFinite(v) ? v : 0;
 
 export const STATUS_COMPLETED = 'completed';
 export const STATUS_IN_PROGRESS = 'in progress';
@@ -76,7 +77,13 @@ export function prepare(data: RebalanceData): Prepared {
   const hist: HistoryRow[] = data.history.map((h) => {
     if (typeof h.actualHrs === 'number' && Number.isFinite(h.actualHrs)) historyCount++;
     const team = h.team ?? '';
-    return { projL: lc(h.project), start: n0(h.periodStart), team, teamL: team.toLowerCase(), hrs: n0(h.actualHrs) };
+    return {
+      projL: lc(h.project),
+      start: n0(h.periodStart),
+      team,
+      teamL: team.toLowerCase(),
+      hrs: n0(h.actualHrs),
+    };
   });
   const first = data.assignments[0];
   return {

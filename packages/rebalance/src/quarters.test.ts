@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_DATE_SERIAL, dateSerial } from './excel';
-import { NQ, buildQuarters, finishLabel, quarterNumber, quarterStartOf, targetQuarterIndex } from './quarters';
+import {
+  NQ,
+  buildQuarters,
+  finishLabel,
+  quarterNumber,
+  quarterStartOf,
+  targetQuarterIndex,
+} from './quarters';
 
 describe('plan quarters', () => {
   const qs = buildQuarters(dateSerial(2026, 11, 16));
@@ -9,15 +16,27 @@ describe('plan quarters', () => {
     expect(qs).toHaveLength(NQ);
     expect(qs[0]!.startIso).toBe('2026-10-01');
     expect(qs.map((q) => q.label)).toEqual([
-      'Q4 2026', 'Q1 2027', 'Q2 2027', 'Q3 2027', 'Q4 2027', 'Q1 2028',
-      'Q2 2028', 'Q3 2028', 'Q4 2028', 'Q1 2029', 'Q2 2029', 'Q3 2029',
+      'Q4 2026',
+      'Q1 2027',
+      'Q2 2027',
+      'Q3 2027',
+      'Q4 2027',
+      'Q1 2028',
+      'Q2 2028',
+      'Q3 2028',
+      'Q4 2028',
+      'Q1 2029',
+      'Q2 2029',
+      'Q3 2029',
     ]);
     expect(qs[11]!.next).toBe(MAX_DATE_SERIAL); // open-ended
     expect(qs[0]!.next).toBe(dateSerial(2027, 1, 1));
   });
 
   it('working weeks = weekdays on/after plan start ÷ 5 (golden)', () => {
-    expect(qs.map((q) => q.workingWeeks)).toEqual([6.8, 12.8, 13, 13.2, 13.2, 13, 13, 13, 13, 13, 13, 13]);
+    expect(qs.map((q) => q.workingWeeks)).toEqual([
+      6.8, 12.8, 13, 13.2, 13.2, 13, 13, 13, 13, 13, 13, 13,
+    ]);
   });
 
   it('a plan start on the last weekend of a quarter gives quarter 1 zero working weeks', () => {

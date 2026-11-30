@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bellBounds, curveCdf, curveWeights, firstQuarter, lastQuarter, spreadShares } from './demand';
+import {
+  bellBounds,
+  curveCdf,
+  curveWeights,
+  firstQuarter,
+  lastQuarter,
+  spreadShares,
+} from './demand';
 import { MAX_DATE_SERIAL, dateSerial, eomonth } from './excel';
 import { buildQuarters } from './quarters';
 

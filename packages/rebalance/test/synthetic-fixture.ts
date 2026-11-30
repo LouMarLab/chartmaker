@@ -7,6 +7,8 @@ import type { Golden } from './golden-assert';
 
 const fixtures = resolve(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/rebalance');
 
-export const readFixture = (name: string): Golden => JSON.parse(readFileSync(resolve(fixtures, name), 'utf8'));
+export const readFixture = (name: string): Golden =>
+  JSON.parse(readFileSync(resolve(fixtures, name), 'utf8'));
 export const syntheticData: RebalanceData = readFixture('synthetic-data.json');
-export const syntheticInputs = (variant: string): ScenarioInputs => readFixture(`synthetic-${variant}.inputs.json`);
+export const syntheticInputs = (variant: string): ScenarioInputs =>
+  readFixture(`synthetic-${variant}.inputs.json`);

@@ -25,7 +25,15 @@ import {
 } from './capacity';
 import { dataChecks, dataChecksSummary } from './checks';
 import { addSpread, curveCdf, curveWeights, firstQuarter, lastQuarter } from './demand';
-import { eomonth, formatDdMmmYyyy, isoToSerial, quarterLabel, serialToIso, textInt, MAX_DATE_SERIAL } from './excel';
+import {
+  eomonth,
+  formatDdMmmYyyy,
+  isoToSerial,
+  quarterLabel,
+  serialToIso,
+  textInt,
+  MAX_DATE_SERIAL,
+} from './excel';
 import { lpCheck, objectivesAgree } from './lp';
 import { historicalOverrun, marginFactor, marginInUse } from './margin';
 import {
@@ -38,7 +46,14 @@ import {
   rateNeededRow,
 } from './plan';
 import { type Assignment, cumsum, lc, maxOr0, prepare, sum } from './prepare';
-import { NQ, type QuarterDef, buildQuarters, finishLabel, quarterNumber, targetQuarterIndex } from './quarters';
+import {
+  NQ,
+  type QuarterDef,
+  buildQuarters,
+  finishLabel,
+  quarterNumber,
+  targetQuarterIndex,
+} from './quarters';
 import { teamsToWatch } from './teams';
 import { bottleneckChart, bottleneckTop, tradeDetail, tradeRows, tradeSummary } from './trades';
 
@@ -55,7 +70,11 @@ export interface RunOptions {
 export const PLAN_OK_TEXT = 'OK – plan is current and optimal';
 
 /** Runs the rebalancing model for one scenario on one dataset. */
-export function runScenario(inputs: ScenarioInputs, data: RebalanceData, options: RunOptions = {}): ScenarioResult {
+export function runScenario(
+  inputs: ScenarioInputs,
+  data: RebalanceData,
+  options: RunOptions = {},
+): ScenarioResult {
   const prep = prepare(data);
   const { p6, hist } = prep;
   const six = p6.filter((r) => r.team.startsWith('6'));
@@ -141,13 +160,17 @@ export function runScenario(inputs: ScenarioInputs, data: RebalanceData, options
 
   // ---- target
   const p6FinishMax = maxOr0(demand.map((d) => d.p6FinishSerial ?? 0));
-  const targetSerial = isoToSerial(inputs.targetDate) ?? (p6FinishMax > 0 ? p6FinishMax : planStart);
+  const targetSerial =
+    isoToSerial(inputs.targetDate) ?? (p6FinishMax > 0 ? p6FinishMax : planStart);
   const targetIdx = targetQuarterIndex(targetSerial, planStart);
 
   // ---- rebalanced plan (greedy) and capacity scenarios
   const order = projects.map((_, j) => j).sort((a, b) => priorities[a]! - priorities[b]! || a - b);
   const runGreedy = (cap: readonly number[]) => {
-    const g = greedyFill(order.map((j) => demandRows[j]!), cap);
+    const g = greedyFill(
+      order.map((j) => demandRows[j]!),
+      cap,
+    );
     const scheduled: number[][] = new Array(nP);
     const backlog: number[][] = new Array(nP);
     order.forEach((j, k) => {
@@ -161,7 +184,10 @@ export function runScenario(inputs: ScenarioInputs, data: RebalanceData, options
   let planStatus: PlanStatus;
   const scenarios: CapacityScenario[] = [];
   if (!prioOk) {
-    planStatus = { code: 'blocked', text: `Fix on Inputs – use each priority ${prioList} once before the plan can be worked out` };
+    planStatus = {
+      code: 'blocked',
+      text: `Fix on Inputs – use each priority ${prioList} once before the plan can be worked out`,
+    };
   } else {
     const g = runGreedy(capq);
     const notScheduled = g.backlog.map((b) => b[NQ - 1]!);
@@ -216,7 +242,11 @@ export function runScenario(inputs: ScenarioInputs, data: RebalanceData, options
         }
       }
     }
-    const scenario = (key: CapacityScenario['key'], capacity: number, s: { scheduled: number[][]; backlog: number[][] }): CapacityScenario => {
+    const scenario = (
+      key: CapacityScenario['key'],
+      capacity: number,
+      s: { scheduled: number[][]; backlog: number[][] },
+    ): CapacityScenario => {
       const tot = cumsum(quarters.map((_, q) => sum(s.scheduled.map((r) => r[q]!))));
       const lag = lagRow(demTot, cumPlanned, tot);
       const fin = s.scheduled.map((row, j) => finishIndex(row, s.backlog[j]![NQ - 1]!));
@@ -234,8 +264,20 @@ export function runScenario(inputs: ScenarioInputs, data: RebalanceData, options
       };
     };
     scenarios.push(scenario('inUse', capUse, g));
-    scenarios.push(scenario('recent26', choice.ifRecent, runGreedy(weeks.map((w) => Math.max(0, choice.ifRecent * w)))));
-    scenarios.push(scenario('best13', choice.ifBest, runGreedy(weeks.map((w) => Math.max(0, choice.ifBest * w)))));
+    scenarios.push(
+      scenario(
+        'recent26',
+        choice.ifRecent,
+        runGreedy(weeks.map((w) => Math.max(0, choice.ifRecent * w))),
+      ),
+    );
+    scenarios.push(
+      scenario(
+        'best13',
+        choice.ifBest,
+        runGreedy(weeks.map((w) => Math.max(0, choice.ifBest * w))),
+      ),
+    );
   }
 
   // ---- summary
@@ -249,7 +291,9 @@ export function runScenario(inputs: ScenarioInputs, data: RebalanceData, options
     remainingInclMargin: remIncl,
     capacityInUse: capUse,
     p6Finish: p6FinishMax === 0 ? '' : quarterLabel(p6FinishMax),
-    rebalancedFinish: plan ? finishLabel(maxOr0(plan.byProject.map((p) => p.finishIndex)), quarters) : '',
+    rebalancedFinish: plan
+      ? finishLabel(maxOr0(plan.byProject.map((p) => p.finishIndex)), quarters)
+      : '',
     peakBacklog: plan ? maxOr0(plan.backlog) : null,
     longestLag: plan ? maxOr0(plan.lag) : null,
     capacityNeededRow: needRow,
@@ -286,12 +330,15 @@ export function runScenario(inputs: ScenarioInputs, data: RebalanceData, options
     historyCount: prep.historyCount,
     firstTeamIsText: prep.firstTeamIsText,
     remainingOnUnlistedProjects: sum(six.filter((r) => !projSet.has(r.projL)).map((r) => r.rem)),
-    remainingInUnlistedFamilies: sum(six.filter((r) => !famCodes.has(r.teamL.slice(0, 2))).map((r) => r.rem)),
+    remainingInUnlistedFamilies: sum(
+      six.filter((r) => !famCodes.has(r.teamL.slice(0, 2))).map((r) => r.rem),
+    ),
     gridMinusRemaining: remIncl - sum(inModel.map((r) => r.rem * mf(r))),
     priorityList: prioList,
     prioritiesOk: prioOk,
     notScheduled: plan ? plan.notScheduledTotal : 0,
-    firstWeekShare: remP6 === 0 ? 0 : sum(inModel.filter((r) => r.fin < firstWeekEnd).map((r) => r.rem)) / remP6,
+    firstWeekShare:
+      remP6 === 0 ? 0 : sum(inModel.filter((r) => r.fin < firstWeekEnd).map((r) => r.rem)) / remP6,
     historyWeeksAfterDataDate: pool.weekDates.filter((d) => d > dataDate).length,
     negativeHistoryRows: hist6.filter((h) => h.hrs < 0).length,
     uncountedRecentHours:
@@ -336,7 +383,10 @@ export function runScenario(inputs: ScenarioInputs, data: RebalanceData, options
       weekly: capacityWeeks(pool),
       recent26: pool.recent,
       best13: pool.best,
-      best13Window: { firstWeekIso: serialToIso(pool.bestWindowEnd - 84), lastWeekIso: serialToIso(pool.bestWindowEnd) },
+      best13Window: {
+        firstWeekIso: serialToIso(pool.bestWindowEnd - 84),
+        lastWeekIso: serialToIso(pool.bestWindowEnd),
+      },
       ifRecent: choice.ifRecent,
       ifBest: choice.ifBest,
       manual: choice.manual,

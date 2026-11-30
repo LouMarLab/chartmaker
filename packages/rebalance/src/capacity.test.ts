@@ -62,13 +62,19 @@ describe('600s weekly series', () => {
   });
 
   it('family / team windows use range matches (non-Monday periods included)', () => {
-    const fam = familyCapacity(ix, [{ code: '67', name: 'Paint' }, { code: '', name: '' }]);
+    const fam = familyCapacity(ix, [
+      { code: '67', name: 'Paint' },
+      { code: '', name: '' },
+    ]);
     expect(fam).toHaveLength(1);
     expect(fam[0]!.windows).toHaveLength(23);
     // window 0 = 13 weeks ending END (one of them missing): 12 × 1000 − 300 + 999 (Wednesday) → ÷ 13
     expect(fam[0]!.windows[0]).toBeCloseTo((12000 - 300 + 999) / 13, 9);
     const team = teamCapacity(ix, ['671', '', '612'], [{ code: '67', name: 'Paint' }]);
-    expect(team.map((t) => [t.code, t.name])).toEqual([['671', 'Paint'], ['612', '']]);
+    expect(team.map((t) => [t.code, t.name])).toEqual([
+      ['671', 'Paint'],
+      ['612', ''],
+    ]);
     expect(team[1]!.recent26).toBeCloseTo(10 / 26, 9);
   });
 
@@ -91,13 +97,21 @@ describe('capacity in use', () => {
   });
 
   it('Manual is used as typed (no factor, no reservation); blank falls back to Best', () => {
-    const m = chooseCapacity(pool, capIn({ basis: 'manual', manualHrsPerWeek: 700, factor: 2, reservedForOtherHulls: 300 }));
+    const m = chooseCapacity(
+      pool,
+      capIn({ basis: 'manual', manualHrsPerWeek: 700, factor: 2, reservedForOtherHulls: 300 }),
+    );
     expect(m.inUse).toBe(700);
     expect(m.basisUsed).toBe('manual');
-    const f = chooseCapacity(pool, capIn({ basis: 'manual', manualHrsPerWeek: null, reservedForOtherHulls: 300 }));
+    const f = chooseCapacity(
+      pool,
+      capIn({ basis: 'manual', manualHrsPerWeek: null, reservedForOtherHulls: 300 }),
+    );
     expect(f.inUse).toBe(700);
     expect(f.basisUsed).toBe('best13');
-    expect(f.basisText).toBe('Basis selected on Inputs: Manual (no manual figure entered – Best 13-week is used)');
+    expect(f.basisText).toBe(
+      'Basis selected on Inputs: Manual (no manual figure entered – Best 13-week is used)',
+    );
     expect(f.manual).toBe(0);
   });
 

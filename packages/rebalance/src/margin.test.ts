@@ -4,7 +4,8 @@ import { prepare } from './prepare';
 import { historicalOverrun, marginFactor, marginInUse } from './margin';
 import { row } from '../test/helpers';
 
-const p6 = (rows: Parameters<typeof row>[0][]) => prepare({ assignments: rows.map(row), history: [] }).p6;
+const p6 = (rows: Parameters<typeof row>[0][]) =>
+  prepare({ assignments: rows.map(row), history: [] }).p6;
 const m = (over: Partial<MarginInputs>): MarginInputs => ({
   method: 'blend',
   custom: 0.15,
@@ -42,11 +43,17 @@ describe('margin in use', () => {
   });
 
   it('floor above cap: the cap wins (MIN(cap, MAX(floor, h)))', () => {
-    expect(marginInUse(0.1, m({ method: 'historical', historicalFloor: 0.5, historicalCap: 0.3 }))).toBe(0.3);
+    expect(
+      marginInUse(0.1, m({ method: 'historical', historicalFloor: 0.5, historicalCap: 0.3 })),
+    ).toBe(0.3);
   });
 
   it('margin factor: all remaining vs not-started only', () => {
-    const [ns, ip, done] = p6([{ status: 'Not Started' }, { status: 'In Progress' }, { status: 'Completed' }]);
+    const [ns, ip, done] = p6([
+      { status: 'Not Started' },
+      { status: 'In Progress' },
+      { status: 'Completed' },
+    ]);
     expect(marginFactor(ns!, 0.2, true)).toBe(1.2);
     expect(marginFactor(ip!, 0.2, true)).toBe(1.2);
     expect(marginFactor(ns!, 0.2, false)).toBe(1.2);

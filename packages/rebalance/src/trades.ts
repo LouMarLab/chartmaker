@@ -18,7 +18,15 @@ import type { HistoryIndex } from './capacity';
 import { addSpread } from './demand';
 import { marginFactor } from './margin';
 import { lagRow, rateNeededRow } from './plan';
-import { type Assignment, STATUS_COMPLETED, STATUS_IN_PROGRESS, cumsum, lc, maxOr0, sum } from './prepare';
+import {
+  type Assignment,
+  STATUS_COMPLETED,
+  STATUS_IN_PROGRESS,
+  cumsum,
+  lc,
+  maxOr0,
+  sum,
+} from './prepare';
 import { NQ, type QuarterDef, finishLabel } from './quarters';
 import { actionText, evidenceText, tradeResultText } from './texts';
 
@@ -77,7 +85,12 @@ export function tradeRows(
     const cumWorked = cumsum(worked);
     const lag = lagRow(planned, cumPlanned, cumWorked);
     let lastP6 = 0;
-    if (D >= 0.5) for (let q = NQ - 1; q >= 0; q--) if (planned[q]! > 0.5) { lastP6 = q + 1; break; }
+    if (D >= 0.5)
+      for (let q = NQ - 1; q >= 0; q--)
+        if (planned[q]! > 0.5) {
+          lastP6 = q + 1;
+          break;
+        }
     const rateRow = rateNeededRow(planned, weeks, lastP6);
 
     const P = sum(mine.filter((r) => r.fin < firstWeekEnd).map((r) => r.rem)) * (1 + ctx.margin);
@@ -85,11 +98,17 @@ export function tradeRows(
     const ca = sum(mine.filter((r) => r.status === STATUS_COMPLETED).map((r) => r.actual));
     const Q = cb < 5000 ? null : ca / cb - 1;
     const ib = sum(mine.filter((r) => r.status === STATUS_IN_PROGRESS).map((r) => r.budget));
-    const ia = sum(mine.filter((r) => r.status === STATUS_IN_PROGRESS).map((r) => r.actual + r.rem));
+    const ia = sum(
+      mine.filter((r) => r.status === STATUS_IN_PROGRESS).map((r) => r.actual + r.rem),
+    );
     const R = ib < 5000 ? null : ia / ib - 1;
     let T: number | null = null;
     if (E > 0) {
-      const own = ctx.history.sumProjects((t) => t.startsWith(code), ctx.history.histEnd - 182, ctx.projects);
+      const own = ctx.history.sumProjects(
+        (t) => t.startsWith(code),
+        ctx.history.histEnd - 182,
+        ctx.projects,
+      );
       T = Math.max(0, 1 - own / 26 / E);
     }
 
@@ -120,14 +139,28 @@ export function tradeRows(
       severity: '',
       primaryCause: '',
       finishQuarterIndex: 0,
-      workings: { planned, worked, backlog, cumPlanned, cumWorked, lag, rateNeeded: rateRow, lastP6Quarter: lastP6 },
+      workings: {
+        planned,
+        worked,
+        backlog,
+        cumPlanned,
+        cumWorked,
+        lag,
+        rateNeeded: rateRow,
+        lastP6Quarter: lastP6,
+      },
     };
 
     if (D >= 0.5) {
       const unfinished = backlog[NQ - 1]! > 0.5;
       let Z = 0;
       if (unfinished) Z = NQ + 1;
-      else for (let q = NQ - 1; q >= 0; q--) if (worked[q]! > 0.5) { Z = q + 1; break; }
+      else
+        for (let q = NQ - 1; q >= 0; q--)
+          if (worked[q]! > 0.5) {
+            Z = q + 1;
+            break;
+          }
       const J = maxOr0(lag);
       const K = maxOr0(backlog);
       const M = maxOr0(rateRow);
@@ -177,7 +210,13 @@ export function severityOf(W: number, G: number, unfinished: boolean, J: number)
 }
 
 /** Trades column Y (D ≥ 0.5 assumed). */
-export function primaryCauseOf(G: number, W: number, N: number | null, P: number, K: number): PrimaryCause {
+export function primaryCauseOf(
+  G: number,
+  W: number,
+  N: number | null,
+  P: number,
+  K: number,
+): PrimaryCause {
   if (G <= 0) return 'No capacity history';
   if (W <= 0) return 'No bottleneck';
   if ((N ?? 0) > 1) return 'Not enough capacity';
@@ -188,7 +227,8 @@ export function primaryCauseOf(G: number, W: number, N: number | null, P: number
 /** Results trade-check summary (B31:B33). */
 export function tradeSummary(rows: readonly TradeRow[], quarters: readonly QuarterDef[]) {
   const familiesBehind = rows.filter(
-    (t) => t.result.startsWith('Runs') || t.result.startsWith('Cannot') || t.result.startsWith('No cap'),
+    (t) =>
+      t.result.startsWith('Runs') || t.result.startsWith('Cannot') || t.result.startsWith('No cap'),
   ).length;
   const lags = rows.map((t) => t.longestLag ?? 0);
   const mx = maxOr0(lags);
@@ -244,10 +284,18 @@ export function bottleneckTop(rows: readonly TradeRow[], stdHours: number): Bott
 }
 
 /** Bottlenecks chart data (rank order). */
-export function bottleneckChart(top: readonly BottleneckRow[], rows: readonly TradeRow[]): BottleneckChartRow[] {
+export function bottleneckChart(
+  top: readonly BottleneckRow[],
+  rows: readonly TradeRow[],
+): BottleneckChartRow[] {
   return top.map((b) => {
     const t = rows[b.tradeIndex - 1]!;
-    return { name: t.name, recent26: t.recent26, proven: t.capacityUsed, rateNeeded: t.rateNeeded ?? 0 };
+    return {
+      name: t.name,
+      recent26: t.recent26,
+      proven: t.capacityUsed,
+      rateNeeded: t.rateNeeded ?? 0,
+    };
   });
 }
 

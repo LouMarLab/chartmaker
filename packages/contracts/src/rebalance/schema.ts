@@ -16,7 +16,16 @@ export const scenarioInputsSchema = {
   title: 'Rebalancing scenario',
   type: 'object',
   additionalProperties: false,
-  required: ['version', 'projects', 'margin', 'capacity', 'demand', 'targetDate', 'chartFamily', 'lists'],
+  required: [
+    'version',
+    'projects',
+    'margin',
+    'capacity',
+    'demand',
+    'targetDate',
+    'chartFamily',
+    'lists',
+  ],
   properties: {
     version: { const: 1 },
     projects: {
@@ -49,10 +58,18 @@ export const scenarioInputsSchema = {
     capacity: {
       type: 'object',
       additionalProperties: false,
-      required: ['basis', 'manualHrsPerWeek', 'factor', 'reservedForOtherHulls', 'stdHoursPerPersonWeek'],
+      required: [
+        'basis',
+        'manualHrsPerWeek',
+        'factor',
+        'reservedForOtherHulls',
+        'stdHoursPerPersonWeek',
+      ],
       properties: {
         basis: { enum: ['best13', 'recent26', 'manual'] },
-        manualHrsPerWeek: { anyOf: [{ type: 'null' }, { type: 'number', minimum: 0, maximum: 1e7 }] },
+        manualHrsPerWeek: {
+          anyOf: [{ type: 'null' }, { type: 'number', minimum: 0, maximum: 1e7 }],
+        },
         factor: { type: 'number', minimum: 0, maximum: 10 },
         reservedForOtherHulls: { type: 'number', minimum: 0, maximum: 1e7 },
         stdHoursPerPersonWeek: { type: 'number', exclusiveMinimum: 0, maximum: 168 },
@@ -100,7 +117,7 @@ export interface ScenarioValidation {
   errors: string[];
 }
 
-let compiled: ((data: unknown) => boolean) & { errors?: ErrorObject[] | null } | undefined;
+let compiled: (((data: unknown) => boolean) & { errors?: ErrorObject[] | null }) | undefined;
 
 /** Validates a scenario definition body against {@link scenarioInputsSchema} (structure only). */
 export function validateScenarioInputs(value: unknown): ScenarioValidation {
@@ -109,7 +126,9 @@ export function validateScenarioInputs(value: unknown): ScenarioValidation {
     compiled = ajv.compile(scenarioInputsSchema);
   }
   const valid = compiled(value);
-  const errors = (compiled.errors ?? []).map((e) => `${e.instancePath || '/'} ${e.message ?? 'is invalid'}`);
+  const errors = (compiled.errors ?? []).map(
+    (e) => `${e.instancePath || '/'} ${e.message ?? 'is invalid'}`,
+  );
   return { valid, errors };
 }
 

@@ -16,7 +16,10 @@ export interface GreedyResult {
  * Priority-order greedy fill. `demandRows` must be in priority order (first = priority 1).
  * Quarter by quarter, each row takes MIN(capacity left, its backlog + this quarter's demand).
  */
-export function greedyFill(demandRows: readonly (readonly number[])[], capacity: readonly number[]): GreedyResult {
+export function greedyFill(
+  demandRows: readonly (readonly number[])[],
+  capacity: readonly number[],
+): GreedyResult {
   const n = demandRows.length;
   const nq = capacity.length;
   const scheduled = Array.from({ length: n }, () => new Array<number>(nq).fill(0));
@@ -39,7 +42,11 @@ export function greedyFill(demandRows: readonly (readonly number[])[], capacity:
  * Lag behind P6 per quarter: for quarters with > 0.5 h of planned demand,
  * COUNTIF(cumScheduled, "<" & (cumPlanned(k) − 1)) + 1 − k; else 0. (1-hour tolerance.)
  */
-export function lagRow(demand: readonly number[], cumPlanned: readonly number[], cumScheduled: readonly number[]): number[] {
+export function lagRow(
+  demand: readonly number[],
+  cumPlanned: readonly number[],
+  cumScheduled: readonly number[],
+): number[] {
   return demand.map((d, q) => {
     if (!(d > 0.5)) return 0;
     const target = cumPlanned[q]! - 1;
@@ -85,7 +92,11 @@ export function objectiveValue(
  * Average rate needed from quarter k to quarter `last` (1-based): Σ demand k..last ÷ Σ working weeks k..last,
  * 0 after `last`. Guard (app behaviour): when the weeks sum to 0, one working day (0.2 week) is used.
  */
-export function rateNeededRow(demand: readonly number[], weeks: readonly number[], last: number): number[] {
+export function rateNeededRow(
+  demand: readonly number[],
+  weeks: readonly number[],
+  last: number,
+): number[] {
   return demand.map((_, q) => {
     if (last <= 0 || q + 1 > last) return 0;
     let d = 0;

@@ -15,7 +15,12 @@ import { NQ, type QuarterDef } from './quarters';
  * Guard (app behaviour, the workbook would divide by ≤ 0): a finish before the start is treated as a
  * zero-duration window on the start day.
  */
-export function spreadShares(start: number, finish: number, cap: number, quarters: readonly QuarterDef[]): number[] {
+export function spreadShares(
+  start: number,
+  finish: number,
+  cap: number,
+  quarters: readonly QuarterDef[],
+): number[] {
   const s = Math.floor(Math.min(start, cap));
   let f = Math.floor(Math.min(finish, cap));
   if (f < s) f = s;

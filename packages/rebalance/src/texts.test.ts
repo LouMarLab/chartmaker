@@ -51,12 +51,24 @@ describe('evidence (Bottlenecks F)', () => {
 
   it('lists every contributing factor in order, or none', () => {
     expect(
-      alsoContributing({ completedVsBudget: 0.2, inProgressVsBudget: 0.15, crewVsProven: 0.5, shareOtherHulls: 0.3, shareNoFloat: 0.31 }),
+      alsoContributing({
+        completedVsBudget: 0.2,
+        inProgressVsBudget: 0.15,
+        crewVsProven: 0.5,
+        shareOtherHulls: 0.3,
+        shareNoFloat: 0.31,
+      }),
     ).toBe(
       'Completed work ran 20% over budget. In-progress work is running 15% over budget. The crew is at 50% of its ' +
         'proven rate. 30% of its recent hours went to other hulls. 31% of its hours have no float. ',
     );
-    const none = { ...paint, crewVsProven: null, shareOtherHulls: null, completedVsBudget: null, inProgressVsBudget: null };
+    const none = {
+      ...paint,
+      crewVsProven: null,
+      shareOtherHulls: null,
+      completedVsBudget: null,
+      inProgressVsBudget: null,
+    };
     expect(evidenceText(none).endsWith('\nAlso: no other factors identified.')).toBe(true);
   });
 
@@ -76,7 +88,12 @@ describe('what to do (Bottlenecks G)', () => {
   });
 
   it('Overdue work: weeks of capacity with a minimum of 1 and singular "week"', () => {
-    const o = { ...paint, cause: 'Overdue work dated on the data date', firstWeekHours: 66850.11, capacityUsed: 10147.58 };
+    const o = {
+      ...paint,
+      cause: 'Overdue work dated on the data date',
+      firstWeekHours: 66850.11,
+      capacityUsed: 10147.58,
+    };
     expect(actionText(o, 40)).toBe(
       "Ask the scheduler to re-status and re-date the 66,850 hrs dated in the first week (about 7 weeks of this trade's " +
         'capacity). The rest of its plan fits within capacity.',
@@ -86,7 +103,18 @@ describe('what to do (Bottlenecks G)', () => {
   });
 
   it('Peak overload and the fallback', () => {
-    expect(actionText({ ...paint, cause: 'Peak overload (timing)', peakBacklog: 44131.6992, lag: 1, averageFloatWeeks: 22.74 }, 40)).toBe(
+    expect(
+      actionText(
+        {
+          ...paint,
+          cause: 'Peak overload (timing)',
+          peakBacklog: 44131.6992,
+          lag: 1,
+          averageFloatWeeks: 22.74,
+        },
+        40,
+      ),
+    ).toBe(
       'Total hours fit within capacity. Level the peak: about 44,132 hrs move later by up to 1 quarter(s). Average float is 23 weeks.',
     );
     expect(actionText({ ...paint, cause: 'No capacity history' }, 40)).toBe(
@@ -118,11 +146,17 @@ describe('teams to watch', () => {
   });
 
   it('measured text: on, over, under budget, none', () => {
-    expect(teamMeasured(693.6, 3169.4, 0, 0)).toBe('Recent 694 hrs/week; proven 3,169 hrs/week. No completed work yet.');
-    expect(teamMeasured(1, 2, 1000, 1004)).toBe('Recent 1 hrs/week; proven 2 hrs/week. Completed work came in on budget (1,000 budget hrs).');
+    expect(teamMeasured(693.6, 3169.4, 0, 0)).toBe(
+      'Recent 694 hrs/week; proven 3,169 hrs/week. No completed work yet.',
+    );
+    expect(teamMeasured(1, 2, 1000, 1004)).toBe(
+      'Recent 1 hrs/week; proven 2 hrs/week. Completed work came in on budget (1,000 budget hrs).',
+    );
     expect(teamMeasured(1, 2, 122228, 135673)).toBe(
       'Recent 1 hrs/week; proven 2 hrs/week. Completed work ran 11% over budget (122,228 budget hrs).',
     );
-    expect(teamMeasured(1, 2, 1000, 800)).toBe('Recent 1 hrs/week; proven 2 hrs/week. Completed work ran 20% under budget (1,000 budget hrs).');
+    expect(teamMeasured(1, 2, 1000, 800)).toBe(
+      'Recent 1 hrs/week; proven 2 hrs/week. Completed work ran 20% under budget (1,000 budget hrs).',
+    );
   });
 });

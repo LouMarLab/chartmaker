@@ -18,8 +18,22 @@ export {
   prioritiesValid,
   UNSCHEDULED_PENALTY,
 } from './plan';
-export { spreadShares, curveCdf, curveWeights, bellBounds, firstQuarter, lastQuarter } from './demand';
-export { buildQuarters, quarterNumber, targetQuarterIndex, finishLabel, quarterStartOf, NQ } from './quarters';
+export {
+  spreadShares,
+  curveCdf,
+  curveWeights,
+  bellBounds,
+  firstQuarter,
+  lastQuarter,
+} from './demand';
+export {
+  buildQuarters,
+  quarterNumber,
+  targetQuarterIndex,
+  finishLabel,
+  quarterStartOf,
+  NQ,
+} from './quarters';
 export type { QuarterDef } from './quarters';
 export {
   MAX_DATE_SERIAL,
@@ -41,6 +55,13 @@ export {
   normCdf,
   erfc,
 } from './excel';
-export { evidenceText, actionText, alsoContributing, teamReading, teamMeasured, tradeResultText } from './texts';
+export {
+  evidenceText,
+  actionText,
+  alsoContributing,
+  teamReading,
+  teamMeasured,
+  tradeResultText,
+} from './texts';
 export { dataChecks, dataChecksSummary, checkLevel } from './checks';
 export { severityOf, primaryCauseOf } from './trades';

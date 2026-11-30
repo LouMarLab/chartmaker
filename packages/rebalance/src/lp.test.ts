@@ -7,7 +7,15 @@ import { cumsum } from './prepare';
 describe('dense simplex', () => {
   it('solves a textbook maximisation (as a minimisation)', () => {
     // max 3x + 5y s.t. x ≤ 4, 2y ≤ 12, 3x + 2y ≤ 18 → x = 2, y = 6, z = 36
-    const s = solveLp({ c: [-3, -5], aUb: [[1, 0], [0, 2], [3, 2]], bUb: [4, 12, 18] });
+    const s = solveLp({
+      c: [-3, -5],
+      aUb: [
+        [1, 0],
+        [0, 2],
+        [3, 2],
+      ],
+      bUb: [4, 12, 18],
+    });
     expect(s.status).toBe('optimal');
     expect(s.x[0]).toBeCloseTo(2, 9);
     expect(s.x[1]).toBeCloseTo(6, 9);
@@ -26,21 +34,36 @@ describe('dense simplex', () => {
   });
 
   it('copes with a redundant equality row', () => {
-    const s = solveLp({ c: [1, 1], aEq: [[1, 1], [2, 2]], bEq: [4, 8] });
+    const s = solveLp({
+      c: [1, 1],
+      aEq: [
+        [1, 1],
+        [2, 2],
+      ],
+      bEq: [4, 8],
+    });
     expect(s.status).toBe('optimal');
     expect(s.objective).toBeCloseTo(4, 9);
   });
 
   it('reports infeasible and unbounded problems', () => {
-    expect(solveLp({ c: [1], aUb: [[1]], bUb: [1], aEq: [[1]], bEq: [2] }).status).toBe('infeasible');
+    expect(solveLp({ c: [1], aUb: [[1]], bUb: [1], aEq: [[1]], bEq: [2] }).status).toBe(
+      'infeasible',
+    );
     expect(solveLp({ c: [-1, 0], aUb: [[0, 1]], bUb: [1] }).status).toBe('unbounded');
-    expect(solveLp({ c: [-1, -1], aUb: [[1, 1]], bUb: [1] }, { maxIterations: 0 }).status).toBe('iterationLimit');
+    expect(solveLp({ c: [-1, -1], aUb: [[1, 1]], bUb: [1] }, { maxIterations: 0 }).status).toBe(
+      'iterationLimit',
+    );
   });
 
   it('terminates on degenerate problems (Bland rule)', () => {
     const s = solveLp({
       c: [-10, 57, 9, 24],
-      aUb: [[0.5, -5.5, -2.5, 9], [0.5, -1.5, -0.5, 1], [1, 0, 0, 0]],
+      aUb: [
+        [0.5, -5.5, -2.5, 9],
+        [0.5, -1.5, -0.5, 1],
+        [1, 0, 0, 0],
+      ],
       bUb: [0, 0, 1],
     });
     expect(s.status).toBe('optimal');
@@ -57,7 +80,11 @@ describe('workbook LP check', () => {
     const cap = caps(400);
     const lp = lpCheck(demand, cap, [1, 2, 3]);
     const g = greedyFill(demand, cap);
-    const greedyObj = objectiveValue(g.scheduled, [1, 2, 3], g.backlog.map((b) => b[11]!));
+    const greedyObj = objectiveValue(
+      g.scheduled,
+      [1, 2, 3],
+      g.backlog.map((b) => b[11]!),
+    );
     expect(lp.status).toBe('optimal');
     expect(objectivesAgree(lp.objective, greedyObj)).toBe(true);
     expect(lp.objective).toBeCloseTo(greedyObj, 6);
@@ -66,7 +93,10 @@ describe('workbook LP check', () => {
   it('with unscheduled hours the LP leaves the priority-1 hull short (correction 9)', () => {
     // Capacity only in Q1 and Q12; both hulls want their hours in Q12. An hour of priority 1 in Q12 costs 36
     // versus 12 for priority 3, while unscheduled costs 1000 for any hull, so the LP starves priority 1.
-    const demand = [pad([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100]), pad([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100])];
+    const demand = [
+      pad([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100]),
+      pad([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100]),
+    ];
     const cap = [...new Array(11).fill(0), 100];
     const lp = lpCheck(demand, cap, [1, 2]);
     expect(lp.unscheduled[0]).toBeCloseTo(100, 6); // priority 1 left unscheduled by the LP
@@ -82,23 +112,27 @@ describe('workbook LP check', () => {
 
 describe('properties of the greedy plan', () => {
   const demandArb = (n: number) =>
-    fc.array(fc.array(fc.oneof(fc.constant(0), fc.integer({ min: 0, max: 1000 })), { minLength: 12, maxLength: 12 }), {
-      minLength: n,
-      maxLength: n,
-    });
-  const capArb = fc.array(fc.integer({ min: 0, max: 1500 }), { minLength: 12, maxLength: 12 });
-  const instance = fc
-    .integer({ min: 1, max: 3 })
-    .chain((n) =>
-      fc.record({
-        demand: demandArb(n),
-        cap: capArb,
-        priorities: fc.shuffledSubarray(
-          Array.from({ length: n }, (_, i) => i + 1),
-          { minLength: n, maxLength: n },
-        ),
+    fc.array(
+      fc.array(fc.oneof(fc.constant(0), fc.integer({ min: 0, max: 1000 })), {
+        minLength: 12,
+        maxLength: 12,
       }),
+      {
+        minLength: n,
+        maxLength: n,
+      },
     );
+  const capArb = fc.array(fc.integer({ min: 0, max: 1500 }), { minLength: 12, maxLength: 12 });
+  const instance = fc.integer({ min: 1, max: 3 }).chain((n) =>
+    fc.record({
+      demand: demandArb(n),
+      cap: capArb,
+      priorities: fc.shuffledSubarray(
+        Array.from({ length: n }, (_, i) => i + 1),
+        { minLength: n, maxLength: n },
+      ),
+    }),
+  );
 
   it('equals the LP optimum whenever every hour fits', () => {
     fc.assert(
@@ -107,15 +141,24 @@ describe('properties of the greedy plan', () => {
         const total = demand.flat().reduce((a, b) => a + b, 0);
         const c = [...cap.slice(0, 11), total + 1];
         const order = priorities.map((_, j) => j).sort((a, b) => priorities[a]! - priorities[b]!);
-        const g = greedyFill(order.map((j) => demand[j]!), c);
+        const g = greedyFill(
+          order.map((j) => demand[j]!),
+          c,
+        );
         const sched: number[][] = [];
         order.forEach((j, k) => (sched[j] = g.scheduled[k]!));
         const unsched = order.map((_, k) => g.backlog[k]![11]!);
         expect(unsched.every((u) => u < 1e-9)).toBe(true);
-        const greedyObj = objectiveValue(sched, priorities, demand.map(() => 0));
+        const greedyObj = objectiveValue(
+          sched,
+          priorities,
+          demand.map(() => 0),
+        );
         const lp = lpCheck(demand, c, priorities);
         expect(lp.status).toBe('optimal');
-        expect(Math.abs(lp.objective - greedyObj)).toBeLessThanOrEqual(1e-6 * Math.max(1, greedyObj));
+        expect(Math.abs(lp.objective - greedyObj)).toBeLessThanOrEqual(
+          1e-6 * Math.max(1, greedyObj),
+        );
       }),
       { numRuns: 150, seed: 20261130 },
     );

@@ -2,7 +2,15 @@
  * Plan quarters ('600 Rebalance' rows 3–7): quarter 1 is the calendar quarter containing the plan start;
  * 12 quarters; quarter 12 is open-ended; working weeks = weekdays on/after the plan start ÷ 5.
  */
-import { MAX_DATE_SERIAL, dateSerial, edate, networkdays, quarterLabel, serialToIso, serialToYmd } from './excel';
+import {
+  MAX_DATE_SERIAL,
+  dateSerial,
+  edate,
+  networkdays,
+  quarterLabel,
+  serialToIso,
+  serialToYmd,
+} from './excel';
 
 /** Number of quarters in the plan window. */
 export const NQ = 12;

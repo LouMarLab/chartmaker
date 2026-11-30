@@ -32,8 +32,16 @@ export function checkLevel(status: string): DataCheckLevel {
 /** The 12 data checks in workbook order. */
 export function dataChecks(v: DataCheckInputs): RebalanceDataCheck[] {
   const rows: [string, number | string, string][] = [
-    ['P6_Data rows loaded', v.remainingCount, v.remainingCount > 0 ? 'OK' : 'Refresh the P6 queries'],
-    ['P6_History rows loaded', v.historyCount, v.historyCount > 0 ? 'OK' : 'Refresh the P6 queries'],
+    [
+      'P6_Data rows loaded',
+      v.remainingCount,
+      v.remainingCount > 0 ? 'OK' : 'Refresh the P6 queries',
+    ],
+    [
+      'P6_History rows loaded',
+      v.historyCount,
+      v.historyCount > 0 ? 'OK' : 'Refresh the P6 queries',
+    ],
     [
       'Team codes stored as text',
       v.firstTeamIsText ? 'Text' : 'Number',
@@ -72,7 +80,9 @@ export function dataChecks(v: DataCheckInputs): RebalanceDataCheck[] {
     [
       'History weeks dated after the P6 data date',
       v.historyWeeksAfterDataDate,
-      v.historyWeeksAfterDataDate === 0 ? 'OK' : 'Info – confirm the period calendar with the P6 administrator',
+      v.historyWeeksAfterDataDate === 0
+        ? 'OK'
+        : 'Info – confirm the period calendar with the P6 administrator',
     ],
     [
       '600s history rows with negative hours (P6 corrections)',
@@ -82,16 +92,25 @@ export function dataChecks(v: DataCheckInputs): RebalanceDataCheck[] {
     [
       '600s history hours (last 26 weeks) on hulls not counted',
       v.uncountedRecentHours,
-      v.uncountedRecentHours < 1 ? 'OK' : 'Info – copies/snapshots are expected here; add any real hull on Inputs',
+      v.uncountedRecentHours < 1
+        ? 'OK'
+        : 'Info – copies/snapshots are expected here; add any real hull on Inputs',
     ],
   ];
-  return rows.map(([check, value, status], i) => ({ id: i + 1, check, value, status, level: checkLevel(status) }));
+  return rows.map(([check, value, status], i) => ({
+    id: i + 1,
+    check,
+    value,
+    status,
+    level: checkLevel(status),
+  }));
 }
 
 /** Results!B6: "OK", "OK – n item(s) for information below" or "n check(s) need attention – see Data checks below". */
 export function dataChecksSummary(checks: readonly RebalanceDataCheck[]): string {
   const nOk = checks.filter((c) => c.level === 'ok').length;
   const nInfo = checks.filter((c) => c.level === 'info').length;
-  if (nOk + nInfo === checks.length) return nInfo > 0 ? `OK – ${nInfo} item(s) for information below` : 'OK';
+  if (nOk + nInfo === checks.length)
+    return nInfo > 0 ? `OK – ${nInfo} item(s) for information below` : 'OK';
   return `${checks.length - nOk - nInfo} check(s) need attention – see Data checks below`;
 }

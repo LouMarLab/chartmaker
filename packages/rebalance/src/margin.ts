@@ -9,7 +9,10 @@ import type { MarginInputs } from '@chartmaker/contracts';
 import { type Assignment, STATUS_COMPLETED, STATUS_NOT_STARTED, lc } from './prepare';
 
 /** Historical overrun of completed 600s work. */
-export function historicalOverrun(p6: readonly Assignment[], excludedTeams: readonly string[]): number {
+export function historicalOverrun(
+  p6: readonly Assignment[],
+  excludedTeams: readonly string[],
+): number {
   const excl = new Set(excludedTeams.filter((t) => t !== '').map(lc));
   let sb = 0;
   let sa = 0;

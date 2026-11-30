@@ -9,7 +9,13 @@
  *   Σ hrs (HistEnd − 28k − 91 < start ≤ HistEnd − 28k) ÷ 13; best = MAX(0, max window).
  * - Capacity if Recent/Best = MAX(0, basis × factor − reserved); Manual is used as typed when > 0, else Best.
  */
-import type { CapacityBasis, CapacityInputs, CapacityWeek, MeasuredCapacity, TradeFamily } from '@chartmaker/contracts';
+import type {
+  CapacityBasis,
+  CapacityInputs,
+  CapacityWeek,
+  MeasuredCapacity,
+  TradeFamily,
+} from '@chartmaker/contracts';
 import { CAPACITY_BASIS_LABELS } from '@chartmaker/contracts';
 import { serialToIso } from './excel';
 import { type HistoryRow, lc, maxOr0, sum } from './prepare';
@@ -38,7 +44,8 @@ export class HistoryIndex {
   /** Σ hrs of rows of the given projects with start > lo whose team matches. */
   sumProjects(pred: TeamPredicate, lo: number, projects: ReadonlySet<string>): number {
     let t = 0;
-    for (const h of this.all) if (h.start > lo && projects.has(h.projL) && pred(h.teamL)) t += h.hrs;
+    for (const h of this.all)
+      if (h.start > lo && projects.has(h.projL) && pred(h.teamL)) t += h.hrs;
     return t;
   }
 
@@ -74,7 +81,10 @@ export interface PoolCapacity {
 /** 600s weekly series, recent and best (Capacity rows 6–16). */
 export function poolCapacity(index: HistoryIndex): PoolCapacity {
   const histEnd = index.histEnd;
-  const weekDates = Array.from({ length: HISTORY_WEEKS }, (_, i) => histEnd - 7 * (HISTORY_WEEKS - 1 - i));
+  const weekDates = Array.from(
+    { length: HISTORY_WEEKS },
+    (_, i) => histEnd - 7 * (HISTORY_WEEKS - 1 - i),
+  );
   const byStart = new Map<number, number>();
   for (const h of index.counted) {
     if (h.team.startsWith('6')) byStart.set(h.start, (byStart.get(h.start) ?? 0) + h.hrs);
@@ -103,7 +113,10 @@ export interface CapacityChoice {
 export function chooseCapacity(pool: PoolCapacity, c: CapacityInputs): CapacityChoice {
   const ifRecent = Math.max(0, pool.recent * c.factor - c.reservedForOtherHulls);
   const ifBest = Math.max(0, pool.best * c.factor - c.reservedForOtherHulls);
-  const manual = typeof c.manualHrsPerWeek === 'number' && Number.isFinite(c.manualHrsPerWeek) ? c.manualHrsPerWeek : 0;
+  const manual =
+    typeof c.manualHrsPerWeek === 'number' && Number.isFinite(c.manualHrsPerWeek)
+      ? c.manualHrsPerWeek
+      : 0;
   let basisUsed: CapacityBasis;
   let inUse: number;
   if (c.basis === 'manual' && manual > 0) {
@@ -117,7 +130,8 @@ export function chooseCapacity(pool: PoolCapacity, c: CapacityInputs): CapacityC
     inUse = ifBest;
   }
   let basisText = `Basis selected on Inputs: ${CAPACITY_BASIS_LABELS[c.basis]}`;
-  if (c.basis === 'manual' && !(manual > 0)) basisText += ' (no manual figure entered – Best 13-week is used)';
+  if (c.basis === 'manual' && !(manual > 0))
+    basisText += ' (no manual figure entered – Best 13-week is used)';
   return { ifRecent, ifBest, manual, inUse, basisUsed, basisText };
 }
 
@@ -133,7 +147,10 @@ export function capacityWeeks(pool: PoolCapacity): CapacityWeek[] {
 }
 
 /** Family capacity rows (Capacity rows 26–35); blank codes are skipped. */
-export function familyCapacity(index: HistoryIndex, families: readonly TradeFamily[]): MeasuredCapacity[] {
+export function familyCapacity(
+  index: HistoryIndex,
+  families: readonly TradeFamily[],
+): MeasuredCapacity[] {
   return families
     .filter((f) => f.code !== '')
     .map((f) => {
@@ -160,12 +177,22 @@ export function teamCapacity(
     .map((t) => {
       const code = lc(t);
       const m = index.measure((x) => x === code);
-      return { code: t, name: familyNameOf(t, families), recent26: m.recent, best13: m.best, windows: m.windows };
+      return {
+        code: t,
+        name: familyNameOf(t, families),
+        recent26: m.recent,
+        best13: m.best,
+        windows: m.windows,
+      };
     });
 }
 
 /** "Other hulls now (last 8 weeks)" (Capacity!K6, informational). */
-export function otherHullsNow(index: HistoryIndex, pool: PoolCapacity, projects: ReadonlySet<string>): number {
+export function otherHullsNow(
+  index: HistoryIndex,
+  pool: PoolCapacity,
+  projects: ReadonlySet<string>,
+): number {
   const last8 = sum(pool.weekly.slice(HISTORY_WEEKS - 8)) / 8;
   const own8 = index.sumProjects((t) => t.startsWith('6'), index.histEnd - 56, projects) / 8;
   return last8 - own8;
