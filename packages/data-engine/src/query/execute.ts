@@ -426,17 +426,17 @@ function aggregate(
 // ---------------------------------------------------------------------------------------------------
 // Dense domains
 
-function denseDomain(dim: Dim, sources: QuerySource[], env: QueryEnv): Scalar[] {
-  const present = dim.values.filter((v) => v !== null);
+function denseDomain(dim: Dim, observed: Int32Array, sources: QuerySource[], env: QueryEnv): Scalar[] {
+  const present = [...new Set(Array.from(observed))].map((c) => dim.values[c] ?? null).filter((v) => v !== null);
   if (dim.type === 'week') {
     const weeks = present.filter((v): v is string => typeof v === 'string' && parseIsoWeekKey(v) !== null).sort();
-    if (weeks.length === 0) return dim.values;
+    if (weeks.length === 0) return present;
     const n = weeksBetween(weeks[0]!, weeks[weeks.length - 1]!);
     return Array.from({ length: n + 1 }, (_, i) => addWeeks(weeks[0]!, i));
   }
   if (dim.spec.timeBin === 'month' || dim.spec.timeBin === 'quarter' || dim.spec.timeBin === 'year') {
     const keys = present.map(String).sort();
-    if (keys.length === 0) return dim.values;
+    if (keys.length === 0) return present;
     const out: string[] = [];
     const [first, last] = [keys[0]!, keys[keys.length - 1]!];
     if (dim.spec.timeBin === 'year') {
@@ -472,7 +472,7 @@ function denseDomain(dim: Dim, sources: QuerySource[], env: QueryEnv): Scalar[] 
   }
   if (dim.type === 'number' && dim.spec.binWidth) {
     const nums = present.filter((v): v is number => typeof v === 'number').sort((a, b) => a - b);
-    if (nums.length === 0) return dim.values;
+    if (nums.length === 0) return present;
     const out: number[] = [];
     for (let v = nums[0]!; v <= nums[nums.length - 1]! + 1e-9 && out.length < 100_000; v += dim.spec.binWidth) out.push(v);
     return out;
@@ -984,7 +984,7 @@ export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: Query
     if (ds.some((d) => d.spec.dense)) {
       const domains = ds.map((d) => {
         if (!d.spec.dense) return [...new Set(Array.from(groups.keys[ds.indexOf(d)]!))];
-        const values = denseDomain(d, sources, env);
+        const values = denseDomain(d, groups.keys[ds.indexOf(d)]!, sources, env);
         return values.map((v) => {
           const k = keyOf(v);
           let c = d.index.get(k);
