@@ -61,7 +61,9 @@ export {
   BUNDLED_FONT_FAMILY,
   DEFAULT_FONT_STACK,
   LINE_HEIGHT,
+  defaultTextMeasurer,
 } from './text/measure.js';
+export type { TextMeasurer, VerticalMetrics, TextBlock } from './text/measure.js';
 export { layoutTickLabels } from './layout/tick-labels.js';
 export type { TickLabelLayout, TickLabelOptions } from './layout/tick-labels.js';
 export { placeLabels, boxesOverlap } from './layout/label-placement.js';

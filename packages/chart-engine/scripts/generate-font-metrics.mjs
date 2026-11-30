@@ -5,6 +5,10 @@
 // Dev-time only:  node packages/chart-engine/scripts/generate-font-metrics.mjs
 // The JSON output is committed so text measurement is identical in Node, workers and browsers without loading
 // any font file at runtime.
+//
+// Kerning and contextual alternates are deliberately NOT recorded: research E §7 showed that kerned shaping differs
+// between engines (fontkit vs HarfBuzz/Chrome) and jsPDF cannot kern, so the only model identical in canvas, SVG,
+// PNG, PDF and Node is "width = Σ advance widths" with kerning/ligatures switched off in every renderer.
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -20,12 +24,6 @@ const chars = [];
 for (let c = 0x20; c <= 0x7e; c++) chars.push(c);
 for (let c = 0xa0; c <= 0xff; c++) chars.push(c);
 for (const s of '–—‘’“”•…‰€−×÷±≤≥≈≠→←↑↓²³°▲▼Δσμ∑√∞') chars.push(s.codePointAt(0));
-
-/** Characters taking part in kerning pairs ("kerning-lite": printable ASCII only). */
-const kernChars = [];
-for (let c = 0x21; c <= 0x7e; c++) kernChars.push(String.fromCharCode(c));
-/** Drop tiny adjustments (< ~0.5 % em) to keep the table small. */
-const KERN_MIN_UNITS = 10;
 
 const variants = [
   { key: '400', file: 'inter-latin-400-normal.woff' },
@@ -44,13 +42,6 @@ for (const v of variants) {
     const g = font.glyphForCodePoint(cp);
     if (g && g.id !== 0) advances[String.fromCodePoint(cp)] = g.advanceWidth;
   }
-  const kern = {};
-  for (const a of kernChars) {
-    for (const b of kernChars) {
-      const k = font.layout(a + b).advanceWidth - (advances[a] ?? 0) - (advances[b] ?? 0);
-      if (Math.abs(k) >= KERN_MIN_UNITS) kern[a + b] = k;
-    }
-  }
   out.unitsPerEm = font.unitsPerEm;
   out.variants[v.key] = {
     ascender: font.ascent,
@@ -61,9 +52,8 @@ for (const v of variants) {
     defaultAdvance: advances['n'],
     tabularDigitAdvance: font.layout('0', ['tnum']).advanceWidth,
     advances,
-    kern,
   };
-  console.log(v.key, Object.keys(advances).length, 'glyphs', Object.keys(kern).length, 'kern pairs');
+  console.log(v.key, Object.keys(advances).length, 'glyphs');
 }
 const target = join(here, '..', 'assets', 'font-metrics');
 mkdirSync(target, { recursive: true });

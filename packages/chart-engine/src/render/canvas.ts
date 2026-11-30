@@ -49,6 +49,10 @@ export interface Canvas2DLike {
   shadowColor: string;
   shadowOffsetX: number;
   shadowOffsetY: number;
+  /** Set to `none` (when supported) so widths match the measured advance sums. */
+  fontKerning?: string;
+  /** Set to `optimizeSpeed` to disable Inter's contextual alternates. */
+  textRendering?: string;
 }
 
 /** Canvas rendering options. */
@@ -259,6 +263,8 @@ export function renderToCanvas(ctx: Canvas2DLike, scene: Scene, opts: CanvasOpti
 
   ctx.save();
   ctx.scale(dpr, dpr);
+  ctx.fontKerning = 'none';
+  ctx.textRendering = 'optimizeSpeed';
   if (opts.clear !== false && scene.background !== undefined) {
     ctx.fillStyle = resolvePaint(scene.background, scene.root);
     ctx.beginPath();

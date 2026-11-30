@@ -89,6 +89,7 @@ describe('SVG renderer', () => {
     expect(svg).not.toContain('id="c0"');
     expect(svg).not.toContain('id="empty"');
     expect(renderSvgString(tinyScene([]), { accessibility: false })).not.toContain('<title');
+    expect(svg).toContain('font-kerning:none');
   });
 
   it('helpers', () => {
@@ -111,6 +112,7 @@ describe('Canvas renderer', () => {
     const { ctx, log } = recorder();
     renderToCanvas(ctx, tinyScene(nodes, defs), { pixelRatio: 2, overlay: { kind: 'group', id: 'ov', role: 'overlay', children: [{ kind: 'line', id: 'x', role: 'crosshair', x1: 0, y1: 0, x2: 1, y2: 1, stroke: { paint: '#000', width: 1 } }] } });
     expect(log[1]).toBe('scale(2,2)');
+    expect(log).toContain('fontKerning=none');
     const text = log.join('\n');
     for (const call of ['createLinearGradient', 'createRadialGradient', 'bezierCurveTo', 'quadraticCurveTo', 'arc(', 'fillText(a<b,0,0)', 'fillText(two,0,15)', 'clip()', 'shadowBlur=4', 'setLineDash(2,2)', 'fill(evenodd)', 'closePath()', 'translate(1,2)', 'rotate(']) {
       expect(text, call).toContain(call);

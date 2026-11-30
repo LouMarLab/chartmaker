@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SceneFont } from '@chartmaker/contracts';
 import {
   LINE_HEIGHT,
+  defaultTextMeasurer,
   baselineOffset,
   measureBlock,
   measureText,
@@ -30,10 +31,12 @@ describe('measureText (bundled Inter metrics)', () => {
     expect(measureText('n', f(32))).toBeCloseTo(2 * measureText('n', f(16)), 9);
   });
 
-  it('applies kerning pairs', () => {
-    const k = (v400.kern as Record<string, number>)['AV'] ?? 0;
-    expect(k).toBeLessThan(0);
-    expect(measureText('AV', f())).toBeCloseTo(measureText('A', f()) + measureText('V', f()) + (k / upm) * 16, 6);
+  it('does not kern (renderers switch kerning off; width = Σ advances)', () => {
+    expect(measureText('AV', f())).toBeCloseTo(measureText('A', f()) + measureText('V', f()), 9);
+    // Research E §7 reference: "Planned vs Actual W53" at Inter 400 13 px = 142.124 px.
+    expect(measureText('Planned vs Actual W53', f(13))).toBeCloseTo(142.124, 2);
+    expect(measureText('AVATAR To Ty Wa', f(13))).toBeCloseTo(115.597, 2);
+    expect(measureText('1,234,567.89', f(13))).toBeCloseTo(80.114, 2);
   });
 
   it('interpolates between bundled weights and widens with weight', () => {
@@ -58,6 +61,11 @@ describe('measureText (bundled Inter metrics)', () => {
   it('falls back for unknown glyphs (wide scripts ≈ 1 em)', () => {
     expect(measureText('漢', f(10))).toBeCloseTo(10, 6);
     expect(measureText('ā', f(10))).toBeCloseTo(measureText('n', f(10)), 6);
+  });
+
+  it('exposes the default measurer', () => {
+    expect(defaultTextMeasurer.width('abc', f())).toBe(measureText('abc', f()));
+    expect(defaultTextMeasurer.metrics(f()).ascent).toBeGreaterThan(0);
   });
 
   it('is deterministic across calls (cache)', () => {

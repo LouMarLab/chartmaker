@@ -198,7 +198,8 @@ export function renderSvgString(scene: Scene, opts: SvgOptions = {}): string {
     parts.push(`<title id="${escapeXml(titleId)}">${escapeXml(scene.meta.description.title || scene.meta.title || 'Chart')}</title>`);
     parts.push(`<desc id="${escapeXml(descId)}">${escapeXml(scene.meta.description.summary)}</desc>`);
   }
-  if (opts.css) parts.push(`<style>${opts.css}</style>`);
+  // Kerning/ligatures off so rendered widths equal the measured advance sums (research E §7).
+  parts.push(`<style>${opts.css ?? ''}text{font-kerning:none;font-variant-ligatures:none}</style>`);
   if (scene.defs.length) parts.push(`<defs>${scene.defs.map(renderDef).join('')}</defs>`);
   parts.push(renderNode(scene.root));
   if (opts.overlay) parts.push(renderNode(opts.overlay));
