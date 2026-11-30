@@ -6,7 +6,7 @@
  */
 import type { Id, Scalar } from '../common/primitives';
 import type { CanonicalTableName, SourceRef } from '../data/source';
-import type { FieldRole, FieldType, FieldUnit } from '../data/fields';
+import type { FieldRole, SemanticFieldType, FieldUnit } from '../data/fields';
 import type { FilterClause } from './filter';
 
 /** Plain aggregations over one field. `count` counts rows (field optional); `distinct` counts distinct values. */
@@ -113,7 +113,7 @@ export interface PivotSpec {
 }
 
 /** Sort key. */
-export interface SortSpec {
+export interface QuerySortSpec {
   /** Output column name. */
   field: string;
   /** Direction (default `asc`). */
@@ -154,7 +154,7 @@ export interface QuerySpec {
   /** Pivot. */
   pivot?: PivotSpec;
   /** Sort. */
-  sort?: SortSpec[];
+  sort?: QuerySortSpec[];
   /** Row limit. */
   limit?: number;
   /** Top-N. */
@@ -181,7 +181,7 @@ export interface ResultField {
   /** Semantic field it derives from, when any. */
   sourceField?: string;
   /** Value type. */
-  type: FieldType;
+  type: SemanticFieldType;
   /** Dimension or measure. */
   role: FieldRole;
   /** Unit. */

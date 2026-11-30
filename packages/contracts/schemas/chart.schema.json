@@ -278,7 +278,7 @@
           "description": "Restrict to these checks (omit = any check)."
         },
         "minSeverity": {
-          "$ref": "#/definitions/Severity",
+          "$ref": "#/definitions/CheckSeverity",
           "description": "Minimum severity (default `info`)."
         }
       },
@@ -286,7 +286,7 @@
       "additionalProperties": false,
       "description": "\"Only flagged by checks\": keep rows whose entity has a finding."
     },
-    "Severity": {
+    "CheckSeverity": {
       "type": "string",
       "enum": ["info", "review", "high"],
       "description": "Severity of a finding (spec §8.1: Info, Review, High)."

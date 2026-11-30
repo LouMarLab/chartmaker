@@ -5,7 +5,7 @@
  */
 import type { Id } from '../common/primitives';
 import type { CheckId, ShowMe, ThresholdValue } from './check';
-import type { Severity } from './severity';
+import type { CheckSeverity } from './severity';
 
 /**
  * Body of a `checkProfile` definition: threshold overrides per check. Keys not present fall back to
@@ -19,7 +19,7 @@ export interface ThresholdProfileBody {
   /** Checks switched off in this profile. */
   disabledChecks?: CheckId[];
   /** Severity overrides per check (e.g. downgrade P6-16 to info). */
-  severityOverrides?: Record<CheckId, Severity>;
+  severityOverrides?: Record<CheckId, CheckSeverity>;
 }
 
 /** A threshold profile with its identity (the envelope id/name, flattened for convenience). */
@@ -40,7 +40,7 @@ export interface Insight {
   /** Insight rule (template) id, e.g. `INS-SPIKE-MASK` (see CHECKS.md §7). */
   ruleId: string;
   /** Severity (ranking tier). */
-  severity: Severity;
+  severity: CheckSeverity;
   /** Hours involved (ranking within a tier). */
   impactHours: number;
   /** Short title (`618 E/R & Machinery Final Outfitting – batch postings`). */
@@ -76,5 +76,5 @@ export interface InsightTemplate {
   /** Next-step text template. */
   nextStep: string;
   /** Severity of the produced insight. */
-  severity: Severity;
+  severity: CheckSeverity;
 }

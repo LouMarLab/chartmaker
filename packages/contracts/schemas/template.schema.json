@@ -392,7 +392,7 @@
           "description": "Restrict to these checks (omit = any check)."
         },
         "minSeverity": {
-          "$ref": "#/definitions/Severity",
+          "$ref": "#/definitions/CheckSeverity",
           "description": "Minimum severity (default `info`)."
         }
       },
@@ -400,7 +400,7 @@
       "additionalProperties": false,
       "description": "\"Only flagged by checks\": keep rows whose entity has a finding."
     },
-    "Severity": {
+    "CheckSeverity": {
       "type": "string",
       "enum": ["info", "review", "high"],
       "description": "Severity of a finding (spec §8.1: Info, Review, High)."
@@ -748,7 +748,7 @@
         "pivot": { "$ref": "#/definitions/PivotSpec", "description": "Pivot." },
         "sort": {
           "type": "array",
-          "items": { "$ref": "#/definitions/SortSpec" },
+          "items": { "$ref": "#/definitions/QuerySortSpec" },
           "description": "Sort."
         },
         "topN": { "$ref": "#/definitions/TopNSpec", "description": "Top N." },
@@ -876,7 +876,7 @@
       "additionalProperties": false,
       "description": "Pivot the result: one output column per distinct value of `columnField`."
     },
-    "SortSpec": {
+    "QuerySortSpec": {
       "type": "object",
       "properties": {
         "field": { "type": "string", "description": "Output column name." },
@@ -957,7 +957,7 @@
           "description": "Restrict to these checks (omit = all)."
         },
         "minSeverity": {
-          "$ref": "#/definitions/Severity",
+          "$ref": "#/definitions/CheckSeverity",
           "description": "Minimum severity shown."
         },
         "maxRows": { "type": "number", "description": "Maximum rows." },
@@ -975,7 +975,10 @@
       "type": "object",
       "properties": {
         "max": { "type": "number", "description": "Maximum insights shown (default 5)." },
-        "minSeverity": { "$ref": "#/definitions/Severity", "description": "Minimum severity." },
+        "minSeverity": {
+          "$ref": "#/definitions/CheckSeverity",
+          "description": "Minimum severity."
+        },
         "showRule": {
           "type": "boolean",
           "description": "Show the rule id and thresholds under each sentence."

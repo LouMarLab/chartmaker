@@ -5,16 +5,16 @@
  */
 
 /** Severity of a finding (spec §8.1: Info, Review, High). */
-export type Severity = 'info' | 'review' | 'high';
+export type CheckSeverity = 'info' | 'review' | 'high';
 
 /**
- * Severity including `ok`, used by the rebalancing data checks (RB-xx), whose workbook statuses are
+ * CheckSeverity including `ok`, used by the rebalancing data checks (RB-xx), whose workbook statuses are
  * OK (green) / Info (amber) / an action sentence (red → `high`), and by check summaries.
  */
-export type SeverityOrOk = 'ok' | Severity;
+export type CheckSeverityOrOk = 'ok' | CheckSeverity;
 
 /** Severities from lowest to highest (for sorting and "minimum severity" filters). */
-export const SEVERITY_ORDER: readonly SeverityOrOk[] = ['ok', 'info', 'review', 'high'];
+export const SEVERITY_ORDER: readonly CheckSeverityOrOk[] = ['ok', 'info', 'review', 'high'];
 
 /**
  * PVA-11 data-confidence rating of a workstream, evaluated in this order (first match wins):

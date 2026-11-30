@@ -85,3 +85,7 @@ Each entry: decision, reason, where it matters. Data-driven corrections to the s
 29. **Check ids beyond the spec**: PVA-27…38 (research A §10), P6-22…31, H-08…14, X-06 (research B §10), giving
     101 checks. H-04 includes the exact-duplicate copy detection (B's "H-04b"); the Yard Total identity is part of
     PVA-18; generalised spike detection is part of PVA-04.
+30. **Contract names chosen to avoid `export *` collisions with the parallel contract folders**: the check
+    severity type is `CheckSeverity` / `CheckSeverityOrOk` (rebalance/ exports its own bottleneck `Severity`), the
+    field value type is `SemanticFieldType` and the query sort key `QuerySortSpec` (chart/ exports `FieldType` and
+    `SortSpec`). Checked against `main` (rebalance) and the chart-contracts branch on 2026-11-30.

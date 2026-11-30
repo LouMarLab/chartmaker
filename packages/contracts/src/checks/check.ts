@@ -7,7 +7,7 @@
 import type { Id, Scalar } from '../common/primitives';
 import type { DatasetKind, SourceRef } from '../data/source';
 import type { FilterClause } from '../query/filter';
-import type { Severity, SeverityOrOk } from './severity';
+import type { CheckSeverity, CheckSeverityOrOk } from './severity';
 
 /** Check families: PvA/PSR, P6 assignments, P6 history, rebalancing data checks, cross-dataset. */
 export type CheckGroup = 'PVA' | 'P6' | 'H' | 'RB' | 'X';
@@ -60,7 +60,7 @@ export interface ThresholdDef {
 /** A severity rule in words, evaluated top-down (first match wins). */
 export interface SeverityRule {
   /** Resulting severity. */
-  severity: SeverityOrOk;
+  severity: CheckSeverityOrOk;
   /** Condition, in words, referencing threshold keys in braces (e.g. `share > {high}`). */
   when: string;
 }
@@ -148,7 +148,7 @@ export interface Finding {
     label?: string;
   };
   /** Severity of this finding. */
-  severity: Severity;
+  severity: CheckSeverity;
   /** Plain-language message. */
   message: string;
   /** Named values behind the message (shares, hours, counts …). */
@@ -172,7 +172,7 @@ export interface CheckResult {
   /** Outcome. */
   status: CheckStatus;
   /** Highest finding severity, or `ok`. */
-  severity: SeverityOrOk;
+  severity: CheckSeverityOrOk;
   /** Counts (`findings`, `entitiesChecked`, `rowsChecked`, or check-specific keys). */
   counts: Record<string, number>;
   /** Sum of hours involved in findings. */

@@ -10,7 +10,7 @@
 import type { CanonicalTableName } from './source';
 
 /** Value type of a semantic field. `week` = ISO week key `YYYY-Www`; `date` = ISO date or Excel serial in the store. */
-export type FieldType = 'number' | 'string' | 'date' | 'week' | 'boolean';
+export type SemanticFieldType = 'number' | 'string' | 'date' | 'week' | 'boolean';
 
 /** Dimension (group/filter by) or measure (aggregate). */
 export type FieldRole = 'dimension' | 'measure';
@@ -41,7 +41,7 @@ export interface FieldDef {
   /** UI label. */
   label: string;
   /** Value type. */
-  type: FieldType;
+  type: SemanticFieldType;
   /** Dimension or measure. */
   role: FieldRole;
   /** Unit for measures. */

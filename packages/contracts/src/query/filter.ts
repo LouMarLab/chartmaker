@@ -6,7 +6,7 @@
  */
 import type { Id, IsoDate, IsoWeekKey, Scalar } from '../common/primitives';
 import type { DatasetKind } from '../data/source';
-import type { DataConfidenceRating, Severity } from '../checks/severity';
+import type { DataConfidenceRating, CheckSeverity } from '../checks/severity';
 
 /** Fields common to every clause. */
 export interface FilterClauseBase {
@@ -134,7 +134,7 @@ export interface FlaggedClause extends FilterClauseBase {
   /** Restrict to these checks (omit = any check). */
   checkIds?: string[];
   /** Minimum severity (default `info`). */
-  minSeverity?: Severity;
+  minSeverity?: CheckSeverity;
 }
 
 /** Data-confidence rating filter (PVA-11 rating of the row's workstream). */

@@ -34,7 +34,7 @@
         },
         "severityOverrides": {
           "type": "object",
-          "additionalProperties": { "$ref": "#/definitions/Severity" },
+          "additionalProperties": { "$ref": "#/definitions/CheckSeverity" },
           "propertyNames": {
             "description": "Check id, `<group>-<nn>` (e.g. `PVA-11`, `P6-07`, `H-08`, `RB-12`, `X-03`).",
             "pattern": "^(PVA|P6|H|RB|X)-\\d{2}$"
@@ -59,7 +59,7 @@
       "description": "Check id, `<group>-<nn>` (e.g. `PVA-11`, `P6-07`, `H-08`, `RB-12`, `X-03`).",
       "pattern": "^(PVA|P6|H|RB|X)-\\d{2}$"
     },
-    "Severity": {
+    "CheckSeverity": {
       "type": "string",
       "enum": ["info", "review", "high"],
       "description": "Severity of a finding (spec §8.1: Info, Review, High)."

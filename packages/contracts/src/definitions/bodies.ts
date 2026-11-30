@@ -12,12 +12,12 @@ import type {
   GroupBySpec,
   MeasureSpec,
   PivotSpec,
-  SortSpec,
+  QuerySortSpec,
   TopNSpec,
   WindowSpec,
 } from '../query/query';
 import type { CheckId } from '../checks/check';
-import type { Severity } from '../checks/severity';
+import type { CheckSeverity } from '../checks/severity';
 import type { ChartSpecRef, ScenarioInputsRef, StyleRef, ThemeRef } from './refs';
 
 /** Reference to another stored definition by id (instead of embedding its body). */
@@ -110,7 +110,7 @@ export interface TableVisualSpec {
   /** Pivot. */
   pivot?: PivotSpec;
   /** Sort. */
-  sort?: SortSpec[];
+  sort?: QuerySortSpec[];
   /** Top N. */
   topN?: TopNSpec;
   /** Row limit. */
@@ -148,7 +148,7 @@ export interface ChecksVisualSpec {
   /** Restrict to these checks (omit = all). */
   checkIds?: CheckId[];
   /** Minimum severity shown. */
-  minSeverity?: Severity;
+  minSeverity?: CheckSeverity;
   /** Maximum rows. */
   maxRows?: number;
   /** Show the source-reference column. */
@@ -160,7 +160,7 @@ export interface InsightsVisualSpec {
   /** Maximum insights shown (default 5). */
   max?: number;
   /** Minimum severity. */
-  minSeverity?: Severity;
+  minSeverity?: CheckSeverity;
   /** Show the rule id and thresholds under each sentence. */
   showRule?: boolean;
 }
