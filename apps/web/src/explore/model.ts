@@ -1,0 +1,253 @@
+/**
+ * Chart-builder model: the builder spec (chart type, field wells, aggregation/window options, style overrides), its
+ * translation to a worker `QuerySpec`, and the guided gallery's recommendations.
+ *
+ * TODO(integration): `toChartSpec` (charts adapter) maps this to the chart-engine `ChartSpec`; the builder spec is
+ * stored inside `ChartDefinitionBody.spec` as `{ specVersion, builder }` until then.
+ */
+import type {
+  CanonicalTableName,
+  DatasetKind,
+  FieldDef,
+  FilterClause,
+  GroupBySpec,
+  MeasureSpec,
+  QuerySpec,
+  TimeBin,
+  WindowSpec,
+} from '@chartmaker/contracts';
+
+/** Chart types offered by the gallery (ids follow docs/CHART_CATALOGUE.md families). */
+export type ChartTypeId =
+  | 'shadedGap'
+  | 'line'
+  | 'area'
+  | 'column'
+  | 'stackedColumn'
+  | 'bar'
+  | 'combo'
+  | 'scatter'
+  | 'bubble'
+  | 'heatmap'
+  | 'pie'
+  | 'table'
+  | 'kpi';
+
+/** Gallery metadata of a chart type. */
+export interface ChartTypeInfo {
+  id: ChartTypeId;
+  name: string;
+  /** One-line purpose. */
+  blurb: string;
+}
+
+export const CHART_TYPES: readonly ChartTypeInfo[] = [
+  { id: 'shadedGap', name: 'Planned vs Actual – shaded gap', blurb: 'Two lines, gap shaded green/red where one leads' },
+  { id: 'line', name: 'Line', blurb: 'Trends over weeks' },
+  { id: 'area', name: 'Area', blurb: 'Volume over time' },
+  { id: 'column', name: 'Column', blurb: 'Compare values by category or week' },
+  { id: 'stackedColumn', name: 'Stacked column', blurb: 'Parts of a total over time' },
+  { id: 'bar', name: 'Bar', blurb: 'Rank categories' },
+  { id: 'combo', name: 'Column + line', blurb: 'Hours as columns, a rate or capacity as a line' },
+  { id: 'scatter', name: 'Scatter', blurb: 'Relationship of two measures' },
+  { id: 'bubble', name: 'Bubble', blurb: 'Three measures at once' },
+  { id: 'heatmap', name: 'Heatmap', blurb: 'Two dimensions × one measure' },
+  { id: 'pie', name: 'Donut', blurb: 'Share of a total (few categories)' },
+  { id: 'table', name: 'Table', blurb: 'Exact numbers' },
+  { id: 'kpi', name: 'KPI tile', blurb: 'One headline number' },
+];
+
+/** Field wells. */
+export type WellId = 'x' | 'y' | 'series' | 'size' | 'color' | 'facet';
+
+export const WELLS: readonly { id: WellId; label: string; max: number; accepts: 'dimension' | 'measure' | 'any' }[] = [
+  { id: 'x', label: 'X axis', max: 1, accepts: 'any' },
+  { id: 'y', label: 'Y values', max: 4, accepts: 'any' },
+  { id: 'series', label: 'Series', max: 1, accepts: 'dimension' },
+  { id: 'size', label: 'Size', max: 1, accepts: 'measure' },
+  { id: 'color', label: 'Colour', max: 1, accepts: 'any' },
+  { id: 'facet', label: 'Small multiples', max: 1, accepts: 'dimension' },
+];
+
+/** Aggregation of the Y measures. */
+export type BuilderAggregation = 'sum' | 'avg' | 'min' | 'max' | 'count';
+
+/** Window / derived-value option. */
+export type BuilderWindow =
+  | { kind: 'none' }
+  | { kind: 'cumulative' }
+  | { kind: 'rolling'; n: number }
+  | { kind: 'shareOfTotal' }
+  | { kind: 'ratio'; numerator: string; denominator: string };
+
+/** The builder spec (what the Explore page edits and saves). */
+export interface BuilderSpec {
+  chartType: ChartTypeId;
+  title: string;
+  table: CanonicalTableName;
+  wells: Record<WellId, string[]>;
+  aggregation: BuilderAggregation;
+  window: BuilderWindow;
+  timeBin?: TimeBin;
+  /** Preset it came from. */
+  presetId?: string;
+  /** Style overrides (copy/paste style, format painter; the element inspector writes here). */
+  style: Record<string, unknown>;
+}
+
+/** An empty spec for a table. */
+export function emptySpec(table: CanonicalTableName = 'fact_weekly'): BuilderSpec {
+  return {
+    chartType: 'column',
+    title: 'Untitled chart',
+    table,
+    wells: { x: [], y: [], series: [], size: [], color: [], facet: [] },
+    aggregation: 'sum',
+    window: { kind: 'none' },
+    style: {},
+  };
+}
+
+/** Adds a field to a well (respecting the well's capacity: a full single-field well is replaced). */
+export function addToWell(spec: BuilderSpec, well: WellId, field: string): BuilderSpec {
+  const info = WELLS.find((w) => w.id === well)!;
+  const current = spec.wells[well].filter((f) => f !== field);
+  const next = info.max === 1 ? [field] : [...current, field].slice(-info.max);
+  // A field lives in one well at a time.
+  const wells = Object.fromEntries(
+    Object.entries(spec.wells).map(([k, v]) => [k, k === well ? next : v.filter((f) => f !== field)]),
+  ) as Record<WellId, string[]>;
+  return { ...spec, wells };
+}
+
+/** Removes a field from a well. */
+export function removeFromWell(spec: BuilderSpec, well: WellId, field: string): BuilderSpec {
+  return { ...spec, wells: { ...spec.wells, [well]: spec.wells[well].filter((f) => f !== field) } };
+}
+
+/** Moves a field within a well by `delta` positions. */
+export function moveInWell(spec: BuilderSpec, well: WellId, field: string, delta: number): BuilderSpec {
+  const list = [...spec.wells[well]];
+  const i = list.indexOf(field);
+  const j = i + delta;
+  if (i < 0 || j < 0 || j >= list.length) return spec;
+  [list[i], list[j]] = [list[j]!, list[i]!];
+  return { ...spec, wells: { ...spec.wells, [well]: list } };
+}
+
+function isTime(f: FieldDef | undefined): boolean {
+  return !!f && (f.type === 'week' || f.type === 'date' || f.name === 'reportWeek');
+}
+
+/**
+ * Builds the worker query for a spec. Dimensions in X/series/colour/facet group the rows; Y fields that are
+ * measures are aggregated with the spec's aggregation (or their default ratio); windows are applied per series.
+ */
+export function toQuerySpec(spec: BuilderSpec, fields: readonly FieldDef[], datasetIds: string[], filters: FilterClause[]): QuerySpec {
+  const byName = new Map(fields.map((f) => [f.name, f]));
+  const dims = [...spec.wells.x, ...spec.wells.series, ...spec.wells.color, ...spec.wells.facet].filter(
+    (f, i, a) => a.indexOf(f) === i && byName.get(f)?.role !== 'measure',
+  );
+  const groupBy: GroupBySpec[] = dims.map((f) => {
+    const g: GroupBySpec = { field: f };
+    if (spec.timeBin && isTime(byName.get(f)) && byName.get(f)?.type === 'week') g.timeBin = spec.timeBin;
+    return g;
+  });
+  const measureFields = [...spec.wells.y, ...spec.wells.size, ...spec.wells.x, ...spec.wells.color].filter(
+    (f, i, a) => a.indexOf(f) === i && byName.get(f)?.role === 'measure',
+  );
+  const measures: MeasureSpec[] = measureFields.map((f) => {
+    const def = byName.get(f);
+    if (def?.defaultAgg === 'ratio' && def.ratioOf) {
+      return { as: f, agg: 'ratio', numerator: { agg: 'sum', field: def.ratioOf[0] }, denominator: { agg: 'sum', field: def.ratioOf[1] } };
+    }
+    if (spec.window.kind === 'shareOfTotal') {
+      const within = spec.wells.series.length ? dims.filter((d) => !spec.wells.series.includes(d)) : [];
+      return { as: f, agg: 'share-of-total', of: { agg: spec.aggregation === 'count' ? 'count' : spec.aggregation, field: f }, ...(within.length ? { within } : {}) };
+    }
+    return { as: f, agg: spec.aggregation, field: f };
+  });
+  if (spec.window.kind === 'ratio') {
+    const w = spec.window;
+    measures.push({ as: `${w.numerator}÷${w.denominator}`, agg: 'ratio', numerator: { agg: 'sum', field: w.numerator }, denominator: { agg: 'sum', field: w.denominator } });
+  }
+  const windows: WindowSpec[] = [];
+  const partitionBy = [...spec.wells.series, ...spec.wells.color, ...spec.wells.facet].filter((f) => byName.get(f)?.role !== 'measure');
+  const orderBy = spec.wells.x[0];
+  if (spec.window.kind === 'cumulative' || spec.window.kind === 'rolling') {
+    for (const m of measureFields) {
+      const w: WindowSpec = {
+        kind: spec.window.kind,
+        measure: m,
+        as: spec.window.kind === 'cumulative' ? `${m} (cumulative)` : `${m} (rolling ${spec.window.n})`,
+      };
+      if (spec.window.kind === 'rolling') w.n = spec.window.n;
+      if (partitionBy.length) w.partitionBy = partitionBy;
+      if (orderBy) w.orderBy = orderBy;
+      windows.push(w);
+    }
+  }
+  const q: QuerySpec = { datasetIds, table: spec.table, filters, groupBy, measures };
+  if (windows.length) q.windows = windows;
+  if (spec.chartType === 'bar' && measures[0]) q.sort = [{ field: measures[0].as, direction: 'desc' }];
+  q.limit = 5000;
+  return q;
+}
+
+/** A gallery recommendation. */
+export interface Recommendation {
+  chartType: ChartTypeId;
+  presetId?: string;
+  score: number;
+  why: string;
+}
+
+/**
+ * Ranks chart types for the fields currently in the wells (and the dataset kind). For PvA data with Planned and
+ * Actual available, the shaded-gap preset always comes first.
+ */
+export function recommendChartTypes(spec: BuilderSpec, fields: readonly FieldDef[], kind?: DatasetKind): Recommendation[] {
+  const byName = new Map(fields.map((f) => [f.name, f]));
+  const used = Object.values(spec.wells).flat();
+  const measures = used.filter((f) => byName.get(f)?.role === 'measure');
+  const dims = used.filter((f) => byName.get(f)?.role === 'dimension');
+  const timeDims = dims.filter((f) => isTime(byName.get(f)));
+  const catDims = dims.filter((f) => !isTime(byName.get(f)));
+  const recs: Recommendation[] = [];
+  const add = (chartType: ChartTypeId, score: number, why: string, presetId?: string): void => {
+    const r: Recommendation = { chartType, score, why };
+    if (presetId) r.presetId = presetId;
+    recs.push(r);
+  };
+  const hasPva = byName.has('planned') && byName.has('actual');
+  if ((kind === 'pva-workbook' || kind === 'psr-raw' || kind === undefined) && hasPva) {
+    add('shadedGap', 100, 'Planned vs Actual data: the gap between the lines is shaded', 'pva.shadedGap.weekly');
+  }
+  if (timeDims.length && measures.length) {
+    add('line', 80, 'A measure over weeks');
+    add('area', 55, 'Volume over weeks');
+    add('column', 60, 'Weekly values side by side');
+    if (catDims.length || spec.wells.series.length) add('stackedColumn', 65, 'Parts of a weekly total');
+    if (measures.length >= 2) add('combo', 62, 'Two measures with different roles');
+  }
+  if (catDims.length && measures.length && !timeDims.length) {
+    add('bar', 78, 'Rank categories by a measure');
+    add('column', 70, 'Compare categories');
+    if (measures.length === 1) add('pie', 35, 'Share of a total');
+  }
+  if (measures.length >= 2 && !timeDims.length) add('scatter', measures.length === 2 ? 75 : 50, 'Relationship of two measures');
+  if (measures.length >= 3) add('bubble', 72, 'Three measures: x, y and size');
+  if (dims.length >= 2 && measures.length) add('heatmap', 68, 'Two dimensions against one measure');
+  if (measures.length === 1 && dims.length === 0) add('kpi', 70, 'One headline number');
+  add('table', 30, 'Exact numbers');
+  if (!measures.length && !dims.length) {
+    add('line', 20, 'Start by adding fields');
+    add('column', 19, 'Start by adding fields');
+  }
+  const best = new Map<ChartTypeId, Recommendation>();
+  for (const r of recs) {
+    const cur = best.get(r.chartType);
+    if (!cur || r.score > cur.score) best.set(r.chartType, r);
+  }
+  return [...best.values()].sort((a, b) => b.score - a.score);
+}

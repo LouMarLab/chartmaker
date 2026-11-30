@@ -1,0 +1,241 @@
+/**
+ * Session state: loaded datasets (metadata only – rows stay in the worker), the last parse reports, the automatic
+ * check run, user overrides (copy flags, team-master edits) and the active threshold profile.
+ */
+import { create } from 'zustand';
+import type {
+  CanonicalTableName,
+  CheckRunSummary,
+  DataOverrides,
+  DatasetKind,
+  DatasetMeta,
+  DimProject,
+  DimTeam,
+  FieldDef,
+  LoadResult,
+  TeamMasterEdit,
+  ThresholdProfileBody,
+  UploadFile,
+} from '@chartmaker/contracts';
+import { getEngine, type EngineInfo } from '../integration/engineClient';
+import { DEMO_FILE_NAME } from '../integration/standIn/demoData';
+import { toast, useToasts } from './toastStore';
+import { useUnsaved } from './unsavedWork';
+import { plural } from '../lib/format';
+
+/** The fact table a dataset kind is analysed on. */
+export function tableForKind(kind: DatasetKind | undefined): CanonicalTableName {
+  switch (kind) {
+    case 'p6-assignments':
+    case 'rebalancing-workbook':
+      return 'fact_assignment';
+    case 'p6-history':
+      return 'fact_history';
+    case 'psr-raw':
+      return 'fact_psr';
+    default:
+      return 'fact_weekly';
+  }
+}
+
+/** Display names of dataset kinds. */
+export const KIND_LABELS: Record<DatasetKind, string> = {
+  'pva-workbook': 'Planned vs Actual workbook',
+  'psr-raw': 'PSR long table',
+  'p6-assignments': 'P6 assignments (Query2)',
+  'p6-history': 'P6 history (Query3)',
+  'rebalancing-workbook': 'Rebalancing workbook',
+};
+
+interface SessionState {
+  engineInfo: EngineInfo | null;
+  datasets: DatasetMeta[];
+  activeDatasetId: string | null;
+  fields: Record<string, FieldDef[]>;
+  teams: DimTeam[];
+  projects: DimProject[];
+  lastLoad: LoadResult | null;
+  reportOpen: boolean;
+  loading: boolean;
+  checking: boolean;
+  checks: CheckRunSummary | null;
+  overrides: DataOverrides;
+  /** Active threshold profile (body) and its definition id/name. */
+  profile: { id?: string; name: string; body: ThresholdProfileBody } | null;
+  init(): Promise<void>;
+  uploadFiles(files: File[]): Promise<LoadResult | null>;
+  loadDemo(): Promise<LoadResult | null>;
+  setActive(id: string): Promise<void>;
+  removeDataset(id: string): Promise<void>;
+  runChecks(opts?: { quiet?: boolean }): Promise<CheckRunSummary | null>;
+  setProjectCopy(projectKey: string, isCopy: boolean | null): Promise<void>;
+  setTeamEdits(edits: TeamMasterEdit[]): Promise<void>;
+  setProfile(profile: SessionState['profile']): Promise<void>;
+  setReportOpen(open: boolean): void;
+}
+
+/** Summarises a check run for a toast. */
+export function summariseChecks(s: CheckRunSummary): { title: string; body: string; kind: 'success' | 'warning' } {
+  const findings = s.results.flatMap((r) => r.findings);
+  const high = findings.filter((f) => f.severity === 'high').length;
+  const review = findings.filter((f) => f.severity === 'review').length;
+  const info = findings.length - high - review;
+  return {
+    title: `Checks finished: ${plural(findings.length, 'finding')}`,
+    body: `${high} high, ${review} review, ${info} info across ${plural(s.results.length, 'check')}.`,
+    kind: high + review > 0 ? 'warning' : 'success',
+  };
+}
+
+async function readFile(file: File, uploadedAt: string): Promise<UploadFile> {
+  const bytes = await file.arrayBuffer();
+  return { name: file.name, bytes, uploadedAt };
+}
+
+export const useSession = create<SessionState>((set, get) => {
+  const refreshDims = async (): Promise<void> => {
+    const engine = getEngine();
+    const [datasets, teams, projects] = await Promise.all([engine.listDatasets(), engine.teams(), engine.projects()]);
+    const fields: Record<string, FieldDef[]> = { ...get().fields };
+    for (const d of datasets) if (!fields[d.id]) fields[d.id] = await engine.fields(d.id);
+    let active = get().activeDatasetId;
+    if (!active || !datasets.some((d) => d.id === active)) active = datasets[0]?.id ?? null;
+    set({ datasets, teams, projects, fields, activeDatasetId: active });
+    useUnsaved.getState().setDataLoaded(datasets.length > 0);
+  };
+
+  const load = async (uploads: UploadFile[]): Promise<LoadResult | null> => {
+    set({ loading: true });
+    try {
+      const result = await getEngine().load(uploads, get().overrides);
+      await refreshDims();
+      const firstNew = result.datasets[0]?.id;
+      if (firstNew) set({ activeDatasetId: firstNew });
+      set({ lastLoad: result, reportOpen: true, loading: false });
+      if (result.datasets.length > 0) void get().runChecks();
+      else if (result.rejected.length) {
+        toast('warning', `No dataset recognised in ${plural(result.rejected.length, 'file')}`, result.rejected[0]?.reason);
+      }
+      return result;
+    } catch (e) {
+      set({ loading: false });
+      toast('error', 'Upload failed', e instanceof Error ? e.message : String(e));
+      return null;
+    }
+  };
+
+  return {
+    engineInfo: null,
+    datasets: [],
+    activeDatasetId: null,
+    fields: {},
+    teams: [],
+    projects: [],
+    lastLoad: null,
+    reportOpen: false,
+    loading: false,
+    checking: false,
+    checks: null,
+    overrides: {},
+    profile: null,
+
+    async init() {
+      try {
+        const info = await getEngine().engineInfo();
+        set({ engineInfo: info });
+      } catch {
+        set({ engineInfo: { standIn: true, dataEngine: false, checks: false, rebalance: true } });
+      }
+    },
+
+    async uploadFiles(files) {
+      if (files.length === 0) return null;
+      const now = new Date().toISOString();
+      const uploads = await Promise.all(files.map((f) => readFile(f, now)));
+      return load(uploads);
+    },
+
+    async loadDemo() {
+      const bytes = new TextEncoder().encode(JSON.stringify({ chartmakerDemo: 1 })).buffer as ArrayBuffer;
+      return load([{ name: DEMO_FILE_NAME, bytes, uploadedAt: new Date().toISOString() }]);
+    },
+
+    async setActive(id) {
+      set({ activeDatasetId: id });
+      if (!get().fields[id]) {
+        const f = await getEngine().fields(id);
+        set({ fields: { ...get().fields, [id]: f } });
+      }
+    },
+
+    async removeDataset(id) {
+      await getEngine().removeDataset(id);
+      const fields = { ...get().fields };
+      delete fields[id];
+      set({ fields });
+      await refreshDims();
+      void get().runChecks({ quiet: true });
+    },
+
+    async runChecks(opts) {
+      if (get().datasets.length === 0) {
+        set({ checks: null });
+        return null;
+      }
+      set({ checking: true });
+      try {
+        const summary = await getEngine().runChecks(get().profile?.body);
+        set({ checks: summary, checking: false });
+        if (!opts?.quiet) {
+          const s = summariseChecks(summary);
+          useToasts.getState().push({
+            kind: s.kind,
+            title: s.title,
+            body: s.body,
+            action: { label: 'Open register', run: () => (window.location.hash = '#/checks') },
+          });
+        }
+        return summary;
+      } catch (e) {
+        set({ checking: false });
+        toast('error', 'Checks failed', e instanceof Error ? e.message : String(e));
+        return null;
+      }
+    },
+
+    async setProjectCopy(projectKey, isCopy) {
+      const projectCopy = { ...(get().overrides.projectCopy ?? {}) };
+      if (isCopy === null) delete projectCopy[projectKey];
+      else projectCopy[projectKey] = isCopy;
+      const overrides = { ...get().overrides, projectCopy };
+      set({ overrides });
+      useUnsaved.getState().setDirty('mappings', true);
+      await getEngine().setOverrides(overrides);
+      await refreshDims();
+      await get().runChecks({ quiet: true });
+    },
+
+    async setTeamEdits(edits) {
+      const overrides: DataOverrides = { ...get().overrides, teams: edits as Partial<DimTeam>[] };
+      set({ overrides });
+      useUnsaved.getState().setDirty('mappings', true);
+      await getEngine().setOverrides(overrides);
+      await refreshDims();
+      await get().runChecks({ quiet: true });
+    },
+
+    async setProfile(profile) {
+      set({ profile });
+      await get().runChecks({ quiet: true });
+    },
+
+    setReportOpen(open) {
+      set({ reportOpen: open });
+    },
+  };
+});
+
+/** The active dataset's metadata. */
+export function useActiveDataset(): DatasetMeta | undefined {
+  return useSession((s) => s.datasets.find((d) => d.id === s.activeDatasetId));
+}

@@ -1,0 +1,89 @@
+/**
+ * Chooses the definitions store: the backend API when `/api/me` answers, else the local IndexedDB store with the
+ * same interface. The choice is made once at start-up (and on "Retry connection" in Settings) so the app never
+ * splits saves between the two.
+ */
+import { create } from 'zustand';
+import type { DefinitionType } from '@chartmaker/contracts';
+import { IdbDefinitionsClient, LOCAL_USER } from './idbClient';
+import { RestDefinitionsClient } from './restClient';
+import { DefinitionsError, type CurrentUser, type DefinitionRecord, type DefinitionsClient } from './types';
+
+type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+/** Options for {@link connectDefinitions}. */
+export interface ConnectOptions {
+  fetchImpl?: FetchLike;
+  baseUrl?: string;
+  idbFactory?: IDBFactory;
+  /** Probe timeout (ms). */
+  timeoutMs?: number;
+}
+
+/**
+ * Probes the backend and returns the client to use plus the current user. Unreachable (network error, timeout,
+ * non-JSON answer, 5xx) → local store. 401/403 → remote client with an error (sign-in is IT's scheme).
+ */
+export async function connectDefinitions(opts: ConnectOptions = {}): Promise<{ client: DefinitionsClient; user: CurrentUser; reason?: string }> {
+  const fetchImpl: FetchLike = opts.fetchImpl ?? ((i, init) => fetch(i, init));
+  const timeoutMs = opts.timeoutMs ?? 3000;
+  const timed: FetchLike = (i, init) =>
+    Promise.race([
+      fetchImpl(i, init),
+      new Promise<Response>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs)),
+    ]);
+  const remote = new RestDefinitionsClient(opts.baseUrl ?? '/api', fetchImpl);
+  try {
+    const user = await new RestDefinitionsClient(opts.baseUrl ?? '/api', timed).me();
+    return { client: remote, user };
+  } catch (e) {
+    const err = e instanceof DefinitionsError ? e : new DefinitionsError(String(e), 0);
+    if (err.status === 401 || err.status === 403) {
+      return { client: remote, user: { ...LOCAL_USER, id: 'anonymous', displayName: 'Not signed in', isTeamAdmin: false }, reason: 'Not signed in' };
+    }
+    const local = new IdbDefinitionsClient(opts.idbFactory ?? globalThis.indexedDB);
+    return { client: local, user: LOCAL_USER, reason: err.message };
+  }
+}
+
+interface DefinitionsState {
+  client: DefinitionsClient | null;
+  user: CurrentUser | null;
+  /** Why the local store is in use (shown in the user menu / Settings). */
+  reason?: string;
+  connecting: boolean;
+  /** Bumped after every save so lists refresh. */
+  revision: number;
+  connect(opts?: ConnectOptions): Promise<void>;
+  touch(): void;
+}
+
+export const useDefinitions = create<DefinitionsState>((set, get) => ({
+  client: null,
+  user: null,
+  connecting: false,
+  revision: 0,
+  async connect(opts) {
+    set({ connecting: true });
+    const res = await connectDefinitions(opts);
+    set({ client: res.client, user: res.user, reason: res.reason, connecting: false, revision: get().revision + 1 });
+  },
+  touch() {
+    set({ revision: get().revision + 1 });
+  },
+}));
+
+/** The client (throws before `connect`). */
+export function definitions(): DefinitionsClient {
+  const c = useDefinitions.getState().client;
+  if (!c) throw new DefinitionsError('The definitions store is still connecting.', 0);
+  return c;
+}
+
+/** Lists definitions of some types (with bodies), newest first. Empty while connecting or on error. */
+export async function listDefinitions(type: DefinitionType | DefinitionType[], q?: string): Promise<DefinitionRecord[]> {
+  const c = useDefinitions.getState().client;
+  if (!c) return [];
+  const res = await c.list({ type, includeBody: true, pageSize: 200, sort: '-updatedAt', ...(q ? { q } : {}) });
+  return res.items;
+}

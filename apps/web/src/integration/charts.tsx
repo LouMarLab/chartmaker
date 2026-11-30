@@ -1,0 +1,453 @@
+/**
+ * Chart integration adapter: the only place the app touches the chart engine.
+ *
+ * Until `@chartmaker/chart-engine` is integrated, `ChartView` draws a deliberately simple PLACEHOLDER SVG (lines,
+ * columns, the shaded gap) from the query result so the builder, dashboards and reports can be used and tested.
+ *
+ * TODO(integration):
+ * - `toChartSpec(builder)` → chart-engine `ChartSpec` (contracts/src/chart) incl. `presets.plannedVsActualShadedGap`;
+ * - render with the chart-engine SVG/Canvas renderers (`renderToSvgString` for exports) and mount its interaction
+ *   controller (tooltips, zoom/pan, brush → `onBrush`, legend toggle, keyboard navigation of marks);
+ * - cross-filter: forward the controller's mark-click events to `onCrossFilter`;
+ * - the element inspector (another stream) mounts into `#element-inspector-mount` and writes `spec.style`.
+ */
+import { useId, useMemo, type ReactElement } from 'react';
+import type { FieldDef, QueryResult, Scalar } from '@chartmaker/contracts';
+import { emptySpec, type BuilderSpec, type ChartTypeId } from '../explore/model';
+import { fmtInt, fmtValue } from '../lib/format';
+
+// ── Presets ──────────────────────────────────────────────────────────────────────────────────
+
+/** A built-in chart preset ("Show me" targets and the gallery's first choices). */
+export interface ChartPreset {
+  id: string;
+  name: string;
+  description: string;
+  build(): BuilderSpec;
+}
+
+function preset(id: string, name: string, description: string, patch: Partial<Omit<BuilderSpec, 'wells'>> & { wells?: Partial<BuilderSpec['wells']> }): ChartPreset {
+  return {
+    id,
+    name,
+    description,
+    build: () => {
+      const base = emptySpec(patch.table ?? 'fact_weekly');
+      return { ...base, ...patch, wells: { ...base.wells, ...(patch.wells ?? {}) }, presetId: id, title: patch.title ?? name };
+    },
+  };
+}
+
+/** Built-in presets. Ids match the "Show me" ids in docs/CHECKS.md. */
+export const CHART_PRESETS: readonly ChartPreset[] = [
+  preset('pva.shadedGap.weekly', 'Planned vs Actual – weekly shaded gap', 'Weekly Planned and Actual hours; gap shaded green where Planned leads and red where Actual leads.', {
+    chartType: 'shadedGap',
+    wells: { x: ['isoWeek'], y: ['planned', 'actual'] },
+  }),
+  preset('pva.shadedGap.cumulative', 'Planned vs Actual – cumulative S-curves', 'Cumulative Planned and Actual hours with the gap shaded.', {
+    chartType: 'shadedGap',
+    wells: { x: ['isoWeek'], y: ['planned', 'actual'] },
+    window: { kind: 'cumulative' },
+  }),
+  preset('pva.ratio.byWorkstream', 'Planned ÷ Worked by workstream', 'Bars with the Under / On plan / Over bands.', {
+    chartType: 'bar',
+    wells: { x: ['workstream'], y: ['ratio'] },
+  }),
+  preset('pva.zeroPlanned', 'Worked hours at zero Planned', 'Weekly Actual columns.', { chartType: 'column', wells: { x: ['isoWeek'], y: ['actual'] } }),
+  preset('pva.spikeWeeks', 'Spike weeks', 'Weekly Planned columns.', { chartType: 'column', wells: { x: ['isoWeek'], y: ['planned'] } }),
+  preset('pva.trend.rolling', 'Rolling Planned ÷ Worked', 'Four-week rolling ratio.', {
+    chartType: 'line',
+    wells: { x: ['isoWeek'], y: ['ratio'] },
+    window: { kind: 'rolling', n: 4 },
+  }),
+  preset('pva.ratio.heatmap', 'Ratio heatmap (team × week)', 'Planned ÷ Worked by team and week.', {
+    chartType: 'heatmap',
+    wells: { x: ['isoWeek'], series: ['team'], y: ['ratio'] },
+  }),
+  preset('pva.streak', 'Actual − Planned by week', 'Gap bars.', { chartType: 'column', wells: { x: ['isoWeek'], y: ['gap'] } }),
+  preset('p6.table', 'P6 assignments – table', 'Remaining hours by activity.', {
+    table: 'fact_assignment',
+    chartType: 'table',
+    wells: { x: ['team'], y: ['remaining', 'budget'] },
+  }),
+  preset('p6.growth.bar', 'Growth vs budget by team', 'Average growth % by team.', {
+    table: 'fact_assignment',
+    chartType: 'bar',
+    aggregation: 'avg',
+    wells: { x: ['team'], y: ['growthPct'] },
+  }),
+  preset('p6.float.histogram', 'Remaining hours by team (float review)', 'Remaining hours on the filtered assignments.', {
+    table: 'fact_assignment',
+    chartType: 'column',
+    wells: { x: ['team'], y: ['remaining'] },
+  }),
+  preset('quality.register', 'Finding register', 'Generic table.', { chartType: 'table', wells: { x: ['team'], y: ['planned', 'actual'] } }),
+];
+
+/** Builds a preset's spec (unknown ids fall back to the weekly shaded gap). */
+export function presetSpec(id: string): BuilderSpec {
+  const p = CHART_PRESETS.find((x) => x.id === id) ?? CHART_PRESETS[0]!;
+  return p.build();
+}
+
+/**
+ * The chart-engine spec stored in a chart definition. TODO(integration): build the real `ChartSpec`; until then the
+ * builder spec is embedded so saved charts round-trip.
+ */
+export function toChartSpec(spec: BuilderSpec): { specVersion: number } & Record<string, unknown> {
+  return { specVersion: 1, builder: spec };
+}
+
+/** Reads a builder spec back from a stored chart spec. */
+export function fromChartSpec(spec: { specVersion: number } & Record<string, unknown>): BuilderSpec | null {
+  const b = spec.builder as BuilderSpec | undefined;
+  return b && typeof b === 'object' && 'chartType' in b ? b : null;
+}
+
+// ── Result → series ──────────────────────────────────────────────────────────────────────────
+
+/** Plot-ready data. */
+export interface SeriesData {
+  xField: string | null;
+  categories: string[];
+  rawCategories: Scalar[];
+  series: { name: string; values: (number | null)[] }[];
+}
+
+function colValues(result: QueryResult, name: string): Scalar[] {
+  const i = result.fields.findIndex((f) => f.name === name);
+  if (i < 0) return [];
+  const col = result.columns[i] as ArrayLike<Scalar> | undefined;
+  return col ? Array.from({ length: result.rowCount }, (_, k) => (col[k] ?? null) as Scalar) : [];
+}
+
+/** Extracts categories and series from a query result for a builder spec. */
+export function extractSeries(spec: BuilderSpec, result: QueryResult): SeriesData {
+  const dims = result.fields.filter((f) => f.role === 'dimension');
+  const xField = spec.wells.x.find((x) => dims.some((d) => d.name === x)) ?? dims[0]?.name ?? null;
+  const seriesField = spec.wells.series.find((s) => dims.some((d) => d.name === s) && s !== xField) ?? null;
+  const windowed = result.fields.filter((f) => /\((cumulative|rolling \d+)\)$/.test(f.name));
+  const measures = windowed.length ? windowed : result.fields.filter((f) => f.role === 'measure');
+  const xs = xField ? colValues(result, xField) : Array.from({ length: result.rowCount }, () => 'Total' as Scalar);
+  const rawCategories: Scalar[] = [];
+  const index = new Map<string, number>();
+  for (const x of xs) {
+    const k = String(x);
+    if (!index.has(k)) {
+      index.set(k, rawCategories.length);
+      rawCategories.push(x);
+    }
+  }
+  const categories = rawCategories.map((c) => fmtValue(c));
+  const series: SeriesData['series'] = [];
+  if (seriesField) {
+    const sv = colValues(result, seriesField);
+    const m = measures[0];
+    if (m) {
+      const vals = colValues(result, m.name);
+      const groups = new Map<string, (number | null)[]>();
+      xs.forEach((x, i) => {
+        const key = String(sv[i]);
+        let arr = groups.get(key);
+        if (!arr) {
+          arr = categories.map(() => null);
+          groups.set(key, arr);
+        }
+        const v = vals[i];
+        arr[index.get(String(x)) ?? 0] = typeof v === 'number' ? v : null;
+      });
+      for (const [name, values] of groups) series.push({ name, values });
+    }
+  } else {
+    for (const m of measures) {
+      const vals = colValues(result, m.name);
+      const values: (number | null)[] = categories.map(() => null);
+      xs.forEach((x, i) => {
+        const v = vals[i];
+        values[index.get(String(x)) ?? 0] = typeof v === 'number' ? v : null;
+      });
+      series.push({ name: m.label && m.label !== m.name ? m.label : m.name, values });
+    }
+  }
+  return { xField, categories, rawCategories, series };
+}
+
+/** Polygons between two lines, split at crossings; `ahead` = first series ≥ second. */
+export function gapPolygons(xs: number[], a: (number | null)[], b: (number | null)[]): { ahead: boolean; points: [number, number][] }[] {
+  const out: { ahead: boolean; points: [number, number][] }[] = [];
+  for (let i = 0; i < xs.length - 1; i++) {
+    const a0 = a[i];
+    const a1 = a[i + 1];
+    const b0 = b[i];
+    const b1 = b[i + 1];
+    const x0 = xs[i]!;
+    const x1 = xs[i + 1]!;
+    if (a0 == null || a1 == null || b0 == null || b1 == null) continue;
+    const d0 = a0 - b0;
+    const d1 = a1 - b1;
+    if (d0 * d1 < 0) {
+      const t = d0 / (d0 - d1);
+      const xc = x0 + t * (x1 - x0);
+      const yc = a0 + t * (a1 - a0);
+      out.push({ ahead: d0 >= 0, points: [[x0, a0], [xc, yc], [x0, b0]] });
+      out.push({ ahead: d1 >= 0, points: [[xc, yc], [x1, a1], [x1, b1]] });
+    } else {
+      out.push({ ahead: d0 + d1 >= 0, points: [[x0, a0], [x1, a1], [x1, b1], [x0, b0]] });
+    }
+  }
+  return out;
+}
+
+function niceTicks(min: number, max: number, count = 5): number[] {
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return [0];
+  if (min === max) max = min + 1;
+  const span = max - min;
+  const step0 = span / count;
+  const mag = 10 ** Math.floor(Math.log10(step0));
+  const err = step0 / mag;
+  const step = (err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1) * mag;
+  const out: number[] = [];
+  for (let v = Math.floor(min / step) * step; v <= max + step * 0.001; v += step) out.push(Math.round(v / step) * step);
+  return out;
+}
+
+function shortNum(v: number): string {
+  const a = Math.abs(v);
+  if (a >= 1e6) return `${(v / 1e6).toFixed(1)}M`;
+  if (a >= 1e4) return `${(v / 1e3).toFixed(0)}k`;
+  if (a >= 1e3) return `${(v / 1e3).toFixed(1)}k`;
+  if (a < 10 && a % 1 !== 0) return v.toFixed(2);
+  return fmtInt(v);
+}
+
+/** Text summary for screen readers. */
+export function describeChart(spec: BuilderSpec, data: SeriesData): string {
+  const typeName = spec.chartType === 'shadedGap' ? 'Planned vs Actual chart with shaded gap' : `${spec.chartType} chart`;
+  const parts = data.series.map((s) => {
+    const nums = s.values.filter((v): v is number => v !== null);
+    const total = nums.reduce((x, y) => x + y, 0);
+    return `${s.name}: ${nums.length} values, total ${fmtInt(total)}`;
+  });
+  return `${typeName} of ${data.series.map((s) => s.name).join(', ') || 'no measures'}${data.xField ? ` by ${data.xField}` : ''}, ${data.categories.length} categories. ${parts.join('; ')}.`;
+}
+
+// ── View ─────────────────────────────────────────────────────────────────────────────────────
+
+export interface ChartViewProps {
+  spec: BuilderSpec;
+  result: QueryResult | null;
+  fields?: readonly FieldDef[];
+  height?: number;
+  /** Clicking a mark: cross-filter on the X field. */
+  onCrossFilter?(field: string, value: Scalar): void;
+  /** Show the data-table alternative. */
+  showTable?: boolean;
+}
+
+const W = 800;
+
+/**
+ * Renders a chart for a builder spec and query result. PLACEHOLDER renderer until the chart engine is integrated.
+ */
+export function ChartView({ spec, result, height = 320, onCrossFilter, showTable = true }: ChartViewProps): ReactElement {
+  const titleId = useId();
+  const descId = useId();
+  const data = useMemo(() => (result ? extractSeries(spec, result) : null), [spec, result]);
+  if (!result || !data) return <div className="skeleton" style={{ height }} aria-label="Loading chart" />;
+  if (data.series.length === 0 || data.categories.length === 0) {
+    return (
+      <div className="empty" style={{ minHeight: height }}>
+        <h3>Nothing to draw yet</h3>
+        <p className="small">Add a field to Y values, or relax the filters.</p>
+      </div>
+    );
+  }
+  if (spec.chartType === 'table' || spec.chartType === 'kpi') {
+    return spec.chartType === 'kpi' ? <KpiView data={data} title={spec.title} /> : <DataTable data={data} onCrossFilter={onCrossFilter} />;
+  }
+
+  const H = height;
+  const m = { l: 56, r: 16, t: 16, b: 44 };
+  const pw = W - m.l - m.r;
+  const ph = H - m.t - m.b;
+  const stacked = spec.chartType === 'stackedColumn';
+  const allVals = stacked
+    ? data.categories.map((_, i) => data.series.reduce((a, s) => a + Math.max(0, s.values[i] ?? 0), 0))
+    : data.series.flatMap((s) => s.values.filter((v): v is number => v !== null));
+  const lo = Math.min(0, ...allVals);
+  const hi = Math.max(0, ...allVals);
+  const ticks = niceTicks(lo, hi);
+  const yMin = Math.min(lo, ticks[0] ?? 0);
+  const yMax = Math.max(hi, ticks[ticks.length - 1] ?? 1);
+  const y = (v: number): number => m.t + ph - ((v - yMin) / (yMax - yMin || 1)) * ph;
+  const n = data.categories.length;
+  const band = pw / n;
+  const xc = (i: number): number => m.l + band * (i + 0.5);
+  const color = (i: number): string => `var(--c-cat-${(i % 8) + 1})`;
+  const labelEvery = Math.max(1, Math.ceil(n / 12));
+  const clickable = !!onCrossFilter && !!data.xField;
+  const onClick = (i: number): void => {
+    if (clickable) onCrossFilter!(data.xField!, data.rawCategories[i] ?? null);
+  };
+
+  const lineTypes: ChartTypeId[] = ['line', 'area', 'shadedGap', 'scatter', 'bubble'];
+  const asLines = lineTypes.includes(spec.chartType);
+  const xs = data.categories.map((_, i) => xc(i));
+
+  return (
+    <figure style={{ margin: 0 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={`${titleId} ${descId}`} preserveAspectRatio="xMidYMid meet" style={{ fontFamily: 'var(--font-family)' }}>
+        <title id={titleId}>{spec.title}</title>
+        <desc id={descId}>{describeChart(spec, data)}</desc>
+        <rect x={0} y={0} width={W} height={H} fill="var(--c-chart-bg)" />
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} stroke="var(--c-chart-grid)" strokeWidth={1} />
+            <text x={m.l - 8} y={y(t) + 4} textAnchor="end" fontSize={11} fill="var(--c-chart-axis)">
+              {shortNum(t)}
+            </text>
+          </g>
+        ))}
+        {data.categories.map((c, i) =>
+          i % labelEvery === 0 ? (
+            <text key={i} x={xc(i)} y={H - m.b + 16} textAnchor="middle" fontSize={11} fill="var(--c-chart-axis)">
+              {c.length > 12 ? `${c.slice(0, 11)}…` : c}
+            </text>
+          ) : null,
+        )}
+        {spec.chartType === 'shadedGap' && data.series.length >= 2
+          ? gapPolygons(xs, data.series[0]!.values, data.series[1]!.values).map((p, i) => (
+              <polygon
+                key={i}
+                points={p.points.map(([px, py]) => `${px},${y(py)}`).join(' ')}
+                fill={p.ahead ? 'var(--c-gap-ahead)' : 'var(--c-gap-behind)'}
+                data-gap={p.ahead ? 'ahead' : 'behind'}
+              />
+            ))
+          : null}
+        {asLines
+          ? data.series.map((s, si) => {
+              const pts = s.values.map((v, i) => (v === null ? null : `${xs[i]},${y(v)}`)).filter(Boolean);
+              return (
+                <g key={s.name}>
+                  {spec.chartType === 'area' ? (
+                    <polygon points={`${xs[0]},${y(0)} ${pts.join(' ')} ${xs[xs.length - 1]},${y(0)}`} fill={color(si)} opacity={0.18} />
+                  ) : null}
+                  {spec.chartType === 'scatter' || spec.chartType === 'bubble' ? null : (
+                    <polyline points={pts.join(' ')} fill="none" stroke={color(si)} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
+                  )}
+                  {s.values.map((v, i) =>
+                    v === null || (n > 60 && spec.chartType !== 'scatter') ? null : (
+                      <circle key={i} cx={xs[i]} cy={y(v)} r={spec.chartType === 'scatter' || spec.chartType === 'bubble' ? 4 : 2.5} fill={color(si)} onClick={() => onClick(i)} style={clickable ? { cursor: 'pointer' } : undefined}>
+                        <title>{`${data.categories[i]} · ${s.name}: ${fmtValue(v)}`}</title>
+                      </circle>
+                    ),
+                  )}
+                </g>
+              );
+            })
+          : data.categories.map((_, i) => {
+              const k = data.series.length;
+              const bw = stacked ? band * 0.7 : (band * 0.8) / k;
+              let acc = 0;
+              return (
+                <g key={i} onClick={() => onClick(i)} style={clickable ? { cursor: 'pointer' } : undefined}>
+                  {data.series.map((s, si) => {
+                    const v = s.values[i] ?? 0;
+                    const x0 = stacked ? xc(i) - bw / 2 : xc(i) - (band * 0.8) / 2 + si * bw;
+                    const top = stacked ? y(acc + Math.max(0, v)) : y(Math.max(0, v));
+                    const bottom = stacked ? y(acc) : y(Math.min(0, v));
+                    if (stacked) acc += Math.max(0, v);
+                    const isLine = spec.chartType === 'combo' && si === k - 1 && k > 1;
+                    if (isLine) return null;
+                    return (
+                      <rect key={s.name} x={x0} y={top} width={Math.max(1, bw - 1)} height={Math.max(0, bottom - top)} fill={color(si)} rx={1.5}>
+                        <title>{`${data.categories[i]} · ${s.name}: ${fmtValue(s.values[i])}`}</title>
+                      </rect>
+                    );
+                  })}
+                </g>
+              );
+            })}
+        {spec.chartType === 'combo' && data.series.length > 1 ? (
+          <polyline
+            points={data.series[data.series.length - 1]!.values.map((v, i) => (v === null ? '' : `${xs[i]},${y(v)}`)).join(' ')}
+            fill="none"
+            stroke={color(data.series.length - 1)}
+            strokeWidth={2.25}
+          />
+        ) : null}
+        <line x1={m.l} x2={W - m.r} y1={y(0)} y2={y(0)} stroke="var(--c-chart-axis)" strokeWidth={1} />
+      </svg>
+      <figcaption className="row" style={{ justifyContent: 'center', gap: 16, marginTop: 4 }}>
+        {data.series.slice(0, 10).map((s, si) => (
+          <span key={s.name} className="row small" style={{ gap: 6 }}>
+            <span className="dot" style={{ background: color(si) }} aria-hidden="true" />
+            {s.name}
+          </span>
+        ))}
+        {spec.chartType === 'shadedGap' ? (
+          <span className="small muted">Shading: green = {data.series[0]?.name} ahead, red = {data.series[1]?.name} ahead</span>
+        ) : null}
+      </figcaption>
+      {showTable ? (
+        <details style={{ marginTop: 8 }}>
+          <summary className="small muted">Data table</summary>
+          <DataTable data={data} onCrossFilter={onCrossFilter} />
+        </details>
+      ) : null}
+    </figure>
+  );
+}
+
+function KpiView({ data, title }: { data: SeriesData; title: string }): ReactElement {
+  const s = data.series[0];
+  const total = s ? s.values.reduce<number>((a, v) => a + (v ?? 0), 0) : 0;
+  return (
+    <div className="stack" style={{ gap: 4 }}>
+      <span className="small muted">{title}</span>
+      <span className="kpi-value">{fmtInt(total)}</span>
+      <span className="xs muted">{s?.name}</span>
+    </div>
+  );
+}
+
+/** Accessible table of the plotted data, with per-row cross-filter buttons. */
+export function DataTable({ data, onCrossFilter }: { data: SeriesData; onCrossFilter?: ((field: string, value: Scalar) => void) | undefined }): ReactElement {
+  return (
+    <div className="table-wrap" style={{ maxHeight: 320 }}>
+      <table className="table">
+        <thead>
+          <tr>
+            <th scope="col">{data.xField ?? 'Category'}</th>
+            {data.series.map((s) => (
+              <th key={s.name} scope="col" className="num">
+                {s.name}
+              </th>
+            ))}
+            {onCrossFilter && data.xField ? <th scope="col"><span className="sr-only">Actions</span></th> : null}
+          </tr>
+        </thead>
+        <tbody>
+          {data.categories.map((c, i) => (
+            <tr key={i}>
+              <th scope="row" style={{ fontWeight: 500 }}>{c}</th>
+              {data.series.map((s) => (
+                <td key={s.name} className="num">
+                  {fmtValue(s.values[i])}
+                </td>
+              ))}
+              {onCrossFilter && data.xField ? (
+                <td>
+                  <button type="button" className="btn sm ghost" onClick={() => onCrossFilter(data.xField!, data.rawCategories[i] ?? null)}>
+                    Filter to {c}
+                  </button>
+                </td>
+              ) : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
