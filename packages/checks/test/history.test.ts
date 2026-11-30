@@ -117,13 +117,14 @@ describe('H-08 counted hull duplicates another hull', () => {
     const r = run('H-08', [h(rows)]);
     expect(r.findings.map((f) => [f.entity.key, f.severity, f.values.share])).toEqual([
       ['T.120~S.040aa-1', 'review', 1],
-      ['S.040~S.040aa-1', 'review', 1],
+      ['S.040aa-1~S.040', 'review', 1],
       ['T.120~S.040', 'high', 1],
     ]);
     expect(r.findings[2]!.message).toContain('T.120 duplicates 100.00% of its rows in S.040');
     expect(r.findings[2]!.message).toContain('double counting');
     expect(r.findings[1]!.message).toContain('; S.040 is counted in capacity.');
-    expect(duplicatePairs(rows.map((x) => historyRow(x)), 0.95, true).map((d) => d.a)).toEqual(['T.120', 'S.040', 'T.120']);
+    expect(r.findings[1]!.message).toMatch(/^S.040aa-1 duplicates/);
+    expect(duplicatePairs(rows.map((x) => historyRow(x)), 0.95, true).map((d) => d.a)).toEqual(['T.120', 'S.040aa-1', 'T.120']);
     expect(duplicatePairs(rows.map((x) => historyRow(x)), 0.95, false)).toHaveLength(3);
   });
   it('pairs where neither is counted are skipped', () => {

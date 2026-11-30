@@ -579,10 +579,12 @@ export interface DuplicatePair {
 export function duplicatePairs(rows: readonly FactHistory[], minShare: number, countedOnly: boolean): DuplicatePair[] {
   const byProject = groupBy(rows, (r) => r.project);
   const counted = new Map<string, boolean>();
+  const copy = new Map<string, boolean>();
   const keyRows = new Map<string, Map<string, FactHistory>>();
   const periods = new Map<string, Set<number>>();
   for (const [p, list] of byProject) {
     counted.set(p, list.some((r) => r.isCountedHull));
+    copy.set(p, list.some((r) => r.isCopy));
     const m = new Map<string, FactHistory>();
     for (const r of list) m.set(rowKey(r), r);
     keyRows.set(p, m);
@@ -610,7 +612,10 @@ export function duplicatePairs(rows: readonly FactHistory[], minShare: number, c
     };
     const ab = dir(p, q);
     const ba = dir(q, p);
-    const [a, z, best] = ab.share >= ba.share ? ([p, q, ab] as const) : ([q, p, ba] as const);
+    // On a tie the copy (or else the later code, e.g. S.041-1 over S.041, T.120 over S.040) is the duplicate.
+    const pFirst =
+      ab.share !== ba.share ? ab.share > ba.share : copy.get(p) !== copy.get(q) ? !!copy.get(p) : p > q;
+    const [a, z, best] = pFirst ? ([p, q, ab] as const) : ([q, p, ba] as const);
     const overlapShare = Math.max(ab.overlapShare, ba.overlapShare);
     if (Math.max(best.share, overlapShare) < minShare - 1e-12) continue;
     const ac = !!counted.get(a);
