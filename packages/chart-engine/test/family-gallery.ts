@@ -88,4 +88,48 @@ export const familyGallery: GalleryEntry[] = [
   ],
   ['slope', spec('slope', { type: 'slope', encodings: { x: 'quarter', y: 'hours', series: 'team' }, filters: { hiddenCategories: ['2026-Q2', '2026-Q3'] } }), teamQuartersData()],
   ['control-chart', spec('control-chart', { type: 'controlChart', title: 'Hours per activity (XmR)', encodings: { x: 'week', y: 'value' }, options: { controlChart: { rules: 'nelson' } } }), F.controlSeries()],
+
+  [
+    'gantt',
+    spec('gantt', {
+      type: 'gantt',
+      title: 'Activities',
+      encodings: { x: 'activity', start: 'start', end: 'finish' },
+      options: { gantt: { remainingStart: 'remStart', remainingEnd: 'remFinish', float: 'float', milestone: 'milestone', group: 'wbs', dataDate: '2026-03-23' } },
+    }),
+    F.activities(),
+  ],
+  ['sparkline-line', spec('sparkline-line', { type: 'sparkline', encodings: { x: 'week', y: 'planned' }, options: { sparkline: { markers: { high: true, low: true, last: true } } } }), F.weeklyCumulative()],
+  ['sparkline-winloss', spec('sparkline-winloss', { type: 'sparkline', encodings: { x: 'step', y: 'delta' }, options: { sparkline: { kind: 'winLoss' } } }), F.bridge()],
+  ['kpi', spec('kpi', { type: 'kpi', encodings: { x: 'week', y: 'actual' }, options: { kpi: { label: 'Actual hours this week', thresholds: { good: 450, bad: 300 } } } }), F.weeklyCumulative(26, 18)],
+  [
+    'table',
+    spec('table', {
+      type: 'table',
+      encodings: {},
+      options: {
+        table: {
+          columns: [
+            { field: 'family', label: 'Family' },
+            { field: 'plan', label: 'Plan', numberFormat: '#,##0', conditional: { type: 'dataBar' } },
+            { field: 'hours', label: 'Hours', numberFormat: '#,##0', conditional: { type: 'colorScale' } },
+            { field: 'hours', label: 'Trend', conditional: { type: 'iconSet', icons: 'arrows3', iconOnly: true } },
+          ],
+          totals: true,
+        },
+      },
+    }),
+    F.familyShares(),
+  ],
+  [
+    'pivot',
+    spec('pivot', {
+      type: 'pivot',
+      encodings: { y: 'hours' },
+      options: { pivot: { rows: ['hull', 'family'], columns: 'team', values: 'hours', subtotals: true, sparkline: true, conditional: { type: 'colorScale', colors: ['#ffffff', '#63BE7B'] } } },
+    }),
+    F.hierarchyHours(),
+  ],
+  ['small-multiples', spec('small-multiples', { type: 'line', title: 'Weekly hours by team', encodings: { x: 'week', y: 'gap', facet: 'team' }, options: { facet: { columns: 3 } } }), F.teamWeekMatrix()],
+  ['small-multiples-independent', spec('small-multiples-independent', { type: 'column', encodings: { x: 'week', y: 'ratio', facet: 'team' }, options: { facet: { scales: 'independent', columns: 2 } } }), F.teamWeekMatrix(6)],
 ];

@@ -375,6 +375,8 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
   const ext: Partial<Record<AxisId, [number, number]>> = {};
   const byPlugin = new Map<ChartTypePlugin, BoundSeries[]>();
   for (const s of visible) byPlugin.set(pluginOf(s), [...(byPlugin.get(pluginOf(s)) ?? []), s]);
+  // Plugins that bind without measures (tables) still draw when no series exist.
+  if (plugin?.measuresOptional && !byPlugin.has(plugin)) byPlugin.set(plugin, []);
   for (const [p, ss] of byPlugin) {
     const e = p.extent ? p.extent({ spec, bound }, ss) : defaultExtent(ss);
     for (const a of ['x', 'y', 'x2', 'y2'] as const) ext[a] = union(ext[a], e[a]);

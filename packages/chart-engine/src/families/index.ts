@@ -16,6 +16,9 @@ import { sankeyPlugin } from './sankey.js';
 import { marimekkoPlugin } from './marimekko.js';
 import { bulletPlugin, capacityDemandPlugin, dumbbellPlugin, lollipopPlugin, sCurvePlugin, slopePlugin, variancePlugin } from './planning.js';
 import { controlChartPlugin } from './control.js';
+import { ganttPlugin } from './gantt.js';
+import { kpiPlugin, sparklinePlugin } from './compact.js';
+import { pivotPlugin, tablePlugin } from './table.js';
 
 export * from './shared.js';
 export * from './pie.js';
@@ -29,6 +32,10 @@ export * from './sankey.js';
 export * from './marimekko.js';
 export * from './planning.js';
 export * from './control.js';
+export * from './gantt.js';
+export * from './compact.js';
+export * from './table.js';
+export * from './facet.js';
 
 /** Every family plugin, in gallery order. */
 export const familyPlugins: readonly ChartTypePlugin[] = [
@@ -60,4 +67,9 @@ export const familyPlugins: readonly ChartTypePlugin[] = [
   capacityDemandPlugin,
   slopePlugin,
   controlChartPlugin,
+  ganttPlugin,
+  sparklinePlugin,
+  kpiPlugin,
+  tablePlugin,
+  pivotPlugin,
 ];

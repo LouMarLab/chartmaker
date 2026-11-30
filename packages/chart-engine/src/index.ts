@@ -7,15 +7,17 @@
  * @packageDocumentation
  */
 import type { ChartSpec, ChartTheme, DataTable } from '@chartmaker/contracts';
-import { compileChart, setDefaultRegistry } from './compile/compile.js';
+import { compileChart, setDefaultRegistry, setFacetCompiler } from './compile/compile.js';
+import { compileFacets } from './families/facet.js';
 import type { CompileOptions } from './compile/compile.js';
 import { coreRegistry } from './registry.js';
 import { renderSvgString } from './render/svg.js';
 
 setDefaultRegistry(coreRegistry);
+setFacetCompiler(compileFacets);
 
-export { compileChart, setDefaultRegistry, datumOf, defaultExtent } from './compile/compile.js';
-export type { CompileOptions, CompileResult } from './compile/compile.js';
+export { compileChart, setDefaultRegistry, setFacetCompiler, datumOf, defaultExtent } from './compile/compile.js';
+export type { CompileOptions, CompileResult, FacetCompiler } from './compile/compile.js';
 export { coreRegistry, createCoreRegistry } from './registry.js';
 export { PluginRegistry } from './plugins/types.js';
 export type {
@@ -27,6 +29,9 @@ export type {
   FieldRequirement,
   LegendItem,
   LegendSwatch,
+  PrepareContext,
+  ScaleContext,
+  GalleryInfo,
 } from './plugins/types.js';
 export { columnPlugin, barPlugin, barSlot, barDefaults, roundedBarPath } from './plugins/column.js';
 export { linePlugin, areaPlugin, scatterPlugin } from './plugins/line-area-scatter.js';
