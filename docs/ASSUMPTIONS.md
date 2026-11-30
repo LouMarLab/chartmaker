@@ -98,3 +98,13 @@ Each entry: decision, reason, where it matters. Data-driven corrections to the s
    by data check 6.
 35. **Rebalancing – `BottleneckRow.tradeIndex`** indexes the trades table without the workbook's blank family rows; the
    rank-score tie-break uses the workbook row number so ranks match.
+36. **Paired duplicate counted hulls** (ST02 ↔ T.121, both in the workbook's counted list) point at each other via
+   `duplicateOf`; ST01 → T.120 is marked a copy. Capacity keeps the workbook's counted list (parity); H-08 flags the
+   double count as High.
+37. **`fact_weekly` omits empty Planned/Actual pairs after a sheet's last reported week**; leading and inner blanks are
+   kept (they matter for PVA-07/08). The positional "workbook view" used by the Review-compatible checks is rebuilt from
+   `structure.pva` blocks, so slot counts (16,120) are unaffected.
+38. **PSR categories `C6D` / `C6I`** keep the Direct and Indirect production subtrees apart (both carry Category No 6);
+   derived rows of groups 74/75 have no Group row and hang directly under category 7.
+39. **One Rebalancing workbook upload = one dataset** (assignments + history + Inputs); a Queries export = two datasets.
+   Consumers select bundles by the tables they carry, not by `kind`.

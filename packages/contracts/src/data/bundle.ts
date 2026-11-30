@@ -92,7 +92,20 @@ export interface PvaWorkbookStructure {
   reviewSheet?: {
     ratings: { workstream: string; sheet: string; rating: string; cell: string }[];
     headline: Record<string, number | string | null>;
+    /**
+     * Every table of the Review as found, keyed `sheets`, `scodes`, `workstreams`, `weekly`, `negativePairs`
+     * (PVA-38 compares the hard-coded columns with the live recomputation). Added by data-engine.
+     */
+    tables?: Record<string, ReviewTableRow[]>;
   };
+}
+
+/** One row of a table on the `610-690 Review` sheet, values keyed by the column header text as found. */
+export interface ReviewTableRow {
+  /** Worksheet row number. */
+  row: number;
+  /** Cell values keyed by header text (`Planned hrs`, `Data confidence` …); errors as their text. */
+  values: Record<string, number | string | null>;
 }
 
 /** Source-structure facts by dataset kind. */

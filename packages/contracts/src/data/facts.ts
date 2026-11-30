@@ -165,7 +165,11 @@ export interface FactPsr {
   note: string | null;
   /** Hierarchy depth: Yard Total 0, Category 1, Group 2, Code 3. */
   levelDepth: 0 | 1 | 2 | 3;
-  /** Node key within (report, ship): `YT`, `C6`, `C6/G61`, `C6/G61/612` (Code rows under no group: `C7/753`). */
+  /**
+   * Node key within (report, ship): `YT`, `C6`, `C6/G61`, `C6/G61/612` (Code rows under no group: `C7/753`).
+   * The split production categories of reports 6–45 get a class suffix so their subtrees stay apart:
+   * `PRODUCTION TOTAL (DIRECT)` → `C6D`, `PRODUCTION TOTAL (INDIRECT)` → `C6I` (e.g. `C6D/G61/612`).
+   */
   nodeKey: string;
   /** Parent node key; `null` for Yard Total. */
   parentKey: string | null;
