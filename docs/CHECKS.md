@@ -1024,3 +1024,44 @@ Measured text: `Recent {recent:#,##0} hrs/week; proven {best:#,##0} hrs/week. ` 
 Golden: 671 "Not enough capacity: needs 5,303 hrs/week on average against 3,169 proven – about 54 more people.";
 653 "Keeping pace at its current rate."; 654 "Crew must grow: booking 1,598 hrs/week now, needs 1,880 on average."
 (all 12 in `golden/rebalance.json → teams_to_watch`).
+
+---
+
+## 9. Implementation notes (checks stream, `@chartmaker/checks`)
+
+Where the implementation deviates from or refines the text above. Every item is covered by a unit test; the
+golden tests (`packages/checks/test/golden.*.test.ts`) assert the expected results on the real files.
+
+* **Datasets** are selected by the tables they carry (a Rebalancing workbook is one bundle with assignments,
+  history and Inputs). Single-dataset checks run on every dataset in scope: findings are merged (ids carry the
+  dataset id), counts are summed and `value` is the first dataset's. Upload-to-upload checks (P6-26…28, H-09/10,
+  X-04/05) compare consecutive uploads ordered by `uploadedAt`. RB checks run `@chartmaker/rebalance`
+  `runScenario` once per run (or reuse a result passed in) on the uploaded Inputs, else the workbook defaults.
+* **Shared thresholds**: `spikeWeeks` is owned by PVA-04; `slotMode`, `notComparableTeams`, `minActivePairs` by
+  PVA-11. A profile value on the owner applies to every check using the key unless that check overrides it.
+* **Ratings map** keys are `sheet:code` (`610:612`). PVA-13 always works on column positions (ALL TABLES
+  columns); PVA-12 `fixed-slots` uses column positions whatever the slot mode. PVA-01/02/22/23 order weeks by
+  report index and leave fixed-price 7xx contracts out.
+* **PVA-19 / PVA-20** compare Code lines only (as research A `raw_checks.py`); % Comp decreases skip blank
+  reports. PVA-20 keeps the catalogue tolerance 0.1 points (research used 0.051), so its Prod % counts differ
+  from §1's figures (Overall 20,390 ok / 521 off; Period 8,006 / 1,226; % Comp decreases 377).
+* **PVA-36** keys Code rows by (report, ship, code) and other levels by (report, ship, level, node key): 14
+  duplicates, all code 699.
+* **PVA-30/31/32/33** report the parser's warnings (`hardcoded-total`, `uncached-formula`, `stale-cache`,
+  `stale-label`, `chart-*`) and the KPI cells; PVA-33 answers "not enough data" until the parser inventories
+  charts. **PVA-38** compares the Review's ratings (0 differ), its workstream / sheet tables and headline with
+  the live values (46 hard-coded snapshot values differ on the sample).
+* **P6-11** compares serials including the time of day (reproduces Query2's 2 rows); **P6-18** uses the raw
+  serial difference RF − PF (759 later / 47 earlier, +3.54 d); **P6-19** flags rows at or above the percentile and
+  measures durations as RF − RS. **P6-07** counts a blank Remaining Finish as first-week work (workbook).
+* **P6-21** counts `needAboveRecent` / `needAboveMultiple` including teams without recent history (41 / 32, as the
+  research lists). **P6-30** flags a 6x0 resource only when it differs from the row's own team (54 + 4 rows).
+* **H-08** reports the all-rows identical share of the direction with the larger share (T.120 in S.040 94.68 %,
+  857,204.83 h) and fires when that or the overlap-period share reaches `{share}`; on a tie the copy (or the
+  later code) is named as the duplicate. **H-12** flags periods starting on or after first period +
+  `{windowWeeks}` weeks: Query3 23 and 30 Nov (as §3); on P6_History this also includes 30 Nov besides 7 Dec.
+* **H-05** needs 13 full prior weeks before a week can be a spike (research B). **RB-03**: canonical team codes
+  are always text, so the value is `Text`; a count of numeric team cells is not available from canonical rows.
+* **Scope** ("Top findings for the current filters") applies `values`, `range`, `dateRange`, `weekRange`,
+  `reportWeekRange`, `tree` and `text` clauses to the fact tables; `flagged` and `rating` clauses are ignored. The
+  department of a team falls back to the expected-department rule when the team master lacks it.

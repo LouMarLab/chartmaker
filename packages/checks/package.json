@@ -3,7 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc -p tsconfig.json", "test": "vitest run" },
-  "dependencies": { "@chartmaker/contracts": "workspace:*", "@chartmaker/data-engine": "workspace:*" }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@chartmaker/contracts": "workspace:*",
+    "@chartmaker/data-engine": "workspace:*",
+    "@chartmaker/rebalance": "workspace:*"
+  }
 }
