@@ -17,16 +17,17 @@ describe('filter panel', () => {
     renderUi(<FilterPanel search="" />);
     const hull = await screen.findByRole('listbox', { name: 'Hull' });
     const options = await within(hull).findAllByRole('option');
-    expect(options.map((o) => o.textContent)).toEqual([expect.stringContaining('S040'), expect.stringContaining('S041'), expect.stringContaining('S042')]);
-    expect(options[0]!.textContent).toContain('585');
-    // Hulls carry a Review finding from the stand-in checks (amber dot with a text alternative).
-    expect(within(hull).getAllByTitle('Review finding').length).toBeGreaterThan(0);
+    expect(options.map((o) => o.textContent?.slice(0, 4))).toEqual(['S036', 'S037', 'S040', 'S041', 'S042']);
+    expect(options[0]!.textContent).toContain('221');
+    // Teams with Review findings carry an amber dot with a text alternative.
+    const tree = screen.getByRole('tree', { name: 'Organisation' });
+    await waitFor(() => expect(within(tree).getAllByTitle('Review finding').length).toBeGreaterThan(0));
 
-    await user.click(options[1]!);
+    await user.click(options[3]!);
     expect(useFilterStore.getState().state.global.clauses).toEqual([{ id: 'values:hull', kind: 'values', field: 'hull', mode: 'include', values: ['S041'] }]);
     expect(await screen.findByRole('button', { name: /Remove filter Hull is S041/ })).toBeInTheDocument();
-    // Counts of the other facets follow the filter (each team: 45 weeks on one hull).
-    await waitFor(() => expect(screen.getByRole('tree', { name: 'Organisation' }).textContent).toContain('Dept 6100'));
+    // Counts of the other facets follow the filter.
+    await waitFor(() => expect(within(screen.getByRole('listbox', { name: 'Hull' })).getAllByRole('option')[0]!.textContent).toContain('221'));
   });
 
   it('is keyboard operable: arrows move, Space toggles; include/exclude is a radio group', async () => {
@@ -36,12 +37,12 @@ describe('filter panel', () => {
     const [first] = await within(hull).findAllByRole('option');
     act(() => first!.focus());
     await user.keyboard('{ArrowDown}{ArrowDown} ');
-    expect(useFilterStore.getState().state.global.clauses[0]).toMatchObject({ values: ['S042'] });
+    expect(useFilterStore.getState().state.global.clauses[0]).toMatchObject({ values: ['S040'] });
     const group = screen.getAllByRole('radiogroup', { name: /Hull: include or exclude/ })[0]!;
     await user.click(within(group).getByRole('radio', { name: 'Exclude' }));
     expect(useFilterStore.getState().state.global.clauses[0]).toMatchObject({ mode: 'exclude' });
-    expect(screen.getByRole('button', { name: /Remove filter Hull is not S042/ })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Remove filter Hull is not S042/ }));
+    expect(screen.getByRole('button', { name: /Remove filter Hull is not S040/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Remove filter Hull is not S040/ }));
     expect(useFilterStore.getState().state.global.clauses).toEqual([]);
   });
 
@@ -92,18 +93,18 @@ describe('filter panel', () => {
     await user.click(within(hull).getAllByRole('option')[0]!);
     const st = useFilterStore.getState().state;
     expect(st.global.clauses).toEqual([]);
-    expect(st.pinned.explore?.clauses[0]).toMatchObject({ field: 'hull', values: ['S040'] });
+    expect(st.pinned.explore?.clauses[0]).toMatchObject({ field: 'hull', values: ['S036'] });
   });
 
   it('shows P6 lists (status, location, role) with counts for an assignment dataset', async () => {
-    await useSession.getState().setActive('demo-p6');
+    await useSession.getState().setActive(useSession.getState().datasets.find((d) => d.kind === 'p6-assignments')!.id);
     renderUi(<FilterPanel search="" />);
     const status = await screen.findByRole('listbox', { name: 'Status' });
     expect(within(status).getAllByRole('option').map((o) => o.textContent?.replace(/\d+\s*rows/, '').trim())).toEqual(['Completed', 'In Progress', 'Not Started']);
+    expect(within(status).getAllByRole('option')[2]!.textContent).toContain('10');
     expect(screen.getByRole('button', { name: /Location/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Role/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /WBS/ })).toBeInTheDocument();
-    // The copy is flagged in the project list.
-    expect(await screen.findByText('copy')).toBeInTheDocument();
   });
 });
 

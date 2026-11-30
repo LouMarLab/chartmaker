@@ -18,7 +18,6 @@ import type {
   UploadFile,
 } from '@chartmaker/contracts';
 import { getEngine, type EngineInfo } from '../integration/engineClient';
-import { DEMO_FILE_NAME } from '../integration/standIn/demoData';
 import { toast, useToasts } from './toastStore';
 import { useUnsaved } from './unsavedWork';
 import { plural } from '../lib/format';
@@ -156,8 +155,13 @@ export const useSession = create<SessionState>((set, get) => {
     },
 
     async loadDemo() {
-      const bytes = new TextEncoder().encode(JSON.stringify({ chartmakerDemo: 1 })).buffer as ArrayBuffer;
-      return load([{ name: DEMO_FILE_NAME, bytes, uploadedAt: new Date().toISOString() }]);
+      try {
+        const { demoFiles } = await import('../integration/demoFiles');
+        return get().uploadFiles(await demoFiles());
+      } catch (e) {
+        toast('error', 'Could not load the demo', e instanceof Error ? e.message : String(e));
+        return null;
+      }
     },
 
     async setActive(id) {

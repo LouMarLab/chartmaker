@@ -1,12 +1,14 @@
 /**
- * A handful of checks run by the stand-in engine on the SYNTHETIC demo so the Checks, Insights and filter-panel
- * badges can be exercised before `@chartmaker/checks` is integrated. They follow the catalogue ids, names and
- * default thresholds of docs/CHECKS.md, but only a simplified reading of the logic.
+ * INTERIM checks: four checks (PVA-01, PVA-03, P6-02, P6-09, with the catalogue's ids and default thresholds but a
+ * simplified reading of the logic) run on the loaded bundles so the Checks, Insights and filter-panel badges work
+ * before `@chartmaker/checks` is merged. Results are labelled as interim in the UI (Settings → Connection).
  *
  * TODO(integration): delete; the worker calls `runAllChecks(bundles, profile, scope)` from `@chartmaker/checks`.
  */
 import type {
   CheckResult,
+  DatasetBundle,
+  FilterState,
   CheckRunSummary,
   DataConfidenceRating,
   Finding,
@@ -14,7 +16,56 @@ import type {
   ThresholdProfileBody,
   ThresholdValue,
 } from '@chartmaker/contracts';
-import type { DemoRow } from './demoData';
+
+/** A flattened fact row (semantic field name → value). */
+export type FlatRow = Record<string, string | number | boolean | null>;
+
+/** Flattens the bundles' weekly and assignment facts for the interim checks. */
+export function rowsOf(bundles: readonly DatasetBundle[]): { weekly: FlatRow[]; assignments: FlatRow[] } {
+  const weekly: FlatRow[] = [];
+  const assignments: FlatRow[] = [];
+  for (const b of bundles) {
+    const teams = new Map(b.tables.dim_team.map((t) => [t.code, t]));
+    for (const r of b.tables.fact_weekly ?? []) {
+      const t = teams.get(r.team);
+      weekly.push({
+        team: r.team,
+        teamName: t?.name ?? '',
+        class: t?.class ?? null,
+        workstream: r.workstream,
+        teamSheet: r.teamSheet ?? '',
+        hull: r.hull,
+        planned: r.planned,
+        actual: r.actual,
+        sourceRef: `${r.sourceRef.sheet}!${r.sourceRef.cell ?? r.sourceRef.range ?? ''}`,
+        fileName: r.sourceRef.fileName,
+      });
+    }
+    for (const r of b.tables.fact_assignment ?? []) {
+      assignments.push({
+        team: r.team,
+        teamName: teams.get(r.team)?.name ?? '',
+        status: r.status,
+        remaining: r.remainingHrs,
+        floatWeeks: r.floatWeeks,
+        taskrsrcId: r.taskrsrcId,
+        activityId: r.activityId,
+        activityName: r.activityName,
+        project: r.project,
+        hull: r.hull,
+        sourceRef: `${r.sourceRef.sheet}!${r.sourceRef.cell ?? (r.sourceRef.row ? `A${r.sourceRef.row}` : '')}`,
+        fileName: r.sourceRef.fileName,
+      });
+    }
+  }
+  return { weekly, assignments };
+}
+
+/** Runs the interim checks on bundles (the filter scope is not applied by the interim checks). */
+export function runInterimChecks(bundles: readonly DatasetBundle[], profile?: ThresholdProfileBody, _scope?: FilterState): CheckRunSummary {
+  const { weekly, assignments } = rowsOf(bundles);
+  return runStandInChecks(weekly, assignments, bundles.map((b) => b.meta.id), profile);
+}
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
@@ -35,7 +86,7 @@ function groupBy<T>(rows: readonly T[], key: (r: T) => string): Map<string, T[]>
 }
 
 /** Rating of a workstream from its Planned ÷ Worked ratio (simplified PVA-11). */
-export function rateWorkstream(rows: readonly DemoRow[]): DataConfidenceRating {
+export function rateWorkstream(rows: readonly FlatRow[]): DataConfidenceRating {
   const p = rows.reduce((a, r) => a + num(r.planned), 0);
   const a = rows.reduce((s, r) => s + num(r.actual), 0);
   const active = rows.filter((r) => num(r.planned) !== 0 || num(r.actual) !== 0).length;
@@ -50,8 +101,8 @@ export function rateWorkstream(rows: readonly DemoRow[]): DataConfidenceRating {
 
 /** Runs the stand-in checks over the (already filtered) demo rows. */
 export function runStandInChecks(
-  weekly: readonly DemoRow[],
-  assignments: readonly DemoRow[],
+  weekly: readonly FlatRow[],
+  assignments: readonly FlatRow[],
   datasetIds: string[],
   profile?: ThresholdProfileBody,
 ): CheckRunSummary {
@@ -93,7 +144,7 @@ export function runStandInChecks(
         values: { hours, weeks: zero.length, share },
         thresholdsUsed: { minHours, highShare },
         hours,
-        sourceRefs: zero.slice(0, 20).map((r) => ({ fileName: 'synthetic demo', sheet: String(r.teamSheet), cell: String(r.sourceRef).split('!')[1] ?? '' })),
+        sourceRefs: zero.slice(0, 20).map((r) => ({ fileName: String(r.fileName), sheet: String(r.sourceRef).split('!')[0] ?? '', cell: String(r.sourceRef).split('!')[1] ?? '' })),
         showMe: { chartPresetId: 'pva.zeroPlanned', filter: [{ id: 'values:team', kind: 'values', field: 'team', mode: 'include', values: [team] }] },
       });
       badge(`team:${team}`, severity);
@@ -167,7 +218,7 @@ export function runStandInChecks(
           values: { remaining: num(r.remaining) },
           thresholdsUsed: {},
           hours: num(r.remaining),
-          sourceRefs: [{ fileName: 'synthetic demo', sheet: 'P6_Data', cell: String(r.sourceRef).split('!')[1] ?? '' }],
+          sourceRefs: [{ fileName: String(r.fileName), sheet: String(r.sourceRef).split('!')[0] ?? '', cell: String(r.sourceRef).split('!')[1] ?? '' }],
           showMe: { chartPresetId: 'p6.table', filter: [{ id: 'values:status', kind: 'values', field: 'status', mode: 'include', values: ['Completed'] }] },
         } satisfies Finding;
       });

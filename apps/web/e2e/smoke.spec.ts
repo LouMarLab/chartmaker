@@ -41,7 +41,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('app loads with landmarks and the stand-in engine', async ({ page }) => {
+test('app loads with landmarks', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Chartmaker');
   await expect(page.getByRole('banner')).toBeVisible();
@@ -79,7 +79,8 @@ test('every page renders, without and with data', async ({ page }) => {
   await page.goto('/#/explore');
   await expect(page.getByTestId('engine-chart').locator('svg').first()).toBeVisible();
   await page.goto('/#/rebalancing');
-  await expect(page.getByText('OK – plan is current and optimal')).toBeVisible();
+  await expect(page.getByText(/P6 data date 15-Nov-2026/)).toBeVisible();
+  await expect(page.getByText('Capacity in use', { exact: true })).toBeVisible();
 });
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -126,7 +127,7 @@ test('keyboard only: header → filter panel → canvas, and a filter set from t
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Space');
   await expect(page).toHaveURL(/f=/);
-  await expect(page.getByRole('button', { name: /Remove filter Hull is S041/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Remove filter Hull is S037/ })).toBeVisible();
   // The skip link jumps straight to the canvas.
   await page.keyboard.press('?');
   await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();

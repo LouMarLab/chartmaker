@@ -52,18 +52,14 @@ function Dropzone(): ReactElement {
       </p>
       <div className="row" style={{ justifyContent: 'center' }}>
         <UploadButton label="Choose files" />
-        {engineInfo?.standIn ? (
-          <button type="button" className="btn" onClick={() => void loadDemo()} disabled={loading}>
-            <Icon name="database" size="sm" /> Load synthetic demo data
-          </button>
-        ) : null}
+        <button type="button" className="btn" onClick={() => void loadDemo()} disabled={loading}>
+          <Icon name="database" size="sm" /> Load synthetic demo data
+        </button>
       </div>
-      {engineInfo?.standIn ? (
-        <p className="xs muted" style={{ marginTop: 12 }}>
-          This build runs the stand-in engine: workbook parsing arrives with the data-engine integration. The demo data is generated in the browser
-          (no company data).
-        </p>
-      ) : null}
+      <p className="xs muted" style={{ marginTop: 12 }}>
+        The demo loads small synthetic workbooks (no company data) through the same reader as your files.
+        {engineInfo?.standIn ? ' Checks are interim until the full check library is integrated.' : ''}
+      </p>
     </div>
   );
 }

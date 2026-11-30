@@ -557,7 +557,7 @@ export default function RebalancingPage(): ReactElement {
   const engineInfo = useSession((s) => s.engineInfo);
   const datasets = useSession((s) => s.datasets);
   const p6 = datasets.find((d) => d.kind === 'rebalancing-workbook' || d.kind === 'p6-assignments');
-  const useEngine = !!engineInfo && !engineInfo.standIn && engineInfo.rebalance && !!p6;
+  const useEngine = !!engineInfo?.dataEngine && engineInfo.rebalance && !!p6;
   const source: RebalanceSource = useEngine && p6 ? { kind: 'engine', datasetId: p6.id } : { kind: 'synthetic' };
   const [data, setData] = useState<RebalanceData | null>(null);
   const [engineResult, setEngineResult] = useState<ScenarioResult | null>(null);
@@ -577,6 +577,13 @@ export default function RebalancingPage(): ReactElement {
     return () => {
       cancel = true;
     };
+  }, [source.kind]);
+
+  // Real P6 data: start from the workbook's levers unless the user already edited or opened a scenario.
+  useEffect(() => {
+    if (source.kind !== 'engine') return;
+    const st = useScenario.getState();
+    if (!st.saved && !st.dirty) st.load({ inputs: defaultScenarioInputs() });
   }, [source.kind]);
 
   // Instant recalculation: synchronous run without the LP check on every lever change…

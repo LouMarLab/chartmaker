@@ -314,9 +314,7 @@ function Connection(): ReactElement {
         <dt className="muted">Analysis engine</dt>
         <dd style={{ margin: 0 }}>
           {engine
-            ? engine.standIn
-              ? 'Stand-in engine (synthetic demo; the data engine and checks are being integrated)'
-              : `Data engine${engine.checks ? ' + checks' : ''}${engine.rebalance ? ' + rebalancing' : ''} in a Web Worker`
+            ? `Data engine${engine.checks ? ' + check library' : ' + interim checks (the full check library is being integrated)'}${engine.rebalance ? ' + rebalancing' : ''} in a Web Worker`
             : 'Starting…'}
         </dd>
       </div>

@@ -1,13 +1,10 @@
 /**
  * The UI's handle on the analysis engine. In the browser the engine runs in a Web Worker
- * (src/worker/engine.worker.ts) behind a typed RPC; where workers are unavailable (unit tests) it runs in-process.
- * Tests inject a stub with `setEngine`.
- *
- * TODO(integration): when `@chartmaker/data-engine` ships its RPC (`createClient<T>(worker)`), swap the local
- * `createClient` import below; nothing else in the app changes.
+ * (src/worker/engine.worker.ts) behind the data-engine's typed RPC; where workers are unavailable (unit tests) it
+ * runs in-process. Tests inject a stub with `setEngine`.
  */
 import type { FacetCounts, FacetRequest } from '@chartmaker/contracts';
-import { createClient, type Endpoint } from './rpc';
+import { createClient, type MessageEndpoint } from '@chartmaker/data-engine';
 import type { EngineInfo, WorkerEngine } from '../worker/composeEngine';
 
 /** The engine API as the UI sees it. */
@@ -18,7 +15,7 @@ let current: EngineClient | null = null;
 
 function createWorkerClient(): EngineClient {
   const worker = new Worker(new URL('../worker/engine.worker.ts', import.meta.url), { type: 'module', name: 'chartmaker-engine' });
-  return createClient<EngineClient>(worker as unknown as Endpoint);
+  return createClient<EngineClient>(worker as unknown as MessageEndpoint) as unknown as EngineClient;
 }
 
 /** In-process engine (no worker): loaded lazily so the analysis packages stay out of the main bundle. */
@@ -51,9 +48,7 @@ export function setEngine(engine: EngineClient | null): void {
   current = engine;
 }
 
-/** Facet counts for several fields (one engine call per field, in parallel). */
+/** Facet counts for several fields in one call (each field counted under all OTHER clauses). */
 export async function facetsFor(req: FacetRequest): Promise<FacetCounts[]> {
-  const engine = getEngine();
-  const results = await Promise.all(req.fields.map((field) => engine.facets({ ...req, fields: [field] })));
-  return results.filter((r) => r.field !== '');
+  return getEngine().facetsAll(req);
 }

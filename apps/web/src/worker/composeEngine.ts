@@ -1,14 +1,13 @@
 /**
- * Composes the worker's `EngineApi` from the analysis packages:
- * - `@chartmaker/data-engine` → `DataEngine` (load, query, facets, teams, projects, overrides, export rows),
- * - `@chartmaker/checks` → `runAllChecks(bundles, profile?, scope?)`,
- * - `@chartmaker/rebalance` → `runScenario` / `compareScenarios`.
+ * Composes the worker's `EngineApi`:
+ * - `@chartmaker/data-engine` → `DataEngine` (load, query, facets, teams, projects, overrides, export rows, bundles,
+ *   P6 rows for rebalancing, check context for "only flagged" / rating filters),
+ * - `@chartmaker/checks` → `runAllChecks(bundles, profile?, scope?)` – probed at runtime because that package is
+ *   merged separately; until it exports `runAllChecks` the interim checks (integration/interimChecks.ts) run,
+ * - `@chartmaker/rebalance` → `runScenario` / `compareScenarios` on `DataEngine.toRebalanceData`.
  *
- * The packages are probed at runtime, so this file builds before data-engine and checks export anything; until then
- * the stand-in engine (SYNTHETIC demo only) is used.
- *
- * TODO(integration): once data-engine and checks are merged, import `DataEngine` and `runAllChecks` directly, delete
- * the probe and the stand-in, and confirm the method names marked "assumed" below against the real packages.
+ * TODO(integration): when `@chartmaker/checks` is merged, import `runAllChecks` directly and delete the probe and the
+ * interim checks.
  */
 import type {
   CheckRunSummary,
@@ -16,67 +15,66 @@ import type {
   EngineApi,
   FilterState,
   Id,
-  RebalanceData,
   ScenarioComparison,
   ScenarioInputs,
   ScenarioResult,
   ThresholdProfileBody,
 } from '@chartmaker/contracts';
-import * as dataEngineModule from '@chartmaker/data-engine';
+import { DataEngine } from '@chartmaker/data-engine';
 import * as checksModule from '@chartmaker/checks';
 import { compareScenarios, runScenario } from '@chartmaker/rebalance';
-import { StandInEngine } from '../integration/standIn/standInEngine';
+import { runInterimChecks } from '../integration/interimChecks';
 
-/** What the worker is running (shown in Settings → About and used to hide the synthetic demo). */
+/** What the worker is running (shown in Settings → Connection). */
 export interface EngineInfo {
+  /** True while the interim checks stand in for `@chartmaker/checks`. */
   standIn: boolean;
   dataEngine: boolean;
   checks: boolean;
   rebalance: boolean;
 }
 
-/** The data part of `EngineApi` that `DataEngine` implements, plus the accessors the composition needs. */
-type DataEnginePart = Omit<EngineApi, 'runChecks' | 'runScenario' | 'compareScenarios'> & {
-  /** Assumed accessor: the loaded datasets as bundles for the checks package. */
-  bundles?(): DatasetBundle[];
-  /** Assumed accessor: P6 rows of a dataset mapped for the rebalancing model. */
-  rebalanceData?(datasetId?: Id): RebalanceData;
-};
-
-type RunAllChecks = (
+/** Signature of `@chartmaker/checks`' entry point. */
+export type RunAllChecks = (
   bundles: DatasetBundle[],
   profile?: ThresholdProfileBody,
   scope?: FilterState,
 ) => CheckRunSummary | Promise<CheckRunSummary>;
 
-/** Finds the real implementations (undefined until the packages export them). */
-export function probePackages(
-  de: Record<string, unknown> = dataEngineModule as Record<string, unknown>,
-  ch: Record<string, unknown> = checksModule as Record<string, unknown>,
-): { DataEngine?: new () => DataEnginePart; runAllChecks?: RunAllChecks } {
-  const DataEngine = typeof de.DataEngine === 'function' ? (de.DataEngine as new () => DataEnginePart) : undefined;
-  const runAllChecks = typeof ch.runAllChecks === 'function' ? (ch.runAllChecks as RunAllChecks) : undefined;
-  return { ...(DataEngine ? { DataEngine } : {}), ...(runAllChecks ? { runAllChecks } : {}) };
+/** Finds `runAllChecks` (undefined until the checks package exports it). */
+export function probeChecks(ch: Record<string, unknown> = checksModule as Record<string, unknown>): RunAllChecks | undefined {
+  return typeof ch.runAllChecks === 'function' ? (ch.runAllChecks as RunAllChecks) : undefined;
 }
 
 /** The engine served by the worker, plus `engineInfo()`. */
 export type WorkerEngine = EngineApi & { engineInfo(): Promise<EngineInfo> };
 
-/** Builds the engine from whatever is available. */
-export function composeEngine(probe = probePackages()): WorkerEngine {
-  const { DataEngine, runAllChecks } = probe;
-  if (!DataEngine) {
-    const standIn = new StandInEngine();
-    return Object.assign(standIn, {
-      engineInfo: async (): Promise<EngineInfo> => ({ standIn: true, dataEngine: false, checks: !!runAllChecks, rebalance: true }),
-    });
-  }
-  const data = new DataEngine();
-  const rebalanceData = (id?: Id): RebalanceData => {
-    if (!data.rebalanceData) throw new Error('The data engine does not expose P6 rows for rebalancing yet.');
-    return data.rebalanceData(id);
+/** Builds the engine. */
+export function composeEngine(runAllChecks: RunAllChecks | undefined = probeChecks(), data: DataEngine = new DataEngine()): WorkerEngine {
+  /** The dataset whose P6 rows feed the model: the given one, else the newest dataset with assignments. */
+  const rebalanceId = (id?: Id): Id => {
+    if (id) return id;
+    const withAsg = data.getBundles().filter((b) => b.tables.fact_assignment?.length);
+    const last = withAsg[withAsg.length - 1];
+    if (!last) throw new Error('Load a Rebalancing workbook or the P6 query export to run the model on your data.');
+    return last.meta.id;
   };
-  const engine: WorkerEngine = {
+  const runChecks = async (profile?: ThresholdProfileBody, filters?: FilterState): Promise<CheckRunSummary> => {
+    const bundles = data.getBundles();
+    const summary = runAllChecks ? await runAllChecks(bundles, profile, filters) : runInterimChecks(bundles, profile, filters);
+    if (!filters) {
+      // Feed badges and ratings back into the query layer ("only flagged", rating filter, facet dots).
+      const findingsByCheck: Record<string, Record<string, 'info' | 'review' | 'high'>> = {};
+      for (const r of summary.results) {
+        const m: Record<string, 'info' | 'review' | 'high'> = {};
+        for (const f of r.findings) m[`${f.entity.kind}:${f.entity.key}`] = f.severity;
+        findingsByCheck[r.checkId] = m;
+      }
+      data.setQueryContext({ badges: summary.badges, ratings: summary.ratings, findingsByCheck });
+    }
+    return summary;
+  };
+  return {
     load: (files, overrides) => data.load(files, overrides),
     removeDataset: (id) => data.removeDataset(id),
     listDatasets: () => data.listDatasets(),
@@ -86,21 +84,16 @@ export function composeEngine(probe = probePackages()): WorkerEngine {
     projects: () => data.projects(),
     query: (spec) => data.query(spec),
     facets: (req) => data.facets(req),
+    facetsAll: async (req) => data.facetsAll(req),
     exportRows: (spec) => data.exportRows(spec),
-    async runChecks(profile, filters) {
-      if (!runAllChecks || !data.bundles) {
-        return { results: [], insights: [], ratings: {}, badges: {}, durationMs: 0 };
-      }
-      return runAllChecks(data.bundles(), profile, filters);
-    },
+    runChecks,
     async runScenario(inputs: ScenarioInputs, datasetId?: Id): Promise<ScenarioResult> {
-      return runScenario(inputs, rebalanceData(datasetId));
+      return runScenario(inputs, data.toRebalanceData(rebalanceId(datasetId)));
     },
     async compareScenarios(inputs: ScenarioInputs[], datasetId?: Id): Promise<ScenarioComparison> {
-      const d = rebalanceData(datasetId);
-      return compareScenarios(inputs.map((i, k) => ({ name: `Scenario ${k + 1}`, result: runScenario(i, d) })));
+      const d = data.toRebalanceData(rebalanceId(datasetId));
+      return compareScenarios(inputs.map((i, k) => ({ name: `Scenario ${k + 1}`, result: runScenario(i, d, { lpCheck: false }) })));
     },
-    engineInfo: async () => ({ standIn: false, dataEngine: true, checks: !!runAllChecks, rebalance: !!data.rebalanceData }),
+    engineInfo: async () => ({ standIn: !runAllChecks, dataEngine: true, checks: !!runAllChecks, rebalance: true }),
   };
-  return engine;
 }

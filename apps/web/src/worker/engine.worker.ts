@@ -1,8 +1,8 @@
 /**
- * Analysis worker entry: serves the composed `EngineApi` (data-engine + checks + rebalance, or the stand-in until
- * they are integrated) over the typed postMessage RPC. Uploaded rows live only in this worker's memory.
+ * Analysis worker entry: serves the composed `EngineApi` (data-engine + checks + rebalance) over the data-engine's
+ * typed postMessage RPC. Uploaded rows live only in this worker's memory.
  */
-import { exposeApi, type Endpoint } from '../integration/rpc';
+import { exposeApi, type MessageEndpoint } from '@chartmaker/data-engine';
 import { composeEngine } from './composeEngine';
 
-exposeApi(self as unknown as Endpoint, composeEngine());
+exposeApi(self as unknown as MessageEndpoint, composeEngine());

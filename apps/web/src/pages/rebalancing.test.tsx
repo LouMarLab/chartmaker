@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import RebalancingPage, { useScenario } from './RebalancingPage';
-import { renderUi, resetApp } from '../test/helpers';
+import { loadDemo, renderUi, resetApp } from '../test/helpers';
 import { compareLocal, loadSynthetic, runLocal } from '../integration/rebalance';
 import { defaultScenarioInputs } from '@chartmaker/contracts';
 
@@ -53,6 +53,17 @@ describe('rebalancing page', () => {
     const group = screen.getByRole('radiogroup', { name: 'Margin method' });
     await user.click(within(group).getByRole('radio', { name: 'Custom' }));
     await waitFor(() => expect(kpi('Margin applied')).toBe('10.0%'));
+  });
+});
+
+describe('rebalancing on uploaded P6 data', () => {
+  it('runs the model in the engine on the uploaded Rebalancing workbook', async () => {
+    resetApp();
+    useScenario.getState().load({ inputs: defaultScenarioInputs() });
+    await loadDemo(['rebalancing-mini.xlsx']);
+    renderUi(<RebalancingPage />);
+    expect(await screen.findByText(/P6 data date 15-Nov-2026/)).toBeInTheDocument();
+    expect(screen.queryByText(/committed synthetic P6 data/)).toBeNull();
   });
 });
 

@@ -39,7 +39,7 @@ export function FacetList({ field, label, facet, clause, onToggle, onMode, onCle
   const values = useMemo(() => {
     const all = facet?.values ?? [];
     if (!q) return all;
-    return all.filter((v) => (textOf ? textOf(v.value) : String(v.value ?? '(blank)')).toLowerCase().includes(q));
+    return all.filter((v) => (textOf ? textOf(v.value) : `${String(v.value ?? '(blank)')} ${v.label ?? ''}`).toLowerCase().includes(q));
   }, [facet, q, textOf]);
   const mode = clause?.mode ?? 'include';
   const listId = `facet-${field}`;
@@ -134,7 +134,8 @@ export function FacetList({ field, label, facet, clause, onToggle, onMode, onCle
                 <span className="facet-box" aria-hidden="true">
                   {isSel ? (mode === 'exclude' ? '−' : '✓') : ''}
                 </span>
-                <span className="facet-label">{renderLabel ? renderLabel(v.value) : v.value === null ? '(blank)' : String(v.value)}</span>
+                <span className="facet-label">{renderLabel ? renderLabel(v.value) : v.value === null ? '(blank)' : (v.label ?? String(v.value))}</span>
+                {v.rating ? <span className="badge">{v.rating}</span> : null}
                 {annotate?.(v.value)}
                 {v.flagged && v.flagged !== 'info' ? (
                   <span className={`dot ${v.flagged}`} title={SEV_TEXT[v.flagged]}>
