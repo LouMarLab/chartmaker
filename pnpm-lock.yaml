@@ -54,6 +54,9 @@ importers:
       '@chartmaker/export':
         specifier: workspace:*
         version: link:../../packages/export
+      '@chartmaker/inspector':
+        specifier: workspace:*
+        version: link:../../packages/inspector
       '@chartmaker/rebalance':
         specifier: workspace:*
         version: link:../../packages/rebalance

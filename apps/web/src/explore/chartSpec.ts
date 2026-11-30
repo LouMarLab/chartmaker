@@ -14,11 +14,49 @@ import type {
   QueryResult,
   TransformSpec,
 } from '@chartmaker/contracts';
-import { plannedVsActualShadedGap } from '@chartmaker/chart-engine';
-import { emptySpec, ratioName, type BuilderAggregation, type BuilderSpec, type ChartTypeId } from './model';
+import { coreRegistry, plannedVsActualShadedGap } from '@chartmaker/chart-engine';
+import { BUILDER_TO_ENGINE, emptySpec, ratioName, type BuilderAggregation, type BuilderSpec, type ChartTypeId } from './model';
 
-/** Chart types the merged chart-engine core renders (others fall back to the app's simple preview). */
-export const ENGINE_TYPES: ReadonlySet<string> = new Set(['column', 'bar', 'line', 'area', 'scatter', 'shadedGap']);
+/** True when the chart engine has a plugin for a builder chart type (else the app's simple preview draws it). */
+export function engineDraws(chartType: string): boolean {
+  return coreRegistry.has(BUILDER_TO_ENGINE[chartType] ?? chartType);
+}
+
+/** Deep merge of a patch into a value (arrays and scalars replace). */
+export function deepMerge<T>(base: T, patch: unknown): T {
+  if (!isObj(patch) || !isObj(base)) return (patch === undefined ? base : (structuredClone(patch) as T));
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(patch)) out[k] = k in out ? deepMerge(out[k], v) : structuredClone(v);
+  return out as T;
+}
+
+/** The minimal patch that turns `base` into `next` (`undefined` when equal; removed keys are not tracked). */
+export function deepDiff(base: unknown, next: unknown): unknown {
+  if (isObj(base) && isObj(next)) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(next)) {
+      const d = deepDiff(base[k], v);
+      if (d !== undefined) out[k] = d;
+    }
+    return Object.keys(out).length ? out : undefined;
+  }
+  return JSON.stringify(base) === JSON.stringify(next) ? undefined : structuredClone(next);
+}
+
+function isObj(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+/** Overrides that make the generated spec of `b` equal `next` (inspector edits, pasted styles). */
+export function overridesFor(b: BuilderSpec, next: ChartSpec): Record<string, unknown> | undefined {
+  const { overrides: _o, ...plain } = b;
+  const d = deepDiff(toChartSpec(plain), next) as Record<string, unknown> | undefined;
+  if (d) {
+    delete d.name;
+    delete d.id;
+  }
+  return d && Object.keys(d).length ? d : undefined;
+}
 
 const AGG_TO_ENGINE: Record<BuilderAggregation, 'sum' | 'mean' | 'min' | 'max' | 'count'> = {
   sum: 'sum',
@@ -66,8 +104,7 @@ export function toChartSpec(b: BuilderSpec, id = 'explore'): ChartSpec {
     spec.transforms = [...(spec.transforms ?? []).filter((t) => t.type === 'sort'), ...transforms];
     if (spec.series) spec.series = spec.series.map((s, i) => ({ ...s, label: i === 0 ? 'Planned' : 'Actual' }));
   } else {
-    const type: ChartSpec['type'] =
-      b.chartType === 'stackedColumn' || b.chartType === 'combo' ? 'column' : b.chartType === 'bubble' ? 'bubble' : b.chartType;
+    const type: ChartSpec['type'] = BUILDER_TO_ENGINE[b.chartType] ?? b.chartType;
     spec = {
       specVersion: 1,
       id,
@@ -94,7 +131,7 @@ export function toChartSpec(b: BuilderSpec, id = 'explore'): ChartSpec {
   if (Object.keys(b.style).length) spec.style = b.style;
   // App-level metadata the engine ignores: the builder's chart type and source table (for reloading).
   spec.name = `${b.chartType}|${b.table}`;
-  return spec;
+  return b.overrides ? deepMerge(spec, b.overrides) : spec;
 }
 
 /** Recovers the builder spec from a stored chart spec. */
@@ -116,14 +153,7 @@ export function fromChartSpec(spec: ChartSpec, table?: CanonicalTableName): Buil
         : t.some((x) => x.type === 'shareOfTotal')
           ? { kind: 'shareOfTotal' }
           : { kind: 'none' };
-  const knownTypes: ChartTypeId[] = ['shadedGap', 'line', 'area', 'column', 'stackedColumn', 'bar', 'combo', 'scatter', 'bubble', 'heatmap', 'pie', 'table', 'kpi'];
-  const chartType: ChartTypeId = knownTypes.includes(typeTag as ChartTypeId)
-    ? (typeTag as ChartTypeId)
-    : spec.type === 'column' && spec.variant === 'stacked'
-      ? 'stackedColumn'
-      : knownTypes.includes(spec.type as ChartTypeId)
-        ? (spec.type as ChartTypeId)
-        : 'column';
+  const chartType: ChartTypeId = typeTag ? typeTag : spec.type === 'column' && spec.variant === 'stacked' ? 'stackedColumn' : spec.type;
   const agg = e.aggregate === 'mean' ? 'avg' : e.aggregate === 'min' || e.aggregate === 'max' || e.aggregate === 'count' ? e.aggregate : 'sum';
   const title = typeof spec.title === 'string' ? spec.title : (spec.title?.text ?? base.title);
   const out: BuilderSpec = {
@@ -144,6 +174,8 @@ export function fromChartSpec(spec: ChartSpec, table?: CanonicalTableName): Buil
   };
   const bu = spec.axes?.x?.baseUnit;
   if (spec.axes?.x?.type === 'category' && (bu === 'month' || bu === 'quarter' || bu === 'year')) out.timeBin = bu;
+  const overrides = overridesFor(out, spec);
+  if (overrides) out.overrides = overrides;
   return out;
 }
 

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CommandStack, snapshotCommand } from './commandStack';
 import { builderStack, useBuilder } from '../explore/builderStore';
 import { emptySpec, addToWell } from '../explore/model';
+import { toChartSpec } from '../explore/chartSpec';
 import { createUndoableDoc } from './undoableDoc';
 
 describe('CommandStack', () => {
@@ -72,21 +73,21 @@ describe('chart builder undo/redo', () => {
     expect(useBuilder.getState().spec.wells.y).toEqual(['planned']);
     expect(useBuilder.getState().canRedo).toBe(true);
 
-    useBuilder.getState().apply('Style', (s) => ({ ...s, style: { palette: 'okabeIto' } }));
+    useBuilder.getState().apply('Style', (s) => ({ ...s, style: { chartArea: { cornerRadius: 6 } } }));
     useBuilder.getState().copyStyle();
     useBuilder.getState().load(emptySpec());
     useBuilder.getState().pasteStyle();
-    expect(useBuilder.getState().spec.style).toEqual({ palette: 'okabeIto' });
+    expect(toChartSpec(useBuilder.getState().spec).style?.chartArea?.cornerRadius).toBe(6);
     useBuilder.getState().undo();
-    expect(useBuilder.getState().spec.style).toEqual({});
+    expect(toChartSpec(useBuilder.getState().spec).style?.chartArea?.cornerRadius).toBeUndefined();
   });
 
   it('format painter applies the copied style once', () => {
-    useBuilder.getState().apply('Style', (s) => ({ ...s, style: { palette: 'office' } }));
+    useBuilder.getState().apply('Style', (s) => ({ ...s, style: { chartArea: { cornerRadius: 4 } } }));
     useBuilder.getState().copyStyle();
     useBuilder.getState().setPainter(true);
     expect(useBuilder.getState().painterActive).toBe(true);
-    expect(useBuilder.getState().takePaint()).toEqual({ palette: 'office' });
+    expect(useBuilder.getState().takePaint()).toMatchObject({ element: 'chartArea', values: { cornerRadius: 4 } });
     expect(useBuilder.getState().painterActive).toBe(false);
     expect(useBuilder.getState().takePaint()).toBeNull();
     expect(builderStack()).toBeDefined();

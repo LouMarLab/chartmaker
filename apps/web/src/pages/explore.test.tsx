@@ -6,6 +6,7 @@ import { App } from '../App';
 import { loadDemo, renderUi, resetApp } from '../test/helpers';
 import { useBuilder } from '../explore/builderStore';
 import { emptySpec } from '../explore/model';
+import { overridesFor, toChartSpec } from '../explore/chartSpec';
 import { useFilterStore } from '../filters/filterStore';
 import { useThemeStore } from '../theme/themeStore';
 import { useRouter } from '../router/router';
@@ -40,6 +41,23 @@ describe('Explore', () => {
     expect(useBuilder.getState().spec.wells.series).toEqual([]);
     await user.click(screen.getByRole('button', { name: /^Redo/ }));
     expect(useBuilder.getState().spec.wells.series).toEqual(['team']);
+  });
+
+  it('mounts the element inspector: clicking a mark selects it, edits are undoable', async () => {
+    renderUi(<ExplorePage />);
+    await waitFor(() => expect(screen.getByTestId('engine-chart').querySelector('svg')).not.toBeNull());
+    expect(screen.getByRole('heading', { name: /Format: Chart area/ })).toBeInTheDocument();
+    const mark = screen.getByTestId('engine-chart').querySelector('[id^="c-explore-series"]');
+    expect(mark).not.toBeNull();
+    fireEvent.click(mark!);
+    await waitFor(() => expect(useBuilder.getState().selection.element).not.toBe('chartArea'));
+    // An inspector edit (as the Inspector's onChange delivers it) becomes one undoable builder step.
+    const before = useBuilder.getState().spec;
+    const next = { ...toChartSpec(before), title: 'Edited in the inspector' };
+    useBuilder.getState().apply('Title: Text → Edited', (s) => ({ ...s, overrides: overridesFor(s, next)! }));
+    expect(toChartSpec(useBuilder.getState().spec).title).toBe('Edited in the inspector');
+    useBuilder.getState().undo();
+    expect(useBuilder.getState().spec).toEqual(before);
   });
 
   it('pins filters to the chart while Explore is open', async () => {

@@ -1,20 +1,17 @@
 /**
- * Chart integration adapter: the only place the app touches the chart engine.
+ * Chart integration adapter: the only place the app renders with the chart engine.
  *
  * `ChartView` compiles the builder spec to a chart-engine `ChartSpec` (explore/chartSpec.ts), binds the worker's
  * aggregated query result as a `DataTable`, compiles the Scene and mounts it with the engine's interaction controller
- * (tooltips, crosshair, legend toggle, keyboard navigation of marks; mark clicks → `onCrossFilter`). Chart types the
- * merged engine core does not render yet (heatmap, donut, bubble, table, KPI – chart-type stream 3) use the small
- * built-in preview renderer below.
- *
- * TODO(integration): when stream 3 registers more plugins, add their ids to `ENGINE_TYPES`; the element inspector
- * (another stream) mounts into `#element-inspector-mount` and writes `spec.style`.
+ * (tooltips, crosshair, legend toggle, keyboard navigation of marks; mark clicks → `onCrossFilter` and, for the
+ * element inspector, `onMarkClick(markId)` → `selectionFromMark`). Every chart type in the engine's plugin registry
+ * renders through it; the small preview renderer below is only a fallback for ids no plugin handles.
  */
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { FieldDef, QueryResult, Scalar, Scene } from '@chartmaker/contracts';
 import { compileChart, mountChart, type ChartView as MountedChart } from '@chartmaker/chart-engine';
 import { emptySpec, type BuilderSpec, type ChartTypeId } from '../explore/model';
-import { ENGINE_TYPES, toChartSpec, toDataTable } from '../explore/chartSpec';
+import { engineDraws, toChartSpec, toDataTable } from '../explore/chartSpec';
 import { useThemeStore, prefersReducedMotion } from '../theme/themeStore';
 import { effectivePalette, readPalette } from '../theme/palette';
 import { fmtInt, fmtValue } from '../lib/format';
@@ -237,6 +234,8 @@ export interface ChartViewProps {
   onScene?(scene: Scene | null): void;
   /** Id scoping mark ids when one spec renders several times on a page. */
   instanceId?: string;
+  /** Clicked scene mark id (opens the element inspector on it). */
+  onMarkClick?(markId: string): void;
 }
 
 const W = 800;
@@ -245,7 +244,7 @@ const W = 800;
  * Renders a chart: the chart engine for its supported types, the simple preview otherwise.
  */
 export function ChartView(props: ChartViewProps): ReactElement {
-  if (ENGINE_TYPES.has(props.spec.chartType === 'stackedColumn' || props.spec.chartType === 'combo' ? 'column' : props.spec.chartType)) {
+  if (engineDraws(props.spec.chartType)) {
     return <EngineChart {...props} />;
   }
   return <PreviewChart {...props} />;
@@ -265,7 +264,7 @@ export function fixEngineA11y(root: Element): void {
 export const sceneRegistry = new Map<string, Scene>();
 
 /** Chart-engine rendering (SVG or Canvas chosen by the engine) with its interaction controller. */
-function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = true, onScene, instanceId }: ChartViewProps): ReactElement {
+function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = true, onScene, instanceId, onMarkClick }: ChartViewProps): ReactElement {
   const host = useRef<HTMLDivElement>(null);
   const mounted = useRef<MountedChart | null>(null);
   const observer = useRef<MutationObserver | null>(null);
@@ -343,7 +342,16 @@ function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = tr
   return (
     <div style={{ margin: 0 }}>
       {problems.length ? <p className="callout warning small">{problems.join(' ')}</p> : null}
-      <div ref={host} className="engine-chart" data-testid="engine-chart" style={{ minHeight: height }} />
+      <div
+        ref={host}
+        className="engine-chart"
+        data-testid="engine-chart"
+        style={{ minHeight: height }}
+        onClick={(e) => {
+          const el = (e.target as Element).closest?.('[id^="c-"]');
+          if (el && onMarkClick) onMarkClick(el.id);
+        }}
+      />
       {showTable && data ? (
         <details style={{ marginTop: 8 }}>
           <summary className="small muted">Data table</summary>

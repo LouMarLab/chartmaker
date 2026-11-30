@@ -4,6 +4,7 @@
  *
  * `explore/chartSpec.ts` maps it to (and back from) the chart-engine `ChartSpec` stored in chart definitions.
  */
+import { coreRegistry, type ChartTypePlugin } from '@chartmaker/chart-engine';
 import type {
   CanonicalTableName,
   ChartStyleSpec,
@@ -30,7 +31,9 @@ export type ChartTypeId =
   | 'heatmap'
   | 'pie'
   | 'table'
-  | 'kpi';
+  | 'kpi'
+  // Any other chart-engine plugin id (radar, waterfall, sCurve, controlChart …).
+  | (string & {});
 
 /** Gallery metadata of a chart type. */
 export interface ChartTypeInfo {
@@ -40,7 +43,7 @@ export interface ChartTypeInfo {
   blurb: string;
 }
 
-export const CHART_TYPES: readonly ChartTypeInfo[] = [
+const BUILDER_TYPES: readonly ChartTypeInfo[] = [
   { id: 'shadedGap', name: 'Planned vs Actual – shaded gap', blurb: 'Two lines, gap shaded green/red where one leads' },
   { id: 'line', name: 'Line', blurb: 'Trends over weeks' },
   { id: 'area', name: 'Area', blurb: 'Volume over time' },
@@ -55,6 +58,19 @@ export const CHART_TYPES: readonly ChartTypeInfo[] = [
   { id: 'table', name: 'Table', blurb: 'Exact numbers' },
   { id: 'kpi', name: 'KPI tile', blurb: 'One headline number' },
 ];
+
+/** Builder ids that are not engine plugin ids, mapped to the plugin that draws them. */
+export const BUILDER_TO_ENGINE: Readonly<Record<string, string>> = { stackedColumn: 'column', combo: 'column', pie: 'doughnut' };
+
+/** Engine plugins the wells can drive (channels x, y, series, size). */
+function wellPlugins(): ChartTypePlugin[] {
+  const builder = new Set(BUILDER_TYPES.map((t) => BUILDER_TO_ENGINE[t.id] ?? t.id));
+  const wellChannels = new Set(['x', 'y', 'series', 'size', 'color', 'facet']);
+  return coreRegistry.list().filter((p) => !builder.has(p.id) && p.fieldRequirements.every((r) => !r.required || wellChannels.has(r.channel)));
+}
+
+/** Every chart type of the gallery: the builder's own entries, then the other engine plugins (from their metadata). */
+export const CHART_TYPES: readonly ChartTypeInfo[] = [...BUILDER_TYPES, ...wellPlugins().map((p) => ({ id: p.id, name: p.label, blurb: p.description }))];
 
 /** Field wells. */
 export type WellId = 'x' | 'y' | 'series' | 'size' | 'color' | 'facet';
@@ -90,8 +106,13 @@ export interface BuilderSpec {
   timeBin?: TimeBin;
   /** Preset it came from. */
   presetId?: string;
-  /** Chart style (copy/paste style, format painter; the element inspector writes here). */
+  /** Chart style (palette, chart/plot area defaults). */
   style: ChartStyleSpec;
+  /**
+   * Element formatting from the inspector, copy/paste style and the format painter: a deep patch over the generated
+   * `ChartSpec` (series styles, axes, titles, legend, data labels, per-point overrides …).
+   */
+  overrides?: Record<string, unknown>;
 }
 
 /** An empty spec for a table. */
@@ -229,6 +250,21 @@ export function recommendChartTypes(spec: BuilderSpec, fields: readonly FieldDef
   if (!measures.length && !dims.length) {
     add('line', 20, 'Start by adding fields');
     add('column', 19, 'Start by adding fields');
+  }
+  // Every other engine chart type whose required channels the wells satisfy (plugin field requirements + gallery).
+  const typeOf = (f: string): string => {
+    const t = byName.get(f)?.type;
+    return t === 'week' ? 'string' : t ?? 'string';
+  };
+  const channelFields: Record<string, string[]> = { x: spec.wells.x, y: [...spec.wells.y].filter((f) => byName.get(f)?.role === 'measure'), series: spec.wells.series, size: spec.wells.size, color: spec.wells.color, facet: spec.wells.facet };
+  for (const p of wellPlugins()) {
+    const ok = p.fieldRequirements.every((r) => {
+      const fs = channelFields[r.channel] ?? [];
+      if (!r.required) return true;
+      if (!fs.length || (r.count !== undefined && fs.length < r.count)) return false;
+      return fs.every((f) => r.types.includes(typeOf(f) as never) || (typeOf(f) === 'string' && r.types.includes('date' as never) && byName.get(f)?.type === 'week'));
+    });
+    if (ok && used.length) add(p.id, p.gallery?.group === 'Planned vs Actual' || p.gallery?.group === 'Planning' ? 45 : 32, `${p.label}: ${p.description}`);
   }
   const best = new Map<ChartTypeId, Recommendation>();
   for (const r of recs) {

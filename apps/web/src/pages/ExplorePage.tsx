@@ -7,6 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type
 import type { ChartDefinitionBody, FieldDef, Scalar, Scene, TemplateBody, TimeBin } from '@chartmaker/contracts';
 import { useShallow } from 'zustand/react/shallow';
 import { useBuilder, EXPLORE_CHART_ID } from '../explore/builderStore';
+import { Inspector, selectionFromMark, selectionLabel } from '@chartmaker/inspector';
+import { overridesFor } from '../explore/chartSpec';
+import { useThemeStore } from '../theme/themeStore';
 import {
   CHART_TYPES,
   WELLS,
@@ -327,6 +330,11 @@ export default function ExplorePage(): ReactElement {
   const onScene = useCallback((sc: Scene | null) => {
     sceneRef.current = sc;
   }, []);
+  const onMarkClick = useCallback((id: string) => {
+    useBuilder.getState().setSelection(selectionFromMark(id, sceneRef.current ?? undefined));
+  }, []);
+  const scheme = useThemeStore((s) => s.scheme);
+  const chartSpec = useMemo(() => toChartSpec(b.spec, EXPLORE_CHART_ID), [b.spec]);
   const table = tableForKind(dataset?.kind);
   const fields = useMemo(() => (dataset ? (allFields[dataset.id] ?? []) : []), [dataset, allFields]);
   const labelOf = (f: string): string => fields.find((x) => x.name === f)?.label ?? f;
@@ -578,16 +586,16 @@ export default function ExplorePage(): ReactElement {
             className="chart-frame"
             data-painter={b.painterActive}
             onClick={() => {
-              const style = useBuilder.getState().takePaint();
-              if (style) b.apply('Format painter', (s) => ({ ...s, style }));
+              // Format painter: the mark click (below) has already selected the target element.
+              if (useBuilder.getState().takePaint()) useBuilder.getState().pasteStyle();
             }}
             data-testid="chart-canvas"
           >
             {error ? <p className="callout danger">{error}</p> : null}
             {result?.unresolvedFields?.length ? <p className="callout warning small">Not on this dataset: {result.unresolvedFields.map(labelOf).join(', ')}.</p> : null}
-            <ChartView spec={spec} result={result} fields={fields} onCrossFilter={onCross} onScene={onScene} instanceId={EXPLORE_CHART_ID} />
+            <ChartView spec={spec} result={result} fields={fields} onCrossFilter={onCross} onScene={onScene} instanceId={EXPLORE_CHART_ID} onMarkClick={onMarkClick} />
             <p className="xs muted" style={{ margin: '8px 0 0' }}>
-              Preview renderer – the full chart engine replaces it on integration. Click a mark to cross-filter.
+              Click an element to format it in the inspector; click a data mark to cross-filter.
               {result ? ` ${result.matchedRows.toLocaleString('en-US')} rows matched.` : ''}
             </p>
           </div>
@@ -598,10 +606,32 @@ export default function ExplorePage(): ReactElement {
         <div className="stack">
           <ChartOptions spec={spec} fields={tableFields} />
           <hr />
-          <h3 className="section-label">Elements</h3>
-          {/* Mount point for the element inspector (fills, strokes, markers, fonts, per-series/per-point overrides). */}
-          <div id="element-inspector-mount" data-chart-id={EXPLORE_CHART_ID} className="small muted">
-            The element inspector (fill, stroke, markers, fonts, per-series and per-point overrides) appears here.
+          <div className="row between">
+            <h3 className="section-label" style={{ margin: 0 }}>
+              Format: {selectionLabel(b.selection)}
+            </h3>
+            {b.selection.element !== 'chartArea' ? (
+              <button type="button" className="btn sm ghost" onClick={() => b.setSelection({ element: 'chartArea' })}>
+                Chart area
+              </button>
+            ) : null}
+          </div>
+          <div id="element-inspector-mount" data-chart-id={EXPLORE_CHART_ID}>
+            <Inspector
+              spec={chartSpec}
+              selection={b.selection}
+              mode={scheme}
+              headingLevel={4}
+              onChange={(next, description) =>
+                b.apply(description, (s) => {
+                  const overrides = overridesFor(s, next);
+                  const out = { ...s };
+                  if (overrides) out.overrides = overrides;
+                  else delete out.overrides;
+                  return out;
+                }, `inspector:${description.split(' → ')[0]}`)
+              }
+            />
           </div>
         </div>
       </InspectorContent>

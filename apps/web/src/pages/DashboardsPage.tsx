@@ -14,6 +14,7 @@ import { Icon } from '../components/Icon';
 import { useFilterStore } from '../filters/filterStore';
 import { describeClause, mergedClauses } from '../filters/model';
 import { useBuilder } from '../explore/builderStore';
+import { pasteStyle } from '@chartmaker/inspector';
 import { toChartSpec } from '../integration/charts';
 import { listDefinitions, useDefinitions } from '../definitions/definitionsStore';
 import type { DefinitionRecord } from '../definitions/types';
@@ -88,7 +89,7 @@ function Tile({ item, d, selected, onSelect, filters }: { item: DashboardItem; d
           const paint = useBuilder.getState().takePaint();
           if (paint && item.chart && 'spec' in item.chart) {
             const chart = item.chart;
-            apply('Format painter', (doc) => ({ ...doc, items: doc.items.map((i) => (i.id === item.id ? { ...i, chart: { ...chart, spec: { ...chart.spec, style: paint } } } : i)) }));
+            apply('Format painter', (doc) => ({ ...doc, items: doc.items.map((i) => (i.id === item.id ? { ...i, chart: { ...chart, spec: pasteStyle(chart.spec, { element: paint.element }, paint) } } : i)) }));
           }
         }
       }}

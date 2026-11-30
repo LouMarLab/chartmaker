@@ -1,9 +1,11 @@
 /**
- * Chart-builder store. Every change goes through the generic command stack, so it can be undone; style can be
- * copied and pasted between charts, and the format painter applies a copied style to the next chart clicked.
+ * Chart-builder store. Every change goes through the generic command stack, so it can be undone (inspector edits
+ * carry the inspector's description); the selected element's style can be copied and pasted between charts
+ * (`@chartmaker/inspector` copyStyle/pasteStyle), and the format painter applies it to the next chart clicked.
  */
 import { create } from 'zustand';
-import type { ChartStyleSpec } from '@chartmaker/contracts';
+import { copyStyle as copyElementStyle, pasteStyle as pasteElementStyle, type CopiedStyle, type ElementSelection } from '@chartmaker/inspector';
+import { overridesFor, toChartSpec } from './chartSpec';
 import { CommandStack, snapshotCommand, stackFlags, type UndoableSlice } from '../state/commandStack';
 import { emptySpec, type BuilderSpec } from './model';
 
@@ -20,8 +22,11 @@ interface BuilderState extends UndoableSlice {
   spec: BuilderSpec;
   saved: Saved | null;
   dirty: boolean;
-  /** Copied style (copy/paste style, format painter). Shared app-wide. */
-  styleClipboard: ChartStyleSpec | null;
+  /** Element selected for the inspector (chart area until a mark is clicked). */
+  selection: ElementSelection;
+  setSelection(sel: ElementSelection): void;
+  /** Copied element style (copy/paste style, format painter). Shared app-wide. */
+  styleClipboard: CopiedStyle | null;
   /** Format painter armed: the next chart clicked receives the clipboard style. */
   painterActive: boolean;
   apply(label: string, fn: (s: BuilderSpec) => BuilderSpec, mergeKey?: string): void;
@@ -30,12 +35,13 @@ interface BuilderState extends UndoableSlice {
   /** Loads a spec (new chart, preset or saved definition) and clears the history. */
   load(spec: BuilderSpec, saved?: Saved | null): void;
   markSaved(saved: Saved): void;
-  copyStyle(from?: ChartStyleSpec): void;
-  /** Pastes the copied style onto the current chart (undoable). */
+  /** Copies the style of the selected element. */
+  copyStyle(): void;
+  /** Pastes the copied style onto the selected element of the current chart (undoable). */
   pasteStyle(): void;
   setPainter(active: boolean): void;
   /** Format-painter hook: returns the style to apply to a target chart and disarms the painter. */
-  takePaint(): ChartStyleSpec | null;
+  takePaint(): CopiedStyle | null;
 }
 
 const stack = new CommandStack<BuilderSpec>();
@@ -50,6 +56,8 @@ export const useBuilder = create<BuilderState>((set, get) => ({
   saved: null,
   dirty: false,
   styleClipboard: null,
+  selection: { element: 'chartArea' },
+  setSelection: (selection) => set({ selection }),
   painterActive: false,
   ...stackFlags(stack),
   apply(label, fn, mergeKey) {
@@ -66,18 +74,26 @@ export const useBuilder = create<BuilderState>((set, get) => ({
   },
   load(spec, saved = null) {
     stack.clear();
-    set({ spec, saved, dirty: false, ...stackFlags(stack) });
+    set({ spec, saved, dirty: false, selection: { element: 'chartArea' }, ...stackFlags(stack) });
   },
   markSaved(saved) {
     set({ saved, dirty: false });
   },
-  copyStyle(from) {
-    set({ styleClipboard: structuredClone(from ?? get().spec.style) });
+  copyStyle() {
+    set({ styleClipboard: copyElementStyle(toChartSpec(get().spec), get().selection) });
   },
   pasteStyle() {
     const style = get().styleClipboard;
     if (!style) return;
-    get().apply('Paste style', (s) => ({ ...s, style: structuredClone(style) }));
+    const sel = get().selection;
+    get().apply('Paste style', (s) => {
+      const next = pasteElementStyle(toChartSpec(s), sel, style);
+      const overrides = overridesFor(s, next);
+      const out = { ...s };
+      if (overrides) out.overrides = overrides;
+      else delete out.overrides;
+      return out;
+    });
   },
   setPainter(active) {
     set({ painterActive: active && !!get().styleClipboard });

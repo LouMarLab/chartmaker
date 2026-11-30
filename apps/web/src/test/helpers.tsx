@@ -11,6 +11,7 @@ import { useSession } from '../state/sessionStore';
 import { useFilterStore } from '../filters/filterStore';
 import { emptyFilterState } from '../filters/model';
 import { useToasts } from '../state/toastStore';
+import { useInspectorSlot } from '../shell/Inspector';
 
 /** Resets the stores and installs a stand-in engine. */
 export function resetApp(): void {
@@ -37,5 +38,10 @@ export async function loadDemo(files = ['pva-mini.xlsx', 'p6-queries.xlsx', 'reb
 
 /** Renders inside the app providers. */
 export function renderUi(ui: ReactElement): RenderResult {
-  return render(<TooltipProvider>{ui}</TooltipProvider>);
+  return render(
+    <TooltipProvider>
+      {ui}
+      <aside aria-label="Inspector" ref={(el) => useInspectorSlot.getState().setEl(el)} />
+    </TooltipProvider>,
+  );
 }

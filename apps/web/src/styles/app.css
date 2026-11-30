@@ -429,3 +429,17 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--font-sm);
   .report-pages { background: none; padding: 0; gap: 0; }
   .report-page { box-shadow: none; page-break-after: always; }
 }
+
+/* ── Element inspector (@chartmaker/inspector is unstyled; it inherits the app's controls) ─────── */
+.chartmaker-inspector { display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--font-sm); }
+.chartmaker-inspector h2, .chartmaker-inspector h3, .chartmaker-inspector h4 { font-size: var(--font-md); margin: var(--space-2) 0 var(--space-1); }
+.chartmaker-inspector label { color: var(--c-text-muted); font-size: var(--font-xs); font-weight: 600; }
+.chartmaker-inspector input:not([type='checkbox']):not([type='color']):not([type='range']), .chartmaker-inspector select, .chartmaker-inspector textarea {
+  min-height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-md); border: 1px solid var(--c-border-strong);
+  background: var(--c-surface); color: var(--c-text); font: inherit; font-size: var(--font-xs); max-width: 100%;
+}
+.chartmaker-inspector input[type='checkbox'] { width: 24px; height: 24px; margin: 0; accent-color: var(--c-accent); }
+.chartmaker-inspector input[type='color'] { width: 36px; height: 28px; padding: 0; border: 1px solid var(--c-border-strong); border-radius: var(--radius-sm); background: none; }
+.chartmaker-inspector button { min-height: 24px; min-width: 24px; }
+.chartmaker-inspector fieldset { border: 1px solid var(--c-border); border-radius: var(--radius-md); padding: var(--space-2); margin: 0; }
+.chartmaker-inspector legend { font-size: var(--font-xs); font-weight: 600; color: var(--c-text-muted); padding: 0 var(--space-1); }

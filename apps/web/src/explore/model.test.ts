@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FIELD_CATALOGUE, type FieldDef } from '@chartmaker/contracts';
 import { compileChart, renderSvgString } from '@chartmaker/chart-engine';
-import { addToWell, emptySpec, moveInWell, recommendChartTypes, removeFromWell, toQuerySpec, type BuilderSpec } from './model';
-import { fromChartSpec, toChartSpec, toDataTable } from './chartSpec';
+import { addToWell, CHART_TYPES, emptySpec, moveInWell, recommendChartTypes, removeFromWell, toQuerySpec, type BuilderSpec } from './model';
+import { deepDiff, deepMerge, engineDraws, fromChartSpec, overridesFor, toChartSpec, toDataTable } from './chartSpec';
 import { presetSpec, CHART_PRESETS, extractSeries, seriesToResult } from '../integration/charts';
 
 const weeklyFields: FieldDef[] = FIELD_CATALOGUE.filter((f) => f.tables.includes('fact_weekly'));
@@ -105,6 +105,33 @@ describe('builder ⇄ ChartSpec', () => {
     expect(s.axes?.x).toMatchObject({ type: 'category', baseUnit: 'month' });
     expect(fromChartSpec(s)).toMatchObject({ chartType: 'combo', timeBin: 'month' });
     expect(toChartSpec({ ...b, chartType: 'stackedColumn' }).variant).toBe('stacked');
+  });
+});
+
+describe('inspector overrides', () => {
+  it('stores only the edited parts and survives a save/reload round trip', () => {
+    const b = presetSpec('pva.shadedGap.weekly');
+    const edited = toChartSpec(b);
+    edited.legend = { ...(edited.legend ?? {}), position: 'bottom' };
+    edited.series = [{ key: 'planned', label: 'Plan', style: { stroke: { color: '#ff0000', width: 3 } } }, ...(edited.series ?? []).slice(1)];
+    const o = overridesFor(b, edited);
+    expect(o).toMatchObject({ legend: { position: 'bottom' } });
+    const withO = { ...b, overrides: o! };
+    expect(toChartSpec(withO).legend?.position).toBe('bottom');
+    const back = fromChartSpec(toChartSpec(withO))!;
+    expect(toChartSpec(back)).toEqual(toChartSpec(withO));
+    expect(deepDiff({ a: 1, b: { c: 2 } }, { a: 1, b: { c: 3 } })).toEqual({ b: { c: 3 } });
+    expect(deepMerge({ a: 1, b: { c: 2, d: 4 } }, { b: { c: 3 } })).toEqual({ a: 1, b: { c: 3, d: 4 } });
+  });
+
+  it('offers every engine chart family whose fields the wells satisfy', () => {
+    const b = presetSpec('pva.shadedGap.weekly');
+    const ids = recommendChartTypes(b, weeklyFields, 'pva-workbook').map((r) => r.chartType);
+    expect(ids[0]).toBe('shadedGap');
+    expect(ids).toEqual(expect.arrayContaining(['sCurve', 'variance']));
+    expect(CHART_TYPES.some((t) => t.id === 'waterfall')).toBe(true);
+    expect(engineDraws('heatmap')).toBe(true);
+    expect(engineDraws('pie')).toBe(true);
   });
 });
 
