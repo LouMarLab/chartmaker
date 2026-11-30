@@ -7,6 +7,37 @@
  */
 import type { CellValue } from './data-table.js';
 import type { ElementStyle, FontSpec, StrokeSpec } from './style.js';
+import type {
+  BoxWhiskerOptions,
+  BubbleOptions,
+  BulletOptions,
+  CapacityDemandOptions,
+  ContourOptions,
+  ControlChartOptions,
+  DumbbellOptions,
+  FacetOptions,
+  FunnelOptions,
+  GanttOptions,
+  HeatmapOptions,
+  HistogramOptions,
+  KpiOptions,
+  LollipopOptions,
+  MarimekkoOptions,
+  ParetoOptions,
+  PieOptions,
+  PivotOptions,
+  RadarOptions,
+  SCurveOptions,
+  SankeyOptions,
+  SlopeOptions,
+  SparklineOptions,
+  StockOptions,
+  SunburstOptions,
+  TableOptions,
+  TreemapOptions,
+  VarianceOptions,
+  WaterfallOptions,
+} from './families.js';
 
 /** Current spec version. Bump together with a migration step in `migrateChartSpec`. */
 export const CHART_SPEC_VERSION = 1 as const;
@@ -14,8 +45,44 @@ export const CHART_SPEC_VERSION = 1 as const;
 /** Chart types implemented by the core engine. Plugins may register more ids (any string). */
 export type CoreChartType = 'column' | 'bar' | 'line' | 'area' | 'scatter' | 'shadedGap';
 
-/** Chart type id: a core type or any registered plugin id (pie, doughnut, histogram …). */
-export type ChartTypeId = CoreChartType | (string & {});
+/** Chart types added by the family plugins (stream 3). */
+export type FamilyChartType =
+  | 'pie'
+  | 'doughnut'
+  | 'pieOfPie'
+  | 'barOfPie'
+  | 'bubble'
+  | 'radar'
+  | 'heatmap'
+  | 'severityHeatmap'
+  | 'calendarHeatmap'
+  | 'contour'
+  | 'stock'
+  | 'histogram'
+  | 'pareto'
+  | 'boxWhisker'
+  | 'waterfall'
+  | 'funnel'
+  | 'treemap'
+  | 'sunburst'
+  | 'sCurve'
+  | 'variance'
+  | 'dumbbell'
+  | 'lollipop'
+  | 'bullet'
+  | 'capacityDemand'
+  | 'gantt'
+  | 'sankey'
+  | 'marimekko'
+  | 'slope'
+  | 'controlChart'
+  | 'sparkline'
+  | 'kpi'
+  | 'table'
+  | 'pivot';
+
+/** Chart type id: a core type, a family type or any registered plugin id. */
+export type ChartTypeId = CoreChartType | FamilyChartType | (string & {});
 
 /** Grouping variant (Excel "clustered / stacked / 100 % stacked"). */
 export type ChartVariant = 'standard' | 'clustered' | 'stacked' | 'stacked100';
@@ -51,6 +118,13 @@ export interface Encodings {
   volume?: FieldRef;
   start?: FieldRef;
   end?: FieldRef;
+  /** Hierarchy levels, outermost first (treemap, sunburst, Sankey paths). */
+  hierarchy?: FieldRef[];
+  /** Sankey link source / target nodes. */
+  source?: FieldRef;
+  target?: FieldRef;
+  /** Outer level of multi-level category labels (EL-28): categories are grouped by this field. */
+  xGroup?: FieldRef;
   /** How duplicate (series, x) rows are combined. Default `sum`. */
   aggregate?: AggregateOp;
 }
@@ -228,8 +302,20 @@ export interface DataLabelsSpec {
   showLegendKey?: boolean;
   /** Selective labelling: every point, only the last/first point, or min & max. */
   only?: 'all' | 'first' | 'last' | 'minMax';
+  /** Label box shape (EL-78): rectangles and callouts whose wedge points at the data point. */
+  shape?: DataLabelShape;
   style?: ElementStyle;
 }
+
+/** Data label box shapes (EL-78, a subset of Excel's callout shapes). */
+export type DataLabelShape =
+  | 'rect'
+  | 'roundRect'
+  | 'ellipse'
+  | 'wedgeRect'
+  | 'wedgeRoundRect'
+  | 'wedgeEllipse'
+  | 'lineCallout';
 
 /** Data table under the plot (category charts only). */
 export interface DataTableSpec {
@@ -299,6 +385,12 @@ export interface PointOverride {
   match: PointMatch;
   style?: ElementStyle;
   dataLabel?: DataLabelsSpec;
+  /** Pie/doughnut point explosion in % of the radius (CO-21). */
+  explosion?: number;
+  /** Pie-of-pie / bar-of-pie custom split: the point belongs to the second plot (CO-33). */
+  secondPlot?: boolean;
+  /** Waterfall: the point is a total (CO-70). */
+  total?: boolean;
 }
 
 /**
@@ -424,6 +516,10 @@ export interface BarOptions {
   depth?: number;
   /** One colour per point (single-series charts). */
   varyColors?: boolean;
+  /** Negative bars use `invertColor` (CO-04). */
+  invertIfNegative?: boolean;
+  /** Fill of inverted (negative) bars; default the background colour with a series-colour outline. */
+  invertColor?: string;
 }
 
 /** Line options. */
@@ -496,6 +592,35 @@ export interface ChartOptions {
   area?: AreaOptions;
   scatter?: ScatterOptions;
   shadedGap?: ShadedGapOptions;
+  pie?: PieOptions;
+  bubble?: BubbleOptions;
+  radar?: RadarOptions;
+  heatmap?: HeatmapOptions;
+  contour?: ContourOptions;
+  stock?: StockOptions;
+  histogram?: HistogramOptions;
+  pareto?: ParetoOptions;
+  boxWhisker?: BoxWhiskerOptions;
+  waterfall?: WaterfallOptions;
+  funnel?: FunnelOptions;
+  treemap?: TreemapOptions;
+  sunburst?: SunburstOptions;
+  sCurve?: SCurveOptions;
+  variance?: VarianceOptions;
+  dumbbell?: DumbbellOptions;
+  lollipop?: LollipopOptions;
+  bullet?: BulletOptions;
+  capacityDemand?: CapacityDemandOptions;
+  facet?: FacetOptions;
+  gantt?: GanttOptions;
+  sankey?: SankeyOptions;
+  marimekko?: MarimekkoOptions;
+  slope?: SlopeOptions;
+  controlChart?: ControlChartOptions;
+  sparkline?: SparklineOptions;
+  kpi?: KpiOptions;
+  table?: TableOptions;
+  pivot?: PivotOptions;
   [pluginKey: string]: unknown;
 }
 
