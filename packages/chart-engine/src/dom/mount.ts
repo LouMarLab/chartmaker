@@ -12,6 +12,7 @@ import { interpolateScene } from '../interaction/transition.js';
 import type { Canvas2DLike } from '../render/canvas.js';
 import { chooseRenderer, renderToCanvas } from '../render/canvas.js';
 import { renderSvgString } from '../render/svg.js';
+import { accessibleMarkList, markListHtml } from '../a11y/mark-list.js';
 
 /** Mount options. */
 export interface MountOptions {
@@ -51,6 +52,8 @@ export function mountChart(container: HTMLElement, initial: Scene, opts: MountOp
   host.setAttribute('aria-label', initial.meta.description.title || 'Chart');
   container.appendChild(host);
   let canvas: HTMLCanvasElement | null = null;
+  let a11y: HTMLElement | null = null;
+  let a11yScene: Scene | null = null;
   let frame = 0;
 
   const draw = (s: Scene, overlay: GroupMark | null): void => {
@@ -59,6 +62,7 @@ export function mountChart(container: HTMLElement, initial: Scene, opts: MountOp
       const dpr = opts.pixelRatio ?? win?.devicePixelRatio ?? 1;
       if (!canvas) {
         host.innerHTML = '';
+        a11yScene = null;
         canvas = doc.createElement('canvas');
         host.appendChild(canvas);
       }
@@ -68,8 +72,19 @@ export function mountChart(container: HTMLElement, initial: Scene, opts: MountOp
       canvas.style.height = `${s.height}px`;
       const ctx = canvas.getContext('2d') as unknown as Canvas2DLike | null;
       if (ctx) renderToCanvas(ctx, s, { pixelRatio: dpr, overlay });
+      // Canvas has no per-mark DOM: a visually hidden list carries the accessible names (IA-10).
+      if (a11yScene !== s) {
+        a11yScene = s;
+        a11y?.remove();
+        const box = doc.createElement('div');
+        box.innerHTML = markListHtml(accessibleMarkList(s));
+        a11y = box.firstElementChild as HTMLElement | null;
+        if (a11y) host.appendChild(a11y);
+      }
     } else {
       canvas = null;
+      a11y = null;
+      a11yScene = null;
       host.innerHTML = renderSvgString(s, { overlay });
     }
   };
@@ -78,6 +93,10 @@ export function mountChart(container: HTMLElement, initial: Scene, opts: MountOp
   const unsubs = EVENT_TYPES.map((t) =>
     controller.on(t, (e: InteractionEvent) => {
       opts.onEvent?.(e);
+      if (e.type === 'focus' && canvas) {
+        if (e.markId) host.setAttribute('aria-activedescendant', `${e.markId}-a11y`);
+        else host.removeAttribute('aria-activedescendant');
+      }
       if (e.type !== 'select' && e.type !== 'clearSelection' && e.type !== 'zoom' && e.type !== 'legendToggle') redraw();
     }),
   );

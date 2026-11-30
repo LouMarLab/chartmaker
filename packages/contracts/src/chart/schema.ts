@@ -6,6 +6,7 @@
  * @packageDocumentation
  */
 import { CHART_SPEC_VERSION } from './spec.js';
+import { familyOptionSchemas } from './schema-families.js';
 
 /** A JSON Schema node (structural; Ajv does the real checking). */
 export type JsonSchema = { [keyword: string]: unknown };
@@ -44,7 +45,15 @@ const defs: Record<string, JsonSchema> = {
       obj(
         {
           type: { const: 'pattern' },
-          pattern: enumOf('diagonal', 'diagonalReverse', 'crosshatch', 'horizontal', 'vertical', 'grid', 'dots'),
+          pattern: enumOf(
+            'diagonal', 'diagonalReverse', 'crosshatch', 'horizontal', 'vertical', 'grid', 'dots',
+            'pct5', 'pct10', 'pct20', 'pct25', 'pct30', 'pct40', 'pct50', 'pct60', 'pct70', 'pct75', 'pct80', 'pct90',
+            'horz', 'vert', 'ltHorz', 'ltVert', 'dkHorz', 'dkVert', 'narHorz', 'narVert', 'dashHorz', 'dashVert',
+            'cross', 'dnDiag', 'upDiag', 'ltDnDiag', 'ltUpDiag', 'dkDnDiag', 'dkUpDiag', 'wdDnDiag', 'wdUpDiag',
+            'dashDnDiag', 'dashUpDiag', 'diagCross', 'smCheck', 'lgCheck', 'smGrid', 'lgGrid', 'dotGrid',
+            'smConfetti', 'lgConfetti', 'horzBrick', 'diagBrick', 'solidDmnd', 'openDmnd', 'dotDmnd', 'plaid',
+            'sphere', 'weave', 'divot', 'shingle', 'wave', 'trellis', 'zigZag',
+          ),
           foreground: str(),
           background: str(),
           size: num({ exclusiveMinimum: 0 }),
@@ -63,7 +72,17 @@ const defs: Record<string, JsonSchema> = {
     join: enumOf('miter', 'round', 'bevel'),
     opacity: num({ minimum: 0, maximum: 1 }),
     visible: bool,
+    startArrow: ref('arrow'),
+    endArrow: ref('arrow'),
   }),
+  arrow: obj(
+    {
+      type: enumOf('none', 'arrow', 'open', 'stealth', 'diamond', 'oval'),
+      width: enumOf('sm', 'med', 'lg'),
+      length: enumOf('sm', 'med', 'lg'),
+    },
+    ['type'],
+  ),
   marker: obj({
     shape: enumOf('none', 'auto', 'circle', 'square', 'diamond', 'triangle', 'triangleDown', 'x', 'plus', 'star', 'dash'),
     size: num({ minimum: 0 }),
@@ -89,6 +108,8 @@ const defs: Record<string, JsonSchema> = {
     opacity: num({ minimum: 0, maximum: 1 }),
     cornerRadius: num({ minimum: 0 }),
     shadow: obj({ color: str(), dx: num(), dy: num(), blur: num({ minimum: 0 }), opacity: num() }),
+    glow: obj({ color: str(), size: num({ minimum: 0 }), opacity: num({ minimum: 0, maximum: 1 }) }),
+    softEdge: num({ minimum: 0 }),
     padding: ref('spacing'),
     margin: ref('spacing'),
     visible: bool,
@@ -171,6 +192,7 @@ const defs: Record<string, JsonSchema> = {
     overlap: enumOf('hide', 'leader', 'allow'),
     showLegendKey: bool,
     only: enumOf('all', 'first', 'last', 'minMax'),
+    shape: enumOf('rect', 'roundRect', 'ellipse', 'wedgeRect', 'wedgeRoundRect', 'wedgeEllipse', 'lineCallout'),
     style: ref('style'),
   }),
   trendline: obj(
@@ -219,7 +241,17 @@ const defs: Record<string, JsonSchema> = {
       trendlines: arr(ref('trendline')),
       errorBars: obj({ x: ref('errorBar'), y: ref('errorBar') }),
       points: arr(
-        obj({ match: ref('pointMatch'), style: ref('style'), dataLabel: ref('dataLabels') }, ['match']),
+        obj(
+          {
+            match: ref('pointMatch'),
+            style: ref('style'),
+            dataLabel: ref('dataLabels'),
+            explosion: num({ minimum: 0, maximum: 400 }),
+            secondPlot: bool,
+            total: bool,
+          },
+          ['match'],
+        ),
       ),
     },
     ['key'],
@@ -345,6 +377,10 @@ export const chartSpecSchema: JsonSchema = {
       volume: fieldRef,
       start: fieldRef,
       end: fieldRef,
+      hierarchy: arr(fieldRef),
+      source: fieldRef,
+      target: fieldRef,
+      xGroup: fieldRef,
       aggregate: aggregateOp,
     }),
     series: arr(ref('series')),
@@ -432,6 +468,8 @@ export const chartSpecSchema: JsonSchema = {
           overlap: num({ minimum: -100, maximum: 100 }),
           depth: num({ minimum: 0 }),
           varyColors: bool,
+          invertIfNegative: bool,
+          invertColor: str(),
         }),
         line: obj({ curve, markers: bool }),
         area: obj({ curve }),
@@ -475,6 +513,7 @@ export const chartSpecSchema: JsonSchema = {
             ],
           },
         }),
+        ...familyOptionSchemas,
       },
       [],
       true,

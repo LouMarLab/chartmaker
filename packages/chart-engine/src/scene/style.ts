@@ -20,6 +20,7 @@ import type {
   StrokeSpec,
 } from '@chartmaker/contracts';
 import { escapeIdPart } from './ids.js';
+import { excelPatternTile, isExcelPattern } from './patterns.js';
 
 /** Merges styles; later arguments override earlier ones property by property (font/stroke/marker deep). */
 export function mergeStyles(...styles: (ElementStyle | undefined)[]): ElementStyle {
@@ -107,8 +108,12 @@ export function resolveFont(
   };
 }
 
-/** Pattern tile geometry for built-in patterns (unit tile `size`). */
+/** Pattern tile geometry for built-in patterns (unit tile `size`); Excel presets are 8 × 8 bitmaps. */
 function patternChildren(def: Extract<FillSpec, { type: 'pattern' }>, id: string): PatternDef {
+  if (isExcelPattern(def.pattern)) {
+    const tile = excelPatternTile(def.pattern, def.foreground, id, (def.size ?? 8) / 8);
+    return { kind: 'pattern', id, size: tile.size, ...(def.background ? { background: def.background } : {}), children: tile.children };
+  }
   const size = def.size ?? 8;
   const sw = def.strokeWidth ?? 1;
   const stroke: SceneStroke = { paint: def.foreground, width: sw, cap: 'square' };
@@ -239,6 +244,21 @@ export class PaintRegistry {
     if (!spec) return undefined;
     const s = { dx: spec.dx ?? 0, dy: spec.dy ?? 2, blur: spec.blur ?? 4, color: spec.color ?? '#000000', opacity: spec.opacity ?? 0.25 };
     return this.register(`shadow:${JSON.stringify(s)}`, (id) => ({ kind: 'shadow', id, ...s }));
+  }
+
+  /**
+   * Effect def of an element style: drop shadow (FO-40/43), else glow (FO-44, approximated by a centred blurred
+   * shadow in the glow colour), else soft edges (FO-45, approximated by a centred feather in the element colour).
+   */
+  effect(style: ElementStyle | undefined, elementColor?: string): string | undefined {
+    if (!style) return undefined;
+    if (style.shadow) return this.shadow(style.shadow);
+    if (style.glow) {
+      const g = style.glow;
+      return this.shadow({ dx: 0, dy: 0, blur: g.size ?? 8, color: g.color ?? elementColor ?? '#ffc000', opacity: g.opacity ?? 0.6 });
+    }
+    if (style.softEdge && style.softEdge > 0) return this.shadow({ dx: 0, dy: 0, blur: style.softEdge, color: elementColor ?? '#000000', opacity: 0.8 });
+    return undefined;
   }
 
   /** Registers a rectangular clip path. */

@@ -100,8 +100,18 @@ function buildBars(ctx: ChartContext, series: BoundSeries[], horizontal: boolean
           ? { x: lo, y: centre - slot.width / 2, width: len, height: slot.width }
           : { x: centre - slot.width / 2, y: lo, width: slot.width, height: len };
         const pointStyle = ctx.seriesStyle(s, p);
-        const fill = varyColors && pointStyle.fill === undefined && palette ? (palette[p.index % palette.length] as string) : seriesFill(ctx, s, p);
-        const pStroke = pointStyle.stroke && pointStyle.stroke !== st.stroke ? ctx.paints.stroke(pointStyle.stroke, { color: ctx.seriesColor(s), width: 1 }) : stroke;
+        // Invert if negative (CO-04): negative bars take the inverted fill with a series-colour outline.
+        const inverted = (opts.invertIfNegative ?? false) && negative && pointStyle.fill === undefined;
+        const fill = inverted
+          ? (opts.invertColor ?? ctx.theme.colors.background)
+          : varyColors && pointStyle.fill === undefined && palette
+            ? (palette[p.index % palette.length] as string)
+            : seriesFill(ctx, s, p);
+        const pStroke = inverted
+          ? { paint: ctx.seriesColor(s), width: 1 }
+          : pointStyle.stroke && pointStyle.stroke !== st.stroke
+            ? ctx.paints.stroke(pointStyle.stroke, { color: ctx.seriesColor(s), width: 1 })
+            : stroke;
         const id = ctx.ids.id('series', s.key, 'point', p.index);
         const datum = ctx.datum(s, p);
         const aria = { label: ctx.pointLabel(s, p), focusable: true };
@@ -127,7 +137,7 @@ function buildBars(ctx: ChartContext, series: BoundSeries[], horizontal: boolean
           children.push({ kind: 'path', id: `${id}-side`, role: 'series-mark', d: polygonPath(side), ...(sideFill ? { fill: sideFill } : {}), aria: { hidden: true } });
         }
         const r = depth > 0 ? 0 : radius;
-        const shadow = ctx.paints.shadow(pointStyle.shadow);
+        const shadow = ctx.paints.effect(pointStyle, ctx.seriesColor(s));
         const common = {
           id,
           role: 'series-mark',
@@ -195,6 +205,8 @@ const supportedOptions = [
   'options.bar.overlap',
   'options.bar.depth',
   'options.bar.varyColors',
+  'options.bar.invertIfNegative',
+  'options.bar.invertColor',
   'dataLabels',
   'dataTable',
   'trendlines',

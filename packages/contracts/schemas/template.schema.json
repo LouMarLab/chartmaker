@@ -265,6 +265,11 @@
           "description": "Corner radius in px (rects, label boxes, data-ends of bars)."
         },
         "shadow": { "$ref": "#/definitions/ShadowSpec" },
+        "glow": { "$ref": "#/definitions/GlowSpec", "description": "Glow (FO-44, approximation)." },
+        "softEdge": {
+          "type": "number",
+          "description": "Soft edges in px (FO-45, approximation: a feathered edge in the element's own colour)."
+        },
         "padding": { "$ref": "#/definitions/SpacingSpec" },
         "margin": { "$ref": "#/definitions/SpacingSpec" },
         "visible": { "type": "boolean", "description": "`false` hides the element." }
@@ -344,6 +349,13 @@
       "description": "Pattern fill with foreground/background colours and tile size in px."
     },
     "PatternName": {
+      "anyOf": [
+        { "$ref": "#/definitions/SimplePatternName" },
+        { "$ref": "#/definitions/ExcelPatternName" }
+      ],
+      "description": "Any pattern name."
+    },
+    "SimplePatternName": {
       "type": "string",
       "enum": [
         "diagonal",
@@ -354,7 +366,67 @@
         "grid",
         "dots"
       ],
-      "description": "Built-in pattern names (also the accessibility/print texture channel)."
+      "description": "Simple built-in pattern names (also the accessibility/print texture channel)."
+    },
+    "ExcelPatternName": {
+      "type": "string",
+      "enum": [
+        "pct5",
+        "pct10",
+        "pct20",
+        "pct25",
+        "pct30",
+        "pct40",
+        "pct50",
+        "pct60",
+        "pct70",
+        "pct75",
+        "pct80",
+        "pct90",
+        "horz",
+        "vert",
+        "ltHorz",
+        "ltVert",
+        "dkHorz",
+        "dkVert",
+        "narHorz",
+        "narVert",
+        "dashHorz",
+        "dashVert",
+        "cross",
+        "dnDiag",
+        "upDiag",
+        "ltDnDiag",
+        "ltUpDiag",
+        "dkDnDiag",
+        "dkUpDiag",
+        "wdDnDiag",
+        "wdUpDiag",
+        "dashDnDiag",
+        "dashUpDiag",
+        "diagCross",
+        "smCheck",
+        "lgCheck",
+        "smGrid",
+        "lgGrid",
+        "dotGrid",
+        "smConfetti",
+        "lgConfetti",
+        "horzBrick",
+        "diagBrick",
+        "solidDmnd",
+        "openDmnd",
+        "dotDmnd",
+        "plaid",
+        "sphere",
+        "weave",
+        "divot",
+        "shingle",
+        "wave",
+        "trellis",
+        "zigZag"
+      ],
+      "description": "Excel / OOXML preset patterns (`prstPattern`, research D FO-09), drawn as 8 × 8 bitmap tiles."
     },
     "NoFill": {
       "type": "object",
@@ -372,7 +444,12 @@
         "cap": { "type": "string", "enum": ["butt", "round", "square"] },
         "join": { "type": "string", "enum": ["miter", "round", "bevel"] },
         "opacity": { "type": "number" },
-        "visible": { "type": "boolean", "description": "`false` hides the stroke." }
+        "visible": { "type": "boolean", "description": "`false` hides the stroke." },
+        "startArrow": {
+          "$ref": "#/definitions/ArrowSpec",
+          "description": "Arrow head at the start / end of open lines (FO-27/28)."
+        },
+        "endArrow": { "$ref": "#/definitions/ArrowSpec" }
       },
       "additionalProperties": false,
       "description": "Stroke (outline / line) style."
@@ -388,6 +465,20 @@
         { "type": "array", "items": { "type": "number" } }
       ],
       "description": "Named dash presets (Excel names) or an explicit dash array in px."
+    },
+    "ArrowSpec": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["none", "arrow", "open", "stealth", "diamond", "oval"]
+        },
+        "width": { "type": "string", "enum": ["sm", "med", "lg"] },
+        "length": { "type": "string", "enum": ["sm", "med", "lg"] }
+      },
+      "required": ["type"],
+      "additionalProperties": false,
+      "description": "Line arrow head (FO-27/28). Sizes are multiples of the line width: small 2, medium 3, large 5."
     },
     "MarkerSpec": {
       "type": "object",
@@ -448,6 +539,16 @@
       "additionalProperties": false,
       "description": "Drop shadow."
     },
+    "GlowSpec": {
+      "type": "object",
+      "properties": {
+        "color": { "type": "string" },
+        "size": { "type": "number", "description": "Glow size in px." },
+        "opacity": { "type": "number" }
+      },
+      "additionalProperties": false,
+      "description": "Glow (FO-44), approximated by a centred blurred shadow in the glow colour."
+    },
     "SpacingSpec": {
       "anyOf": [
         { "type": "number" },
@@ -465,13 +566,57 @@
       "description": "Padding/margin: a single number or per side."
     },
     "ChartTypeId": {
-      "anyOf": [{ "$ref": "#/definitions/CoreChartType" }, { "type": "string" }],
-      "description": "Chart type id: a core type or any registered plugin id (pie, doughnut, histogram …)."
+      "anyOf": [
+        { "$ref": "#/definitions/CoreChartType" },
+        { "$ref": "#/definitions/FamilyChartType" },
+        { "type": "string" }
+      ],
+      "description": "Chart type id: a core type, a family type or any registered plugin id."
     },
     "CoreChartType": {
       "type": "string",
       "enum": ["column", "bar", "line", "area", "scatter", "shadedGap"],
       "description": "Chart types implemented by the core engine. Plugins may register more ids (any string)."
+    },
+    "FamilyChartType": {
+      "type": "string",
+      "enum": [
+        "pie",
+        "doughnut",
+        "pieOfPie",
+        "barOfPie",
+        "bubble",
+        "radar",
+        "heatmap",
+        "severityHeatmap",
+        "calendarHeatmap",
+        "contour",
+        "stock",
+        "histogram",
+        "pareto",
+        "boxWhisker",
+        "waterfall",
+        "funnel",
+        "treemap",
+        "sunburst",
+        "sCurve",
+        "variance",
+        "dumbbell",
+        "lollipop",
+        "bullet",
+        "capacityDemand",
+        "gantt",
+        "sankey",
+        "marimekko",
+        "slope",
+        "controlChart",
+        "sparkline",
+        "kpi",
+        "table",
+        "pivot",
+        "gapColumns"
+      ],
+      "description": "Chart types added by the family plugins (stream 3)."
     },
     "ChartVariant": {
       "type": "string",
@@ -525,6 +670,20 @@
         "volume": { "$ref": "#/definitions/FieldRef" },
         "start": { "$ref": "#/definitions/FieldRef" },
         "end": { "$ref": "#/definitions/FieldRef" },
+        "hierarchy": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FieldRef" },
+          "description": "Hierarchy levels, outermost first (treemap, sunburst, Sankey paths)."
+        },
+        "source": {
+          "$ref": "#/definitions/FieldRef",
+          "description": "Sankey link source / target nodes."
+        },
+        "target": { "$ref": "#/definitions/FieldRef" },
+        "xGroup": {
+          "$ref": "#/definitions/FieldRef",
+          "description": "Outer level of multi-level category labels (EL-28): categories are grouped by this field."
+        },
         "aggregate": {
           "$ref": "#/definitions/AggregateOp",
           "description": "How duplicate (series, x) rows are combined. Default `sum`."
@@ -609,6 +768,10 @@
           "enum": ["all", "first", "last", "minMax"],
           "description": "Selective labelling: every point, only the last/first point, or min & max."
         },
+        "shape": {
+          "$ref": "#/definitions/DataLabelShape",
+          "description": "Label box shape (EL-78): rectangles and callouts whose wedge points at the data point."
+        },
         "style": { "$ref": "#/definitions/ElementStyle" }
       },
       "additionalProperties": false,
@@ -641,6 +804,19 @@
         "right"
       ],
       "description": "Data label placement (Excel names). `auto` = best fit for the chart type."
+    },
+    "DataLabelShape": {
+      "type": "string",
+      "enum": [
+        "rect",
+        "roundRect",
+        "ellipse",
+        "wedgeRect",
+        "wedgeRoundRect",
+        "wedgeEllipse",
+        "lineCallout"
+      ],
+      "description": "Data label box shapes (EL-78, a subset of Excel's callout shapes)."
     },
     "TrendlineSpec": {
       "type": "object",
@@ -709,7 +885,16 @@
       "properties": {
         "match": { "$ref": "#/definitions/PointMatch" },
         "style": { "$ref": "#/definitions/ElementStyle" },
-        "dataLabel": { "$ref": "#/definitions/DataLabelsSpec" }
+        "dataLabel": { "$ref": "#/definitions/DataLabelsSpec" },
+        "explosion": {
+          "type": "number",
+          "description": "Pie/doughnut point explosion in % of the radius (CO-21)."
+        },
+        "secondPlot": {
+          "type": "boolean",
+          "description": "Pie-of-pie / bar-of-pie custom split: the point belongs to the second plot (CO-33)."
+        },
+        "total": { "type": "boolean", "description": "Waterfall: the point is a total (CO-70)." }
       },
       "required": ["match"],
       "additionalProperties": false,
@@ -1319,7 +1504,37 @@
         "line": { "$ref": "#/definitions/LineOptions" },
         "area": { "$ref": "#/definitions/AreaOptions" },
         "scatter": { "$ref": "#/definitions/ScatterOptions" },
-        "shadedGap": { "$ref": "#/definitions/ShadedGapOptions" }
+        "shadedGap": { "$ref": "#/definitions/ShadedGapOptions" },
+        "pie": { "$ref": "#/definitions/PieOptions" },
+        "bubble": { "$ref": "#/definitions/BubbleOptions" },
+        "radar": { "$ref": "#/definitions/RadarOptions" },
+        "heatmap": { "$ref": "#/definitions/HeatmapOptions" },
+        "contour": { "$ref": "#/definitions/ContourOptions" },
+        "stock": { "$ref": "#/definitions/StockOptions" },
+        "histogram": { "$ref": "#/definitions/HistogramOptions" },
+        "pareto": { "$ref": "#/definitions/ParetoOptions" },
+        "boxWhisker": { "$ref": "#/definitions/BoxWhiskerOptions" },
+        "waterfall": { "$ref": "#/definitions/WaterfallOptions" },
+        "funnel": { "$ref": "#/definitions/FunnelOptions" },
+        "treemap": { "$ref": "#/definitions/TreemapOptions" },
+        "sunburst": { "$ref": "#/definitions/SunburstOptions" },
+        "sCurve": { "$ref": "#/definitions/SCurveOptions" },
+        "variance": { "$ref": "#/definitions/VarianceOptions" },
+        "gapColumns": { "$ref": "#/definitions/GapColumnsOptions" },
+        "dumbbell": { "$ref": "#/definitions/DumbbellOptions" },
+        "lollipop": { "$ref": "#/definitions/LollipopOptions" },
+        "bullet": { "$ref": "#/definitions/BulletOptions" },
+        "capacityDemand": { "$ref": "#/definitions/CapacityDemandOptions" },
+        "facet": { "$ref": "#/definitions/FacetOptions" },
+        "gantt": { "$ref": "#/definitions/GanttOptions" },
+        "sankey": { "$ref": "#/definitions/SankeyOptions" },
+        "marimekko": { "$ref": "#/definitions/MarimekkoOptions" },
+        "slope": { "$ref": "#/definitions/SlopeOptions" },
+        "controlChart": { "$ref": "#/definitions/ControlChartOptions" },
+        "sparkline": { "$ref": "#/definitions/SparklineOptions" },
+        "kpi": { "$ref": "#/definitions/KpiOptions" },
+        "table": { "$ref": "#/definitions/TableOptions" },
+        "pivot": { "$ref": "#/definitions/PivotOptions" }
       },
       "additionalProperties": {},
       "description": "Type-specific options. Plugins read their own key."
@@ -1339,6 +1554,14 @@
         "varyColors": {
           "type": "boolean",
           "description": "One colour per point (single-series charts)."
+        },
+        "invertIfNegative": {
+          "type": "boolean",
+          "description": "Negative bars use `invertColor` (CO-04)."
+        },
+        "invertColor": {
+          "type": "string",
+          "description": "Fill of inverted (negative) bars; default the background colour with a series-colour outline."
         }
       },
       "additionalProperties": false,
@@ -1435,6 +1658,910 @@
       },
       "additionalProperties": false,
       "description": "Gap bars on the secondary axis."
+    },
+    "PieOptions": {
+      "type": "object",
+      "properties": {
+        "firstSliceAngle": {
+          "type": "number",
+          "description": "Angle of the first slice in degrees, clockwise from 12 o'clock (CO-20). Default 0."
+        },
+        "explosion": {
+          "type": "number",
+          "description": "Explosion of every slice in % of the radius (CO-21, CT-28). Per-point: `series[].points[].explosion`."
+        },
+        "holeSize": {
+          "type": "number",
+          "description": "Doughnut hole size in % of the radius, 10..90 (CO-22). Default 75."
+        },
+        "varyColors": {
+          "type": "boolean",
+          "description": "One colour per slice (CO-03). Default true."
+        },
+        "splitBy": {
+          "type": "string",
+          "enum": ["position", "value", "percent", "custom"],
+          "description": "Pie-of-pie / bar-of-pie: how points are split into the second plot (CO-30..33). Default `position`."
+        },
+        "splitValue": {
+          "type": "number",
+          "description": "`position`: last N points; `value`: values below x; `percent`: shares below x % (CO-30..32)."
+        },
+        "secondPlot": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/AxisValue" },
+          "description": "`custom`: categories that belong to the second plot (CO-33)."
+        },
+        "secondPlotSize": {
+          "type": "number",
+          "description": "Size of the second plot in % of the first, 5..200 (CO-35). Default 75."
+        },
+        "gapWidth": {
+          "type": "number",
+          "description": "Gap between the plots in % of the second plot's radius, 0..500 (CO-34). Default 100."
+        },
+        "seriesLines": {
+          "type": "boolean",
+          "description": "Series lines from the \"Other\" slice to the second plot (CO-36). Default true."
+        },
+        "otherLabel": {
+          "type": "string",
+          "description": "Label of the aggregated slice (CO-37). Default \"Other\"."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Pie, doughnut, pie-of-pie and bar-of-pie options (CT-26..32, CO-20..37)."
+    },
+    "BubbleOptions": {
+      "type": "object",
+      "properties": {
+        "scale": {
+          "type": "number",
+          "description": "Bubble size scale in %, 0..300. Default 100."
+        },
+        "sizeRepresents": {
+          "type": "string",
+          "enum": ["area", "width"],
+          "description": "The size field maps to the bubble area (default) or its width."
+        },
+        "showNegative": {
+          "type": "boolean",
+          "description": "Draw bubbles with a negative size (outline only). Default false."
+        },
+        "largestFirst": {
+          "type": "boolean",
+          "description": "Draw larger bubbles first so small ones stay visible. Default false (data order, Excel)."
+        },
+        "shaded": {
+          "type": "boolean",
+          "description": "Shaded-sphere look (radial gradient, CT-39 \"3-D bubble\")."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Bubble options (CT-38/39, AL-22)."
+    },
+    "RadarOptions": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "type": "string",
+          "enum": ["lines", "markers", "filled"],
+          "description": "`lines` (CT-40), `markers` (CT-41) or `filled` (CT-42). Default `lines`."
+        },
+        "fillOpacity": {
+          "type": "number",
+          "description": "Fill opacity of filled radars. Default 0.35."
+        },
+        "gridShape": {
+          "type": "string",
+          "enum": ["polygon", "circle"],
+          "description": "Gridlines as polygons (Excel) or circles. Default `polygon`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Radar options (CT-40..42, AL-23)."
+    },
+    "HeatmapOptions": {
+      "type": "object",
+      "properties": {
+        "colorScale": {
+          "type": "string",
+          "enum": ["sequential", "diverging", "ordinal", "bands"],
+          "description": "Colour mapping. Default `sequential` (`diverging` when values have both signs)."
+        },
+        "colors": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Ramp colours (low → high) overriding the theme ramp."
+        },
+        "midpoint": { "type": "number", "description": "Diverging midpoint. Default 0." },
+        "min": { "type": "number", "description": "Fixed domain." },
+        "max": { "type": "number" },
+        "bandUnit": {
+          "type": "number",
+          "description": "Band width (`bands`: one colour per value-axis major unit, CO-60)."
+        },
+        "ordinal": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/OrdinalColor" },
+          "description": "Ordinal colours (check-severity heatmap)."
+        },
+        "cellLabels": {
+          "type": "boolean",
+          "description": "Write the value in each cell. Default false (true for ordinal scales)."
+        },
+        "numberFormat": { "type": "string" },
+        "cellGap": { "type": "number", "description": "Gap between cells in px. Default 1." },
+        "monthSeparators": {
+          "type": "boolean",
+          "description": "Calendar heatmap: month separators. Default true."
+        },
+        "aggregate": {
+          "$ref": "#/definitions/AggregateOp",
+          "description": "Calendar heatmap: aggregate per day. Default `sum`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Heatmap options (BX-34..36, CT-43, CO-60); also used by the calendar and severity heatmaps and contours."
+    },
+    "OrdinalColor": {
+      "type": "object",
+      "properties": {
+        "value": { "$ref": "#/definitions/CellValue" },
+        "color": { "type": "string" },
+        "label": { "type": "string" }
+      },
+      "required": ["value", "color"],
+      "additionalProperties": false,
+      "description": "One ordinal colour of a heatmap (severity levels)."
+    },
+    "ContourOptions": {
+      "type": "object",
+      "properties": {
+        "thresholds": {
+          "type": "array",
+          "items": { "type": "number" },
+          "description": "Explicit thresholds; default from `majorUnit` or ≈ 6 nice steps."
+        },
+        "majorUnit": { "type": "number" },
+        "filled": {
+          "type": "boolean",
+          "description": "Filled bands (contour, CT-45). Default true. `false` = wireframe isolines (CT-46)."
+        },
+        "lines": { "type": "boolean", "description": "Draw isolines. Default true." }
+      },
+      "additionalProperties": false,
+      "description": "Contour options (CT-43..46, AL-24)."
+    },
+    "StockOptions": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["hlc", "ohlc"],
+          "description": "High-low-close or open-high-low-close (candlestick). Default `ohlc` when `open` is bound."
+        },
+        "gapWidth": {
+          "type": "number",
+          "description": "Up/down bar gap width 0..500 % (CO-61). Default 150."
+        },
+        "upColor": {
+          "type": "string",
+          "description": "Up bar (close > open) and down bar fills (CO-62)."
+        },
+        "downColor": { "type": "string" },
+        "highLowLines": { "type": "boolean", "description": "High-low lines. Default true." },
+        "volume": {
+          "type": "object",
+          "properties": {
+            "visible": { "type": "boolean" },
+            "color": { "type": "string" },
+            "gapWidth": { "type": "number" }
+          },
+          "additionalProperties": false,
+          "description": "Volume columns on the secondary axis (CT-49/50), when `volume` is bound. Default true."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Stock options (CT-47..50, CO-61/62)."
+    },
+    "HistogramOptions": {
+      "type": "object",
+      "properties": {
+        "binning": {
+          "type": "string",
+          "enum": ["auto", "category", "width", "count"],
+          "description": "`auto` (Scott's rule), `category` (sum per category), `width` or `count`. Default `auto` (`category` for text x)."
+        },
+        "binWidth": { "type": "number" },
+        "binCount": { "type": "number" },
+        "overflow": { "type": "number", "description": "Overflow bin: values > x (CO-44)." },
+        "underflow": { "type": "number", "description": "Underflow bin: values ≤ x (CO-45)." },
+        "gapWidth": {
+          "type": "number",
+          "description": "Gap width 0..500 %. Default 6 (histogram) / 6 (Pareto)."
+        },
+        "labelFormat": {
+          "type": "string",
+          "description": "Number format of the bin edges in labels."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Histogram binning (CO-40..47, AL-30)."
+    },
+    "ParetoOptions": {
+      "type": "object",
+      "properties": {
+        "binning": {
+          "type": "string",
+          "enum": ["auto", "category", "width", "count"],
+          "description": "`auto` (Scott's rule), `category` (sum per category), `width` or `count`. Default `auto` (`category` for text x)."
+        },
+        "binWidth": { "type": "number" },
+        "binCount": { "type": "number" },
+        "overflow": { "type": "number", "description": "Overflow bin: values > x (CO-44)." },
+        "underflow": { "type": "number", "description": "Underflow bin: values ≤ x (CO-45)." },
+        "gapWidth": {
+          "type": "number",
+          "description": "Gap width 0..500 %. Default 6 (histogram) / 6 (Pareto)."
+        },
+        "labelFormat": {
+          "type": "string",
+          "description": "Number format of the bin edges in labels."
+        },
+        "lineColor": { "type": "string", "description": "Cumulative-% line colour." },
+        "markers": {
+          "type": "boolean",
+          "description": "Markers on the cumulative line. Default true."
+        },
+        "cumulativeLabel": {
+          "type": "string",
+          "description": "Label of the cumulative series. Default \"Cumulative %\"."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Pareto options (CT-52, AL-31, CO-48)."
+    },
+    "BoxWhiskerOptions": {
+      "type": "object",
+      "properties": {
+        "quartileMethod": {
+          "type": "string",
+          "enum": ["exclusive", "inclusive"],
+          "description": "Quartile method (CO-54). Default `exclusive` (Excel)."
+        },
+        "showMean": { "type": "boolean", "description": "Mean markers (CO-52). Default true." },
+        "showMeanLine": {
+          "type": "boolean",
+          "description": "Mean line across categories (CO-53). Default false."
+        },
+        "showOutliers": {
+          "type": "boolean",
+          "description": "Outlier points (CO-51). Default true."
+        },
+        "showInnerPoints": {
+          "type": "boolean",
+          "description": "Inner points (CO-50). Default false."
+        },
+        "jitter": {
+          "type": "number",
+          "description": "Deterministic jitter of inner points as a fraction of the box width (BX-96). Default 0."
+        },
+        "whiskers": {
+          "type": "string",
+          "enum": ["tukey", "minMax"],
+          "description": "Whisker rule: 1.5 IQR fences (Excel) or min–max (BX-96). Default `tukey`."
+        },
+        "gapWidth": { "type": "number", "description": "Gap width (CO-55). Default 100." }
+      },
+      "additionalProperties": false,
+      "description": "Box & whisker options (CT-53, CO-50..56, AL-32/33, BX-96)."
+    },
+    "WaterfallOptions": {
+      "type": "object",
+      "properties": {
+        "totals": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/AxisValue" },
+          "description": "Categories set as total (CO-70)."
+        },
+        "totalField": {
+          "$ref": "#/definitions/FieldRef",
+          "description": "Boolean field marking total rows (alternative to `totals`)."
+        },
+        "connectors": {
+          "type": "boolean",
+          "description": "Connector lines (CO-71). Default true."
+        },
+        "gapWidth": { "type": "number", "description": "Gap width (CO-72). Default 50." },
+        "increaseColor": {
+          "type": "string",
+          "description": "Increase / decrease / total colours (CO-73)."
+        },
+        "decreaseColor": { "type": "string" },
+        "totalColor": { "type": "string" },
+        "increaseLabel": { "type": "string", "description": "Legend labels." },
+        "decreaseLabel": { "type": "string" },
+        "totalLabel": { "type": "string" }
+      },
+      "additionalProperties": false,
+      "description": "Waterfall options (CT-54, CO-70..73, AL-34)."
+    },
+    "FunnelOptions": {
+      "type": "object",
+      "properties": {
+        "gapWidth": { "type": "number", "description": "Gap width 0..500 %. Default 6." },
+        "labels": {
+          "type": "string",
+          "enum": ["value", "percentOfFirst", "percentOfPrevious", "none"],
+          "description": "Value labels inside the bars. Default `value`."
+        },
+        "varyColors": {
+          "type": "boolean",
+          "description": "Vary colours by point. Default false (Excel: one colour)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Funnel options (CT-55, CO-80)."
+    },
+    "TreemapOptions": {
+      "type": "object",
+      "properties": {
+        "labels": {
+          "type": "string",
+          "enum": ["none", "overlapping", "banner"],
+          "description": "Parent label style (CO-90). Default `overlapping`."
+        },
+        "colorByParent": {
+          "type": "boolean",
+          "description": "Colour by top-level branch (CO-91). Default true."
+        },
+        "padding": { "type": "number", "description": "Gap between tiles in px. Default 1." },
+        "showValues": {
+          "type": "boolean",
+          "description": "Show the value under each leaf label. Default true."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Treemap options (CT-56, CO-90/91, AL-35)."
+    },
+    "SunburstOptions": {
+      "type": "object",
+      "properties": {
+        "holeSize": {
+          "type": "number",
+          "description": "Inner hole in % of the radius. Default 15."
+        },
+        "colorByParent": { "type": "boolean" },
+        "labels": { "type": "boolean", "description": "Label segments that fit. Default true." },
+        "startAngle": {
+          "type": "number",
+          "description": "First segment angle, degrees clockwise from 12 o'clock. Default 0."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Sunburst options (CT-57, AL-36)."
+    },
+    "SCurveOptions": {
+      "type": "object",
+      "properties": {
+        "cumulative": {
+          "type": "boolean",
+          "description": "Accumulate the bound weekly values (BX-20). Default false (values are already cumulative)."
+        },
+        "target": {
+          "type": "number",
+          "description": "Target total (BAC) the forecast runs to. Default: the last value of the second series, else none."
+        },
+        "series": {
+          "type": "string",
+          "description": "Series key forecast (default: the last series)."
+        },
+        "dataDate": {
+          "$ref": "#/definitions/AxisValue",
+          "description": "Data date (forecast start). Default: the last defined point."
+        },
+        "recentPeriods": {
+          "type": "number",
+          "description": "Recent periods k for the recent-rate forecast (BX-21). Default 4."
+        },
+        "recentRate": {
+          "type": "boolean",
+          "description": "Straight-line forecast from the recent rate. Default true."
+        },
+        "chosenRate": { "type": "number", "description": "User-chosen rate per period (BX-22)." },
+        "cone": {
+          "type": "object",
+          "properties": {
+            "visible": { "type": "boolean" },
+            "mode": { "type": "string", "enum": ["rollingMinMax", "percent"] },
+            "percent": { "type": "number" },
+            "color": { "type": "string" },
+            "opacity": { "type": "number" }
+          },
+          "additionalProperties": false,
+          "description": "Forecast cone (BX-23): min/max of the rolling-k rate, or ± percent of the recent rate."
+        },
+        "completionLabels": {
+          "type": "boolean",
+          "description": "Label completion dates. Default true."
+        },
+        "maxPeriods": {
+          "type": "number",
+          "description": "Maximum forecast length in periods. Default 520."
+        }
+      },
+      "additionalProperties": false,
+      "description": "S-curve forecast options (BX-20..23)."
+    },
+    "VarianceOptions": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "type": "string",
+          "description": "Plan series key (default first measure) and actual series key (default second)."
+        },
+        "actual": { "type": "string" },
+        "display": {
+          "type": "string",
+          "enum": ["bars", "arrows"],
+          "description": "Difference as bars or as arrows from plan to actual. Default `bars`."
+        },
+        "polarity": {
+          "type": "string",
+          "enum": ["higherIsBetter", "lowerIsBetter"],
+          "description": "Higher actual is good (green) or bad. Default `higherIsBetter`."
+        },
+        "positiveColor": { "type": "string" },
+        "negativeColor": { "type": "string" },
+        "showPercent": {
+          "type": "boolean",
+          "description": "Show the variance % in the labels. Default true."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Variance options (BX-24)."
+    },
+    "GapColumnsOptions": {
+      "type": "object",
+      "properties": {
+        "planned": {
+          "type": "string",
+          "description": "Planned series key (default first measure) and actual (default second)."
+        },
+        "actual": { "type": "string" },
+        "plannedAheadColor": {
+          "type": "string",
+          "description": "Colour where planned > actual (default `#70AD47`) and where actual > planned (default `#E53935`)."
+        },
+        "actualAheadColor": { "type": "string" },
+        "plannedAheadLabel": { "type": "string" },
+        "actualAheadLabel": { "type": "string" },
+        "gapWidth": { "type": "number", "description": "Gap width of the columns (default 70)." },
+        "markers": { "type": "boolean" }
+      },
+      "additionalProperties": false,
+      "description": "Cumulative gap-columns options – the workbook's K4 S-code chart (`options.gapColumns`)."
+    },
+    "DumbbellOptions": {
+      "type": "object",
+      "properties": {
+        "a": { "type": "string" },
+        "b": { "type": "string" },
+        "colorByDirection": {
+          "type": "boolean",
+          "description": "Colour the connector by direction (b > a). Default true."
+        },
+        "dotSize": { "type": "number" }
+      },
+      "additionalProperties": false,
+      "description": "Dumbbell options (BX-25)."
+    },
+    "LollipopOptions": {
+      "type": "object",
+      "properties": { "dotSize": { "type": "number" }, "stemWidth": { "type": "number" } },
+      "additionalProperties": false,
+      "description": "Lollipop options (BX-26)."
+    },
+    "BulletOptions": {
+      "type": "object",
+      "properties": {
+        "ranges": {
+          "type": "array",
+          "items": { "type": "number" },
+          "description": "Qualitative range limits (ascending), shared by all rows."
+        },
+        "rangeFields": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FieldRef" },
+          "description": "Fields holding per-row range limits (ascending)."
+        },
+        "target": {
+          "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/FieldRef" }],
+          "description": "Target: a constant or a field (comparative measure tick)."
+        },
+        "rangeColors": { "type": "array", "items": { "type": "string" } },
+        "measureColor": { "type": "string" },
+        "targetColor": { "type": "string" },
+        "orientation": {
+          "type": "string",
+          "enum": ["horizontal", "vertical"],
+          "description": "Default horizontal (rows); `vertical` = columns."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Bullet chart options (BX-27)."
+    },
+    "CapacityDemandOptions": {
+      "type": "object",
+      "properties": {
+        "capacity": {
+          "type": "string",
+          "description": "Capacity series key (drawn as a line). Default: measure/semantic `capacity`."
+        },
+        "backlog": {
+          "type": "string",
+          "description": "Backlog series key (line on the secondary axis). Default: any y2 measure."
+        },
+        "overColor": {
+          "type": "string",
+          "description": "Fill for the part of a demand column above capacity. Default theme negative (red)."
+        },
+        "shadeArea": {
+          "type": "boolean",
+          "description": "Shade the area between demand and capacity where demand exceeds it. Default false."
+        },
+        "overLabel": {
+          "type": "string",
+          "description": "Legend label for the over-capacity fill. Default \"Over capacity\"."
+        },
+        "gapWidth": { "type": "number" }
+      },
+      "additionalProperties": false,
+      "description": "Capacity vs demand options (BX-28/29)."
+    },
+    "FacetOptions": {
+      "type": "object",
+      "properties": {
+        "columns": { "type": "number", "description": "Columns in the grid (default ≈ √n)." },
+        "scales": {
+          "type": "string",
+          "enum": ["shared", "independent", "sharedX", "sharedY"],
+          "description": "Shared or independent scales. Default `shared`."
+        },
+        "gap": { "type": "number", "description": "Gap between panels in px. Default 12." },
+        "titles": { "type": "boolean", "description": "Panel titles. Default true." },
+        "order": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/CellValue" },
+          "description": "Panel order (facet values); others follow in data order."
+        },
+        "maxPanels": { "type": "number", "description": "Maximum panels (default 48)." }
+      },
+      "additionalProperties": false,
+      "description": "Small multiples / trellis (BX-37), active when `encodings.facet` is bound."
+    },
+    "GanttOptions": {
+      "type": "object",
+      "properties": {
+        "dataDate": {
+          "$ref": "#/definitions/AxisValue",
+          "description": "Data-date line (ISO date or epoch ms)."
+        },
+        "remainingStart": {
+          "$ref": "#/definitions/FieldRef",
+          "description": "Remaining-work bars from these fields (planned bars use `start`/`end`)."
+        },
+        "remainingEnd": { "$ref": "#/definitions/FieldRef" },
+        "float": {
+          "$ref": "#/definitions/FieldRef",
+          "description": "Total float in days (shaded after the finish)."
+        },
+        "milestone": {
+          "$ref": "#/definitions/FieldRef",
+          "description": "Boolean field flagging milestones (zero-duration activities are milestones too)."
+        },
+        "group": {
+          "$ref": "#/definitions/FieldRef",
+          "description": "WBS / group field: group header rows."
+        },
+        "plannedColor": { "type": "string" },
+        "remainingColor": { "type": "string" },
+        "floatColor": { "type": "string" },
+        "milestoneColor": { "type": "string" },
+        "barSize": {
+          "type": "number",
+          "description": "Bar thickness as a fraction of the row. Default 0.6."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Gantt / timeline options (BX-32)."
+    },
+    "SankeyOptions": {
+      "type": "object",
+      "properties": {
+        "nodeWidth": { "type": "number" },
+        "nodePadding": { "type": "number" },
+        "iterations": {
+          "type": "number",
+          "description": "Relaxation iterations (Gauss–Seidel). Default 32."
+        },
+        "linkOpacity": { "type": "number" },
+        "linkColor": {
+          "type": "string",
+          "description": "Link colour: from the source node, the target node, or a fixed colour. Default `source`."
+        },
+        "labels": { "type": "boolean", "description": "Node labels. Default true." },
+        "showValues": {
+          "type": "boolean",
+          "description": "Show node values in labels. Default true."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Sankey options (BX-33). Links come from `encodings.source/target` + `y`, or consecutive `hierarchy` levels."
+    },
+    "MarimekkoOptions": {
+      "type": "object",
+      "properties": {
+        "showTotals": { "type": "boolean", "description": "Totals above columns. Default true." },
+        "showPercent": {
+          "type": "boolean",
+          "description": "Share labels inside segments. Default true."
+        },
+        "gap": { "type": "number", "description": "Gap between columns in px. Default 1." }
+      },
+      "additionalProperties": false,
+      "description": "Marimekko options (BX-31)."
+    },
+    "SlopeOptions": {
+      "type": "object",
+      "properties": {
+        "labels": { "type": "string", "enum": ["both", "start", "end", "none"] },
+        "showValues": { "type": "boolean" },
+        "colorByDirection": {
+          "type": "boolean",
+          "description": "Colour lines by direction (up/down) instead of by series. Default false."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Slope chart options (BX-30)."
+    },
+    "ControlChartOptions": {
+      "type": "object",
+      "properties": {
+        "sigma": {
+          "type": "string",
+          "enum": ["movingRange", "sampleSd"],
+          "description": "σ estimate: XmR moving range (default) or sample standard deviation."
+        },
+        "bands": {
+          "type": "array",
+          "items": { "type": "number" },
+          "description": "Band multiples. Default [1, 2, 3]."
+        },
+        "rules": {
+          "anyOf": [
+            { "type": "string", "const": "westernElectric" },
+            { "type": "string", "const": "nelson" },
+            { "type": "string", "const": "none" },
+            { "type": "array", "items": { "$ref": "#/definitions/ControlRuleId" } }
+          ],
+          "description": "Rule set or explicit rule ids. Default `westernElectric`."
+        },
+        "baseline": {
+          "type": "object",
+          "properties": { "from": { "type": "number" }, "to": { "type": "number" } },
+          "additionalProperties": false,
+          "description": "Limits computed from a baseline window of point indices [from, to] (frozen limits)."
+        },
+        "violationColor": { "type": "string" }
+      },
+      "additionalProperties": false,
+      "description": "Control chart options (BX-38/39, AL-90/91)."
+    },
+    "ControlRuleId": {
+      "type": "string",
+      "enum": ["WE1", "WE2", "WE3", "WE4", "N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8"],
+      "description": "Control-chart rule ids (AL-91)."
+    },
+    "SparklineOptions": {
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["line", "column", "winLoss"] },
+        "markers": {
+          "type": "object",
+          "properties": {
+            "high": { "type": "boolean" },
+            "low": { "type": "boolean" },
+            "first": { "type": "boolean" },
+            "last": { "type": "boolean" },
+            "negative": { "type": "boolean" },
+            "all": { "type": "boolean" }
+          },
+          "additionalProperties": false,
+          "description": "Marker points (Excel sparkline options)."
+        },
+        "highColor": { "type": "string" },
+        "lowColor": { "type": "string" },
+        "negativeColor": { "type": "string" },
+        "axis": { "type": "boolean", "description": "Draw the zero axis. Default false." },
+        "min": {
+          "type": "number",
+          "description": "Fixed value domain (shared axis across sparklines)."
+        },
+        "max": { "type": "number" }
+      },
+      "additionalProperties": false,
+      "description": "Sparkline options (BX-40)."
+    },
+    "KpiOptions": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "enum": ["last", "sum", "mean"],
+          "description": "Headline value: the last point (default), the sum or the mean of the series."
+        },
+        "comparison": {
+          "anyOf": [
+            { "type": "string", "const": "previous" },
+            { "type": "string", "const": "first" },
+            { "type": "number" }
+          ],
+          "description": "Comparison: previous point (default), first point or a fixed number."
+        },
+        "higherIsBetter": { "type": "boolean", "description": "Polarity. Default true." },
+        "thresholds": {
+          "type": "object",
+          "properties": { "good": { "type": "number" }, "bad": { "type": "number" } },
+          "additionalProperties": false,
+          "description": "Status thresholds on the headline value."
+        },
+        "sparkline": { "type": "boolean", "description": "Sparkline of the series. Default true." },
+        "numberFormat": { "type": "string" },
+        "deltaFormat": { "type": "string" },
+        "label": { "type": "string", "description": "Caption (default: the series label)." }
+      },
+      "additionalProperties": false,
+      "description": "KPI tile options (BX-41)."
+    },
+    "TableOptions": {
+      "type": "object",
+      "properties": {
+        "columns": { "type": "array", "items": { "$ref": "#/definitions/TableColumnSpec" } },
+        "totals": { "type": "boolean", "description": "Total row. Default false." },
+        "subtotalsBy": {
+          "$ref": "#/definitions/FieldRef",
+          "description": "Subtotal rows grouped by this field."
+        },
+        "scrollRow": {
+          "type": "number",
+          "description": "First body row shown below the frozen header (virtual scrolling). Default 0."
+        },
+        "zebra": { "type": "boolean", "description": "Zebra striping. Default true." },
+        "rowHeight": { "type": "number" }
+      },
+      "additionalProperties": false,
+      "description": "Table options (BX-55)."
+    },
+    "TableColumnSpec": {
+      "type": "object",
+      "properties": {
+        "field": { "$ref": "#/definitions/FieldRef" },
+        "label": { "type": "string" },
+        "numberFormat": { "type": "string" },
+        "align": { "type": "string", "enum": ["start", "center", "end"] },
+        "width": { "type": "number", "description": "Width in px (default: measured)." },
+        "conditional": { "$ref": "#/definitions/CellConditionalFormat" },
+        "total": {
+          "anyOf": [{ "$ref": "#/definitions/AggregateOp" }, { "type": "string", "const": "none" }],
+          "description": "Total row aggregate. Default `sum` for numbers, none for text."
+        }
+      },
+      "required": ["field"],
+      "additionalProperties": false,
+      "description": "A table column."
+    },
+    "CellConditionalFormat": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "colorScale" },
+            "colors": { "type": "array", "items": { "type": "string" } },
+            "min": { "$ref": "#/definitions/CfThreshold" },
+            "mid": { "$ref": "#/definitions/CfThreshold" },
+            "max": { "$ref": "#/definitions/CfThreshold" }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "dataBar" },
+            "color": { "type": "string" },
+            "negativeColor": { "type": "string" },
+            "gradient": { "type": "boolean" },
+            "axis": { "type": "string", "enum": ["auto", "midpoint", "none"] },
+            "barOnly": { "type": "boolean" },
+            "min": { "$ref": "#/definitions/CfThreshold" },
+            "max": { "$ref": "#/definitions/CfThreshold" }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "iconSet" },
+            "icons": {
+              "type": "string",
+              "enum": [
+                "arrows3",
+                "arrows4",
+                "arrows5",
+                "trafficLights3",
+                "flags3",
+                "symbols3",
+                "ratings5"
+              ]
+            },
+            "thresholds": {
+              "type": "array",
+              "items": { "type": "number" },
+              "description": "Percent thresholds (ascending), default 33/67 for 3 icons."
+            },
+            "reverse": { "type": "boolean" },
+            "iconOnly": { "type": "boolean" }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "Conditional formats (BX-57..59)."
+    },
+    "CfThreshold": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["min", "max", "number", "percent", "percentile"] },
+        "value": { "type": "number" }
+      },
+      "required": ["type"],
+      "additionalProperties": false,
+      "description": "Threshold of a conditional format (Excel rule types)."
+    },
+    "PivotOptions": {
+      "type": "object",
+      "properties": {
+        "rows": { "type": "array", "items": { "$ref": "#/definitions/FieldRef" } },
+        "columns": { "$ref": "#/definitions/FieldRef" },
+        "values": { "$ref": "#/definitions/FieldRef" },
+        "aggregate": {
+          "anyOf": [
+            { "$ref": "#/definitions/AggregateOp" },
+            { "type": "string", "const": "distinct" }
+          ]
+        },
+        "subtotals": { "type": "boolean" },
+        "grandTotals": { "type": "boolean" },
+        "conditional": { "$ref": "#/definitions/CellConditionalFormat" },
+        "sparkline": {
+          "anyOf": [
+            { "type": "boolean" },
+            { "type": "string", "const": "line" },
+            { "type": "string", "const": "column" },
+            { "type": "string", "const": "winLoss" }
+          ],
+          "description": "Sparkline cell per row across the column values."
+        },
+        "numberFormat": { "type": "string" },
+        "scrollRow": { "type": "number" },
+        "rowHeight": { "type": "number" }
+      },
+      "required": ["rows", "values"],
+      "additionalProperties": false,
+      "description": "Pivot table options (BX-56)."
     },
     "ChartStyleSpec": {
       "type": "object",
