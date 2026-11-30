@@ -1,13 +1,11 @@
 /**
- * Composes the worker's `EngineApi`:
+ * Composes the worker's `EngineApi` from the analysis packages:
  * - `@chartmaker/data-engine` → `DataEngine` (load, query, facets, teams, projects, overrides, export rows, bundles,
  *   P6 rows for rebalancing, check context for "only flagged" / rating filters),
- * - `@chartmaker/checks` → `runAllChecks(bundles, profile?, scope?)` – probed at runtime because that package is
- *   merged separately; until it exports `runAllChecks` the interim checks (integration/interimChecks.ts) run,
+ * - `@chartmaker/checks` → `runAllChecks(bundles, profile?, scope?)` on the ACTIVE source per role (one PvA/PSR
+ *   upload and one P6 upload – a Queries export or a Rebalancing workbook), so the same data loaded twice is never
+ *   counted twice,
  * - `@chartmaker/rebalance` → `runScenario` / `compareScenarios` on `DataEngine.toRebalanceData`.
- *
- * TODO(integration): when `@chartmaker/checks` is merged, import `runAllChecks` directly and delete the probe and the
- * interim checks.
  */
 import type {
   CheckRunSummary,
@@ -21,13 +19,32 @@ import type {
   ThresholdProfileBody,
 } from '@chartmaker/contracts';
 import { DataEngine } from '@chartmaker/data-engine';
-import * as checksModule from '@chartmaker/checks';
+import { runAllChecks as libraryRunAllChecks } from '@chartmaker/checks';
 import { compareScenarios, runScenario } from '@chartmaker/rebalance';
-import { runInterimChecks } from '../integration/interimChecks';
+import { roleOf, unitOf, type SourceRole } from './sources';
+
+export { roleOf, unitOf, type SourceRole };
+
+/**
+ * The bundles checks run on: per role, the upload containing the selected dataset, else the most recently loaded
+ * upload of that role.
+ */
+export function activeBundles(bundles: readonly DatasetBundle[], selection: Partial<Record<SourceRole, Id>> = {}): DatasetBundle[] {
+  const out: DatasetBundle[] = [];
+  for (const role of ['pva', 'p6'] as const) {
+    const ofRole = bundles.filter((b) => roleOf(b.meta.kind) === role);
+    if (!ofRole.length) continue;
+    const selected = ofRole.find((b) => b.meta.id === selection[role]);
+    const pick = selected ?? [...ofRole].sort((a, b) => (a.meta.uploadedAt < b.meta.uploadedAt ? -1 : a.meta.uploadedAt > b.meta.uploadedAt ? 1 : 0)).pop()!;
+    const unit = unitOf(pick.meta);
+    out.push(...ofRole.filter((b) => unitOf(b.meta) === unit));
+  }
+  return out;
+}
 
 /** What the worker is running (shown in Settings → Connection). */
 export interface EngineInfo {
-  /** True while the interim checks stand in for `@chartmaker/checks`. */
+  /** True when a stand-in replaces one of the packages (none today). */
   standIn: boolean;
   dataEngine: boolean;
   checks: boolean;
@@ -41,27 +58,26 @@ export type RunAllChecks = (
   scope?: FilterState,
 ) => CheckRunSummary | Promise<CheckRunSummary>;
 
-/** Finds `runAllChecks` (undefined until the checks package exports it). */
-export function probeChecks(ch: Record<string, unknown> = checksModule as Record<string, unknown>): RunAllChecks | undefined {
-  return typeof ch.runAllChecks === 'function' ? (ch.runAllChecks as RunAllChecks) : undefined;
-}
-
 /** The engine served by the worker, plus `engineInfo()`. */
-export type WorkerEngine = EngineApi & { engineInfo(): Promise<EngineInfo> };
+export type WorkerEngine = EngineApi & {
+  engineInfo(): Promise<EngineInfo>;
+  /** Selects the active dataset (its upload) per source role for checks and rebalancing. */
+  setActiveSources(selection: Partial<Record<SourceRole, Id>>): Promise<void>;
+};
 
 /** Builds the engine. */
-export function composeEngine(runAllChecks: RunAllChecks | undefined = probeChecks(), data: DataEngine = new DataEngine()): WorkerEngine {
+export function composeEngine(runAllChecks: RunAllChecks = libraryRunAllChecks, data: DataEngine = new DataEngine()): WorkerEngine {
+  let selection: Partial<Record<SourceRole, Id>> = {};
   /** The dataset whose P6 rows feed the model: the given one, else the newest dataset with assignments. */
   const rebalanceId = (id?: Id): Id => {
     if (id) return id;
-    const withAsg = data.getBundles().filter((b) => b.tables.fact_assignment?.length);
+    const withAsg = activeBundles(data.getBundles(), selection).filter((b) => b.tables.fact_assignment?.length);
     const last = withAsg[withAsg.length - 1];
     if (!last) throw new Error('Load a Rebalancing workbook or the P6 query export to run the model on your data.');
     return last.meta.id;
   };
   const runChecks = async (profile?: ThresholdProfileBody, filters?: FilterState): Promise<CheckRunSummary> => {
-    const bundles = data.getBundles();
-    const summary = runAllChecks ? await runAllChecks(bundles, profile, filters) : runInterimChecks(bundles, profile, filters);
+    const summary = await runAllChecks(activeBundles(data.getBundles(), selection), profile, filters);
     if (!filters) {
       // Feed badges and ratings back into the query layer ("only flagged", rating filter, facet dots).
       const findingsByCheck: Record<string, Record<string, 'info' | 'review' | 'high'>> = {};
@@ -94,6 +110,9 @@ export function composeEngine(runAllChecks: RunAllChecks | undefined = probeChec
       const d = data.toRebalanceData(rebalanceId(datasetId));
       return compareScenarios(inputs.map((i, k) => ({ name: `Scenario ${k + 1}`, result: runScenario(i, d, { lpCheck: false }) })));
     },
-    engineInfo: async () => ({ standIn: !runAllChecks, dataEngine: true, checks: !!runAllChecks, rebalance: true }),
+    engineInfo: async () => ({ standIn: false, dataEngine: true, checks: true, rebalance: true }),
+    async setActiveSources(sel) {
+      selection = { ...sel };
+    },
   };
 }

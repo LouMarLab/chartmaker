@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactElement } from 'react';
 import { ROUTES, useRouter } from '../router/router';
 import { useThemeStore } from '../theme/themeStore';
 import { KIND_LABELS, useSession } from '../state/sessionStore';
+import { roleOf, unitOf } from '../worker/sources';
 import { useDefinitions } from '../definitions/definitionsStore';
 import { Icon } from '../components/Icon';
 import { IconButton, Menu } from '../components/ui';
@@ -15,6 +16,7 @@ function DatasetSwitcher(): ReactElement {
   const datasets = useSession((s) => s.datasets);
   const active = useSession((s) => s.activeDatasetId);
   const setActive = useSession((s) => s.setActive);
+  const sources = useSession((s) => s.activeSources);
   return (
     <div className="row" style={{ gap: 6 }}>
       <label htmlFor="dataset-switcher" className="small muted">
@@ -22,11 +24,20 @@ function DatasetSwitcher(): ReactElement {
       </label>
       <select id="dataset-switcher" className="select sm" value={active ?? ''} onChange={(e) => void setActive(e.target.value)} disabled={datasets.length === 0} style={{ maxWidth: 260 }}>
         {datasets.length === 0 ? <option value="">No data loaded</option> : null}
-        {datasets.map((d) => (
-          <option key={d.id} value={d.id}>
-            {d.name} – {KIND_LABELS[d.kind]}
-          </option>
-        ))}
+        {(['pva', 'p6'] as const).map((role) => {
+          const list = datasets.filter((d) => roleOf(d.kind) === role);
+          if (!list.length) return null;
+          return (
+            <optgroup key={role} label={role === 'pva' ? 'Planned vs Actual / PSR' : 'P6 / rebalancing'}>
+              {list.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name} – {KIND_LABELS[d.kind]}
+                  {sources[role] && unitOf(d) === unitOf(datasets.find((x) => x.id === sources[role]) ?? d) ? ' (checked)' : ''}
+                </option>
+              ))}
+            </optgroup>
+          );
+        })}
       </select>
     </div>
   );

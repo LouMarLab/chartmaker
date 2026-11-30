@@ -3,7 +3,8 @@
  * admins), appearance (theme, motion, palette editor with contrast check), and connection / engine status.
  */
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
-import type { CheckSeverity, PreferencesBody, ThresholdProfileBody, ThresholdValue } from '@chartmaker/contracts';
+import type { CheckSeverity, PreferencesBody, ThresholdDef, ThresholdProfileBody, ThresholdValue } from '@chartmaker/contracts';
+import { CHECK_DEFINITIONS, WORKBOOK_DEFAULTS_PROFILE, defaultThresholds, validateProfile } from '@chartmaker/checks';
 import { useSession } from '../state/sessionStore';
 import { useThemeStore, type MotionPreference, type ThemePreference } from '../theme/themeStore';
 import { DARK, LIGHT, contrastRatio } from '../theme/tokens';
@@ -19,8 +20,43 @@ export function setThreshold(body: ThresholdProfileBody, checkId: string, key: s
   return { ...body, values: { ...body.values, [checkId]: { ...(body.values[checkId] ?? {}), [key]: value } } };
 }
 
+const GROUP_LABELS: Record<string, string> = { PVA: 'Planned vs Actual / PSR', P6: 'P6 assignments', H: 'P6 history', RB: 'Rebalancing data', X: 'Cross-dataset' };
+
+function ThresholdInput({ def, value, onChange, invalid }: { def: ThresholdDef; value: ThresholdValue; onChange(v: ThresholdValue): void; invalid?: string | undefined }): ReactElement {
+  const isList = Array.isArray(def.default);
+  const label = `${def.label}${def.unit && def.unit !== 'text' ? ` (${def.unit})` : ''}`;
+  return (
+    <label className="field" style={{ minWidth: 150, maxWidth: 220 }}>
+      <span className="xs muted" title={def.description}>
+        {label}
+      </span>
+      {def.options ? (
+        <select className="select sm" value={String(value)} onChange={(e) => onChange(e.target.value)}>
+          {def.options.map((o) => (
+            <option key={o}>{o}</option>
+          ))}
+        </select>
+      ) : (
+        <input
+          className="input sm"
+          type={typeof def.default === 'number' ? 'number' : 'text'}
+          step="any"
+          min={def.min}
+          max={def.max}
+          aria-invalid={invalid ? true : undefined}
+          value={Array.isArray(value) ? value.join(', ') : String(value)}
+          onChange={(e) => {
+            const raw = e.target.value;
+            onChange(typeof def.default === 'number' ? Number(raw) : isList ? raw.split(',').map((x) => x.trim()).filter(Boolean) : raw);
+          }}
+        />
+      )}
+      {invalid ? <span className="xs" style={{ color: 'var(--c-danger)' }}>{invalid}</span> : null}
+    </label>
+  );
+}
+
 function ProfileEditor(): ReactElement {
-  const checks = useSession((s) => s.checks);
   const profile = useSession((s) => s.profile);
   const setProfile = useSession((s) => s.setProfile);
   const user = useDefinitions((s) => s.user);
@@ -30,20 +66,23 @@ function ProfileEditor(): ReactElement {
   const [saved, setSaved] = useState<DefinitionRecord<ThresholdProfileBody>[]>([]);
   const [body, setBody] = useState<ThresholdProfileBody>(profile?.body ?? { values: {}, isTeamDefault: false });
   const [name, setName] = useState(profile?.name ?? 'My thresholds');
+  const [q, setQ] = useState('');
+  const [group, setGroup] = useState('PVA');
   useEffect(() => {
     void listDefinitions('checkProfile')
       .then((d) => setSaved(d as DefinitionRecord<ThresholdProfileBody>[]))
       .catch(() => undefined);
   }, [client, revision]);
-  const rows = useMemo(
-    () =>
-      (checks?.results ?? []).map((r) => ({
-        checkId: r.checkId,
-        thresholds: Object.entries(r.thresholdsUsed),
-      })),
-    [checks],
-  );
+  const defaults = useMemo(() => defaultThresholds(), []);
+  const issues = useMemo(() => validateProfile(body), [body]);
+  const issueOf = (checkId: string, key: string): string | undefined => issues.find((i) => i.checkId === checkId && i.key === key)?.message;
+  const shown = CHECK_DEFINITIONS.filter((d) => d.group === group && (!q || `${d.id} ${d.name} ${d.description}`.toLowerCase().includes(q.toLowerCase())));
+  const changed = Object.values(body.values).reduce((a, v) => a + Object.keys(v).length, 0);
   const saveProfile = async (asDefault: boolean): Promise<void> => {
+    if (issues.length) {
+      toast('warning', 'Fix the highlighted thresholds first', issues[0]!.message);
+      return;
+    }
     try {
       const existing = profile?.id ? saved.find((s) => s.id === profile.id) : undefined;
       const rec = existing
@@ -66,12 +105,13 @@ function ProfileEditor(): ReactElement {
         <select
           id="profile-pick"
           className="select"
-          value={profile?.id ?? ''}
+          value={profile?.id ?? WORKBOOK_DEFAULTS_PROFILE.id}
           onChange={(e) => {
             const p = saved.find((s) => s.id === e.target.value);
             if (!p) {
               void setProfile(null);
               setBody({ values: {}, isTeamDefault: false });
+              setName('My thresholds');
               return;
             }
             setBody(p.body);
@@ -79,7 +119,7 @@ function ProfileEditor(): ReactElement {
             void setProfile({ id: p.id, name: p.name, body: p.body });
           }}
         >
-          <option value="">Built-in defaults</option>
+          <option value={WORKBOOK_DEFAULTS_PROFILE.id}>{WORKBOOK_DEFAULTS_PROFILE.name} (built-in)</option>
           {saved.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
@@ -87,96 +127,97 @@ function ProfileEditor(): ReactElement {
             </option>
           ))}
         </select>
+        <span className="xs muted">
+          {CHECK_DEFINITIONS.length} checks · {changed} threshold(s) changed from the defaults
+        </span>
       </div>
-      {rows.length === 0 ? (
-        <p className="small muted">Load data to list the checks and their thresholds. Profiles store only the values you change.</p>
-      ) : (
-        <div className="table-wrap" tabIndex={0} style={{ maxHeight: 460 }}>
-          <table className="table">
-            <caption className="sr-only">Thresholds per check</caption>
-            <thead>
-              <tr>
-                <th scope="col">Check</th>
-                <th scope="col">On</th>
-                <th scope="col">Severity override</th>
-                <th scope="col">Thresholds</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => {
-                const disabled = body.disabledChecks?.includes(r.checkId) ?? false;
-                return (
-                  <tr key={r.checkId}>
-                    <td>{r.checkId}</td>
-                    <td>
-                      <input
-                        type="checkbox"
-                        aria-label={`${r.checkId} enabled`}
-                        checked={!disabled}
-                        onChange={(e) => {
-                          const set = new Set(body.disabledChecks ?? []);
-                          if (e.target.checked) set.delete(r.checkId);
-                          else set.add(r.checkId);
-                          setBody({ ...body, disabledChecks: [...set] });
-                        }}
-                      />
-                    </td>
-                    <td>
-                      <select
-                        className="select sm"
-                        aria-label={`${r.checkId} severity override`}
-                        value={body.severityOverrides?.[r.checkId] ?? ''}
-                        onChange={(e) => {
-                          const o = { ...(body.severityOverrides ?? {}) };
-                          if (e.target.value) o[r.checkId] = e.target.value as CheckSeverity;
-                          else delete o[r.checkId];
-                          setBody({ ...body, severityOverrides: o });
-                        }}
-                      >
-                        <option value="">As defined</option>
-                        <option value="info">Info</option>
-                        <option value="review">Review</option>
-                        <option value="high">High</option>
-                      </select>
-                    </td>
-                    <td>
-                      <div className="row">
-                        {r.thresholds.length === 0 ? <span className="xs muted">No thresholds</span> : null}
-                        {r.thresholds.map(([k, def]) => {
-                          const cur = body.values[r.checkId]?.[k] ?? def;
-                          const isNum = typeof def === 'number';
-                          return (
-                            <label key={k} className="field" style={{ minWidth: 110 }}>
-                              <span className="xs muted">{k}</span>
-                              <input
-                                className="input sm"
-                                type={isNum ? 'number' : 'text'}
-                                step="any"
-                                value={Array.isArray(cur) ? cur.join(', ') : String(cur)}
-                                onChange={(e) => {
-                                  const raw = e.target.value;
-                                  const v: ThresholdValue = isNum ? Number(raw) : Array.isArray(def) ? raw.split(',').map((s) => s.trim()).filter(Boolean) : raw;
-                                  setBody(setThreshold(body, r.checkId, k, v));
-                                }}
-                              />
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <div className="row">
+        <select className="select" aria-label="Check group" value={group} onChange={(e) => setGroup(e.target.value)}>
+          {Object.entries(GROUP_LABELS).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v} ({CHECK_DEFINITIONS.filter((d) => d.group === k).length})
+            </option>
+          ))}
+        </select>
+        <input className="input" type="search" placeholder="Search checks" aria-label="Search checks" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      <div className="table-wrap" tabIndex={0} style={{ maxHeight: 520 }}>
+        <table className="table">
+          <caption className="sr-only">Thresholds per check</caption>
+          <thead>
+            <tr>
+              <th scope="col">Check</th>
+              <th scope="col">On</th>
+              <th scope="col">Severity override</th>
+              <th scope="col">Thresholds</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((d) => {
+              const disabled = body.disabledChecks?.includes(d.id) ?? false;
+              return (
+                <tr key={d.id}>
+                  <td style={{ minWidth: 180 }}>
+                    <strong>{d.id}</strong> {d.name}
+                    <div className="xs muted">{d.description}</div>
+                  </td>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`${d.id} enabled`}
+                      checked={!disabled}
+                      onChange={(e) => {
+                        const set = new Set(body.disabledChecks ?? []);
+                        if (e.target.checked) set.delete(d.id);
+                        else set.add(d.id);
+                        setBody({ ...body, disabledChecks: [...set] });
+                      }}
+                    />
+                  </td>
+                  <td>
+                    <select
+                      className="select sm"
+                      aria-label={`${d.id} severity override`}
+                      value={body.severityOverrides?.[d.id] ?? ''}
+                      onChange={(e) => {
+                        const o = { ...(body.severityOverrides ?? {}) };
+                        if (e.target.value) o[d.id] = e.target.value as CheckSeverity;
+                        else delete o[d.id];
+                        setBody({ ...body, severityOverrides: o });
+                      }}
+                    >
+                      <option value="">As defined</option>
+                      <option value="info">Info</option>
+                      <option value="review">Review</option>
+                      <option value="high">High</option>
+                    </select>
+                  </td>
+                  <td>
+                    <div className="row" style={{ alignItems: 'flex-start' }}>
+                      {d.thresholds.length === 0 ? <span className="xs muted">No thresholds</span> : null}
+                      {d.thresholds.map((t) => (
+                        <ThresholdInput
+                          key={t.key}
+                          def={t}
+                          value={body.values[d.id]?.[t.key] ?? defaults[d.id]?.[t.key] ?? t.default}
+                          invalid={issueOf(d.id, t.key)}
+                          onChange={(v) => setBody(setThreshold(body, d.id, t.key, v))}
+                        />
+                      ))}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       <div className="row">
         <label htmlFor="profile-name" className="small muted">
           Profile name
         </label>
         <input id="profile-name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
-        <button type="button" className="btn" onClick={() => void setProfile({ ...(profile?.id ? { id: profile.id } : {}), name, body })}>
+        <button type="button" className="btn" disabled={issues.length > 0} onClick={() => void setProfile({ ...(profile?.id ? { id: profile.id } : {}), name, body })}>
           Try without saving
         </button>
         <button type="button" className="btn primary" onClick={() => void saveProfile(false)}>
@@ -187,6 +228,7 @@ function ProfileEditor(): ReactElement {
             Save as team default
           </button>
         ) : null}
+        {issues.length ? <span className="xs" style={{ color: 'var(--c-danger)' }} role="status">{issues.length} invalid value(s)</span> : null}
       </div>
     </div>
   );

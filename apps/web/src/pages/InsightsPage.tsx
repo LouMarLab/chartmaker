@@ -9,6 +9,7 @@ import { useFilterStore } from '../filters/filterStore';
 import { activeCount } from '../filters/model';
 import { getEngine } from '../integration/engineClient';
 import { showMe } from '../checks/showMe';
+import { topFindings } from '@chartmaker/checks';
 import { EmptyState, SeverityBadge, Skeleton } from '../components/ui';
 import { fmtInt, fmtValue } from '../lib/format';
 
@@ -46,7 +47,7 @@ export default function InsightsPage(): ReactElement {
       clearTimeout(t);
     };
   }, [key]);
-  const insights = summary?.insights ?? [];
+  const insights = topFindings(summary?.insights ?? [], 20);
   return (
     <div className="stack" style={{ gap: 16 }}>
       <div className="page-header">
@@ -69,7 +70,7 @@ export default function InsightsPage(): ReactElement {
         </EmptyState>
       ) : (
         <ol className="stack" style={{ listStyle: 'none', margin: 0, padding: 0 }} aria-busy={loading}>
-          {insights.slice(0, 20).map((i, n) => (
+          {insights.map((i, n) => (
             <li key={i.id} className="card">
               <div className="card-title">
                 <span className="badge accent">#{n + 1}</span>

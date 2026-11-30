@@ -17,6 +17,7 @@ import { Levers } from '../rebalancing/levers';
 import { compareOn, loadSynthetic, runLocal, runOn, type RebalanceSource } from '../integration/rebalance';
 import { SeriesChart } from '../integration/charts';
 import { useSession } from '../state/sessionStore';
+import { unitOf } from '../worker/sources';
 import { listDefinitions, useDefinitions } from '../definitions/definitionsStore';
 import type { DefinitionRecord } from '../definitions/types';
 import { EmptyState, SeverityBadge, Skeleton, Tabs } from '../components/ui';
@@ -557,7 +558,10 @@ export default function RebalancingPage(): ReactElement {
   const inputs = scenario.doc.inputs;
   const engineInfo = useSession((s) => s.engineInfo);
   const datasets = useSession((s) => s.datasets);
-  const p6 = datasets.find((d) => d.kind === 'rebalancing-workbook' || d.kind === 'p6-assignments');
+  const activeP6 = useSession((s) => s.activeSources.p6);
+  const p6Unit = datasets.find((d) => d.id === activeP6);
+  // The active P6 upload (Rebalancing workbook, or the assignments half of a Queries export).
+  const p6 = datasets.find((d) => (d.kind === 'rebalancing-workbook' || d.kind === 'p6-assignments') && (!p6Unit || unitOf(d) === unitOf(p6Unit)));
   const useEngine = !!engineInfo?.dataEngine && engineInfo.rebalance && !!p6;
   const source: RebalanceSource = useEngine && p6 ? { kind: 'engine', datasetId: p6.id } : { kind: 'synthetic' };
   const [data, setData] = useState<RebalanceData | null>(null);

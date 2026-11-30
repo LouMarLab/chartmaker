@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultScenarioInputs, type UploadFile } from '@chartmaker/contracts';
-import { composeEngine, probeChecks } from './composeEngine';
+import { activeBundles, composeEngine } from './composeEngine';
 
 const FIX = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../fixtures/data-engine');
 const upload = (name: string): UploadFile => {
@@ -13,7 +13,7 @@ const upload = (name: string): UploadFile => {
 
 describe('worker engine composition', () => {
   it('loads every synthetic fixture through data-engine (a Queries export is two datasets, a Rebalancing workbook one)', async () => {
-    const e = composeEngine(undefined);
+    const e = composeEngine();
     const res = await e.load([upload('pva-mini.xlsx'), upload('p6-queries.xlsx'), upload('rebalancing-mini.xlsx'), upload('unknown.xlsx')]);
     expect(res.datasets.map((d) => d.kind)).toEqual(['pva-workbook', 'p6-assignments', 'p6-history', 'rebalancing-workbook']);
     expect(res.rejected.map((r) => r.fileName)).toEqual(['unknown.xlsx']);
@@ -21,7 +21,7 @@ describe('worker engine composition', () => {
   });
 
   it('answers facetsAll per field (each under the other clauses) and queries', async () => {
-    const e = composeEngine(undefined);
+    const e = composeEngine();
     const [pva] = (await e.load([upload('pva-mini.xlsx')])).datasets;
     const facets = await e.facetsAll({
       datasetIds: [pva!.id],
@@ -35,15 +35,29 @@ describe('worker engine composition', () => {
     expect(q.rowCount).toBeGreaterThan(40);
   });
 
-  it('runs interim checks until @chartmaker/checks exports runAllChecks, and feeds badges back to facets', async () => {
-    const e = composeEngine(undefined);
+  it('runs the check library and feeds badges back to the facets', async () => {
+    const e = composeEngine();
     const [pva] = (await e.load([upload('pva-mini.xlsx'), upload('p6-queries.xlsx')])).datasets;
-    expect((await e.engineInfo()).standIn).toBe(true);
+    expect((await e.engineInfo()).checks).toBe(true);
     const s = await e.runChecks();
-    expect(s.results.map((r) => r.checkId)).toEqual(['PVA-03', 'PVA-01', 'P6-02', 'P6-09']);
+    expect(s.results.length).toBeGreaterThan(50);
+    expect(Object.keys(s.ratings).length).toBeGreaterThan(0);
+    const flagged = Object.keys(s.badges).filter((k) => k.startsWith('team:'));
+    expect(flagged.length).toBeGreaterThan(0);
     const team = await e.facetsAll({ datasetIds: [pva!.id], table: 'fact_weekly', fields: ['team'], filters: [] });
-    expect(team[0]!.values.some((v) => v.flagged === 'review')).toBe(true);
-    expect(probeChecks({})).toBeUndefined();
+    expect(team[0]!.values.some((v) => v.flagged)).toBe(true);
+  });
+
+  it('checks only the active upload per source role (no double counting)', async () => {
+    const e = composeEngine((bundles) => ({ results: [], insights: [], ratings: {}, badges: { [`n:${bundles.map((b) => b.meta.kind).join(',')}`]: 'info' }, durationMs: 0 }));
+    const queries = upload('p6-queries.xlsx');
+    const wb = { ...upload('rebalancing-mini.xlsx'), uploadedAt: '2026-11-30T12:05:00Z' };
+    const loaded = (await e.load([upload('pva-mini.xlsx'), queries, wb])).datasets;
+    // Default: the most recently loaded P6 upload (the Rebalancing workbook).
+    expect(Object.keys((await e.runChecks()).badges)).toEqual(['n:pva-workbook,rebalancing-workbook']);
+    await e.setActiveSources({ p6: loaded.find((d) => d.kind === 'p6-history')!.id });
+    expect(Object.keys((await e.runChecks()).badges)).toEqual(['n:pva-workbook,p6-assignments,p6-history']);
+    expect(activeBundles([], {})).toEqual([]);
   });
 
   it('delegates to runAllChecks when the checks package provides it', async () => {
@@ -54,7 +68,7 @@ describe('worker engine composition', () => {
   });
 
   it('runs and compares rebalancing scenarios on uploaded P6 rows', async () => {
-    const e = composeEngine(undefined);
+    const e = composeEngine();
     const ds = (await e.load([upload('rebalancing-mini.xlsx')])).datasets[0]!;
     const base = defaultScenarioInputs();
     const r = await e.runScenario(base, ds.id);

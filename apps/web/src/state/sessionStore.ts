@@ -18,6 +18,7 @@ import type {
   UploadFile,
 } from '@chartmaker/contracts';
 import { getEngine, type EngineInfo } from '../integration/engineClient';
+import { roleOf, unitOf, type SourceRole } from '../worker/sources';
 import { toast, useToasts } from './toastStore';
 import { useUnsaved } from './unsavedWork';
 import { plural } from '../lib/format';
@@ -50,6 +51,8 @@ interface SessionState {
   engineInfo: EngineInfo | null;
   datasets: DatasetMeta[];
   activeDatasetId: string | null;
+  /** Active dataset per source role (checks and rebalancing use its upload; default = most recently loaded). */
+  activeSources: Partial<Record<SourceRole, string>>;
   fields: Record<string, FieldDef[]>;
   teams: DimTeam[];
   projects: DimProject[];
@@ -103,6 +106,11 @@ export const useSession = create<SessionState>((set, get) => {
     useUnsaved.getState().setDataLoaded(datasets.length > 0);
   };
 
+  const setSources = async (sources: Partial<Record<SourceRole, string>>): Promise<void> => {
+    set({ activeSources: sources });
+    await getEngine().setActiveSources?.(sources);
+  };
+
   const load = async (uploads: UploadFile[]): Promise<LoadResult | null> => {
     set({ loading: true });
     try {
@@ -110,6 +118,11 @@ export const useSession = create<SessionState>((set, get) => {
       await refreshDims();
       const firstNew = result.datasets[0]?.id;
       if (firstNew) set({ activeDatasetId: firstNew });
+      // Newly loaded uploads become the active source of their role.
+      const sources = { ...get().activeSources };
+      for (const d of result.datasets) if (d.kind === 'p6-history') sources[roleOf(d.kind)] = d.id;
+      for (const d of result.datasets) if (d.kind !== 'p6-history') sources[roleOf(d.kind)] = d.id;
+      await setSources(sources);
       set({ lastLoad: result, reportOpen: true, loading: false });
       if (result.datasets.length > 0) void get().runChecks();
       else if (result.rejected.length) {
@@ -127,6 +140,7 @@ export const useSession = create<SessionState>((set, get) => {
     engineInfo: null,
     datasets: [],
     activeDatasetId: null,
+    activeSources: {},
     fields: {},
     teams: [],
     projects: [],
@@ -166,6 +180,13 @@ export const useSession = create<SessionState>((set, get) => {
 
     async setActive(id) {
       set({ activeDatasetId: id });
+      const d = get().datasets.find((x) => x.id === id);
+      if (d && get().activeSources[roleOf(d.kind)] !== id) {
+        const prevUnit = get().datasets.find((x) => x.id === get().activeSources[roleOf(d.kind)]);
+        await setSources({ ...get().activeSources, [roleOf(d.kind)]: id });
+        // Re-run the checks when the active upload of that role changed.
+        if (!prevUnit || unitOf(prevUnit) !== unitOf(d)) void get().runChecks({ quiet: true });
+      }
       if (!get().fields[id]) {
         const f = await getEngine().fields(id);
         set({ fields: { ...get().fields, [id]: f } });

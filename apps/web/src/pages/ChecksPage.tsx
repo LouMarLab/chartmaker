@@ -6,6 +6,7 @@ import { Fragment, useMemo, useState, type ReactElement } from 'react';
 import { SEVERITY_ORDER, type CheckGroup, type CheckSeverity, type Finding } from '@chartmaker/contracts';
 import { useSession } from '../state/sessionStore';
 import { showMe } from '../checks/showMe';
+import { CHECK_DEFINITIONS } from '@chartmaker/checks';
 import { EmptyState, SeverityBadge, Skeleton } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { fmtInt, fmtValue, plural } from '../lib/format';
@@ -18,6 +19,8 @@ const GROUPS: { id: CheckGroup; label: string }[] = [
   { id: 'RB', label: 'Rebalancing data' },
   { id: 'X', label: 'Cross-dataset' },
 ];
+
+const CHECK_NAMES = new Map(CHECK_DEFINITIONS.map((d) => [d.id, d.name]));
 
 const groupOf = (checkId: string): CheckGroup => (checkId.split('-')[0] ?? 'X') as CheckGroup;
 
@@ -120,7 +123,7 @@ export default function ChecksPage(): ReactElement {
                 <option value="">All checks</option>
                 {checks?.results.map((r) => (
                   <option key={r.checkId} value={r.checkId}>
-                    {r.checkId} ({r.findings.length})
+                    {r.checkId} {CHECK_NAMES.get(r.checkId) ?? ''} ({r.findings.length})
                   </option>
                 ))}
               </select>
@@ -152,7 +155,10 @@ export default function ChecksPage(): ReactElement {
                           <td>
                             <SeverityBadge severity={f.severity} />
                           </td>
-                          <td className="nowrap">{f.checkId}</td>
+                          <td className="nowrap" title={CHECK_NAMES.get(f.checkId)}>
+                            {f.checkId}
+                            <div className="xs muted">{CHECK_NAMES.get(f.checkId)}</div>
+                          </td>
                           <td>{f.entity.label ?? f.entity.key}</td>
                           <td>{f.message}</td>
                           <td className="num">{f.hours !== undefined ? fmtInt(f.hours) : ''}</td>
@@ -222,7 +228,7 @@ export default function ChecksPage(): ReactElement {
               <button type="button" className="btn sm ghost" onClick={() => setCheckId(r.checkId)} aria-label={`Show ${r.checkId} findings`}>
                 {r.checkId}
               </button>
-              <span className="muted">{r.status === 'not-enough-data' ? 'not enough data' : `${r.findings.length} findings`}</span>
+              <span className="muted" title={r.summary ?? r.error}>{r.status === 'not-enough-data' ? 'not enough data' : r.status === 'error' ? 'error' : `${r.findings.length} findings`}</span>
               <SeverityBadge severity={r.severity} />
             </li>
           ))}
