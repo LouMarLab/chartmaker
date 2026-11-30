@@ -5,6 +5,7 @@
 import type { ChartSpec, DataTable } from '@chartmaker/contracts';
 import * as F from './family-fixtures.js';
 import { teamQuarters as teamQuartersData } from './fixtures.js';
+import { workbookPresets as W } from '../src/families/presets.js';
 
 /** [name, spec, data]. */
 export type GalleryEntry = [string, ChartSpec, DataTable];
@@ -158,4 +159,23 @@ export const familyGallery: GalleryEntry[] = [
     }),
     F.weeklyCumulative(),
   ],
+
+  ['gap-columns', spec('gap-columns', { type: 'gapColumns', encodings: { x: 'week', y: ['cumPlanned', 'cumActual'] } }), F.weeklyCumulative()],
+];
+
+/** Workbook / gallery presets with synthetic data (sizes from the workbook where known). */
+export const presetGallery: [string, ChartSpec, DataTable, number, number][] = [
+  ['preset-k1-block-weekly', W.pvaBlockWeekly({ id: 'k1', block: '611 Block assembly' }), F.teamWeekly(16, ['610']), 718, 257],
+  ['preset-k3-cumulative', W.pvaBlockWeekly({ id: 'k3', mode: 'cumulative', block: '610' }), F.teamWeekly(16, ['610', '620']), 831, 287],
+  ['preset-k4-scode-gap', W.sCodeCumulativeGap({ id: 'k4', hull: 'S036' }), F.teamWeekly(20, ['610', '620']), 640, 400],
+  ['preset-temp-dashboard', W.tempDashboard({ id: 'temp' }), F.teamWeekly(), 960, 520],
+  ['preset-rebalancing-results', W.rebalancingResults({ id: 'reb1' }), F.rebalancingResultsData(), 1134, 359],
+  ['preset-capacity-vs-demand', W.rebalancingResults({ id: 'reb1b', highlightOverCapacity: true }), F.rebalancingResultsData(), 800, 360],
+  ['preset-rebalancing-backlog', W.rebalancingBacklog({ id: 'reb2' }), F.rebalancingResultsData(), 800, 300],
+  ['preset-capacity-scenarios', W.capacityScenarios({ id: 'scn' }), F.rebalancingResultsData(), 800, 340],
+  ['preset-bottlenecks', W.bottlenecks({ id: 'reb3' }), F.bottleneckFamilies(), 635, 359],
+  ['preset-trade-in-detail', W.tradeInDetail({ id: 'reb4', family: '67' }), F.rebalancingResultsData(), 888, 359],
+  ['preset-capacity-history', W.capacityHistory({ id: 'reb5' }), F.capacityWeeks(), 1134, 340],
+  ['preset-s-curve', W.sCurveForecast({ id: 'scurve', x: 'week' }), F.teamWeekly(16), 640, 360],
+  ['preset-team-week-heatmap', W.teamWeekHeatmap({ id: 'twh', measure: 'ratio', x: 'week' }), F.teamWeekMatrix(), 640, 300],
 ];

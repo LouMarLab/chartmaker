@@ -54,7 +54,7 @@ describe('Excel pattern fills (FO-09)', () => {
     const r = compileChart(s, F.familyShares(), { width: 400, height: 260 });
     expect(renderSvgString(r.scene)).toContain('<pattern');
     const calls: string[] = [];
-    const ctx = new Proxy({}, { get: (_t, k) => (typeof k === 'string' && ['canvas'].includes(k) ? undefined : (...args: unknown[]) => (calls.push(String(k)), k === 'createPattern' ? {} : k === 'measureText' ? { width: 10 } : undefined)), set: () => true }) as unknown as Canvas2DLike;
+    const ctx = new Proxy({}, { get: (_t, k) => (typeof k === 'string' && ['canvas'].includes(k) ? undefined : (..._args: unknown[]) => (calls.push(String(k)), k === 'createPattern' ? {} : k === 'measureText' ? { width: 10 } : undefined)), set: () => true }) as unknown as Canvas2DLike;
     renderToCanvas(ctx, r.scene);
     expect(calls.length).toBeGreaterThan(10);
   });

@@ -19,6 +19,7 @@ import { controlChartPlugin } from './control.js';
 import { ganttPlugin } from './gantt.js';
 import { kpiPlugin, sparklinePlugin } from './compact.js';
 import { pivotPlugin, tablePlugin } from './table.js';
+import { gapColumnsPlugin } from './gap-columns.js';
 
 export * from './shared.js';
 export * from './pie.js';
@@ -36,6 +37,8 @@ export * from './gantt.js';
 export * from './compact.js';
 export * from './table.js';
 export * from './facet.js';
+export * from './gap-columns.js';
+export * from './presets.js';
 
 /** Every family plugin, in gallery order. */
 export const familyPlugins: readonly ChartTypePlugin[] = [
@@ -72,4 +75,5 @@ export const familyPlugins: readonly ChartTypePlugin[] = [
   kpiPlugin,
   tablePlugin,
   pivotPlugin,
+  gapColumnsPlugin,
 ];

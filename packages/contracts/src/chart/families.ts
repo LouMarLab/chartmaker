@@ -243,6 +243,21 @@ export interface SCurveOptions {
   maxPeriods?: number;
 }
 
+/** Cumulative gap-columns options – the workbook's K4 S-code chart (`options.gapColumns`). */
+export interface GapColumnsOptions {
+  /** Planned series key (default first measure) and actual (default second). */
+  planned?: string;
+  actual?: string;
+  /** Colour where planned > actual (default `#70AD47`) and where actual > planned (default `#E53935`). */
+  plannedAheadColor?: string;
+  actualAheadColor?: string;
+  plannedAheadLabel?: string;
+  actualAheadLabel?: string;
+  /** Gap width of the columns (default 70). */
+  gapWidth?: number;
+  markers?: boolean;
+}
+
 /** Variance options (BX-24). */
 export interface VarianceOptions {
   /** Plan series key (default first measure) and actual series key (default second). */

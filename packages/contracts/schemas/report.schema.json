@@ -664,7 +664,8 @@
         "sparkline",
         "kpi",
         "table",
-        "pivot"
+        "pivot",
+        "gapColumns"
       ],
       "description": "Chart types added by the family plugins (stream 3)."
     },
@@ -1570,6 +1571,7 @@
         "sunburst": { "$ref": "#/definitions/SunburstOptions" },
         "sCurve": { "$ref": "#/definitions/SCurveOptions" },
         "variance": { "$ref": "#/definitions/VarianceOptions" },
+        "gapColumns": { "$ref": "#/definitions/GapColumnsOptions" },
         "dumbbell": { "$ref": "#/definitions/DumbbellOptions" },
         "lollipop": { "$ref": "#/definitions/LollipopOptions" },
         "bullet": { "$ref": "#/definitions/BulletOptions" },
@@ -2170,6 +2172,27 @@
       },
       "additionalProperties": false,
       "description": "Variance options (BX-24)."
+    },
+    "GapColumnsOptions": {
+      "type": "object",
+      "properties": {
+        "planned": {
+          "type": "string",
+          "description": "Planned series key (default first measure) and actual (default second)."
+        },
+        "actual": { "type": "string" },
+        "plannedAheadColor": {
+          "type": "string",
+          "description": "Colour where planned > actual (default `#70AD47`) and where actual > planned (default `#E53935`)."
+        },
+        "actualAheadColor": { "type": "string" },
+        "plannedAheadLabel": { "type": "string" },
+        "actualAheadLabel": { "type": "string" },
+        "gapWidth": { "type": "number", "description": "Gap width of the columns (default 70)." },
+        "markers": { "type": "boolean" }
+      },
+      "additionalProperties": false,
+      "description": "Cumulative gap-columns options – the workbook's K4 S-code chart (`options.gapColumns`)."
     },
     "DumbbellOptions": {
       "type": "object",

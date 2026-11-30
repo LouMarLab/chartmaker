@@ -401,3 +401,85 @@ export function controlSeries(): DataTable {
     columns: { week, value },
   };
 }
+
+/** Weekly planned/actual hours for several teams (long format) – TEMP Dashboard, workbook K1–K4 presets. */
+export function teamWeekly(weeks = 16, teams = ['610', '620', '630', '640', '650', '660']): DataTable {
+  const team: string[] = [];
+  const week: string[] = [];
+  const planned: number[] = [];
+  const actual: (number | null)[] = [];
+  teams.forEach((t, ti) => {
+    for (let i = 0; i < weeks; i++) {
+      team.push(t);
+      week.push(isoWeekKey(isoWeekStart(2026, 30 + i)));
+      const p = Math.round(300 + 80 * Math.sin(i / 2.5 + ti) + ti * 25);
+      planned.push(p);
+      actual.push(i === weeks - 1 && ti === 2 ? null : Math.round(p + 60 * Math.sin(i / 1.7 + ti * 2)));
+    }
+  });
+  return {
+    fields: [
+      { name: 'team', type: 'string', semantic: 'team' },
+      { name: 'week', type: 'string', semantic: 'isoWeek' },
+      { name: 'planned', type: 'number', semantic: 'planned', label: 'Planned' },
+      { name: 'actual', type: 'number', semantic: 'actual', label: 'Actual' },
+    ],
+    columns: { team, week, planned, actual },
+  };
+}
+
+/** Rebalancing-like quarterly and weekly results (synthetic). */
+export function rebalancingResultsData(): DataTable {
+  const base = capacityQuarters();
+  const n = (base.columns['quarter'] as string[]).length;
+  return {
+    ...base,
+    fields: [...base.fields, { name: 'backlogRecent', type: 'number', label: 'Backlog (recent)' }, { name: 'backlogBest', type: 'number', label: 'Backlog (best)' }, { name: 'plannedWithMargin', type: 'number' }, { name: 'workedAtCapacity', type: 'number' }],
+    columns: {
+      ...base.columns,
+      backlogRecent: Array.from({ length: n }, (_, i) => Math.round(8000 * Math.sin((Math.PI * i) / (n - 1)) + 1000 * i)),
+      backlogBest: Array.from({ length: n }, (_, i) => Math.round(6000 * Math.sin((Math.PI * i) / (n - 1)) + 1400 * i - 2000 * (i > 5 ? 1 : 0))),
+      plannedWithMargin: (base.columns['demand'] as number[]).map((v) => Math.round(v * 1.05)),
+      workedAtCapacity: base.columns['rebalanced'] as number[],
+    },
+  };
+}
+
+/** Bottleneck families (synthetic). */
+export function bottleneckFamilies(): DataTable {
+  const names = ['Steel', 'Outfitting', 'Piping', 'Electrical', 'Painting', 'Insulation', 'Scaffolding', 'Machinery'];
+  return {
+    fields: [
+      { name: 'familyName', type: 'string', semantic: 'familyName' },
+      { name: 'recentRate', type: 'number' },
+      { name: 'provenCapacity', type: 'number' },
+      { name: 'rateNeeded', type: 'number' },
+    ],
+    columns: {
+      familyName: names,
+      recentRate: names.map((_, i) => 1200 - i * 110),
+      provenCapacity: names.map((_, i) => 1350 - i * 120),
+      rateNeeded: names.map((_, i) => 1500 - i * 100 + (i % 3) * 80),
+    },
+  };
+}
+
+/** Weekly actual hours and capacity in use (dates). */
+export function capacityWeeks(weeks = 60): DataTable {
+  const weekStart: number[] = [];
+  const actual: number[] = [];
+  const capacityInUse: number[] = [];
+  for (let i = 0; i < weeks; i++) {
+    weekStart.push(isoWeekStart(2025, 10) + i * 7 * DAY);
+    actual.push(Math.round(14000 + 2500 * Math.sin(i / 5) + ((i * 37) % 900)));
+    capacityInUse.push(15500);
+  }
+  return {
+    fields: [
+      { name: 'weekStart', type: 'date', semantic: 'weekStart' },
+      { name: 'actual', type: 'number', semantic: 'actual' },
+      { name: 'capacityInUse', type: 'number' },
+    ],
+    columns: { weekStart, actual, capacityInUse },
+  };
+}

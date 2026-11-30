@@ -165,6 +165,16 @@ export const familyOptionSchemas: Record<string, JsonSchema> = {
     negativeColor: str(),
     showPercent: bool,
   }),
+  gapColumns: obj({
+    planned: str(),
+    actual: str(),
+    plannedAheadColor: str(),
+    actualAheadColor: str(),
+    plannedAheadLabel: str(),
+    actualAheadLabel: str(),
+    gapWidth: gap,
+    markers: bool,
+  }),
   dumbbell: obj({ a: str(), b: str(), colorByDirection: bool, dotSize: num({ minimum: 0 }) }),
   lollipop: obj({ dotSize: num({ minimum: 0 }), stemWidth: num({ minimum: 0 }) }),
   bullet: obj({

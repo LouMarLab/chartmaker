@@ -39,9 +39,13 @@ import {
   squarify,
   waterfallSteps,
   WorkTable,
+  gapHelpers,
+  presetIndex,
+  presets,
+  workbookPresets,
 } from '../src/index.js';
 import type { HNode, SankeyLinkInput } from '../src/index.js';
-import { familyGallery } from './family-gallery.js';
+import { familyGallery, presetGallery } from './family-gallery.js';
 import * as F from './family-fixtures.js';
 
 function all(n: SceneNode): SceneNode[] {
@@ -545,5 +549,53 @@ describe('compact visuals, tables and facets', () => {
     expect(r.scene.meta.description.summary).toMatch(/^6 panels by team/);
     const missing = compileChart({ ...s, encodings: { ...s.encodings, facet: 'nope' } }, data, { width: 600, height: 400 });
     expect(missing.diagnostics.some((d) => d.message.includes('Facet field'))).toBe(true);
+  });
+});
+
+describe('workbook presets', () => {
+  it.each(presetGallery)('%s', async (name, s, data, w, h) => {
+    const v = validateChartSpec(s);
+    expect(v.valid ? [] : v.issues).toEqual([]);
+    const r = compileChart(s, data, { width: w, height: h });
+    expect(r.diagnostics.filter((d) => d.level === 'error')).toEqual([]);
+    const svg = renderSvgString(r.scene);
+    const ids = marks(r.scene).map((m) => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    await expect(svg).toMatchFileSnapshot(`__snapshots__/presets/${name}.svg`);
+  });
+
+  it('K1 matches the workbook pattern: colours, markers, up/down bars gap 60', () => {
+    const s = workbookPresets.pvaBlockWeekly({ block: '611' });
+    expect(s.lines?.upDownBars).toMatchObject({ visible: true, gapWidth: 60, up: { fill: '#F4B183' }, down: { fill: '#A9D18E' } });
+    expect(s.series?.map((x) => x.style?.stroke?.color)).toEqual(['#1F4E79', '#C00000']);
+    expect(s.series?.map((x) => x.style?.marker?.shape)).toEqual(['circle', 'diamond']);
+    expect(s.axes?.x?.labels).toMatchObject({ rotation: -45, interval: 3 });
+    const r = compileChart(s, F.teamWeekly(16, ['610']), { width: 718, height: 257 });
+    const bars = marks(r.scene, 'up-down-bar');
+    expect(bars.length).toBe(16);
+    expect(new Set(bars.map((b) => (b.kind === 'rect' ? b.fill : ''))).size).toBe(2);
+    const k3 = workbookPresets.pvaBlockWeekly({ mode: 'cumulative' });
+    expect(k3.lines?.upDownBars?.gapWidth).toBe(0);
+    expect(k3.series?.every((x) => x.markers === false)).toBe(true);
+  });
+
+  it('K4 gap helpers reproduce the workbook helper rows', () => {
+    expect(gapHelpers(100, 80)).toEqual({ baseline: 80, plannedAhead: 20, actualAhead: 0 });
+    expect(gapHelpers(80, 100)).toEqual({ baseline: 80, plannedAhead: 0, actualAhead: 20 });
+    expect(gapHelpers(null, 1)).toBeNull();
+    const s = workbookPresets.sCodeCumulativeGap({ hull: 'S036' });
+    expect(s.title).toMatchObject({ text: 'S036 - Cumulative Planned vs Actual' });
+    expect(s.options?.gapColumns).toMatchObject({ plannedAheadColor: '#70AD47', actualAheadColor: '#E53935', gapWidth: 70 });
+  });
+
+  it('presetIndex lists every preset with buildable, valid specs', () => {
+    expect(presetIndex.length).toBeGreaterThanOrEqual(15);
+    for (const p of presetIndex) {
+      const v = validateChartSpec(p.build({}));
+      expect(v.valid ? [] : v.issues).toEqual([]);
+      expect(coreRegistry.has(p.build({}).type)).toBe(true);
+    }
+    expect(presetIndex.filter((p) => p.reproduces).length).toBeGreaterThanOrEqual(10);
+    expect(Object.keys(presets)).toEqual(expect.arrayContaining(['plannedVsActualShadedGap', 'pvaBlockWeekly', 'sCodeCumulativeGap', 'tempDashboard', 'capacityScenarios']));
   });
 });

@@ -12,6 +12,8 @@ import { compileFacets } from './families/facet.js';
 import type { CompileOptions } from './compile/compile.js';
 import { coreRegistry } from './registry.js';
 import { renderSvgString } from './render/svg.js';
+import { presets as corePresets } from './presets.js';
+import { workbookPresets } from './families/presets.js';
 
 setDefaultRegistry(coreRegistry);
 setFacetCompiler(compileFacets);
@@ -103,8 +105,12 @@ export type { ChartView, MountOptions } from './dom/mount.js';
 export { describeChart } from './a11y/describe.js';
 export { accessibleMarkList, markListHtml } from './a11y/mark-list.js';
 export type { AccessibleMarkGroup, AccessibleMarkItem, AccessibleMarkList } from './a11y/mark-list.js';
-export { presets, plannedVsActualShadedGap } from './presets.js';
+export { plannedVsActualShadedGap } from './presets.js';
+export type { PlannedVsActualOptions } from './presets.js';
 export * from './families/index.js';
+
+/** Every chart preset: the core shaded-gap preset plus the workbook / gallery presets (see `presetIndex`). */
+export const presets = { ...corePresets, ...workbookPresets };
 
 /** Options of {@link renderToSvgString}. */
 export interface RenderToSvgOptions extends Omit<CompileOptions, 'theme'> {

@@ -18,6 +18,7 @@ import type {
   FacetOptions,
   FunnelOptions,
   GanttOptions,
+  GapColumnsOptions,
   HeatmapOptions,
   HistogramOptions,
   KpiOptions,
@@ -79,7 +80,8 @@ export type FamilyChartType =
   | 'sparkline'
   | 'kpi'
   | 'table'
-  | 'pivot';
+  | 'pivot'
+  | 'gapColumns';
 
 /** Chart type id: a core type, a family type or any registered plugin id. */
 export type ChartTypeId = CoreChartType | FamilyChartType | (string & {});
@@ -607,6 +609,7 @@ export interface ChartOptions {
   sunburst?: SunburstOptions;
   sCurve?: SCurveOptions;
   variance?: VarianceOptions;
+  gapColumns?: GapColumnsOptions;
   dumbbell?: DumbbellOptions;
   lollipop?: LollipopOptions;
   bullet?: BulletOptions;

@@ -62,7 +62,7 @@ function bottomOf(nodes: readonly SceneNode[]): number {
   return b;
 }
 
-/** Compiles a faceted spec into one scene of panels (installed with `setFacetCompiler`). */
+/** Compiles a faceted spec into one scene of panels (shared scales = union of the panels' own domains) (installed with `setFacetCompiler`). */
 export function compileFacets(spec: ChartSpec, data: DataTable, options: CompileOptions, compile: typeof compileChart): CompileResult {
   const field = spec.encodings.facet as string;
   const o = spec.options?.facet ?? {};
@@ -85,11 +85,30 @@ export function compileFacets(spec: ChartSpec, data: DataTable, options: Compile
   const pw = Math.max(1, (W - gap * (columns + 1)) / columns);
   const ph = Math.max(1, (H - top - gap * (rows + 1)) / rows);
   const mode = o.scales ?? 'shared';
+  const panelSpecOf = (v: CellValue, i: number): ChartSpec => ({
+    ...base,
+    id: `${spec.id}-${i}`,
+    title: o.titles === false ? '' : { text: cellKey(v), style: { font: { size: 12, weight: 600 } } },
+    subtitle: '',
+    legend: { ...base.legend, visible: false },
+    style: { ...base.style, chartArea: { ...base.style?.chartArea, fill: 'none', stroke: { visible: false }, padding: 4 } },
+  });
+  // Shared scales: union of every panel's own (independent) domain, pinned on all panels.
   const axes: NonNullable<ChartSpec['axes']> = {};
-  const sx = whole.scene.meta.scales.find((s) => s.axis === 'x');
-  const sy = whole.scene.meta.scales.find((s) => s.axis === 'y');
-  if ((mode === 'shared' || mode === 'sharedY') && sy && sy.type !== 'category') axes.y = { ...base.axes?.y, min: sy.domain[0] as number, max: sy.domain[1] as number };
-  if ((mode === 'shared' || mode === 'sharedX') && sx && (sx.type === 'linear' || sx.type === 'date')) axes.x = { ...base.axes?.x, min: sx.domain[0] as number, max: sx.domain[1] as number };
+  if (mode !== 'independent') {
+    const span: Record<'x' | 'y', [number, number] | undefined> = { x: undefined, y: undefined };
+    values.forEach((v, i) => {
+      const r = compile(panelSpecOf(v, i), subset(data, field, v), { ...options, width: pw, height: ph, instanceId: `${spec.id}-probe${i}`, facetPanel: {} });
+      for (const sc of r.scene.meta.scales) {
+        if ((sc.axis !== 'x' && sc.axis !== 'y') || sc.type === 'category' || sc.type === 'log') continue;
+        const d = sc.domain as number[];
+        const cur = span[sc.axis];
+        span[sc.axis] = cur ? [Math.min(cur[0], d[0] as number), Math.max(cur[1], d[1] as number)] : [d[0] as number, d[1] as number];
+      }
+    });
+    if ((mode === 'shared' || mode === 'sharedY') && span.y) axes.y = { ...base.axes?.y, min: span.y[0], max: span.y[1] };
+    if ((mode === 'shared' || mode === 'sharedX') && span.x) axes.x = { ...base.axes?.x, min: span.x[0], max: span.x[1] };
+  }
   const defs: SceneDef[] = [];
   const panels: SceneNode[] = [];
   let markCount = 0;
@@ -98,14 +117,7 @@ export function compileFacets(spec: ChartSpec, data: DataTable, options: Compile
     const r = Math.floor(i / columns);
     const x = gap + c * (pw + gap);
     const y = top + gap + r * (ph + gap);
-    const panelSpec: ChartSpec = {
-      ...base,
-      id: `${spec.id}-${i}`,
-      title: o.titles === false ? '' : { text: cellKey(v), style: { font: { size: 12, weight: 600 } } },
-      subtitle: '',
-      legend: { ...base.legend, visible: false },
-      style: { ...base.style, chartArea: { ...base.style?.chartArea, fill: 'none', stroke: { visible: false }, padding: 4 } },
-    };
+    const panelSpec = panelSpecOf(v, i);
     const res = compile(panelSpec, subset(data, field, v), { ...options, width: pw, height: ph, instanceId: `${options.instanceId ?? spec.id}-p${i}`, facetPanel: { axes } });
     defs.push(...res.scene.defs);
     markCount += res.scene.meta.markCount;
