@@ -82,6 +82,8 @@ export interface ChartContext {
   plot: Box;
   /** Scales (cartesian plugins). `x` is the category/independent axis even for horizontal bars. */
   scales: { x: AxisScale; y: AxisScale; x2?: AxisScale; y2?: AxisScale };
+  /** Compact (sparkline) rendering: plugins should skip decorations such as end labels. */
+  compact: boolean;
   /** Direction of the category axis: `horizontal` for column/line charts, `vertical` for bar charts. */
   categoryDirection: 'horizontal' | 'vertical';
   ids: IdFactory;
@@ -105,6 +107,8 @@ export interface ChartContext {
   xScale(series: BoundSeries): AxisScale;
   /** Requests a data label (placement handled by the compiler). */
   addLabel(request: DataLabelRequest): void;
+  /** Adds a mark drawn above axes and outside the plot clip (e.g. end labels). */
+  addOverlay(node: SceneNode): void;
   /** Default font for a role. */
   font(role: 'tick' | 'label' | 'legend' | 'annotation'): SceneFont;
 }
@@ -143,6 +147,8 @@ export interface ChartTypePlugin {
   fieldRequirements: FieldRequirement[];
   /** Spec features the plugin honours (for the inspector), e.g. `variant`, `options.bar.gapWidth`, `trendlines`. */
   supportedOptions: readonly string[];
+  /** Axes needed beyond those implied by series assignments (e.g. shaded-gap bars on `y2`). */
+  extraAxes?(spec: ChartSpec): ('x2' | 'y2')[];
   /** Default axis settings merged under the spec's axes (e.g. scatter → linear x). */
   defaultAxes?(spec: ChartSpec): { x?: AxisSpec; y?: AxisSpec; x2?: AxisSpec; y2?: AxisSpec };
   /** Value extents of this plugin's series (default: min/max of y and stack bases per axis). */

@@ -35,6 +35,7 @@ import { errorBarMarks, errorExtent } from '../features/error-bars.js';
 import { dropLines, upDownAndHighLow } from '../features/lines.js';
 import { referenceExtent, referenceMarks } from '../features/reference.js';
 import { trendExtent, trendLegendItems, trendlineMarks } from '../features/trendlines.js';
+import { isIsoWeekKey } from '../format/dates.js';
 import { createFormatter } from '../format/number-format.js';
 import { applyTransforms } from '../transforms/apply.js';
 import type { Box } from '../layout/label-placement.js';
@@ -66,6 +67,8 @@ export interface CompileOptions {
   viewport?: { x?: [number, number]; y?: [number, number] };
   /** Series hidden by legend clicks (in addition to `spec.filters.hiddenSeries`). */
   hiddenSeries?: string[];
+  /** Scopes mark/def ids (default: the spec id). Set it when one spec is rendered several times in a page. */
+  instanceId?: string;
   /** Plugin registry (default: the core registry with all built-in chart types). */
   registry?: PluginRegistry;
 }
@@ -144,8 +147,8 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
       : getTheme(spec.style?.theme && spec.style.theme !== 'auto' ? spec.style.theme : mode, mode);
   const palette = spec.style?.palette ? resolvePalette(spec.style.palette, theme.mode) : theme.palettes.categorical;
   const family = spec.style?.font?.family ?? theme.fonts.family;
-  const ids = new IdFactory(spec.id);
-  const paints = new PaintRegistry(spec.id);
+  const ids = new IdFactory(options.instanceId ?? spec.id);
+  const paints = new PaintRegistry(options.instanceId ?? spec.id);
 
   // 1. Fields and transforms.
   const resolution = resolveFields(spec, data.fields);
@@ -180,6 +183,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
 
   // 3. Context (scales and plot are filled in after layout).
   const labelRequests: DataLabelRequest[] = [];
+  const overlayNodes: SceneNode[] = [];
   const pointOverride = (s: BoundSeries, p: BoundPoint): ElementStyle | undefined =>
     s.spec?.points?.find((o) =>
       o.match.x !== undefined
@@ -210,6 +214,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
     plot: { x: 0, y: 0, width: W, height: H },
     scales: { x: placeholder, y: placeholder },
     categoryDirection,
+    compact: spark,
     ids,
     paints,
     diagnostics,
@@ -226,7 +231,10 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
       }
       return f(v);
     },
-    datum: (s, p, extra) => datumOf(s, p, bound, extra),
+    datum: (s, p, extra) => ({
+      ...datumOf(s, p, bound, extra),
+      display: { x: xLabel(s, p.index), series: s.label, value: p.raw === null ? '' : ctx.formatValue(s, p.raw) },
+    }),
     pointLabel: (s, p) => `${s.label}, ${xLabel(s, p.index)}: ${p.raw === null ? 'no value' : ctx.formatValue(s, p.raw)}`,
     position: (s, x, v) => {
       const xs = s.xAxis === 'x2' && ctx.scales.x2 ? ctx.scales.x2 : ctx.scales.x;
@@ -238,6 +246,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
     valueScale: (s) => (s.yAxis === 'y2' && ctx.scales.y2 ? ctx.scales.y2 : ctx.scales.y),
     xScale: (s) => (s.xAxis === 'x2' && ctx.scales.x2 ? ctx.scales.x2 : ctx.scales.x),
     addLabel: (r) => labelRequests.push(r),
+    addOverlay: (n) => overlayNodes.push(n),
     font: (role) =>
       resolveFont(spec.style?.font, {
         family,
@@ -327,8 +336,9 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
     categoryDirection === 'horizontal'
       ? ({ x: 'bottom', y: 'left', x2: 'top', y2: 'right' } as const)[a]
       : ({ x: 'left', y: 'bottom', x2: 'right', y2: 'top' } as const)[a];
-  const hasX2 = visible.some((s) => s.xAxis === 'x2');
-  const hasY2 = visible.some((s) => s.yAxis === 'y2');
+  const extraAxes = plugin?.extraAxes?.(spec) ?? [];
+  const hasX2 = visible.some((s) => s.xAxis === 'x2') || extraAxes.includes('x2');
+  const hasY2 = visible.some((s) => s.yAxis === 'y2') || extraAxes.includes('y2');
   const axesOn: AxisId[] = cartesian ? (['x', 'y', ...(hasX2 ? ['x2'] : []), ...(hasY2 ? ['y2'] : [])] as AxisId[]) : [];
 
   // Value extents.
@@ -355,6 +365,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
   };
   const usesBands = visible.some((s) => pluginOf(s).id === 'column' || pluginOf(s).id === 'bar') || (spec.type === 'shadedGap' && !!spec.options?.shadedGap?.gapBars);
 
+  const catLabels = categoryAxisLabels(bound);
   const buildScales = (plot: Box): ChartContext['scales'] => {
     const horizontalCat = categoryDirection === 'horizontal';
     const build = (a: AxisId): AxisScale => {
@@ -372,10 +383,10 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
             const span = Math.max(1, v1 - v0 + 1);
             const len = end - start;
             const s0 = start - (v0 / span) * len;
-            return buildCategoryScale({ axis: a, spec: aSpec, orientation, start: s0, end: s0 + (n / span) * len }, bound.categories.map((c) => c.key), { labels: bound.categories.map((c) => c.label) });
+            return buildCategoryScale({ axis: a, spec: aSpec, orientation, start: s0, end: s0 + (n / span) * len }, bound.categories.map((c) => c.key), { labels: catLabels });
           }
           return buildCategoryScale({ axis: a, spec: aSpec, orientation, start, end }, bound.categories.map((c) => c.key), {
-            labels: bound.categories.map((c) => c.label),
+            labels: catLabels,
           });
         }
         if (vp) aSpec = { ...aSpec, min: vp[0], max: vp[1] };
@@ -550,6 +561,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
     const notes = annotationMarks(ctx);
     if (notes.length) root.push({ kind: 'group', id: ids.id('annotations'), role: 'annotation', children: notes });
   }
+  if (overlayNodes.length) root.push({ kind: 'group', id: ids.id('overlay'), role: 'data-label', children: overlayNodes });
   const labelBounds: Box = { x: inner.x, y: inner.y, width: inner.width, height: inner.height };
   const labels = dataLabelMarks(ctx, labelRequests, cartesian ? { x: plot.x - 4, y: Math.max(inner.y, plot.y - 16), width: plot.width + 8, height: plot.height + 20 } : labelBounds);
   if (labels.length) root.push({ kind: 'group', id: ids.id('data-labels'), role: 'data-label', children: labels });
@@ -606,6 +618,23 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
     },
   };
   return { scene, diagnostics, resolution, bound };
+}
+
+/**
+ * Category axis labels: ISO week keys are shortened to `W14` with the ISO year on the first label and at year
+ * changes (like date axes); other categories use their labels.
+ */
+export function categoryAxisLabels(bound: BoundData): string[] {
+  const cats = bound.categories;
+  if (!cats.length || !cats.every((c) => typeof c.raw === 'string' && isIsoWeekKey(c.raw))) return cats.map((c) => c.label);
+  let prevYear = '';
+  return cats.map((c) => {
+    const [year, week] = (c.raw as string).toUpperCase().split('-W');
+    const label = `W${(week ?? '').padStart(2, '0')}`;
+    const out = year !== prevYear ? `${label} ${year ?? ''}` : label;
+    prevYear = year ?? '';
+    return out;
+  });
 }
 
 /** Builds the datum of a point. */

@@ -167,8 +167,37 @@ export function formatGeneral(value: number): string {
   return String(Number(value.toPrecision(10)));
 }
 
+const DATE_TOKEN = /^(yyyy|yy|mmmmm|mmmm|mmm|mm|m|dddd|ddd|dd|d|q|ww|w|GGGG)/i;
+
+/** Splits a date code into quoted/escaped literals, date tokens and other literal characters. */
+function dateTokens(code: string): { literal: boolean; text: string }[] {
+  const out: { literal: boolean; text: string }[] = [];
+  const s = code.replace(/\[[^\]]*\]/g, '');
+  for (let i = 0; i < s.length; ) {
+    const ch = s[i] as string;
+    if (ch === '"') {
+      const end = s.indexOf('"', i + 1);
+      out.push({ literal: true, text: s.slice(i + 1, end < 0 ? undefined : end) });
+      i = end < 0 ? s.length : end + 1;
+    } else if (ch === '\\') {
+      out.push({ literal: true, text: s[i + 1] ?? '' });
+      i += 2;
+    } else {
+      const m = DATE_TOKEN.exec(s.slice(i));
+      if (m) {
+        out.push({ literal: false, text: m[0] });
+        i += m[0].length;
+      } else {
+        out.push({ literal: true, text: ch });
+        i++;
+      }
+    }
+  }
+  return out;
+}
+
 function dateFormatter(code: string): Formatter {
-  const tokens = tokenize(code.replace(/\[[^\]]*\]/g, ''));
+  const tokens = dateTokens(code);
   return (ms: number) => {
     const d = new Date(ms);
     const y = d.getUTCFullYear();
@@ -178,44 +207,56 @@ function dateFormatter(code: string): Formatter {
     const iso = isoWeekOf(ms);
     let out = '';
     for (const t of tokens) {
-      if (t.literal && !/[ymdqwG]/i.test(t.text)) {
+      if (t.literal) {
         out += t.text;
         continue;
       }
-      out += t.text.replace(/yyyy|yy|mmmmm|mmmm|mmm|mm|m|dddd|ddd|dd|d|q|ww|w|GGGG/gi, (tok) => {
-        switch (tok.toLowerCase()) {
-          case 'yyyy':
-            return String(y);
-          case 'yy':
-            return String(y % 100).padStart(2, '0');
-          case 'mmmmm':
-            return (MONTHS[mo] as string)[0] as string;
-          case 'mmmm':
-            return MONTHS[mo] as string;
-          case 'mmm':
-            return (MONTHS[mo] as string).slice(0, 3);
-          case 'mm':
-            return String(mo + 1).padStart(2, '0');
-          case 'm':
-            return String(mo + 1);
-          case 'dddd':
-            return DAYS[wd] as string;
-          case 'ddd':
-            return (DAYS[wd] as string).slice(0, 3);
-          case 'dd':
-            return String(day).padStart(2, '0');
-          case 'd':
-            return String(day);
-          case 'q':
-            return String(Math.floor(mo / 3) + 1);
-          case 'ww':
-            return String(iso.week).padStart(2, '0');
-          case 'w':
-            return String(iso.week);
-          default:
-            return String(iso.year); // GGGG
-        }
-      });
+      switch (t.text.toLowerCase()) {
+        case 'yyyy':
+          out += String(y);
+          break;
+        case 'yy':
+          out += String(y % 100).padStart(2, '0');
+          break;
+        case 'mmmmm':
+          out += (MONTHS[mo] as string)[0] as string;
+          break;
+        case 'mmmm':
+          out += MONTHS[mo] as string;
+          break;
+        case 'mmm':
+          out += (MONTHS[mo] as string).slice(0, 3);
+          break;
+        case 'mm':
+          out += String(mo + 1).padStart(2, '0');
+          break;
+        case 'm':
+          out += String(mo + 1);
+          break;
+        case 'dddd':
+          out += DAYS[wd] as string;
+          break;
+        case 'ddd':
+          out += (DAYS[wd] as string).slice(0, 3);
+          break;
+        case 'dd':
+          out += String(day).padStart(2, '0');
+          break;
+        case 'd':
+          out += String(day);
+          break;
+        case 'q':
+          out += String(Math.floor(mo / 3) + 1);
+          break;
+        case 'ww':
+          out += String(iso.week).padStart(2, '0');
+          break;
+        case 'w':
+          out += String(iso.week);
+          break;
+        default:
+          out += String(iso.year); // GGGG
+      }
     }
     return out;
   };

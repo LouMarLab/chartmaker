@@ -62,6 +62,8 @@ export interface DatumRef {
   sourceRef?: DatumSourceRef;
   /** Row index in the bound table. */
   rowIndex?: number;
+  /** Display strings (already formatted with the chart's number formats) for tooltips and exports. */
+  display?: { x: string; series: string; value: string };
 }
 
 /** Accessibility info of a mark. */
