@@ -92,7 +92,7 @@ const texts = (xml: string): string =>
 function coreProps(xml: string | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   if (!xml) return out;
-  for (const m of xml.matchAll(/<(?:dc|cp|dcterms):(\w+)[^>]*>([\s\S]*?)<\/(?:dc|cp|dcterms):\1>/g)) out[m[1] as string] = unescapeXml(m[2] as string);
+  for (const m of xml.matchAll(/<(?:dc|cp|dcterms):(\w+)[^>]*>([^<]*)<\/(?:dc|cp|dcterms):\1>/g)) out[m[1] as string] = unescapeXml(m[2] as string);
   return out;
 }
 
