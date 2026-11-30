@@ -1,0 +1,31 @@
+{
+  "id": "team-master",
+  "type": "teamMaster",
+  "name": "Team master edits",
+  "tags": [],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "version": 2,
+  "body": {
+    "edits": [
+      {
+        "code": "655",
+        "name": "Repair / Rework Team",
+        "comparableForProductivity": false,
+        "note": "Back-charge team"
+      },
+      { "code": "608", "class": "Direct", "family": "60", "department": "P600" }
+    ],
+    "projectOverrides": [
+      {
+        "sourceProject": "ST01",
+        "canonical": "T120",
+        "isCopy": true,
+        "copyOf": "T120",
+        "note": "Exact duplicate of T.120"
+      },
+      { "sourceProject": "T.120", "isCountedHull": true }
+    ],
+    "familyNames": { "61": "Outfitting", "67": "Paint" }
+  }
+}

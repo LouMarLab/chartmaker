@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "Generated from ThemeBody (src/definitions/registry.ts) by packages/contracts/scripts/gen-schemas.ts – do not edit.",
+  "title": "theme",
+  "$ref": "#/definitions/ThemeBody",
+  "definitions": {
+    "ThemeBody": {
+      "$ref": "#/definitions/ThemeDefinitionBody",
+      "description": "Body of a `theme` definition."
+    },
+    "ThemeDefinitionBody": {
+      "type": "object",
+      "properties": {
+        "theme": {
+          "$ref": "#/definitions/ThemeRef",
+          "description": "Theme (design tokens, light and dark variants)."
+        }
+      },
+      "required": ["theme"],
+      "additionalProperties": false,
+      "description": "Body of a `theme` definition (opaque until the chart contracts merge)."
+    },
+    "ThemeRef": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "Placeholder for the chart-engine theme (design tokens, light/dark variants, palettes)."
+    }
+  }
+}

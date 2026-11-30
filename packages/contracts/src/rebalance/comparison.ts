@@ -47,6 +47,7 @@ export interface QuarterDiffRow {
   deltaBacklog: (number | null)[];
 }
 
+/** Side-by-side comparison of 2–4 scenario results against the first (baseline) scenario. */
 export interface ScenarioComparison {
   /** Name of the baseline (first) scenario. */
   baseline: string;

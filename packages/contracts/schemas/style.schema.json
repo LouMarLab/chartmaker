@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "Generated from StyleBody (src/definitions/registry.ts) by packages/contracts/scripts/gen-schemas.ts – do not edit.",
+  "title": "style",
+  "$ref": "#/definitions/StyleBody",
+  "definitions": {
+    "StyleBody": {
+      "$ref": "#/definitions/StyleDefinitionBody",
+      "description": "Body of a `style` definition."
+    },
+    "StyleDefinitionBody": {
+      "type": "object",
+      "properties": {
+        "style": { "$ref": "#/definitions/StyleRef", "description": "Style." },
+        "appliesTo": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Chart families the style applies to (`line`, `bar` …; omit = all)."
+        }
+      },
+      "required": ["style"],
+      "additionalProperties": false,
+      "description": "Body of a `style` definition (opaque until the chart contracts merge)."
+    },
+    "StyleRef": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "Placeholder for a reusable chart style (element formatting copied between charts)."
+    }
+  }
+}

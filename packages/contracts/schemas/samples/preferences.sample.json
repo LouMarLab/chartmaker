@@ -1,0 +1,21 @@
+{
+  "id": "prefs-dev",
+  "type": "preferences",
+  "name": "Preferences",
+  "tags": [],
+  "schemaVersion": 1,
+  "visibility": "private",
+  "version": 5,
+  "body": {
+    "theme": "system",
+    "density": "comfortable",
+    "renderer": "auto",
+    "motion": "system",
+    "locale": "en-US",
+    "defaultPageSize": "Letter",
+    "defaultExportScale": 2,
+    "filterPanelCollapsed": false,
+    "recentDefinitionIds": ["builtin:pva.productivityReport"],
+    "showShortcutHints": true
+  }
+}

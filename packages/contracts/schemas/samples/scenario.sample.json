@@ -1,0 +1,132 @@
+{
+  "id": "scn-capacity-110",
+  "type": "scenario",
+  "name": "Capacity factor 110 %",
+  "tags": [
+    "rebalancing"
+  ],
+  "schemaVersion": 1,
+  "visibility": "private",
+  "version": 1,
+  "body": {
+    "inputs": {
+      "version": 1,
+      "projects": [
+        {
+          "code": "S.040",
+          "priority": 1,
+          "milestone": "2027-03-31"
+        },
+        {
+          "code": "S.041",
+          "priority": 2,
+          "milestone": "2027-09-30"
+        },
+        {
+          "code": "S.042",
+          "priority": 3,
+          "milestone": "2028-02-29"
+        }
+      ],
+      "margin": {
+        "method": "blend",
+        "custom": 0.15,
+        "historicalFloor": 0,
+        "historicalCap": 0.4,
+        "applyTo": "allRemaining"
+      },
+      "capacity": {
+        "basis": "best13",
+        "manualHrsPerWeek": null,
+        "factor": 1.1,
+        "reservedForOtherHulls": 4000,
+        "stdHoursPerPersonWeek": 40
+      },
+      "demand": {
+        "basis": "p6Dates",
+        "curve": "bell",
+        "bellSigma": 0.2
+      },
+      "targetDate": "2028-04-30",
+      "chartFamily": "67",
+      "lists": {
+        "tradeFamilies": [
+          {
+            "code": "60",
+            "name": "Production general"
+          },
+          {
+            "code": "61",
+            "name": "Outfitting"
+          },
+          {
+            "code": "62",
+            "name": "Engine room"
+          },
+          {
+            "code": "63",
+            "name": "Prefab"
+          },
+          {
+            "code": "64",
+            "name": "Section assembly"
+          },
+          {
+            "code": "65",
+            "name": "Hull erection"
+          },
+          {
+            "code": "66",
+            "name": "Shop outfitting"
+          },
+          {
+            "code": "67",
+            "name": "Paint"
+          },
+          {
+            "code": "68",
+            "name": "Test & commissioning"
+          },
+          {
+            "code": "69",
+            "name": "Field support"
+          }
+        ],
+        "countedHulls": [
+          "S.033",
+          "S.034",
+          "S.035",
+          "S.036",
+          "S.037",
+          "S.038",
+          "S.040",
+          "S.041",
+          "S.042",
+          "ST02",
+          "T.120",
+          "T.121"
+        ],
+        "marginExcludedTeams": [
+          "607",
+          "655"
+        ],
+        "teamsToWatch": [
+          "671",
+          "672",
+          "673",
+          "651",
+          "653",
+          "654",
+          "617",
+          "646",
+          "618",
+          "698",
+          "697",
+          "645"
+        ]
+      }
+    },
+    "basedOn": "scn-base",
+    "notes": "Base case with +10 % capacity."
+  }
+}

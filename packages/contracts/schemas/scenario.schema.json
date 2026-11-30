@@ -1,0 +1,202 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "Generated from ScenarioBody (src/definitions/registry.ts) by packages/contracts/scripts/gen-schemas.ts – do not edit.",
+  "title": "scenario",
+  "$ref": "#/definitions/ScenarioBody",
+  "definitions": {
+    "ScenarioBody": {
+      "$ref": "#/definitions/ScenarioDefinitionBody",
+      "description": "Body of a `scenario` definition."
+    },
+    "ScenarioDefinitionBody": {
+      "type": "object",
+      "properties": {
+        "inputs": { "$ref": "#/definitions/ScenarioInputsRef", "description": "Scenario inputs." },
+        "basedOn": {
+          "$ref": "#/definitions/Id",
+          "description": "Scenario this one was duplicated from."
+        },
+        "notes": { "type": "string", "description": "Notes." }
+      },
+      "required": ["inputs"],
+      "additionalProperties": false,
+      "description": "Body of a `scenario` definition (rebalancing levers; opaque until the rebalance contracts merge)."
+    },
+    "ScenarioInputsRef": {
+      "$ref": "#/definitions/ScenarioInputs",
+      "description": "The rebalance contracts' `ScenarioInputs` (every lever of research C §1), saved as a \"scenario\" definition."
+    },
+    "ScenarioInputs": {
+      "type": "object",
+      "properties": {
+        "version": { "type": "number", "const": 1 },
+        "projects": { "type": "array", "items": { "$ref": "#/definitions/ScenarioProject" } },
+        "margin": { "$ref": "#/definitions/MarginInputs" },
+        "capacity": { "$ref": "#/definitions/CapacityInputs" },
+        "demand": { "$ref": "#/definitions/DemandInputs" },
+        "targetDate": {
+          "type": ["string", "null"],
+          "description": "Target completion date (ISO). `null` = the latest P6 finish of the modelled hulls (app extension)."
+        },
+        "chartFamily": {
+          "type": "string",
+          "description": "Trade family shown in the \"Trade in detail\" chart."
+        },
+        "lists": { "$ref": "#/definitions/ScenarioLists" }
+      },
+      "required": [
+        "version",
+        "projects",
+        "margin",
+        "capacity",
+        "demand",
+        "targetDate",
+        "chartFamily",
+        "lists"
+      ],
+      "additionalProperties": false,
+      "description": "A complete scenario definition."
+    },
+    "ScenarioProject": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "P6 project short name (must match P6; compared case-insensitively)."
+        },
+        "priority": {
+          "type": "number",
+          "description": "Priority 1..n, each used once (1 gets capacity first)."
+        },
+        "milestone": {
+          "type": ["string", "null"],
+          "description": "Milestone finish month (`YYYY-MM` or `YYYY-MM-DD`; only month and year matter); `null` = no cap."
+        }
+      },
+      "required": ["code", "priority", "milestone"],
+      "additionalProperties": false,
+      "description": "One modelled hull (Inputs rows 6–8)."
+    },
+    "MarginInputs": {
+      "type": "object",
+      "properties": {
+        "method": { "$ref": "#/definitions/MarginMethod" },
+        "custom": { "type": "number", "description": "Custom margin (fraction)." },
+        "historicalFloor": {
+          "type": "number",
+          "description": "Lower bound applied to the historical overrun (fraction)."
+        },
+        "historicalCap": {
+          "type": "number",
+          "description": "Upper bound applied to the historical overrun (fraction)."
+        },
+        "applyTo": { "$ref": "#/definitions/MarginApplyTo" }
+      },
+      "required": ["method", "custom", "historicalFloor", "historicalCap", "applyTo"],
+      "additionalProperties": false,
+      "description": "Margin lever (Inputs section 2)."
+    },
+    "MarginMethod": {
+      "type": "string",
+      "enum": ["historical", "custom", "blend"],
+      "description": "Margin method (Inputs!C12)."
+    },
+    "MarginApplyTo": {
+      "type": "string",
+      "enum": ["allRemaining", "notStartedOnly"],
+      "description": "What the margin is applied to (Inputs!C16)."
+    },
+    "CapacityInputs": {
+      "type": "object",
+      "properties": {
+        "basis": { "$ref": "#/definitions/CapacityBasis" },
+        "manualHrsPerWeek": {
+          "type": ["number", "null"],
+          "description": "Manual capacity in hrs/week, used as typed (no factor, no reservation); `null` = none (falls back to Best)."
+        },
+        "factor": { "type": "number", "description": "Capacity factor (1 = 100 %; 1.1 = +10 %)." },
+        "reservedForOtherHulls": {
+          "type": "number",
+          "description": "Hrs/week of 600s capacity reserved for other hulls (subtracted from Recent/Best only)."
+        },
+        "stdHoursPerPersonWeek": {
+          "type": "number",
+          "description": "Standard hours per person per week (converts hrs/week to people)."
+        }
+      },
+      "required": [
+        "basis",
+        "manualHrsPerWeek",
+        "factor",
+        "reservedForOtherHulls",
+        "stdHoursPerPersonWeek"
+      ],
+      "additionalProperties": false,
+      "description": "Capacity lever (Inputs section 3)."
+    },
+    "CapacityBasis": {
+      "type": "string",
+      "enum": ["best13", "recent26", "manual"],
+      "description": "Capacity basis (Inputs!C21)."
+    },
+    "DemandInputs": {
+      "type": "object",
+      "properties": {
+        "basis": { "$ref": "#/definitions/DemandBasis" },
+        "curve": { "$ref": "#/definitions/CurveShape" },
+        "bellSigma": {
+          "type": "number",
+          "description": "Bell-curve sigma as a fraction of the project window (> 0)."
+        }
+      },
+      "required": ["basis", "curve", "bellSigma"],
+      "additionalProperties": false,
+      "description": "Demand spreading lever (Inputs section 4)."
+    },
+    "DemandBasis": {
+      "type": "string",
+      "enum": ["p6Dates", "curve"],
+      "description": "Demand spreading basis (Inputs!C29)."
+    },
+    "CurveShape": {
+      "type": "string",
+      "enum": ["flat", "frontLoaded", "backLoaded", "bell"],
+      "description": "Curve shape used when the demand basis is \"curve\" (Inputs!C30)."
+    },
+    "ScenarioLists": {
+      "type": "object",
+      "properties": {
+        "tradeFamilies": { "type": "array", "items": { "$ref": "#/definitions/TradeFamily" } },
+        "countedHulls": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Hulls whose history counts towards measured capacity."
+        },
+        "marginExcludedTeams": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Back-charge teams excluded from the historical-overrun calculation."
+        },
+        "teamsToWatch": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Individual team codes read on the Bottlenecks \"Teams to watch\" table."
+        }
+      },
+      "required": ["tradeFamilies", "countedHulls", "marginExcludedTeams", "teamsToWatch"],
+      "additionalProperties": false,
+      "description": "Lists (Inputs section 6). Blank entries are ignored."
+    },
+    "TradeFamily": {
+      "type": "object",
+      "properties": { "code": { "type": "string" }, "name": { "type": "string" } },
+      "required": ["code", "name"],
+      "additionalProperties": false,
+      "description": "A trade family (Inputs B44:C53): two-digit team-code prefix and its name."
+    },
+    "Id": {
+      "type": "string",
+      "description": "Opaque identifier (dataset id, definition id, finding id …). Unique within its collection."
+    }
+  }
+}

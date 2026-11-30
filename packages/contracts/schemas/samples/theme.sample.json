@@ -1,0 +1,17 @@
+{
+  "id": "theme-calm",
+  "type": "theme",
+  "name": "Calm",
+  "tags": [],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "version": 1,
+  "body": {
+    "theme": {
+      "name": "Calm",
+      "light": { "background": "#FFFFFF", "text": "#1F2933" },
+      "dark": { "background": "#111827", "text": "#E5E7EB" },
+      "palette": ["#1F4E79", "#C00000", "#70AD47", "#E53935"]
+    }
+  }
+}

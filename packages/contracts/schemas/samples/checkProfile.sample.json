@@ -1,0 +1,27 @@
+{
+  "id": "profile-team-default",
+  "type": "checkProfile",
+  "name": "Budgeting team default",
+  "tags": ["default"],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "version": 1,
+  "body": {
+    "values": {
+      "PVA-11": {
+        "notComparableTeams": ["693", "697"],
+        "minActivePairs": 10,
+        "zeroPlannedHigh": 0.2,
+        "spikeHigh": 0.5,
+        "zeroPlannedGood": 0.05,
+        "spikeGood": 0.25,
+        "spikeWeeks": ["W14", "W36"]
+      },
+      "PVA-12": { "recentMode": "fixed-slots", "recentSlots": "40-43", "recentLow": 0.9 },
+      "P6-01": { "growthHigh": 0.15 }
+    },
+    "isTeamDefault": true,
+    "disabledChecks": ["PVA-33"],
+    "severityOverrides": { "P6-16": "info" }
+  }
+}

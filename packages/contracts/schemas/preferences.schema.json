@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "Generated from PreferencesDefinitionBody (src/definitions/registry.ts) by packages/contracts/scripts/gen-schemas.ts – do not edit.",
+  "title": "preferences",
+  "$ref": "#/definitions/PreferencesDefinitionBody",
+  "definitions": {
+    "PreferencesDefinitionBody": {
+      "$ref": "#/definitions/PreferencesBody",
+      "description": "Body of a `preferences` definition."
+    },
+    "PreferencesBody": {
+      "type": "object",
+      "properties": {
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark", "system"],
+          "description": "Colour scheme (`system` follows the OS on first visit)."
+        },
+        "themeRef": {
+          "$ref": "#/definitions/DefinitionRef",
+          "description": "Custom theme definition."
+        },
+        "density": {
+          "type": "string",
+          "enum": ["comfortable", "compact"],
+          "description": "UI density."
+        },
+        "renderer": {
+          "type": "string",
+          "enum": ["auto", "svg", "canvas"],
+          "description": "Renderer preference (auto = SVG under ~5,000 marks, Canvas above)."
+        },
+        "motion": {
+          "type": "string",
+          "enum": ["system", "reduce", "full"],
+          "description": "Motion preference (`system` respects prefers-reduced-motion)."
+        },
+        "locale": {
+          "type": "string",
+          "description": "Locale for number/date formatting (`en-US`)."
+        },
+        "checkProfile": {
+          "$ref": "#/definitions/DefinitionRef",
+          "description": "Threshold profile to use (else the team default)."
+        },
+        "defaultPageSize": {
+          "$ref": "#/definitions/PageSize",
+          "description": "Default report page size."
+        },
+        "defaultExportScale": {
+          "type": "number",
+          "enum": [1, 2, 3],
+          "description": "Default PNG export scale."
+        },
+        "filterPanelCollapsed": { "type": "boolean", "description": "Filter panel collapsed." },
+        "recentDefinitionIds": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/Id" },
+          "description": "Recently opened definition ids (most recent first, max 20)."
+        },
+        "showShortcutHints": { "type": "boolean", "description": "Show keyboard-shortcut hints." }
+      },
+      "required": ["theme"],
+      "additionalProperties": false,
+      "description": "Body of a `preferences` definition (one per user)."
+    },
+    "DefinitionRef": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "$ref": "#/definitions/Id",
+          "description": "Referenced definition id (`builtin:pva.shadedGap.weekly` for built-ins)."
+        }
+      },
+      "required": ["ref"],
+      "additionalProperties": false,
+      "description": "Reference to another stored definition by id (instead of embedding its body)."
+    },
+    "Id": {
+      "type": "string",
+      "description": "Opaque identifier (dataset id, definition id, finding id …). Unique within its collection."
+    },
+    "PageSize": {
+      "type": "string",
+      "enum": ["Letter", "A4", "A3", "Tabloid"],
+      "description": "Page size. `Tabloid` = 11 × 17 in."
+    }
+  }
+}

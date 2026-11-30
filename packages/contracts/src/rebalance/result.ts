@@ -150,6 +150,7 @@ export interface DemandResult {
 /** Plan status. */
 export type PlanStatusCode = 'optimal' | 'unscheduled' | 'blocked' | 'lpMismatch';
 
+/** Whether the rebalanced plan is current and optimal, has unscheduled hours, is blocked, or disagrees with the LP check. */
 export interface PlanStatus {
   code: PlanStatusCode;
   /** Plain-language status sentence. */
@@ -352,6 +353,7 @@ export interface TradeDetailRow {
   backlog: number;
 }
 
+/** Quarterly detail for the trade family shown in the "Trade in detail" chart. */
 export interface TradeDetail {
   familyCode: string;
   /** e.g. "Trade in detail: 67 – Paint". */
@@ -361,6 +363,7 @@ export interface TradeDetail {
   rows: TradeDetailRow[];
 }
 
+/** Ranked bottleneck rows plus the teams-to-watch readings (the Bottlenecks sheet). */
 export interface BottlenecksResult {
   top: BottleneckRow[];
   chart: BottleneckChartRow[];

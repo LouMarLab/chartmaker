@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "Generated from CheckProfileBody (src/definitions/registry.ts) by packages/contracts/scripts/gen-schemas.ts – do not edit.",
+  "title": "checkProfile",
+  "$ref": "#/definitions/CheckProfileBody",
+  "definitions": {
+    "CheckProfileBody": {
+      "$ref": "#/definitions/ThresholdProfileBody",
+      "description": "Body of a `checkProfile` definition."
+    },
+    "ThresholdProfileBody": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": { "$ref": "#/definitions/ThresholdValue" }
+          },
+          "propertyNames": {
+            "description": "Check id, `<group>-<nn>` (e.g. `PVA-11`, `P6-07`, `H-08`, `RB-12`, `X-03`).",
+            "pattern": "^(PVA|P6|H|RB|X)-\\d{2}$"
+          },
+          "description": "`values[checkId][thresholdKey] = value`."
+        },
+        "isTeamDefault": {
+          "type": "boolean",
+          "description": "The team default profile (only a team admin may set it; one per team)."
+        },
+        "disabledChecks": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/CheckId" },
+          "description": "Checks switched off in this profile."
+        },
+        "severityOverrides": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/CheckSeverity" },
+          "propertyNames": {
+            "description": "Check id, `<group>-<nn>` (e.g. `PVA-11`, `P6-07`, `H-08`, `RB-12`, `X-03`).",
+            "pattern": "^(PVA|P6|H|RB|X)-\\d{2}$"
+          },
+          "description": "Severity overrides per check (e.g. downgrade P6-16 to info)."
+        }
+      },
+      "required": ["values", "isTeamDefault"],
+      "additionalProperties": false,
+      "description": "Body of a `checkProfile` definition: threshold overrides per check. Keys not present fall back to the check's defaults, so a profile only stores what the user changed."
+    },
+    "ThresholdValue": {
+      "anyOf": [
+        { "type": "number" },
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ],
+      "description": "A threshold value: number, text, or list (e.g. the not-comparable team list `['693','697']`)."
+    },
+    "CheckId": {
+      "type": "string",
+      "description": "Check id, `<group>-<nn>` (e.g. `PVA-11`, `P6-07`, `H-08`, `RB-12`, `X-03`).",
+      "pattern": "^(PVA|P6|H|RB|X)-\\d{2}$"
+    },
+    "CheckSeverity": {
+      "type": "string",
+      "enum": ["info", "review", "high"],
+      "description": "Severity of a finding (spec §8.1: Info, Review, High)."
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "format": "chartmaker.definition",
+  "formatVersion": 1,
+  "type": "filterSet",
+  "name": "Paint teams",
+  "description": "Teams 671–679.",
+  "tags": ["paint"],
+  "schemaVersion": 1,
+  "body": {
+    "clauses": [
+      { "id": "fam", "kind": "values", "field": "family", "mode": "include", "values": ["67"] }
+    ]
+  },
+  "exportedAt": "2026-11-30T13:46:00.1234567Z",
+  "exportedBy": "dev-user",
+  "source": { "id": "3f2504e0-4f89-11d3-9a0c-0305e82c3301", "version": 4, "ownerId": "dev-user" }
+}

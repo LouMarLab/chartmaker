@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "Generated from TeamMasterDefinitionBody (src/definitions/registry.ts) by packages/contracts/scripts/gen-schemas.ts – do not edit.",
+  "title": "teamMaster",
+  "$ref": "#/definitions/TeamMasterDefinitionBody",
+  "definitions": {
+    "TeamMasterDefinitionBody": {
+      "$ref": "#/definitions/TeamMasterBody",
+      "description": "Body of a `teamMaster` definition."
+    },
+    "TeamMasterBody": {
+      "type": "object",
+      "properties": {
+        "edits": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/TeamMasterEdit" },
+          "description": "Team edits."
+        },
+        "projectOverrides": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ProjectOverride" },
+          "description": "Project-code overrides."
+        },
+        "familyNames": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "Trade family names (`61` → `Outfitting`)."
+        }
+      },
+      "required": ["edits"],
+      "additionalProperties": false,
+      "description": "Body of a `teamMaster` definition."
+    },
+    "TeamMasterEdit": {
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "description": "Team code (text)." },
+        "name": { "type": "string", "description": "Name override." },
+        "family": { "type": "string", "description": "Family override." },
+        "department": { "type": "string", "description": "Department override." },
+        "class": { "$ref": "#/definitions/TeamClass", "description": "Class override." },
+        "isSupervisor": { "type": "boolean", "description": "Supervisor flag override." },
+        "comparableForProductivity": {
+          "type": "boolean",
+          "description": "Comparable-for-productivity override."
+        },
+        "note": { "type": "string", "description": "Note." }
+      },
+      "required": ["code"],
+      "additionalProperties": false,
+      "description": "User edit of one team-master row (only changed fields are stored)."
+    },
+    "TeamClass": {
+      "type": "string",
+      "enum": ["Direct", "Indirect", "Fixed price"],
+      "description": "Team class. Fixed price = 7xx turnkey contracts (no actuals reported)."
+    },
+    "ProjectOverride": {
+      "type": "object",
+      "properties": {
+        "sourceProject": {
+          "type": "string",
+          "description": "Raw project code as found (`ST01`, `S.040aa-1`)."
+        },
+        "canonical": { "type": "string", "description": "Canonical hull to map to." },
+        "isCopy": { "type": "boolean", "description": "Copy flag." },
+        "copyOf": { "type": "string", "description": "Canonical hull it copies." },
+        "isCountedHull": { "type": "boolean", "description": "Counted in capacity history." },
+        "note": { "type": "string", "description": "Note." }
+      },
+      "required": ["sourceProject"],
+      "additionalProperties": false,
+      "description": "User override of a project-code classification (which codes are copies, aliases, counted)."
+    }
+  }
+}

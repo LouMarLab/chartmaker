@@ -1,0 +1,1204 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "Generated from TemplateDefinitionBody (src/definitions/registry.ts) by packages/contracts/scripts/gen-schemas.ts – do not edit.",
+  "title": "template",
+  "$ref": "#/definitions/TemplateDefinitionBody",
+  "definitions": {
+    "TemplateDefinitionBody": {
+      "$ref": "#/definitions/TemplateBody",
+      "description": "Body of a `template` definition."
+    },
+    "TemplateBody": {
+      "type": "object",
+      "properties": {
+        "templateKind": {
+          "type": "string",
+          "enum": ["builtin", "user"],
+          "description": "Built-in (shipped) or user-made."
+        },
+        "category": {
+          "type": "string",
+          "description": "Gallery category (`Planned vs Actual`, `Rebalancing`, `Data quality`)."
+        },
+        "datasetKinds": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/DatasetKind" },
+          "description": "Dataset kinds the template is for."
+        },
+        "requiredFields": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/RequiredField" },
+          "description": "Fields it needs."
+        },
+        "parameters": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/TemplateParameter" },
+          "description": "Parameters."
+        },
+        "charts": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/TemplateMember%3CChartDefinitionBody%3E" },
+          "description": "Charts."
+        },
+        "dashboards": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/TemplateMember%3CDashboardBody%3E" },
+          "description": "Dashboards."
+        },
+        "report": {
+          "$ref": "#/definitions/TemplateMember%3CReportLayoutBody%3E",
+          "description": "Report layout."
+        },
+        "filterSet": {
+          "$ref": "#/definitions/FilterSetDefinition",
+          "description": "Filter set applied when the template opens."
+        },
+        "checkProfile": {
+          "$ref": "#/definitions/DefinitionRef",
+          "description": "Threshold profile to use (else the team default)."
+        }
+      },
+      "required": ["templateKind", "datasetKinds", "requiredFields"],
+      "additionalProperties": false,
+      "description": "Body of a `template` definition: a set of charts/dashboards/report plus what data it needs."
+    },
+    "DatasetKind": {
+      "type": "string",
+      "enum": ["pva-workbook", "psr-raw", "p6-assignments", "p6-history", "rebalancing-workbook"],
+      "description": "Kind of an uploaded source, decided by sheet names and header sets (never by file name).\n\n- `pva-workbook` – Planned vs Actual PSR-Hours workbook (team sheets 610…700, `Raw Data (Parsed)`, Review …).\n- `psr-raw` – a stand-alone PSR long table (the `Raw Data (Parsed)` layout without the team sheets).\n- `p6-assignments` – Query A export (`Query2` / `P6_Data`; header contains `taskrsrc_id` + `Remaining Hrs`).\n- `p6-history` – Query B export (`Query3` / `P6_History`; header contains `Period Start` + `Activities Worked`).\n- `rebalancing-workbook` – Manhour Rebalancing workbook (`Inputs`, `Results`, … plus embedded P6 tables)."
+    },
+    "RequiredField": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Semantic field name." },
+        "tables": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/CanonicalTableName" },
+          "description": "Tables it must exist on."
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "Missing optional fields only hide the items that use them."
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false,
+      "description": "A field a template needs; the resolver reports missing ones and offers a remap."
+    },
+    "CanonicalTableName": {
+      "type": "string",
+      "enum": [
+        "fact_weekly",
+        "fact_psr",
+        "fact_assignment",
+        "fact_history",
+        "dim_team",
+        "dim_project",
+        "dim_week",
+        "dim_wbs",
+        "rebalancing_inputs"
+      ],
+      "description": "Names of the canonical tables held in the worker's columnar store (one set per dataset). See docs/DATA_DICTIONARY.md §3 for every field."
+    },
+    "TemplateParameter": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name used as `{{name}}` inside the template's filters and titles."
+        },
+        "label": { "type": "string", "description": "Label." },
+        "field": { "type": "string", "description": "Field whose values are offered." },
+        "default": { "type": "string", "description": "Default value." },
+        "multiple": { "type": "boolean", "description": "Allow several values." }
+      },
+      "required": ["name", "label", "field"],
+      "additionalProperties": false,
+      "description": "A user-choosable template parameter (e.g. which team sheet a per-team dashboard shows)."
+    },
+    "TemplateMember<ChartDefinitionBody>": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "description": "Key unique within the template." },
+        "name": { "type": "string", "description": "Name." },
+        "body": { "$ref": "#/definitions/ChartDefinitionBody", "description": "Inline body." }
+      },
+      "required": ["key", "name", "body"],
+      "additionalProperties": false,
+      "description": "A named member of a template (chart, dashboard or report)."
+    },
+    "ChartDefinitionBody": {
+      "type": "object",
+      "properties": {
+        "spec": {
+          "$ref": "#/definitions/ChartSpecRef",
+          "description": "Chart spec (placeholder until the chart contracts merge)."
+        },
+        "datasetKinds": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/DatasetKind" },
+          "description": "Dataset kinds the chart was built for (used by the template gallery)."
+        },
+        "requiredFields": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Semantic fields the spec binds (checked by the field resolver on reload)."
+        },
+        "pinnedFilters": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FilterClause" },
+          "description": "Filters pinned to this chart."
+        },
+        "pinnedMode": {
+          "type": "string",
+          "enum": ["merge", "override"],
+          "description": "How pinned filters combine with global ones (default `merge`)."
+        },
+        "presetId": {
+          "type": "string",
+          "description": "Built-in preset it was created from (e.g. `pva.shadedGap.cumulative`)."
+        },
+        "style": {
+          "$ref": "#/definitions/DefinitionRef",
+          "description": "Style definition applied on top of the theme."
+        }
+      },
+      "required": ["spec"],
+      "additionalProperties": false,
+      "description": "Body of a `chart` definition: the chart spec plus what it needs from a dataset."
+    },
+    "ChartSpecRef": {
+      "type": "object",
+      "properties": { "specVersion": { "type": "number" } },
+      "required": ["specVersion"],
+      "description": "Placeholder for the chart-engine `ChartSpec` (declarative, versioned chart spec bound to semantic field names). Only `specVersion` is required here."
+    },
+    "FilterClause": {
+      "anyOf": [
+        { "$ref": "#/definitions/ValuesClause" },
+        { "$ref": "#/definitions/RangeClause" },
+        { "$ref": "#/definitions/DateRangeClause" },
+        { "$ref": "#/definitions/WeekRangeClause" },
+        { "$ref": "#/definitions/ReportWeekRangeClause" },
+        { "$ref": "#/definitions/TreeClause" },
+        { "$ref": "#/definitions/FlaggedClause" },
+        { "$ref": "#/definitions/RatingClause" },
+        { "$ref": "#/definitions/TextClause" }
+      ],
+      "description": "Any filter clause. Clauses in one list are ANDed; values inside a clause are ORed."
+    },
+    "ValuesClause": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/definitions/Id", "description": "Stable id (filter chips, URL state)." },
+        "enabled": {
+          "type": "boolean",
+          "description": "Disabled clauses are kept (chip shown greyed) but not applied."
+        },
+        "label": { "type": "string", "description": "Display label override for the chip." },
+        "kind": { "type": "string", "const": "values", "description": "Discriminator." },
+        "field": { "type": "string", "description": "Semantic field name." },
+        "mode": {
+          "type": "string",
+          "enum": ["include", "exclude"],
+          "description": "`include` keeps only these values; `exclude` removes them."
+        },
+        "values": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/Scalar" },
+          "description": "Values; `null` selects blanks."
+        }
+      },
+      "required": ["field", "id", "kind", "mode", "values"],
+      "additionalProperties": false,
+      "description": "Include or exclude a set of values of one field (faceted list, search inside lists)."
+    },
+    "Id": {
+      "type": "string",
+      "description": "Opaque identifier (dataset id, definition id, finding id …). Unique within its collection."
+    },
+    "Scalar": {
+      "type": ["string", "number", "boolean", "null"],
+      "description": "A JSON-compatible scalar value used in filters, findings and threshold values."
+    },
+    "RangeClause": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/definitions/Id", "description": "Stable id (filter chips, URL state)." },
+        "enabled": {
+          "type": "boolean",
+          "description": "Disabled clauses are kept (chip shown greyed) but not applied."
+        },
+        "label": { "type": "string", "description": "Display label override for the chip." },
+        "kind": { "type": "string", "const": "range", "description": "Discriminator." },
+        "field": { "type": "string", "description": "Semantic field name (numeric)." },
+        "min": { "type": "number", "description": "Lower bound (omit = unbounded)." },
+        "max": { "type": "number", "description": "Upper bound (omit = unbounded)." },
+        "includeMin": { "type": "boolean", "description": "Lower bound inclusive (default true)." },
+        "includeMax": { "type": "boolean", "description": "Upper bound inclusive (default true)." },
+        "includeNull": {
+          "type": "boolean",
+          "description": "Keep rows whose value is null (default false)."
+        }
+      },
+      "required": ["field", "id", "kind"],
+      "additionalProperties": false,
+      "description": "Numeric range on one field (inclusive by default)."
+    },
+    "DateRangeClause": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/definitions/Id", "description": "Stable id (filter chips, URL state)." },
+        "enabled": {
+          "type": "boolean",
+          "description": "Disabled clauses are kept (chip shown greyed) but not applied."
+        },
+        "label": { "type": "string", "description": "Display label override for the chip." },
+        "kind": { "type": "string", "const": "dateRange", "description": "Discriminator." },
+        "field": { "type": "string", "description": "Semantic field name (type `date`)." },
+        "from": { "$ref": "#/definitions/IsoDate", "description": "First day (omit = unbounded)." },
+        "to": { "$ref": "#/definitions/IsoDate", "description": "Last day (omit = unbounded)." },
+        "includeNull": {
+          "type": "boolean",
+          "description": "Keep rows whose date is blank (default false)."
+        }
+      },
+      "required": ["field", "id", "kind"],
+      "additionalProperties": false,
+      "description": "Date range on a date field (P6 dates), inclusive, compared as calendar days."
+    },
+    "IsoDate": {
+      "type": "string",
+      "description": "Calendar date without time, ISO 8601 `YYYY-MM-DD` (e.g. `2026-11-15`).",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "WeekRangeClause": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/definitions/Id", "description": "Stable id (filter chips, URL state)." },
+        "enabled": {
+          "type": "boolean",
+          "description": "Disabled clauses are kept (chip shown greyed) but not applied."
+        },
+        "label": { "type": "string", "description": "Display label override for the chip." },
+        "kind": { "type": "string", "const": "weekRange", "description": "Discriminator." },
+        "field": { "type": "string", "description": "Week field (default `isoWeek`)." },
+        "preset": { "$ref": "#/definitions/WeekRangePreset", "description": "Preset." },
+        "n": { "type": "number", "description": "N for `lastNWeeks`." },
+        "quarter": { "type": "string", "description": "Quarter for `quarter`, `YYYY-Qn`." },
+        "from": { "$ref": "#/definitions/IsoWeekKey", "description": "First week for `custom`." },
+        "to": { "$ref": "#/definitions/IsoWeekKey", "description": "Last week for `custom`." },
+        "anchor": {
+          "$ref": "#/definitions/WeekAnchor",
+          "description": "End of relative presets (default `latestWeek` = last week with data in the dataset)."
+        }
+      },
+      "required": ["id", "kind", "preset"],
+      "additionalProperties": false,
+      "description": "ISO week range with presets (brush on the week axis writes a `custom` clause)."
+    },
+    "WeekRangePreset": {
+      "type": "string",
+      "enum": ["all", "ytd", "lastNWeeks", "quarter", "custom"],
+      "description": "Week-range preset. `ytd` = ISO week 1 of the anchor's ISO year … anchor; `lastNWeeks` = the N weeks ending at the anchor (presets 4/13/26/52 in the UI); `quarter` = the ISO weeks whose Thursday falls in the quarter; `custom` = `from`…`to`; `all` = no restriction."
+    },
+    "IsoWeekKey": {
+      "type": "string",
+      "description": "ISO 8601 week key `YYYY-Www` (Monday–Sunday weeks, ISO week-numbering year), e.g. `2026-W45`. Week 53 exists in long years (2026 has 53 weeks: `2026-W53` = 28 Dec 2026 … 3 Jan 2027).",
+      "pattern": "^\\d{4}-W(0[1-9]|[1-4]\\d|5[0-3])$"
+    },
+    "WeekAnchor": {
+      "anyOf": [
+        { "type": "string", "const": "latestWeek" },
+        { "type": "string", "const": "dataDate" },
+        { "$ref": "#/definitions/IsoWeekKey" }
+      ],
+      "description": "Where relative week presets end."
+    },
+    "ReportWeekRangeClause": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/definitions/Id", "description": "Stable id (filter chips, URL state)." },
+        "enabled": {
+          "type": "boolean",
+          "description": "Disabled clauses are kept (chip shown greyed) but not applied."
+        },
+        "label": { "type": "string", "description": "Display label override for the chip." },
+        "kind": { "type": "string", "const": "reportWeekRange", "description": "Discriminator." },
+        "from": { "type": "number", "description": "First report index." },
+        "to": { "type": "number", "description": "Last report index." }
+      },
+      "required": ["from", "id", "kind", "to"],
+      "additionalProperties": false,
+      "description": "PSR report-week range (report indices, inclusive)."
+    },
+    "TreeClause": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/definitions/Id", "description": "Stable id (filter chips, URL state)." },
+        "enabled": {
+          "type": "boolean",
+          "description": "Disabled clauses are kept (chip shown greyed) but not applied."
+        },
+        "label": { "type": "string", "description": "Display label override for the chip." },
+        "kind": { "type": "string", "const": "tree", "description": "Discriminator." },
+        "tree": { "$ref": "#/definitions/FilterTree", "description": "Which hierarchy." },
+        "selections": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/TreeSelection" },
+          "description": "Selected nodes; rows match when any include path matches and no exclude path matches."
+        }
+      },
+      "required": ["id", "kind", "selections", "tree"],
+      "additionalProperties": false,
+      "description": "Tree selection (department → family → team → sub-team, or WBS)."
+    },
+    "FilterTree": {
+      "type": "string",
+      "enum": ["org", "wbs"],
+      "description": "Hierarchy whose nodes a tree clause selects.\n- `org`: department → family → team → subTeam (codes as text).\n- `wbs`: wbsL1 … wbsL6."
+    },
+    "TreeSelection": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Path of codes from the root; a shorter path selects the whole subtree."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["include", "exclude"],
+          "description": "Include (default) or exclude the subtree."
+        }
+      },
+      "required": ["path"],
+      "additionalProperties": false,
+      "description": "One selected node: its path from the root (e.g. `['6100', '61', '612']`)."
+    },
+    "FlaggedClause": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/definitions/Id", "description": "Stable id (filter chips, URL state)." },
+        "enabled": {
+          "type": "boolean",
+          "description": "Disabled clauses are kept (chip shown greyed) but not applied."
+        },
+        "label": { "type": "string", "description": "Display label override for the chip." },
+        "kind": { "type": "string", "const": "flagged", "description": "Discriminator." },
+        "checkIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Restrict to these checks (omit = any check)."
+        },
+        "minSeverity": {
+          "$ref": "#/definitions/CheckSeverity",
+          "description": "Minimum severity (default `info`)."
+        }
+      },
+      "required": ["id", "kind"],
+      "additionalProperties": false,
+      "description": "\"Only flagged by checks\": keep rows whose entity has a finding."
+    },
+    "CheckSeverity": {
+      "type": "string",
+      "enum": ["info", "review", "high"],
+      "description": "Severity of a finding (spec §8.1: Info, Review, High)."
+    },
+    "RatingClause": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/definitions/Id", "description": "Stable id (filter chips, URL state)." },
+        "enabled": {
+          "type": "boolean",
+          "description": "Disabled clauses are kept (chip shown greyed) but not applied."
+        },
+        "label": { "type": "string", "description": "Display label override for the chip." },
+        "kind": { "type": "string", "const": "rating", "description": "Discriminator." },
+        "ratings": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/DataConfidenceRating" },
+          "description": "Ratings to keep."
+        }
+      },
+      "required": ["id", "kind", "ratings"],
+      "additionalProperties": false,
+      "description": "Data-confidence rating filter (PVA-11 rating of the row's workstream)."
+    },
+    "DataConfidenceRating": {
+      "type": "string",
+      "enum": ["No evidence", "Not comparable", "Insufficient", "High review", "Good", "Review"],
+      "description": "PVA-11 data-confidence rating of a workstream, evaluated in this order (first match wins): No evidence → Not comparable → Insufficient → High review → Good → Review."
+    },
+    "TextClause": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/definitions/Id", "description": "Stable id (filter chips, URL state)." },
+        "enabled": {
+          "type": "boolean",
+          "description": "Disabled clauses are kept (chip shown greyed) but not applied."
+        },
+        "label": { "type": "string", "description": "Display label override for the chip." },
+        "kind": { "type": "string", "const": "text", "description": "Discriminator." },
+        "field": { "type": "string", "description": "Semantic field name (string)." },
+        "text": { "type": "string", "description": "Search text (case-insensitive)." },
+        "match": {
+          "type": "string",
+          "enum": ["contains", "startsWith", "equals"],
+          "description": "Match mode (default `contains`)."
+        }
+      },
+      "required": ["field", "id", "kind", "text"],
+      "additionalProperties": false,
+      "description": "Free-text search on a string field."
+    },
+    "DefinitionRef": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "$ref": "#/definitions/Id",
+          "description": "Referenced definition id (`builtin:pva.shadedGap.weekly` for built-ins)."
+        }
+      },
+      "required": ["ref"],
+      "additionalProperties": false,
+      "description": "Reference to another stored definition by id (instead of embedding its body)."
+    },
+    "TemplateMember<DashboardBody>": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "description": "Key unique within the template." },
+        "name": { "type": "string", "description": "Name." },
+        "body": { "$ref": "#/definitions/DashboardBody", "description": "Inline body." }
+      },
+      "required": ["key", "name", "body"],
+      "additionalProperties": false,
+      "description": "A named member of a template (chart, dashboard or report)."
+    },
+    "DashboardBody": {
+      "type": "object",
+      "properties": {
+        "layout": {
+          "type": "object",
+          "properties": {
+            "columns": {
+              "type": "number",
+              "description": "Number of columns (12 by default).",
+              "minimum": 1,
+              "maximum": 48
+            },
+            "rowHeight": { "type": "number", "description": "Row height in CSS px." },
+            "gap": { "type": "number", "description": "Gap in CSS px." },
+            "breakpoints": {
+              "type": "object",
+              "additionalProperties": { "type": "number" },
+              "description": "Column counts at narrower widths (`{ \"768\": 6, \"480\": 1 }`)."
+            }
+          },
+          "required": ["columns", "rowHeight"],
+          "additionalProperties": false,
+          "description": "Grid layout."
+        },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/DashboardItem" },
+          "description": "Tiles."
+        },
+        "sharedFilters": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FilterClause" },
+          "description": "Filters shared by all tiles (ANDed with the global filters unless `filterScope = 'dashboard'`)."
+        },
+        "filterScope": {
+          "type": "string",
+          "enum": ["global", "dashboard"],
+          "description": "`global` = shared filters add to the global panel; `dashboard` = the dashboard ignores global filters."
+        },
+        "crossFilter": {
+          "type": "boolean",
+          "description": "Clicking a mark cross-filters the other tiles."
+        },
+        "repeatBy": {
+          "type": "object",
+          "properties": {
+            "field": { "type": "string" },
+            "values": { "type": "array", "items": { "type": "string" } },
+            "direction": { "type": "string", "enum": ["rows", "columns"] }
+          },
+          "required": ["field", "direction"],
+          "additionalProperties": false,
+          "description": "Small-multiples helper: repeat the tiles for each value of this field (TEMP Dashboard grid)."
+        }
+      },
+      "required": ["layout", "items", "sharedFilters"],
+      "additionalProperties": false,
+      "description": "Body of a `dashboard` definition."
+    },
+    "DashboardItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/Id",
+          "description": "Tile id (stable; cross-filter targets)."
+        },
+        "kind": { "$ref": "#/definitions/DashboardItemKind", "description": "Kind." },
+        "x": { "type": "number", "description": "Column (0-based).", "minimum": 0 },
+        "y": { "type": "number", "description": "Row (0-based).", "minimum": 0 },
+        "w": { "type": "number", "description": "Width in columns.", "minimum": 1 },
+        "h": { "type": "number", "description": "Height in rows.", "minimum": 1 },
+        "title": {
+          "type": "string",
+          "description": "Tile title (charts carry their own title too)."
+        },
+        "chart": {
+          "anyOf": [
+            { "$ref": "#/definitions/ChartDefinitionBody" },
+            { "$ref": "#/definitions/DefinitionRef" }
+          ],
+          "description": "Chart (inline or by reference) for `chart`."
+        },
+        "kpi": { "$ref": "#/definitions/KpiSpec", "description": "KPI for `kpi`." },
+        "text": { "$ref": "#/definitions/TextBlockSpec", "description": "Text for `text`." },
+        "table": { "$ref": "#/definitions/TableVisualSpec", "description": "Table for `table`." },
+        "checks": {
+          "$ref": "#/definitions/ChecksVisualSpec",
+          "description": "Check register for `checks`."
+        },
+        "insights": {
+          "$ref": "#/definitions/InsightsVisualSpec",
+          "description": "Insights for `insights`."
+        },
+        "ignoreSharedFilters": {
+          "type": "boolean",
+          "description": "This tile ignores dashboard/global filters."
+        }
+      },
+      "required": ["id", "kind", "x", "y", "w", "h"],
+      "additionalProperties": false,
+      "description": "One tile on the responsive dashboard grid (grid units)."
+    },
+    "DashboardItemKind": {
+      "type": "string",
+      "enum": ["chart", "kpi", "text", "table", "checks", "insights"],
+      "description": "Kind of a dashboard tile."
+    },
+    "KpiSpec": {
+      "type": "object",
+      "properties": {
+        "table": {
+          "$ref": "#/definitions/CanonicalTableName",
+          "description": "Table to aggregate."
+        },
+        "measure": { "$ref": "#/definitions/MeasureSpec", "description": "Headline measure." },
+        "label": { "type": "string", "description": "Label." },
+        "format": { "$ref": "#/definitions/NumberFormat", "description": "Number format." },
+        "filters": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FilterClause" },
+          "description": "Extra clauses for this tile."
+        },
+        "comparison": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["previousPeriod", "target", "measure"],
+              "description": "`previousPeriod` = same measure one week/report earlier; `target` = fixed value; `measure` = another measure."
+            },
+            "target": { "type": "number", "description": "Target value for `target`." },
+            "measure": {
+              "$ref": "#/definitions/MeasureSpec",
+              "description": "Comparison measure for `measure`."
+            },
+            "higherIsBetter": {
+              "type": "boolean",
+              "description": "Whether a higher value is good (colours the delta)."
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false,
+          "description": "Delta against a comparison."
+        },
+        "sparklineField": {
+          "type": "string",
+          "description": "Show a sparkline over this week field (e.g. `isoWeek`)."
+        }
+      },
+      "required": ["table", "measure", "label"],
+      "additionalProperties": false,
+      "description": "KPI tile: one headline value with an optional delta and sparkline."
+    },
+    "MeasureSpec": {
+      "anyOf": [
+        { "$ref": "#/definitions/SimpleMeasureSpec" },
+        { "$ref": "#/definitions/RatioMeasureSpec" },
+        { "$ref": "#/definitions/ShareOfTotalMeasureSpec" }
+      ],
+      "description": "Any measure in a query."
+    },
+    "SimpleMeasureSpec": {
+      "type": "object",
+      "properties": {
+        "agg": { "$ref": "#/definitions/SimpleAggregation", "description": "Aggregation." },
+        "field": { "type": "string", "description": "Semantic field (optional for `count`)." },
+        "where": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FilterClause" },
+          "description": "Extra clauses applied only to this measure (conditional aggregate)."
+        },
+        "as": { "type": "string", "description": "Output column name." }
+      },
+      "required": ["agg", "as"],
+      "additionalProperties": false,
+      "description": "Output measure: a simple aggregate."
+    },
+    "SimpleAggregation": {
+      "type": "string",
+      "enum": ["sum", "avg", "min", "max", "count", "distinct", "median"],
+      "description": "Plain aggregations over one field. `count` counts rows (field optional); `distinct` counts distinct values."
+    },
+    "RatioMeasureSpec": {
+      "type": "object",
+      "properties": {
+        "as": { "type": "string", "description": "Output column name." },
+        "agg": { "type": "string", "const": "ratio", "description": "Discriminator." },
+        "numerator": { "$ref": "#/definitions/SimpleMeasure", "description": "Numerator." },
+        "denominator": { "$ref": "#/definitions/SimpleMeasure", "description": "Denominator." }
+      },
+      "required": ["as", "agg", "numerator", "denominator"],
+      "additionalProperties": false,
+      "description": "Output measure: ratio of two aggregates (`Σ planned ÷ Σ actual`); `null` when the denominator is 0."
+    },
+    "SimpleMeasure": {
+      "type": "object",
+      "properties": {
+        "agg": { "$ref": "#/definitions/SimpleAggregation", "description": "Aggregation." },
+        "field": { "type": "string", "description": "Semantic field (optional for `count`)." },
+        "where": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FilterClause" },
+          "description": "Extra clauses applied only to this measure (conditional aggregate)."
+        }
+      },
+      "required": ["agg"],
+      "additionalProperties": false,
+      "description": "Aggregate of one field, optionally over a filtered subset (e.g. \"planned where week ∈ W14, W36\")."
+    },
+    "ShareOfTotalMeasureSpec": {
+      "type": "object",
+      "properties": {
+        "as": { "type": "string", "description": "Output column name." },
+        "agg": { "type": "string", "const": "share-of-total", "description": "Discriminator." },
+        "of": {
+          "$ref": "#/definitions/SimpleMeasure",
+          "description": "The aggregate whose share is computed."
+        },
+        "within": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Group-by fields defining the total's partition (omit = grand total)."
+        }
+      },
+      "required": ["as", "agg", "of"],
+      "additionalProperties": false,
+      "description": "Output measure: share of the total (`value ÷ Σ value` over the whole result or within `within` groups)."
+    },
+    "NumberFormat": {
+      "type": "string",
+      "description": "Number format pattern (Excel-like: `#,##0`, `0.0%`, `0.00`)."
+    },
+    "TextBlockSpec": {
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "description": "Text.", "maxLength": 20000 },
+        "align": {
+          "type": "string",
+          "enum": ["left", "center", "right"],
+          "description": "Alignment."
+        },
+        "variant": {
+          "type": "string",
+          "enum": ["body", "heading", "subheading", "caption"],
+          "description": "Typographic role."
+        }
+      },
+      "required": ["text"],
+      "additionalProperties": false,
+      "description": "Text block (plain text with light markup: `**bold**`, `_italic_`, bullet lines; header/footer tokens allowed)."
+    },
+    "TableVisualSpec": {
+      "type": "object",
+      "properties": {
+        "table": { "$ref": "#/definitions/CanonicalTableName", "description": "Table to query." },
+        "groupBy": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/GroupBySpec" },
+          "description": "Group-by fields."
+        },
+        "measures": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/MeasureSpec" },
+          "description": "Measures."
+        },
+        "windows": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/WindowSpec" },
+          "description": "Windows."
+        },
+        "pivot": { "$ref": "#/definitions/PivotSpec", "description": "Pivot." },
+        "sort": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/QuerySortSpec" },
+          "description": "Sort."
+        },
+        "topN": { "$ref": "#/definitions/TopNSpec", "description": "Top N." },
+        "limit": { "type": "number", "description": "Row limit." },
+        "filters": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FilterClause" },
+          "description": "Extra clauses for this table."
+        },
+        "totals": {
+          "type": "string",
+          "enum": ["none", "grand", "subtotals"],
+          "description": "Totals / subtotals."
+        },
+        "conditionalFormats": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ConditionalFormat" },
+          "description": "Conditional formats."
+        },
+        "formats": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/NumberFormat" },
+          "description": "Per-column number formats."
+        },
+        "sparklines": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "Sparkline columns: measure → week field."
+        },
+        "frozenHeader": { "type": "boolean", "description": "Freeze the header row." }
+      },
+      "required": ["table", "groupBy", "measures"],
+      "additionalProperties": false,
+      "description": "Table / pivot visual."
+    },
+    "GroupBySpec": {
+      "type": "object",
+      "properties": {
+        "field": { "type": "string", "description": "Semantic field." },
+        "as": { "type": "string", "description": "Output column name (default = field)." },
+        "timeBin": {
+          "$ref": "#/definitions/TimeBin",
+          "description": "Bin a date/week field to a coarser unit."
+        },
+        "binWidth": {
+          "type": "number",
+          "description": "Bin a numeric field into equal-width bins."
+        },
+        "dense": {
+          "type": "boolean",
+          "description": "Emit groups with no rows (dense weeks/categories for charts that need gaps)."
+        }
+      },
+      "required": ["field"],
+      "additionalProperties": false,
+      "description": "One group-by field."
+    },
+    "TimeBin": {
+      "type": "string",
+      "enum": ["week", "month", "quarter", "year"],
+      "description": "Time binning for date/week group-by fields."
+    },
+    "WindowSpec": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/definitions/WindowKind",
+          "description": "Kind: running sum, rolling N, rank, difference to previous row."
+        },
+        "measure": { "type": "string", "description": "Input measure (an `as` name)." },
+        "as": { "type": "string", "description": "Output column name." },
+        "n": {
+          "type": "number",
+          "description": "N for `rolling` (e.g. 4 or 13 weeks) and the lag for `diff` (default 1)."
+        },
+        "rollingAgg": {
+          "type": "string",
+          "enum": ["avg", "sum", "min", "max", "median"],
+          "description": "Aggregation inside the rolling window (default `avg`)."
+        },
+        "partitionBy": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Partition fields (window restarts per partition), e.g. `['hull']`."
+        },
+        "orderBy": {
+          "type": "string",
+          "description": "Order field (default: the first time group-by)."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["asc", "desc"],
+          "description": "Rank direction (default `desc`)."
+        }
+      },
+      "required": ["kind", "measure", "as"],
+      "additionalProperties": false,
+      "description": "Window over the aggregated rows."
+    },
+    "WindowKind": {
+      "type": "string",
+      "enum": ["cumulative", "rolling", "rank", "diff"],
+      "description": "Window function applied after aggregation."
+    },
+    "PivotSpec": {
+      "type": "object",
+      "properties": {
+        "rowFields": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Fields that stay as rows."
+        },
+        "columnField": { "type": "string", "description": "Field whose values become columns." },
+        "valueMeasure": {
+          "type": "string",
+          "description": "Measure (an `as` name) shown in the cells."
+        },
+        "maxColumns": {
+          "type": "number",
+          "description": "Cap on generated columns; the rest go to an \"Other\" column."
+        },
+        "totals": { "type": "boolean", "description": "Add row and column totals." }
+      },
+      "required": ["rowFields", "columnField", "valueMeasure"],
+      "additionalProperties": false,
+      "description": "Pivot the result: one output column per distinct value of `columnField`."
+    },
+    "QuerySortSpec": {
+      "type": "object",
+      "properties": {
+        "field": { "type": "string", "description": "Output column name." },
+        "direction": {
+          "type": "string",
+          "enum": ["asc", "desc"],
+          "description": "Direction (default `asc`)."
+        }
+      },
+      "required": ["field"],
+      "additionalProperties": false,
+      "description": "Sort key."
+    },
+    "TopNSpec": {
+      "type": "object",
+      "properties": {
+        "n": { "type": "number", "description": "How many to keep." },
+        "by": { "type": "string", "description": "Measure (an `as` name) to rank by." },
+        "direction": {
+          "type": "string",
+          "enum": ["asc", "desc"],
+          "description": "Direction (default `desc` = largest)."
+        },
+        "field": {
+          "type": "string",
+          "description": "Group field ranked (default: the first group-by)."
+        },
+        "otherBucket": {
+          "type": "boolean",
+          "description": "Fold the rest into an \"Other\" bucket."
+        }
+      },
+      "required": ["n", "by"],
+      "additionalProperties": false,
+      "description": "Keep the top N groups by a measure."
+    },
+    "ConditionalFormat": {
+      "type": "object",
+      "properties": {
+        "column": { "type": "string", "description": "Column (output name)." },
+        "kind": {
+          "type": "string",
+          "enum": ["colorScale", "dataBar", "iconSet", "rule"],
+          "description": "Kind."
+        },
+        "colors": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Colour stops for `colorScale` (theme tokens or hex)."
+        },
+        "iconSet": {
+          "type": "string",
+          "description": "Icon set name for `iconSet` (`arrows3`, `traffic3`, `ratingDots`)."
+        },
+        "rule": {
+          "type": "object",
+          "properties": {
+            "op": { "type": "string", "enum": ["<", "<=", ">", ">=", "=", "!="] },
+            "value": { "type": ["number", "string"] },
+            "fill": { "type": "string" },
+            "color": { "type": "string" }
+          },
+          "required": ["op", "value"],
+          "additionalProperties": false,
+          "description": "Rule for `rule`: comparison and value."
+        }
+      },
+      "required": ["column", "kind"],
+      "additionalProperties": false,
+      "description": "Conditional formatting rule for a table column."
+    },
+    "ChecksVisualSpec": {
+      "type": "object",
+      "properties": {
+        "checkIds": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/CheckId" },
+          "description": "Restrict to these checks (omit = all)."
+        },
+        "minSeverity": {
+          "$ref": "#/definitions/CheckSeverity",
+          "description": "Minimum severity shown."
+        },
+        "maxRows": { "type": "number", "description": "Maximum rows." },
+        "showSourceRefs": { "type": "boolean", "description": "Show the source-reference column." }
+      },
+      "additionalProperties": false,
+      "description": "Check-register visual."
+    },
+    "CheckId": {
+      "type": "string",
+      "description": "Check id, `<group>-<nn>` (e.g. `PVA-11`, `P6-07`, `H-08`, `RB-12`, `X-03`).",
+      "pattern": "^(PVA|P6|H|RB|X)-\\d{2}$"
+    },
+    "InsightsVisualSpec": {
+      "type": "object",
+      "properties": {
+        "max": { "type": "number", "description": "Maximum insights shown (default 5)." },
+        "minSeverity": {
+          "$ref": "#/definitions/CheckSeverity",
+          "description": "Minimum severity."
+        },
+        "showRule": {
+          "type": "boolean",
+          "description": "Show the rule id and thresholds under each sentence."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Insights (\"Top findings\") visual."
+    },
+    "TemplateMember<ReportLayoutBody>": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "description": "Key unique within the template." },
+        "name": { "type": "string", "description": "Name." },
+        "body": { "$ref": "#/definitions/ReportLayoutBody", "description": "Inline body." }
+      },
+      "required": ["key", "name", "body"],
+      "additionalProperties": false,
+      "description": "A named member of a template (chart, dashboard or report)."
+    },
+    "ReportLayoutBody": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "object",
+          "properties": {
+            "size": { "$ref": "#/definitions/PageSize", "description": "Size." },
+            "orientation": {
+              "$ref": "#/definitions/PageOrientation",
+              "description": "Orientation."
+            },
+            "marginsMm": {
+              "type": "object",
+              "properties": {
+                "top": { "type": "number" },
+                "right": { "type": "number" },
+                "bottom": { "type": "number" },
+                "left": { "type": "number" }
+              },
+              "required": ["top", "right", "bottom", "left"],
+              "additionalProperties": false,
+              "description": "Margins in mm."
+            }
+          },
+          "required": ["size", "orientation", "marginsMm"],
+          "additionalProperties": false,
+          "description": "Page setup."
+        },
+        "grid": {
+          "type": "object",
+          "properties": {
+            "columns": { "type": "number", "description": "Columns.", "minimum": 1 },
+            "rows": { "type": "number", "description": "Rows.", "minimum": 1 },
+            "gutterMm": { "type": "number", "description": "Gutter in mm." },
+            "snap": { "type": "boolean", "description": "Snap items to the grid while editing." }
+          },
+          "required": ["columns", "rows", "gutterMm"],
+          "additionalProperties": false,
+          "description": "Layout grid inside the margins."
+        },
+        "layoutMode": {
+          "type": "string",
+          "enum": ["fixed", "flow"],
+          "description": "`fixed` = items positioned per page; `flow` = items flow onto pages, `pageBreak` items force a break."
+        },
+        "header": { "$ref": "#/definitions/HeaderFooterSpec", "description": "Header." },
+        "footer": { "$ref": "#/definitions/HeaderFooterSpec", "description": "Footer." },
+        "pages": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ReportPage" },
+          "description": "Pages."
+        },
+        "filters": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FilterClause" },
+          "description": "Filters applied to every item."
+        },
+        "theme": {
+          "$ref": "#/definitions/DefinitionRef",
+          "description": "Theme for export (default: light)."
+        }
+      },
+      "required": ["page", "grid", "pages"],
+      "additionalProperties": false,
+      "description": "Body of a `report` definition (preview = export)."
+    },
+    "PageSize": {
+      "type": "string",
+      "enum": ["Letter", "A4", "A3", "Tabloid"],
+      "description": "Page size. `Tabloid` = 11 × 17 in."
+    },
+    "PageOrientation": {
+      "type": "string",
+      "enum": ["portrait", "landscape"],
+      "description": "Page orientation."
+    },
+    "HeaderFooterSpec": {
+      "type": "object",
+      "properties": {
+        "left": { "type": "string", "description": "Left slot." },
+        "center": { "type": "string", "description": "Centre slot." },
+        "right": { "type": "string", "description": "Right slot." },
+        "heightMm": { "type": "number", "description": "Height in mm." },
+        "showOnFirstPage": {
+          "type": "boolean",
+          "description": "Show on the first page (default true)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Header or footer: three slots of text with `{field}` tokens."
+    },
+    "ReportPage": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/definitions/Id", "description": "Page id." },
+        "name": { "type": "string", "description": "Optional page name (outline/bookmarks)." },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ReportItem" },
+          "description": "Items."
+        },
+        "orientation": {
+          "$ref": "#/definitions/PageOrientation",
+          "description": "Page-specific orientation override."
+        }
+      },
+      "required": ["id", "items"],
+      "additionalProperties": false,
+      "description": "One page."
+    },
+    "ReportItem": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/definitions/Id", "description": "Item id." },
+        "kind": { "$ref": "#/definitions/ReportItemKind", "description": "Kind." },
+        "x": { "type": "number", "description": "Column (0-based).", "minimum": 0 },
+        "y": { "type": "number", "description": "Row (0-based).", "minimum": 0 },
+        "w": { "type": "number", "description": "Width in columns.", "minimum": 0 },
+        "h": { "type": "number", "description": "Height in rows.", "minimum": 0 },
+        "title": { "type": "string", "description": "Title." },
+        "chart": {
+          "anyOf": [
+            { "$ref": "#/definitions/ChartDefinitionBody" },
+            { "$ref": "#/definitions/DefinitionRef" }
+          ],
+          "description": "Chart for `chart`."
+        },
+        "kpi": { "$ref": "#/definitions/KpiSpec", "description": "KPI for `kpi`." },
+        "text": {
+          "$ref": "#/definitions/TextBlockSpec",
+          "description": "Text for `text` and `sectionTitle`."
+        },
+        "table": { "$ref": "#/definitions/TableVisualSpec", "description": "Table for `table`." },
+        "checks": {
+          "$ref": "#/definitions/ChecksVisualSpec",
+          "description": "Checks for `checks`."
+        },
+        "insights": {
+          "$ref": "#/definitions/InsightsVisualSpec",
+          "description": "Insights for `insights`."
+        },
+        "imageAsset": {
+          "type": "string",
+          "description": "Image asset reference for `image` (bundled asset name; no data URIs – size limits apply)."
+        }
+      },
+      "required": ["id", "kind", "x", "y", "w", "h"],
+      "additionalProperties": false,
+      "description": "One positioned item on a report page (grid units of `ReportLayoutBody.grid`)."
+    },
+    "ReportItemKind": {
+      "type": "string",
+      "enum": [
+        "chart",
+        "kpi",
+        "text",
+        "table",
+        "checks",
+        "insights",
+        "image",
+        "sectionTitle",
+        "filtersSummary",
+        "pageBreak"
+      ],
+      "description": "Kind of a report item. `pageBreak` forces a new page in flow mode."
+    },
+    "FilterSetDefinition": {
+      "type": "object",
+      "properties": {
+        "clauses": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FilterClause" },
+          "description": "Clauses."
+        },
+        "measures": {
+          "$ref": "#/definitions/MeasureSelection",
+          "description": "Measure selection."
+        },
+        "appliesTo": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/DatasetKind" },
+          "description": "Dataset kinds the set is meant for (fields are resolved by name, so it may apply to others)."
+        }
+      },
+      "required": ["clauses"],
+      "additionalProperties": false,
+      "description": "Saved filter set (body of a `filterSet` definition)."
+    },
+    "MeasureSelection": {
+      "type": "object",
+      "properties": {
+        "measures": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Semantic measure names (`planned`, `actual`, `gap`, `ratio`)."
+        },
+        "cumulative": { "type": "boolean", "description": "Show cumulative values." }
+      },
+      "required": ["measures"],
+      "additionalProperties": false,
+      "description": "Measure selection in the filter panel (Planned, Actual, Gap, Ratio, optionally cumulative). Charts that bind a \"selected measures\" slot read it; others ignore it."
+    }
+  }
+}

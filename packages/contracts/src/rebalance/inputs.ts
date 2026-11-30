@@ -26,19 +26,23 @@ export const MARGIN_METHOD_LABELS: Readonly<Record<MarginMethod, string>> = {
   custom: 'Custom',
   blend: 'Blend',
 };
+/** Display labels for the margin "apply to" options, as worded on the Inputs sheet. */
 export const MARGIN_APPLY_TO_LABELS: Readonly<Record<MarginApplyTo, string>> = {
   allRemaining: 'All remaining work',
   notStartedOnly: 'Not-started work only',
 };
+/** Display labels for the capacity basis options, as worded on the Inputs sheet. */
 export const CAPACITY_BASIS_LABELS: Readonly<Record<CapacityBasis, string>> = {
   best13: 'Best 13-week average',
   recent26: 'Recent 26-week average',
   manual: 'Manual',
 };
+/** Display labels for the demand-spreading options (P6 dates or Curve). */
 export const DEMAND_BASIS_LABELS: Readonly<Record<DemandBasis, string>> = {
   p6Dates: 'P6 dates',
   curve: 'Curve',
 };
+/** Display labels for the curve shapes used when demand is re-spread as a curve. */
 export const CURVE_SHAPE_LABELS: Readonly<Record<CurveShape, string>> = {
   flat: 'Flat',
   frontLoaded: 'Front-loaded',
