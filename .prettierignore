@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+sample-data/
+dist/
+coverage/
+server/
+docs/research/golden/
+*.md

@@ -1,0 +1,13 @@
+sample-data/
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+playwright-report/
+test-results/
+server/**/bin/
+server/**/obj/
+*.db
+.env
+.claude/worktrees/
