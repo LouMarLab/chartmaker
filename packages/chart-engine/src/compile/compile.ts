@@ -104,7 +104,7 @@ function mergeAxis(base: AxisSpec | undefined, over: AxisSpec | undefined): Axis
 
 const VALUE_FALLBACK_FORMAT = '#,##0.##';
 
-/** Default extent of series values on their value axis (y and stack bases). */
+/** Default extents: series values on their value axis (y and stack bases) and x on their x axis. */
 export function defaultExtent(series: BoundSeries[]): Extents {
   const out: Extents = {};
   for (const s of series) {
@@ -121,6 +121,14 @@ export function defaultExtent(series: BoundSeries[]): Extents {
       }
     }
     if (Number.isFinite(lo)) out[key] = [lo, hi];
+    // Continuous x (scatter): x extent per x axis. Discrete x axes ignore it.
+    let [xl, xh] = out[s.xAxis] ?? [Infinity, -Infinity];
+    for (const p of s.points) {
+      if (p.y === null) continue;
+      xl = Math.min(xl, p.x);
+      xh = Math.max(xh, p.x);
+    }
+    if (Number.isFinite(xl)) out[s.xAxis] = [xl, xh];
   }
   return out;
 }
