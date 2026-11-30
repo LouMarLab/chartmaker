@@ -1,11 +1,12 @@
 /**
  * Export adapter: the only place the app calls `@chartmaker/export`. Every export is produced in the browser from the
  * same chart-engine Scene the screen shows, and stamps provenance (dataset, data date, filters, app version).
- * The heavy writers (jsPDF, PptxGenJS, ExcelJS, fontkit) are loaded on first use by the export package.
+ * The export package's entry is a thin wrapper: the heavy writers (jsPDF, PptxGenJS, ExcelJS, fontkit) are loaded on
+ * first use, so they stay out of the initial bundle.
  */
 import type { CheckResult, ExportRowsResult, ReportLayoutBody, Scene, ScenarioResult } from '@chartmaker/contracts';
 import type { ExportMeta, ReportExport, ReportExportItem, ReportExportPage } from '@chartmaker/export';
-import { EXPORT_FORMATS } from '@chartmaker/export';
+import { EXPORT_FORMATS, exportPdf, exportPng, exportPptx, exportSvg, exportXlsx } from '@chartmaker/export';
 import { paginate, renderTokens, type TokenContext } from '../reports/model';
 
 export type { ExportMeta };
@@ -47,27 +48,24 @@ export function slug(s: string): string {
 
 /** Chart as SVG (embedded or outlined fonts) or PNG (1×/2×/3×). */
 export async function exportChart(scene: Scene, format: 'svg' | 'svg-outlined' | 'png', meta: ExportMeta, scale: 1 | 2 | 3 = 2): Promise<void> {
-  const ex = await import('@chartmaker/export');
   const name = slug(meta.title ?? scene.meta.title);
   if (format === 'png') {
-    download(await ex.exportPng(scene, { scale, meta }), `${name}.png`, EXPORT_FORMATS.png.mime);
+    download(await exportPng(scene, { scale, meta }), `${name}.png`, EXPORT_FORMATS.png.mime);
     return;
   }
-  const svg = await ex.exportSvg(scene, { meta, text: format === 'svg-outlined' ? 'outline' : 'embed' });
+  const svg = await exportSvg(scene, { meta, text: format === 'svg-outlined' ? 'outline' : 'embed' });
   download(svg, `${name}.svg`, EXPORT_FORMATS.svg.mime);
 }
 
 /** Chart(s) as PowerPoint, one chart per slide. */
 export async function exportChartsPptx(slides: { title: string; scene: Scene }[], meta: ExportMeta, mode: 'image' | 'native' = 'image'): Promise<void> {
-  const ex = await import('@chartmaker/export');
-  const res = await ex.exportPptx({ slides: slides.map((s) => ({ title: s.title, scene: s.scene, notes: s.scene.meta.description.summary })), mode, meta, title: meta.title ?? 'Chartmaker' });
+  const res = await exportPptx({ slides: slides.map((s) => ({ title: s.title, scene: s.scene, notes: s.scene.meta.description.summary })), mode, meta, title: meta.title ?? 'Chartmaker' });
   download(res.bytes, `${slug(meta.title ?? 'charts')}.pptx`, EXPORT_FORMATS.pptx.mime);
 }
 
 /** Filtered data (tidy) to Excel, optionally with the check register and rebalancing scenario tables. */
 export async function exportRowsXlsx(rows: ExportRowsResult, meta: ExportMeta, extras: { checks?: CheckResult[]; scenario?: ScenarioResult } = {}): Promise<void> {
-  const ex = await import('@chartmaker/export');
-  const bytes = await ex.exportXlsx({ data: rows, meta, ...(extras.checks ? { checks: extras.checks } : {}), ...(extras.scenario ? { scenario: extras.scenario } : {}) });
+  const bytes = await exportXlsx({ data: rows, meta, ...(extras.checks ? { checks: extras.checks } : {}), ...(extras.scenario ? { scenario: extras.scenario } : {}) });
   download(bytes, `${slug(meta.title ?? 'data')}.xlsx`, EXPORT_FORMATS.xlsx.mime);
 }
 
@@ -125,14 +123,12 @@ export function toReportExport(layout: ReportLayoutBody, content: ReportContent,
 
 /** Report as a vector PDF (same page geometry as the preview). */
 export async function exportReportPdf(report: ReportExport, meta: ExportMeta): Promise<void> {
-  const ex = await import('@chartmaker/export');
-  const bytes = await ex.exportPdf(report, meta);
+  const bytes = await exportPdf(report, meta);
   download(bytes, `${slug(report.title ?? 'report')}.pdf`, EXPORT_FORMATS.pdf.mime);
 }
 
 /** Report pages as PowerPoint slides. */
 export async function exportReportPptx(report: ReportExport, meta: ExportMeta): Promise<void> {
-  const ex = await import('@chartmaker/export');
-  const res = await ex.exportPptx({ slides: report.pages.map((_, i) => ({ reportPage: { report, pageIndex: i } })), meta, title: report.title ?? 'Report' });
+  const res = await exportPptx({ slides: report.pages.map((_, i) => ({ reportPage: { report, pageIndex: i } })), meta, title: report.title ?? 'Report' });
   download(res.bytes, `${slug(report.title ?? 'report')}.pptx`, EXPORT_FORMATS.pptx.mime);
 }

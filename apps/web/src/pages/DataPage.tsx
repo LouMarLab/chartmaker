@@ -51,7 +51,7 @@ function DatasetPreview(): ReactElement {
       {!res ? (
         <Skeleton count={8} />
       ) : (
-        <div className="table-wrap" style={{ maxHeight: 520 }}>
+        <div className="table-wrap" tabIndex={0} style={{ maxHeight: 520 }}>
           <table className="table">
             <caption className="sr-only">Rows of {ds.name}</caption>
             <thead>
@@ -111,7 +111,7 @@ function TeamMaster(): ReactElement {
         </button>
         <span className="xs muted">{edits.length} edited</span>
       </div>
-      <div className="table-wrap" style={{ maxHeight: 520 }}>
+      <div className="table-wrap" tabIndex={0} style={{ maxHeight: 520 }}>
         <table className="table">
           <caption className="sr-only">Team master</caption>
           <thead>
@@ -168,7 +168,7 @@ function Mappings(): ReactElement {
         Each raw project code maps to a canonical hull. Copies (snapshots, what-ifs) are flagged so they do not double-count; change a flag and the checks re-run
         {checking ? ' (running…)' : ''}.
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0}>
         <table className="table">
           <caption className="sr-only">Project mappings</caption>
           <thead>

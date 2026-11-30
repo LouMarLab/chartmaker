@@ -61,7 +61,7 @@ function ReportBlock({ fileName, report }: { fileName: string; report: ParseRepo
         </dl>
       ) : null}
       {report.sheets.length ? (
-        <div className="table-wrap" style={{ marginTop: 12 }}>
+        <div className="table-wrap" tabIndex={0} style={{ marginTop: 12 }}>
           <table className="table">
             <caption className="sr-only">Sheets in {fileName}</caption>
             <thead>

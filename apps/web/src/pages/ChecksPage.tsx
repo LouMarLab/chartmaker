@@ -131,7 +131,7 @@ export default function ChecksPage(): ReactElement {
                 Relax the severity or group filters.
               </EmptyState>
             ) : (
-              <div className="table-wrap" style={{ maxHeight: 560 }}>
+              <div className="table-wrap" tabIndex={0} style={{ maxHeight: 560 }}>
                 <table className="table">
                   <thead>
                     <tr>

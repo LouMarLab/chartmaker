@@ -83,7 +83,7 @@ function ResultsTab({ r }: { r: ScenarioResult }): ReactElement {
         <h3 id="by-project-h" className="section-label">
           By project
         </h3>
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>
@@ -119,7 +119,7 @@ function ResultsTab({ r }: { r: ScenarioResult }): ReactElement {
         <h3 id="by-quarter-h" className="section-label">
           By quarter
         </h3>
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>
@@ -160,7 +160,7 @@ function ScenariosTab({ r }: { r: ScenarioResult }): ReactElement {
   return (
     <div className="stack">
       <p className="small muted">The same plan worked out for each capacity basis, so the range is always visible.</p>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0}>
         <table className="table">
           <thead>
             <tr>
@@ -204,7 +204,7 @@ function BottlenecksTab({ r }: { r: ScenarioResult }): ReactElement {
       {b.top.length === 0 ? (
         <p className="callout success">No bottleneck trades.</p>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>
@@ -261,7 +261,7 @@ function BottlenecksTab({ r }: { r: ScenarioResult }): ReactElement {
         <h3 id="ttw-h" className="section-label">
           Teams to watch
         </h3>
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>
@@ -314,7 +314,7 @@ function CapacityTab({ r }: { r: ScenarioResult }): ReactElement {
           { name: 'Capacity in use', values: w.map(() => r.capacity.inUse) },
         ]}
       />
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0}>
         <table className="table">
           <caption className="sr-only">Measured capacity per trade family</caption>
           <thead>
@@ -343,7 +343,7 @@ function CapacityTab({ r }: { r: ScenarioResult }): ReactElement {
 
 function DataChecksTab({ r }: { r: ScenarioResult }): ReactElement {
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" tabIndex={0}>
       <table className="table">
         <thead>
           <tr>
@@ -419,7 +419,7 @@ function CompareTab({ source, current }: { source: RebalanceSource; current: Sce
               {w}
             </p>
           ))}
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table">
               <caption className="sr-only">Scenario comparison</caption>
               <thead>
@@ -504,7 +504,7 @@ function CompareTab({ source, current }: { source: RebalanceSource; current: Sce
             </table>
           </div>
           <h3 className="section-label">Quarter by quarter (difference to the baseline)</h3>
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>

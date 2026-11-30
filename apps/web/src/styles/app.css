@@ -185,14 +185,14 @@ legend { padding: 0; }
 .segmented button[aria-pressed='true'], .segmented button[aria-checked='true'] { background: var(--c-accent-soft); color: var(--c-accent-soft-text); }
 
 .chip {
-  display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; height: 26px;
+  display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; min-height: 28px;
   padding: 0 var(--space-1) 0 var(--space-2); border-radius: var(--radius-pill); background: var(--c-accent-soft);
   color: var(--c-accent-soft-text); font-size: var(--font-xs); font-weight: 550; border: 1px solid transparent;
 }
 .chip[data-disabled='true'] { background: var(--c-surface-2); color: var(--c-text-muted); text-decoration: line-through; }
 .chip[data-mode='exclude'] { background: var(--c-danger-soft); color: var(--c-danger); }
 .chip .chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
-.chip button.chip-x { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.chip button.chip-x { display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 50%; border: 0; background: transparent; color: inherit; cursor: pointer; }
 .chip button.chip-x:hover { background: var(--c-surface); }
 .badge {
   display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 var(--space-2);

@@ -90,7 +90,8 @@ function UserMenu(): ReactElement {
     <Menu
       label="User menu"
       trigger={
-        <button type="button" className="btn ghost" aria-label={`User menu: ${user?.displayName ?? 'connecting'}`}>
+        <button type="button" className="btn ghost">
+          <span className="sr-only">User menu: </span>
           <span className="brand-mark" style={{ width: 24, height: 24, borderRadius: '50%', fontSize: 11 }} aria-hidden="true">
             {initials}
           </span>

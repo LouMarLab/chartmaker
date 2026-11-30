@@ -241,7 +241,7 @@ export default function HelpPage(): ReactElement {
           <strong>Teams to watch</strong> – the same reading for individual team codes; a family can look fine while one team inside it is short.
         </li>
       </ul>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0}>
         <table className="table">
           <caption>Causes – how each is recognised, confirmed, fixed and prevented</caption>
           <thead>

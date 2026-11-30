@@ -251,6 +251,16 @@ export function ChartView(props: ChartViewProps): ReactElement {
   return <PreviewChart {...props} />;
 }
 
+/**
+ * Repairs ARIA the chart-engine SVG renderer emits today: marks with `aria-label` but no role (prohibited on
+ * generic SVG elements) get `role="img"`, and `role="heading"` text gets an `aria-level`.
+ * TODO(integration): remove once chart-engine's `renderSvgString` sets these itself (reported to that stream).
+ */
+export function fixEngineA11y(root: Element): void {
+  root.querySelectorAll('svg [aria-label]:not([role])').forEach((el) => el.setAttribute('role', 'img'));
+  root.querySelectorAll('svg [role="heading"]:not([aria-level])').forEach((el) => el.setAttribute('aria-level', '3'));
+}
+
 /** Latest compiled scene per chart instance id (report/dashboard exports read the scenes shown on screen). */
 export const sceneRegistry = new Map<string, Scene>();
 
@@ -258,6 +268,7 @@ export const sceneRegistry = new Map<string, Scene>();
 function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = true, onScene, instanceId }: ChartViewProps): ReactElement {
   const host = useRef<HTMLDivElement>(null);
   const mounted = useRef<MountedChart | null>(null);
+  const observer = useRef<MutationObserver | null>(null);
   const crossRef = useRef(onCrossFilter);
   crossRef.current = onCrossFilter;
   const [width, setWidth] = useState(800);
@@ -293,6 +304,11 @@ function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = tr
     const el = host.current;
     if (!el || !scene) return;
     if (!mounted.current) {
+      if (typeof MutationObserver !== 'undefined') {
+        const mo = new MutationObserver(() => fixEngineA11y(el));
+        mo.observe(el, { childList: true, subtree: true });
+        observer.current = mo;
+      }
       el.innerHTML = '';
       mounted.current = mountChart(el, scene, {
         reducedMotion: prefersReducedMotion(),
@@ -307,6 +323,7 @@ function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = tr
   }, [scene]);
   useEffect(
     () => () => {
+      observer.current?.disconnect();
       mounted.current?.destroy();
       mounted.current = null;
     },
@@ -504,7 +521,7 @@ function KpiView({ data, title }: { data: SeriesData; title: string }): ReactEle
 /** Accessible table of the plotted data, with per-row cross-filter buttons. */
 export function DataTable({ data, onCrossFilter }: { data: SeriesData; onCrossFilter?: ((field: string, value: Scalar) => void) | undefined }): ReactElement {
   return (
-    <div className="table-wrap" style={{ maxHeight: 320 }}>
+    <div className="table-wrap" tabIndex={0} style={{ maxHeight: 320 }}>
       <table className="table">
         <thead>
           <tr>

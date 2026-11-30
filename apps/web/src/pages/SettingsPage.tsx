@@ -91,7 +91,7 @@ function ProfileEditor(): ReactElement {
       {rows.length === 0 ? (
         <p className="small muted">Load data to list the checks and their thresholds. Profiles store only the values you change.</p>
       ) : (
-        <div className="table-wrap" style={{ maxHeight: 460 }}>
+        <div className="table-wrap" tabIndex={0} style={{ maxHeight: 460 }}>
           <table className="table">
             <caption className="sr-only">Thresholds per check</caption>
             <thead>
