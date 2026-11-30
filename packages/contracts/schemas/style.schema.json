@@ -23,9 +23,245 @@
       "description": "Body of a `style` definition (opaque until the chart contracts merge)."
     },
     "StyleRef": {
-      "type": "object",
-      "additionalProperties": {},
+      "$ref": "#/definitions/ChartStyleSpec",
       "description": "Placeholder for a reusable chart style (element formatting copied between charts)."
+    },
+    "ChartStyleSpec": {
+      "type": "object",
+      "properties": {
+        "theme": {
+          "type": "string",
+          "description": "Theme id: `light`, `dark`, `auto` or a registered theme id."
+        },
+        "palette": {
+          "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }],
+          "description": "Palette id (`calm`, `okabeIto` …) or explicit colours."
+        },
+        "chartArea": {
+          "$ref": "#/definitions/ElementStyle",
+          "description": "Chart area (background/border/padding)."
+        },
+        "plotArea": { "$ref": "#/definitions/ElementStyle" },
+        "font": { "$ref": "#/definitions/FontSpec", "description": "Default font for all text." },
+        "series": {
+          "$ref": "#/definitions/ElementStyle",
+          "description": "Defaults for every series."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Chart-level style."
+    },
+    "ElementStyle": {
+      "type": "object",
+      "properties": {
+        "fill": { "$ref": "#/definitions/FillSpec" },
+        "stroke": { "$ref": "#/definitions/StrokeSpec" },
+        "marker": { "$ref": "#/definitions/MarkerSpec" },
+        "font": { "$ref": "#/definitions/FontSpec" },
+        "opacity": { "type": "number", "description": "Overall opacity 0..1." },
+        "cornerRadius": {
+          "type": "number",
+          "description": "Corner radius in px (rects, label boxes, data-ends of bars)."
+        },
+        "shadow": { "$ref": "#/definitions/ShadowSpec" },
+        "padding": { "$ref": "#/definitions/SpacingSpec" },
+        "margin": { "$ref": "#/definitions/SpacingSpec" },
+        "visible": { "type": "boolean", "description": "`false` hides the element." }
+      },
+      "additionalProperties": false,
+      "description": "The universal per-element style. Every property is optional; unset falls back to the next level up."
+    },
+    "FillSpec": {
+      "anyOf": [
+        { "type": "string" },
+        { "$ref": "#/definitions/SolidFill" },
+        { "$ref": "#/definitions/LinearGradientFill" },
+        { "$ref": "#/definitions/RadialGradientFill" },
+        { "$ref": "#/definitions/PatternFill" },
+        { "$ref": "#/definitions/NoFill" }
+      ],
+      "description": "Any fill. A bare string is shorthand for a solid CSS colour."
+    },
+    "SolidFill": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "solid" },
+        "color": { "type": "string" },
+        "opacity": { "type": "number" }
+      },
+      "required": ["type", "color"],
+      "additionalProperties": false,
+      "description": "Solid colour fill."
+    },
+    "LinearGradientFill": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "linear" },
+        "angle": { "type": "number" },
+        "stops": { "type": "array", "items": { "$ref": "#/definitions/GradientStop" } }
+      },
+      "required": ["type", "stops"],
+      "additionalProperties": false,
+      "description": "Linear gradient; `angle` in degrees (0 = left→right, 90 = top→bottom)."
+    },
+    "GradientStop": {
+      "type": "object",
+      "properties": {
+        "offset": { "type": "number" },
+        "color": { "type": "string" },
+        "opacity": { "type": "number" }
+      },
+      "required": ["offset", "color"],
+      "additionalProperties": false,
+      "description": "A colour stop in a gradient. `offset` in 0..1."
+    },
+    "RadialGradientFill": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "radial" },
+        "cx": { "type": "number" },
+        "cy": { "type": "number" },
+        "r": { "type": "number" },
+        "stops": { "type": "array", "items": { "$ref": "#/definitions/GradientStop" } }
+      },
+      "required": ["type", "stops"],
+      "additionalProperties": false,
+      "description": "Radial gradient centred at (`cx`,`cy`) with radius `r`, all relative to the bounding box (0..1)."
+    },
+    "PatternFill": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "pattern" },
+        "pattern": { "$ref": "#/definitions/PatternName" },
+        "foreground": { "type": "string" },
+        "background": { "type": "string" },
+        "size": { "type": "number" },
+        "strokeWidth": { "type": "number" }
+      },
+      "required": ["type", "pattern", "foreground"],
+      "additionalProperties": false,
+      "description": "Pattern fill with foreground/background colours and tile size in px."
+    },
+    "PatternName": {
+      "type": "string",
+      "enum": [
+        "diagonal",
+        "diagonalReverse",
+        "crosshatch",
+        "horizontal",
+        "vertical",
+        "grid",
+        "dots"
+      ],
+      "description": "Built-in pattern names (also the accessibility/print texture channel)."
+    },
+    "NoFill": {
+      "type": "object",
+      "properties": { "type": { "type": "string", "const": "none" } },
+      "required": ["type"],
+      "additionalProperties": false,
+      "description": "No fill."
+    },
+    "StrokeSpec": {
+      "type": "object",
+      "properties": {
+        "color": { "type": "string" },
+        "width": { "type": "number" },
+        "dash": { "$ref": "#/definitions/DashSpec" },
+        "cap": { "type": "string", "enum": ["butt", "round", "square"] },
+        "join": { "type": "string", "enum": ["miter", "round", "bevel"] },
+        "opacity": { "type": "number" },
+        "visible": { "type": "boolean", "description": "`false` hides the stroke." }
+      },
+      "additionalProperties": false,
+      "description": "Stroke (outline / line) style."
+    },
+    "DashSpec": {
+      "anyOf": [
+        { "type": "string", "const": "solid" },
+        { "type": "string", "const": "dot" },
+        { "type": "string", "const": "dash" },
+        { "type": "string", "const": "dashDot" },
+        { "type": "string", "const": "longDash" },
+        { "type": "string", "const": "longDashDot" },
+        { "type": "array", "items": { "type": "number" } }
+      ],
+      "description": "Named dash presets (Excel names) or an explicit dash array in px."
+    },
+    "MarkerSpec": {
+      "type": "object",
+      "properties": {
+        "shape": { "$ref": "#/definitions/MarkerShape" },
+        "size": { "type": "number", "description": "Marker size in px (diameter)." },
+        "fill": { "$ref": "#/definitions/FillSpec" },
+        "stroke": { "$ref": "#/definitions/StrokeSpec" }
+      },
+      "additionalProperties": false,
+      "description": "Point marker style."
+    },
+    "MarkerShape": {
+      "type": "string",
+      "enum": [
+        "none",
+        "auto",
+        "circle",
+        "square",
+        "diamond",
+        "triangle",
+        "triangleDown",
+        "x",
+        "plus",
+        "star",
+        "dash"
+      ],
+      "description": "Marker shapes. `auto` cycles by series index (Excel behaviour)."
+    },
+    "FontSpec": {
+      "type": "object",
+      "properties": {
+        "family": { "type": "string" },
+        "size": { "type": "number" },
+        "weight": {
+          "anyOf": [
+            { "type": "number" },
+            { "type": "string", "const": "normal" },
+            { "type": "string", "const": "bold" }
+          ]
+        },
+        "color": { "type": "string" },
+        "style": { "type": "string", "enum": ["normal", "italic"] },
+        "tabularNumbers": { "type": "boolean", "description": "Use tabular (fixed-width) figures." }
+      },
+      "additionalProperties": false,
+      "description": "Font style. Family must be a bundled family (`Inter`) or a fallback measured with Inter metrics."
+    },
+    "ShadowSpec": {
+      "type": "object",
+      "properties": {
+        "color": { "type": "string" },
+        "dx": { "type": "number" },
+        "dy": { "type": "number" },
+        "blur": { "type": "number" },
+        "opacity": { "type": "number" }
+      },
+      "additionalProperties": false,
+      "description": "Drop shadow."
+    },
+    "SpacingSpec": {
+      "anyOf": [
+        { "type": "number" },
+        {
+          "type": "object",
+          "properties": {
+            "top": { "type": "number" },
+            "right": { "type": "number" },
+            "bottom": { "type": "number" },
+            "left": { "type": "number" }
+          },
+          "additionalProperties": false
+        }
+      ],
+      "description": "Padding/margin: a single number or per side."
     }
   }
 }

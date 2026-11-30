@@ -2,37 +2,172 @@
   "id": "builtin:template.pvaTeam",
   "type": "template",
   "name": "Per-team Planned vs Actual",
-  "tags": ["pva", "builtin"],
+  "tags": [
+    "pva",
+    "builtin"
+  ],
   "schemaVersion": 1,
   "visibility": "team",
   "version": 1,
   "body": {
     "templateKind": "builtin",
     "category": "Planned vs Actual",
-    "datasetKinds": ["pva-workbook"],
+    "datasetKinds": [
+      "pva-workbook"
+    ],
     "requiredFields": [
-      { "name": "isoWeek", "tables": ["fact_weekly"] },
-      { "name": "planned", "tables": ["fact_weekly"] },
-      { "name": "actual", "tables": ["fact_weekly"] },
-      { "name": "teamSheet", "tables": ["fact_weekly"] },
-      { "name": "rating", "optional": true }
+      {
+        "name": "isoWeek",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "planned",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "actual",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "teamSheet",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "rating",
+        "optional": true
+      }
     ],
     "parameters": [
-      { "name": "sheet", "label": "Team sheet", "field": "teamSheet", "default": "610" }
+      {
+        "name": "sheet",
+        "label": "Team sheet",
+        "field": "teamSheet",
+        "default": "610"
+      }
     ],
     "charts": [
       {
         "key": "weekly",
         "name": "{{sheet}} – weekly Planned vs Actual",
         "body": {
-          "spec": { "specVersion": 1, "mark": "shadedGap" },
+          "spec": {
+            "specVersion": 1,
+            "id": "pva-shaded-gap-cumulative",
+            "name": "Planned vs Actual (shaded gap)",
+            "title": "Cumulative planned vs actual hours",
+            "type": "shadedGap",
+            "encodings": {
+              "x": "isoWeek",
+              "y": [
+                "planned",
+                "actual"
+              ]
+            },
+            "transforms": [
+              {
+                "type": "aggregate",
+                "groupBy": [
+                  "isoWeek"
+                ],
+                "measures": [
+                  {
+                    "field": "planned",
+                    "op": "sum",
+                    "as": "planned"
+                  },
+                  {
+                    "field": "actual",
+                    "op": "sum",
+                    "as": "actual"
+                  }
+                ]
+              },
+              {
+                "type": "sort",
+                "by": "isoWeek",
+                "order": "ascending"
+              },
+              {
+                "type": "cumulative",
+                "field": "planned",
+                "orderBy": "isoWeek"
+              },
+              {
+                "type": "cumulative",
+                "field": "actual",
+                "orderBy": "isoWeek"
+              }
+            ],
+            "series": [
+              {
+                "key": "planned",
+                "label": "Planned"
+              },
+              {
+                "key": "actual",
+                "label": "Actual"
+              }
+            ],
+            "axes": {
+              "x": {
+                "type": "date",
+                "baseUnit": "week"
+              },
+              "y": {
+                "numberFormat": "#,##0",
+                "title": "Hours",
+                "min": 0
+              }
+            },
+            "legend": {
+              "position": "top"
+            },
+            "emptyCells": "gap",
+            "options": {
+              "shadedGap": {
+                "a": "planned",
+                "b": "actual",
+                "aboveLabel": "Actual below plan",
+                "belowLabel": "Actual above plan",
+                "curve": "linear",
+                "lastPointLabel": {
+                  "visible": true,
+                  "mode": "b-a",
+                  "percentOf": "a"
+                }
+              }
+            },
+            "interaction": {
+              "tooltip": {
+                "shared": true,
+                "showSource": true
+              },
+              "crosshair": "x",
+              "brush": {
+                "enabled": true,
+                "axis": "x"
+              },
+              "legendToggle": true,
+              "keyboard": true
+            }
+          },
           "pinnedFilters": [
             {
               "id": "p",
               "kind": "values",
               "field": "teamSheet",
               "mode": "include",
-              "values": ["{{sheet}}"]
+              "values": [
+                "{{sheet}}"
+              ]
             }
           ]
         }
@@ -43,7 +178,10 @@
         "key": "dash",
         "name": "{{sheet}} dashboard",
         "body": {
-          "layout": { "columns": 12, "rowHeight": 80 },
+          "layout": {
+            "columns": 12,
+            "rowHeight": 80
+          },
           "sharedFilters": [],
           "items": [
             {
@@ -53,14 +191,29 @@
               "y": 0,
               "w": 12,
               "h": 4,
-              "chart": { "ref": "weekly" }
+              "chart": {
+                "ref": "weekly"
+              }
             }
           ],
-          "repeatBy": { "field": "workstream", "direction": "rows" }
+          "repeatBy": {
+            "field": "workstream",
+            "direction": "rows"
+          }
         }
       }
     ],
-    "filterSet": { "clauses": [{ "id": "wk", "kind": "weekRange", "preset": "ytd" }] },
-    "checkProfile": { "ref": "profile-team-default" }
+    "filterSet": {
+      "clauses": [
+        {
+          "id": "wk",
+          "kind": "weekRange",
+          "preset": "ytd"
+        }
+      ]
+    },
+    "checkProfile": {
+      "ref": "profile-team-default"
+    }
   }
 }
