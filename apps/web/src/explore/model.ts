@@ -2,8 +2,7 @@
  * Chart-builder model: the builder spec (chart type, field wells, aggregation/window options, style overrides), its
  * translation to a worker `QuerySpec`, and the guided gallery's recommendations.
  *
- * TODO(integration): `toChartSpec` (charts adapter) maps this to the chart-engine `ChartSpec`; the builder spec is
- * stored inside `ChartDefinitionBody.spec` as `{ specVersion, builder }` until then.
+ * `explore/chartSpec.ts` maps it to (and back from) the chart-engine `ChartSpec` stored in chart definitions.
  */
 import type {
   CanonicalTableName,

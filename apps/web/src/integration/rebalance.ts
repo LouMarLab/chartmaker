@@ -1,11 +1,8 @@
 /**
- * Rebalancing adapter. The model (`@chartmaker/rebalance`) is pure and fast, so until the data engine can hand P6
- * rows to the worker it runs here on the main thread against the committed SYNTHETIC fixture
- * (fixtures/rebalance, no company data).
- *
- * TODO(integration): when the worker exposes `runScenario(inputs, datasetId)` with real P6 data (data-engine
- * `rebalanceData`), use `getEngine().runScenario` / `compareScenarios` for `source.kind === 'engine'` (already wired
- * below) and drop the synthetic source from the UI.
+ * Rebalancing adapter. With uploaded P6 data (a Rebalancing workbook or the Queries export) the model runs in the
+ * worker on `DataEngine.toRebalanceData` (`source.kind === 'engine'`). Without P6 data the page runs the pure model
+ * here on the main thread against the committed SYNTHETIC fixture (fixtures/rebalance, no company data), clearly
+ * labelled, so the levers can be explored before an upload.
  */
 import type { RebalanceData, ScenarioComparison, ScenarioInputs, ScenarioResult } from '@chartmaker/contracts';
 import { compareScenarios, runScenario } from '@chartmaker/rebalance';

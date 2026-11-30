@@ -2,8 +2,8 @@
  * ISO 8601 week helpers for the UI (week-range presets, brush, labels). Weeks run Monday–Sunday; the ISO year is the
  * year of the week's Thursday, so week 53 exists in long years (2026-W53 = 28 Dec 2026 … 3 Jan 2027).
  *
- * TODO(integration): switch to `@chartmaker/data-engine`'s calendar (the tested source of truth) once it is merged;
- * these helpers mirror it and are covered by isoWeek.test.ts.
+ * TODO(integration): data-engine's calendar is merged; these UI helpers mirror it (same W53 rules, covered by
+ * isoWeek.test.ts) and could be replaced by its exports to keep one implementation.
  */
 
 const DAY = 86_400_000;
