@@ -79,7 +79,9 @@ function UserMenu(): ReactElement {
   const reason = useDefinitions((s) => s.reason);
   const navigate = useRouter((s) => s.navigate);
   const initials = (user?.displayName ?? '?')
+    .replace(/\(.*?\)/g, '')
     .split(/\s+/)
+    .filter((w) => /^[A-Za-z]/.test(w))
     .map((w) => w[0])
     .join('')
     .slice(0, 2)

@@ -84,6 +84,7 @@ hr { border: 0; border-top: 1px solid var(--c-border); margin: var(--space-4) 0;
 .side-panel[data-collapsed='true'] .collapsible-extra { display: none; }
 .side-panel[data-collapsed='true'] .side-panel-header { flex-direction: column; padding: var(--space-2) var(--space-1); }
 
+main.canvas:focus { outline: none; }
 .canvas { min-width: 0; min-height: 0; overflow: auto; padding: var(--space-6); }
 .page-header { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); margin-bottom: var(--space-5); }
 .page-header .grow { flex: 1; min-width: 200px; }

@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import { FIELD_CATALOGUE, type FieldDef } from '@chartmaker/contracts';
+import { compileChart, renderSvgString } from '@chartmaker/chart-engine';
+import { addToWell, emptySpec, moveInWell, recommendChartTypes, removeFromWell, toQuerySpec, type BuilderSpec } from './model';
+import { fromChartSpec, toChartSpec, toDataTable } from './chartSpec';
+import { presetSpec, CHART_PRESETS, extractSeries, seriesToResult } from '../integration/charts';
+
+const weeklyFields: FieldDef[] = FIELD_CATALOGUE.filter((f) => f.tables.includes('fact_weekly'));
+
+describe('field wells', () => {
+  it('keeps single-field wells single and a field in one well at a time', () => {
+    let s = addToWell(emptySpec(), 'x', 'isoWeek');
+    s = addToWell(s, 'x', 'team');
+    expect(s.wells.x).toEqual(['team']);
+    s = addToWell(s, 'y', 'planned');
+    s = addToWell(s, 'y', 'actual');
+    s = addToWell(s, 'series', 'team');
+    expect(s.wells.x).toEqual([]);
+    expect(s.wells.series).toEqual(['team']);
+    s = moveInWell(s, 'y', 'actual', -1);
+    expect(s.wells.y).toEqual(['actual', 'planned']);
+    s = removeFromWell(s, 'y', 'actual');
+    expect(s.wells.y).toEqual(['planned']);
+  });
+});
+
+describe('query building', () => {
+  it('groups by dimensions and aggregates measures named after their fields', () => {
+    const spec: BuilderSpec = { ...presetSpec('pva.shadedGap.weekly'), aggregation: 'avg' };
+    const q = toQuerySpec(spec, weeklyFields, ['d1'], []);
+    expect(q.groupBy).toEqual([{ field: 'isoWeek' }]);
+    expect(q.measures).toEqual([
+      { as: 'planned', agg: 'avg', field: 'planned' },
+      { as: 'actual', agg: 'avg', field: 'actual' },
+    ]);
+    expect(q.sort).toEqual([{ field: 'isoWeek', direction: 'asc' }]);
+  });
+
+  it('uses the ratio of sums for ratio fields and adds ratio-window inputs', () => {
+    const spec = { ...emptySpec(), wells: { ...emptySpec().wells, x: ['team'], y: ['ratio'] }, window: { kind: 'ratio' as const, numerator: 'planned', denominator: 'actual' } };
+    const q = toQuerySpec(spec, weeklyFields, ['d1'], []);
+    expect(q.measures[0]).toMatchObject({ as: 'ratio', agg: 'ratio', numerator: { agg: 'sum', field: 'planned' } });
+    expect(q.measures.map((m) => m.as)).toEqual(['ratio', 'planned', 'actual']);
+  });
+
+  it('bins ISO weeks to coarser grains', () => {
+    const q = toQuerySpec({ ...presetSpec('pva.zeroPlanned'), timeBin: 'quarter' }, weeklyFields, ['d1'], []);
+    expect(q.groupBy[0]).toEqual({ field: 'isoWeek', timeBin: 'quarter' });
+  });
+});
+
+describe('gallery recommendations', () => {
+  it('puts the shaded-gap preset first for Planned vs Actual data', () => {
+    const recs = recommendChartTypes(presetSpec('pva.zeroPlanned'), weeklyFields, 'pva-workbook');
+    expect(recs[0]).toMatchObject({ chartType: 'shadedGap', presetId: 'pva.shadedGap.weekly' });
+    expect(recs.map((r) => r.chartType)).toContain('line');
+  });
+
+  it('suggests scatter for two measures and heatmap for two dimensions', () => {
+    const p6 = FIELD_CATALOGUE.filter((f) => f.tables.includes('fact_assignment'));
+    const two = { ...emptySpec('fact_assignment'), wells: { ...emptySpec().wells, x: ['budget'], y: ['remaining'] } };
+    expect(recommendChartTypes(two, p6, 'p6-assignments')[0]!.chartType).toBe('scatter');
+    const heat = { ...emptySpec('fact_assignment'), wells: { ...emptySpec().wells, x: ['team'], series: ['status'], y: ['remaining'] } };
+    expect(recommendChartTypes(heat, p6, 'p6-assignments').map((r) => r.chartType)).toContain('heatmap');
+  });
+});
+
+describe('builder ⇄ ChartSpec', () => {
+  it('round-trips every preset through the stored chart spec', () => {
+    for (const p of CHART_PRESETS) {
+      const b = p.build();
+      const back = fromChartSpec(toChartSpec(b));
+      expect(back, p.id).not.toBeNull();
+      expect(back!.chartType, p.id).toBe(b.chartType);
+      expect(back!.wells, p.id).toEqual(b.wells);
+      expect(back!.window, p.id).toEqual(b.window);
+      expect(back!.table, p.id).toBe(b.table);
+    }
+  });
+
+  it('builds the shaded-gap spec from the engine preset and renders it', () => {
+    const spec = toChartSpec(presetSpec('pva.shadedGap.cumulative'));
+    expect(spec.type).toBe('shadedGap');
+    expect(spec.transforms?.map((t) => t.type)).toEqual(['sort', 'cumulative', 'cumulative']);
+    const table = toDataTable(
+      seriesToResult('isoWeek', ['2026-W01', '2026-W02', '2026-W03'], [
+        { name: 'planned', values: [10, 20, 5] },
+        { name: 'actual', values: [12, 8, 9] },
+      ]),
+    );
+    // seriesToResult names measures m0/m1; rename for the semantic binding.
+    table.fields[1]!.name = 'planned';
+    table.fields[2]!.name = 'actual';
+    table.columns = { isoWeek: table.columns.isoWeek!, planned: table.columns.m0!, actual: table.columns.m1! };
+    const { scene, diagnostics } = compileChart(spec, table, { width: 600, height: 300, theme: 'light' });
+    expect(diagnostics.filter((d) => d.level === 'error')).toEqual([]);
+    expect(renderSvgString(scene)).toContain('<svg');
+  });
+
+  it('maps stacked, combo and time grain', () => {
+    const b = { ...presetSpec('pva.zeroPlanned'), chartType: 'combo' as const, wells: { ...emptySpec().wells, x: ['isoWeek'], y: ['planned', 'actual'] }, timeBin: 'month' as const };
+    const s = toChartSpec(b);
+    expect(s.type).toBe('column');
+    expect(s.series).toEqual([{ key: 'actual', type: 'line' }]);
+    expect(s.axes?.x).toMatchObject({ type: 'category', baseUnit: 'month' });
+    expect(fromChartSpec(s)).toMatchObject({ chartType: 'combo', timeBin: 'month' });
+    expect(toChartSpec({ ...b, chartType: 'stackedColumn' }).variant).toBe('stacked');
+  });
+});
+
+describe('preview series extraction', () => {
+  it('pivots a series field into one series per value', () => {
+    const r = {
+      fields: [
+        { name: 'isoWeek', type: 'week' as const, role: 'dimension' as const },
+        { name: 'team', type: 'string' as const, role: 'dimension' as const },
+        { name: 'actual', type: 'number' as const, role: 'measure' as const },
+      ],
+      columns: [
+        ['W1', 'W1', 'W2'],
+        ['612', '618', '612'],
+        [1, 2, 3],
+      ],
+      rowCount: 3,
+      matchedRows: 3,
+    };
+    const spec = { ...emptySpec(), wells: { ...emptySpec().wells, x: ['isoWeek'], series: ['team'], y: ['actual'] } };
+    const d = extractSeries(spec, r);
+    expect(d.categories).toEqual(['W1', 'W2']);
+    expect(d.series).toEqual([
+      { name: '612', values: [1, 3] },
+      { name: '618', values: [2, null] },
+    ]);
+  });
+});
