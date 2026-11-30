@@ -1,0 +1,615 @@
+/**
+ * `ChartSpec` – the declarative, versioned, JSON-serialisable chart definition. Specs bind to **semantic field
+ * names** (`team`, `isoWeek`, `planned`, `actual` …), never to column positions, so a saved chart re-binds to a
+ * new upload. Everything is optional except `specVersion`, `id`, `type` and `encodings`.
+ *
+ * @packageDocumentation
+ */
+import type { CellValue } from './data-table.js';
+import type { ElementStyle, FontSpec, StrokeSpec } from './style.js';
+
+/** Current spec version. Bump together with a migration step in `migrateChartSpec`. */
+export const CHART_SPEC_VERSION = 1 as const;
+
+/** Chart types implemented by the core engine. Plugins may register more ids (any string). */
+export type CoreChartType = 'column' | 'bar' | 'line' | 'area' | 'scatter' | 'shadedGap';
+
+/** Chart type id: a core type or any registered plugin id (pie, doughnut, histogram …). */
+export type ChartTypeId = CoreChartType | (string & {});
+
+/** Grouping variant (Excel "clustered / stacked / 100 % stacked"). */
+export type ChartVariant = 'standard' | 'clustered' | 'stacked' | 'stacked100';
+
+/** A reference to a field: its semantic name (preferred) or its column name. */
+export type FieldRef = string;
+
+/** Aggregation used when several rows fall on the same (series, x). */
+export type AggregateOp = 'sum' | 'mean' | 'min' | 'max' | 'count' | 'first' | 'last' | 'median';
+
+/** Visual channels bound to fields. */
+export interface Encodings {
+  /** Independent (category / date / numeric) field. */
+  x?: FieldRef;
+  /** One measure, or several measures (wide format → one series per measure). */
+  y?: FieldRef | FieldRef[];
+  /** Measures plotted on the secondary value axis. */
+  y2?: FieldRef | FieldRef[];
+  /** Splits rows into series (long format). */
+  series?: FieldRef;
+  size?: FieldRef;
+  color?: FieldRef;
+  /** Small-multiple facet field (rendered by the trellis plugin). */
+  facet?: FieldRef;
+  /** Field shown in data labels when `dataLabels.contents` includes `field`. */
+  label?: FieldRef;
+  /** Extra fields shown in tooltips. */
+  tooltip?: FieldRef[];
+  open?: FieldRef;
+  high?: FieldRef;
+  low?: FieldRef;
+  close?: FieldRef;
+  volume?: FieldRef;
+  start?: FieldRef;
+  end?: FieldRef;
+  /** How duplicate (series, x) rows are combined. Default `sum`. */
+  aggregate?: AggregateOp;
+}
+
+/** Axis identifiers: primary/secondary horizontal (`x`, `x2`) and vertical (`y`, `y2`) in a vertical chart. */
+export type AxisId = 'x' | 'y' | 'x2' | 'y2';
+
+/** A value on an axis: number, category value, ISO date (`2026-04-06`) or ISO week key (`2026-W14`). */
+export type AxisValue = number | string;
+
+/** Axis scale type. `auto` lets the chart type decide (category for columns, linear for scatter …). */
+export type AxisType = 'auto' | 'linear' | 'log' | 'date' | 'category' | 'band';
+
+/** Base unit of a date axis. */
+export type DateBaseUnit = 'day' | 'week' | 'month' | 'quarter' | 'year';
+
+/** Excel display units. */
+export type DisplayUnits =
+  | 'none'
+  | 'hundreds'
+  | 'thousands'
+  | 'tenThousands'
+  | 'hundredThousands'
+  | 'millions'
+  | 'tenMillions'
+  | 'hundredMillions'
+  | 'billions'
+  | 'trillions';
+
+/** Tick mark placement. */
+export type TickMarkType = 'none' | 'inside' | 'outside' | 'cross';
+
+/** A text element (chart title, axis title …). A bare string is shorthand for `{ text }`. */
+export interface TitleSpec {
+  text: string;
+  visible?: boolean;
+  style?: ElementStyle;
+  /** Horizontal alignment of the chart title. */
+  align?: 'start' | 'center' | 'end';
+  /** Overlay the title on the plot (does not reserve space). */
+  overlay?: boolean;
+}
+
+/** Gridline style. */
+export interface GridlineSpec {
+  visible?: boolean;
+  style?: StrokeSpec;
+}
+
+/** How tick labels resolve collisions. */
+export type LabelOverlapMode = 'auto' | 'rotate' | 'stagger' | 'wrap' | 'hide' | 'none';
+
+/** Tick label options. */
+export interface AxisLabelSpec {
+  visible?: boolean;
+  /** Rotation in degrees (−90..90) or `auto` (rotate only when labels collide). */
+  rotation?: number | 'auto';
+  /** Show every n-th label, or `auto`. */
+  interval?: number | 'auto';
+  overlap?: LabelOverlapMode;
+  /** Excel "label position": next to axis, high, low or none. */
+  position?: 'nextTo' | 'high' | 'low' | 'none';
+  /** Distance from the axis in px. */
+  offset?: number;
+  style?: ElementStyle;
+}
+
+/** One axis. */
+export interface AxisSpec {
+  visible?: boolean;
+  type?: AxisType;
+  /** Log base (default 10). */
+  logBase?: number;
+  /** Date axis base unit (default: inferred). */
+  baseUnit?: DateBaseUnit;
+  /** Reverse the order (Excel "categories / values in reverse order"). */
+  reverse?: boolean;
+  /** Fixed minimum (`null`/absent = auto). Dates as ISO strings or epoch ms. */
+  min?: AxisValue | null;
+  max?: AxisValue | null;
+  /** Major unit (value units; for date axes in base units). */
+  majorUnit?: number;
+  minorUnit?: number;
+  /** Where the perpendicular axis crosses this one. */
+  crossesAt?: 'auto' | 'min' | 'max' | AxisValue;
+  displayUnits?: DisplayUnits;
+  /** Show the display-units label ("Thousands"). Default true when display units are set. */
+  showDisplayUnitsLabel?: boolean;
+  displayUnitsLabel?: string;
+  /** Excel-style number or date format, e.g. `#,##0`, `0.0%`, `d mmm`; or `d3:` + a d3-format specifier. */
+  numberFormat?: string;
+  title?: TitleSpec | string;
+  labels?: AxisLabelSpec;
+  majorTickMark?: TickMarkType;
+  minorTickMark?: TickMarkType;
+  gridlines?: { major?: boolean | GridlineSpec; minor?: boolean | GridlineSpec };
+  /** Axis line style. */
+  line?: StrokeSpec;
+  /** Category axis: data points between tick marks (default) or on tick marks. */
+  categoryPosition?: 'between' | 'onTicks';
+}
+
+/** Legend placement. Inside positions overlay the plot area. */
+export type LegendPosition =
+  | 'top'
+  | 'bottom'
+  | 'left'
+  | 'right'
+  | 'topLeft'
+  | 'topRight'
+  | 'bottomLeft'
+  | 'bottomRight'
+  | 'insideTopLeft'
+  | 'insideTopRight'
+  | 'insideBottomLeft'
+  | 'insideBottomRight'
+  | 'custom';
+
+/** Legend. */
+export interface LegendSpec {
+  visible?: boolean;
+  position?: LegendPosition;
+  /** Custom position (fractions 0..1 of the chart area) when `position` is `custom`. */
+  x?: number;
+  y?: number;
+  /** Draw over the plot area instead of reserving space. */
+  overlay?: boolean;
+  /** Entry keys in display order (unlisted entries follow in natural order). */
+  order?: string[];
+  /** Entry keys to hide (Excel "delete legend entry"). */
+  hidden?: string[];
+  /** Label overrides by entry key. */
+  labels?: Record<string, string>;
+  reverse?: boolean;
+  title?: string;
+  style?: ElementStyle;
+}
+
+/** What a data label shows. */
+export type DataLabelContent =
+  | 'value'
+  | 'seriesName'
+  | 'categoryName'
+  | 'xValue'
+  | 'percentage'
+  | 'field'
+  | 'bubbleSize';
+
+/** Data label placement (Excel names). `auto` = best fit for the chart type. */
+export type DataLabelPosition =
+  | 'auto'
+  | 'center'
+  | 'insideEnd'
+  | 'insideBase'
+  | 'outsideEnd'
+  | 'above'
+  | 'below'
+  | 'left'
+  | 'right';
+
+/** Data labels (chart, series or point level). */
+export interface DataLabelsSpec {
+  visible?: boolean;
+  contents?: DataLabelContent[];
+  /** Field for `field` contents ("value from cells"). Defaults to `encodings.label`. */
+  field?: FieldRef;
+  separator?: string;
+  position?: DataLabelPosition;
+  numberFormat?: string;
+  percentFormat?: string;
+  /** Draw leader lines when a label is moved away from its point. */
+  leaderLines?: boolean;
+  /** Collision handling: hide colliding labels, move them with a leader line, or allow overlap. */
+  overlap?: 'hide' | 'leader' | 'allow';
+  showLegendKey?: boolean;
+  /** Selective labelling: every point, only the last/first point, or min & max. */
+  only?: 'all' | 'first' | 'last' | 'minMax';
+  style?: ElementStyle;
+}
+
+/** Data table under the plot (category charts only). */
+export interface DataTableSpec {
+  visible?: boolean;
+  showLegendKeys?: boolean;
+  horizontalBorders?: boolean;
+  verticalBorders?: boolean;
+  outline?: boolean;
+  numberFormat?: string;
+  style?: ElementStyle;
+}
+
+/** Trendline types (Excel parity). */
+export type TrendlineType = 'linear' | 'exponential' | 'logarithmic' | 'polynomial' | 'power' | 'movingAverage';
+
+/** Trendline on one series. */
+export interface TrendlineSpec {
+  type: TrendlineType;
+  /** Polynomial order 2–6. */
+  order?: number;
+  /** Moving-average period ≥ 2. */
+  period?: number;
+  /** Forecast forward / backward, in x units (periods on a category axis). */
+  forward?: number;
+  backward?: number;
+  /** Force the intercept (linear, exponential, polynomial). */
+  intercept?: number;
+  showEquation?: boolean;
+  showRSquared?: boolean;
+  /** Legend name; default "Linear (Series)". */
+  name?: string;
+  /** Show in legend (default true). */
+  legend?: boolean;
+  style?: ElementStyle;
+}
+
+/** Error bar amount type. */
+export type ErrorBarType = 'fixed' | 'percentage' | 'stdev' | 'stderr' | 'custom';
+
+/** Error bars. */
+export interface ErrorBarSpec {
+  type: ErrorBarType;
+  /** Fixed amount, percentage (e.g. 5 = 5 %), or number of standard deviations. */
+  value?: number;
+  /** Custom: per-point plus / minus amounts from fields. */
+  plusField?: FieldRef;
+  minusField?: FieldRef;
+  direction?: 'both' | 'plus' | 'minus';
+  endStyle?: 'cap' | 'noCap';
+  capWidth?: number;
+  style?: ElementStyle;
+}
+
+/** Selects a point by x value (preferred: survives re-binding) or by index. */
+export interface PointMatch {
+  x?: AxisValue;
+  index?: number;
+}
+
+/** Per-point override. */
+export interface PointOverride {
+  match: PointMatch;
+  style?: ElementStyle;
+  dataLabel?: DataLabelsSpec;
+}
+
+/** Line interpolation. Smooth = monotone cubic; step variants as in d3-shape. */
+export type CurveType = 'linear' | 'smooth' | 'step' | 'stepBefore' | 'stepAfter';
+
+/** Per-series settings and overrides. `key` is the measure name (wide data) or series value (long data). */
+export interface SeriesSpec {
+  key: string;
+  label?: string;
+  /** Chart type of this series (combo charts). */
+  type?: ChartTypeId;
+  yAxis?: 'primary' | 'secondary';
+  xAxis?: 'primary' | 'secondary';
+  /** Hidden by a chart filter or legend toggle. */
+  hidden?: boolean;
+  curve?: CurveType;
+  /** Show markers (line/scatter). */
+  markers?: boolean;
+  style?: ElementStyle;
+  dataLabels?: DataLabelsSpec;
+  trendlines?: TrendlineSpec[];
+  errorBars?: { x?: ErrorBarSpec; y?: ErrorBarSpec };
+  points?: PointOverride[];
+}
+
+/** Up/down bars, high-low, drop and series lines. */
+export interface LinesSpec {
+  upDownBars?: { visible?: boolean; gapWidth?: number; up?: ElementStyle; down?: ElementStyle };
+  highLowLines?: { visible?: boolean; style?: StrokeSpec };
+  dropLines?: { visible?: boolean; style?: StrokeSpec };
+  seriesLines?: { visible?: boolean; style?: StrokeSpec };
+}
+
+/** Hidden-and-empty-cell handling. `#N/A` is always treated as a gap in line charts unless `connect`. */
+export type EmptyCellsMode = 'gap' | 'zero' | 'connect';
+
+/** Sorting of categories. */
+export interface SortSpec {
+  by: 'x' | 'value' | 'label';
+  order?: 'ascending' | 'descending';
+  /** For `value`: the series whose values define the order (default: total across series). */
+  series?: string;
+}
+
+/** Chart filters (Excel funnel button). */
+export interface ChartFilters {
+  hiddenSeries?: string[];
+  hiddenCategories?: AxisValue[];
+}
+
+/** A computed reference value, e.g. the series mean. */
+export interface ComputedReference {
+  aggregate: 'mean' | 'median' | 'min' | 'max' | 'sum';
+  /** Measure field or series key (default: all plotted values on the axis). */
+  series?: string;
+}
+
+/** Label of a reference line/band. */
+export interface ReferenceLabelSpec {
+  text: string;
+  position?: 'start' | 'center' | 'end';
+  style?: ElementStyle;
+}
+
+/** Reference line (target, capacity, data date, milestone …). */
+export interface ReferenceLineSpec {
+  id?: string;
+  axis: AxisId;
+  value: AxisValue | ComputedReference;
+  label?: string | ReferenceLabelSpec;
+  style?: ElementStyle;
+  /** Draw above the series (default) or below. */
+  layer?: 'above' | 'below';
+}
+
+/** Reference band between two values. */
+export interface ReferenceBandSpec {
+  id?: string;
+  axis: AxisId;
+  from: AxisValue;
+  to: AxisValue;
+  label?: string | ReferenceLabelSpec;
+  style?: ElementStyle;
+  layer?: 'above' | 'below';
+}
+
+/** Annotation anchor: pinned to data by field values (survives re-binding) or to a fixed position. */
+export type AnnotationTarget =
+  | {
+      /** x value (category, ISO date / week or number). */
+      x?: AxisValue;
+      /** Series key; defaults to the first series. */
+      series?: string;
+      /** Explicit y (otherwise the series value at x). */
+      y?: number;
+      /** Match a row by field values, e.g. `{ team: '640', isoWeek: '2026-W14' }`. */
+      match?: Record<FieldRef, CellValue>;
+    }
+  | { position: { x: number; y: number }; units?: 'fraction' | 'px' };
+
+/** Annotation (text, callout, arrow or marker). */
+export interface AnnotationSpec {
+  id: string;
+  kind: 'text' | 'callout' | 'arrow' | 'marker';
+  text?: string;
+  target: AnnotationTarget;
+  /** Label offset from the anchor in px. */
+  dx?: number;
+  dy?: number;
+  style?: ElementStyle;
+}
+
+/** Column/bar options. */
+export interface BarOptions {
+  /** Gap between category groups as % of bar width (Excel default 150 clustered, 50 stacked). */
+  gapWidth?: number;
+  /** Overlap between bars of a group, −100..100 % (Excel default 0 clustered, 100 stacked). */
+  overlap?: number;
+  /** Pseudo-3-D depth in px (0 = off, default). */
+  depth?: number;
+  /** One colour per point (single-series charts). */
+  varyColors?: boolean;
+}
+
+/** Line options. */
+export interface LineOptions {
+  curve?: CurveType;
+  markers?: boolean;
+}
+
+/** Area options. */
+export interface AreaOptions {
+  curve?: CurveType;
+}
+
+/** Scatter options. */
+export interface ScatterOptions {
+  lines?: 'none' | 'straight' | 'smooth';
+  markers?: boolean;
+}
+
+/** Last-point gap label of the shaded-gap chart. */
+export interface GapLabelSpec {
+  visible?: boolean;
+  /** `b-a` (default) or `a-b`. */
+  mode?: 'b-a' | 'a-b';
+  /** Base for the percentage (default `a`). */
+  percentOf?: 'a' | 'b';
+  numberFormat?: string;
+  percentFormat?: string;
+  style?: ElementStyle;
+}
+
+/** Gap bars on the secondary axis. */
+export interface GapBarsSpec {
+  visible?: boolean;
+  mode?: 'b-a' | 'a-b';
+  positiveColor?: string;
+  negativeColor?: string;
+  opacity?: number;
+  gapWidth?: number;
+}
+
+/** Shaded-gap chart options (§7.4). */
+export interface ShadedGapOptions {
+  /** Series key of A (default: first y measure). */
+  a?: string;
+  /** Series key of B (default: second y measure). */
+  b?: string;
+  /** Band colour where A > B. */
+  aboveColor?: string;
+  /** Band colour where B > A. */
+  belowColor?: string;
+  /** Legend labels of the band colours. */
+  aboveLabel?: string;
+  belowLabel?: string;
+  bandOpacity?: number;
+  curve?: Exclude<CurveType, 'smooth'>;
+  markers?: boolean;
+  lastPointLabel?: boolean | GapLabelSpec;
+  gapBars?: boolean | GapBarsSpec;
+}
+
+/** Type-specific options. Plugins read their own key. */
+export interface ChartOptions {
+  bar?: BarOptions;
+  line?: LineOptions;
+  area?: AreaOptions;
+  scatter?: ScatterOptions;
+  shadedGap?: ShadedGapOptions;
+  [pluginKey: string]: unknown;
+}
+
+/** Chart-level style. */
+export interface ChartStyleSpec {
+  /** Theme id: `light`, `dark`, `auto` or a registered theme id. */
+  theme?: string;
+  /** Palette id (`calm`, `okabeIto` …) or explicit colours. */
+  palette?: string | string[];
+  /** Chart area (background/border/padding). */
+  chartArea?: ElementStyle;
+  plotArea?: ElementStyle;
+  /** Default font for all text. */
+  font?: FontSpec;
+  /** Defaults for every series. */
+  series?: ElementStyle;
+}
+
+/** Tooltip settings. */
+export interface TooltipSpec {
+  enabled?: boolean;
+  /** Extra fields to list (besides series and value). */
+  fields?: FieldRef[];
+  /** Show the "Show source" link when rows carry source references. */
+  showSource?: boolean;
+  /** One tooltip for all series at the hovered x. */
+  shared?: boolean;
+  numberFormat?: string;
+}
+
+/** Interaction settings. */
+export interface InteractionSpec {
+  tooltip?: TooltipSpec;
+  crosshair?: boolean | 'x' | 'y' | 'xy';
+  zoom?: { enabled?: boolean; axis?: 'x' | 'y' | 'xy'; wheel?: boolean; drag?: boolean };
+  brush?: { enabled?: boolean; axis?: 'x' };
+  crossFilter?: { enabled?: boolean; fields?: FieldRef[] };
+  legendToggle?: boolean;
+  keyboard?: boolean;
+}
+
+/** Transforms applied to the table before binding. */
+export type TransformSpec =
+  | {
+      type: 'filter';
+      field: FieldRef;
+      op: '==' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'notIn' | 'between' | 'isNull' | 'notNull';
+      value?: CellValue | CellValue[];
+    }
+  | { type: 'sort'; by: FieldRef | FieldRef[]; order?: 'ascending' | 'descending' }
+  | { type: 'cumulative'; field: FieldRef; as?: string; groupBy?: FieldRef[]; orderBy?: FieldRef }
+  | {
+      type: 'rolling';
+      field: FieldRef;
+      window: number;
+      op?: 'mean' | 'sum' | 'min' | 'max';
+      as?: string;
+      groupBy?: FieldRef[];
+      orderBy?: FieldRef;
+      /** Emit values for incomplete leading windows (default false → null). */
+      partial?: boolean;
+    }
+  | { type: 'shareOfTotal'; field: FieldRef; as?: string; groupBy?: FieldRef[] }
+  | { type: 'ratio'; numerator: FieldRef; denominator: FieldRef; as: string }
+  | { type: 'difference'; a: FieldRef; b: FieldRef; as: string }
+  | {
+      type: 'bin';
+      field: FieldRef;
+      binWidth?: number;
+      binCount?: number;
+      /** Names of the bin start / end output fields. */
+      as?: [string, string];
+    }
+  | {
+      type: 'aggregate';
+      groupBy: FieldRef[];
+      measures: { field?: FieldRef; op: AggregateOp; as: string }[];
+    }
+  | {
+      type: 'stack';
+      field: FieldRef;
+      groupBy: FieldRef;
+      stackBy?: FieldRef;
+      offset?: 'zero' | 'expand';
+      as?: [string, string];
+    }
+  | { type: 'downsample'; method: 'lttb'; x: FieldRef; y: FieldRef; threshold: number; groupBy?: FieldRef };
+
+/** Accessibility overrides. */
+export interface AccessibilitySpec {
+  title?: string;
+  /** Replaces the auto-generated description. */
+  description?: string;
+}
+
+/** The chart definition. */
+export interface ChartSpec {
+  specVersion: typeof CHART_SPEC_VERSION;
+  id: string;
+  name?: string;
+  title?: TitleSpec | string;
+  subtitle?: TitleSpec | string;
+  type: ChartTypeId;
+  variant?: ChartVariant;
+  encodings: Encodings;
+  series?: SeriesSpec[];
+  transforms?: TransformSpec[];
+  axes?: { x?: AxisSpec; y?: AxisSpec; x2?: AxisSpec; y2?: AxisSpec };
+  legend?: LegendSpec;
+  dataLabels?: DataLabelsSpec;
+  dataTable?: DataTableSpec;
+  lines?: LinesSpec;
+  emptyCells?: EmptyCellsMode;
+  /** Excel "switch row/column": series become categories and vice versa. */
+  switchRowColumn?: boolean;
+  sort?: SortSpec;
+  filters?: ChartFilters;
+  referenceLines?: ReferenceLineSpec[];
+  referenceBands?: ReferenceBandSpec[];
+  annotations?: AnnotationSpec[];
+  options?: ChartOptions;
+  style?: ChartStyleSpec;
+  interaction?: InteractionSpec;
+  /** Renderer override (default `auto`: SVG below ~5,000 marks, Canvas above). */
+  renderer?: 'auto' | 'svg' | 'canvas';
+  /** Compact sparkline rendering (no axes, legend or title). Auto for tiny sizes. */
+  sparkline?: boolean;
+  accessibility?: AccessibilitySpec;
+}
