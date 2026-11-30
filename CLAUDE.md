@@ -8,12 +8,12 @@ in `docs/SPEC.md`. Research findings are in `docs/research/`; consolidated specs
 - `pnpm install` – install workspace deps (pnpm 10, Node ≥ 22.12).
 - `pnpm typecheck` / `pnpm lint` / `pnpm test` / `pnpm verify` (all three).
 - `pnpm test:coverage` – coverage (≥ 90 % lines on data-engine, checks, rebalance, chart-engine core).
-- `pnpm vitest run --project <name>` – one package (names: contracts, data-engine, chart-engine, checks, rebalance, export, web).
+- `pnpm vitest run --project <name>` – one package (names: contracts, data-engine, chart-engine, checks, rebalance, export, inspector, web).
 - `pnpm dev` – web app (Vite). `pnpm e2e` – Playwright (Chromium is pre-installed; pass `--trace off`).
 - Backend: `cd server && dotnet test` / `dotnet run --project src/Chartmaker.Api`.
 
 ## Package map
-contracts (types + JSON Schemas, no logic) ← data-engine ← checks, rebalance; contracts ← chart-engine ← export; apps/web uses all.
+contracts (types + JSON Schemas, no logic) ← data-engine ← checks, rebalance; contracts ← chart-engine ← export, inspector (React); apps/web uses all.
 
 ## Rules
 - TypeScript strict; no `any` without a `// eslint-disable-next-line` + reason comment. Document public APIs with TSDoc.

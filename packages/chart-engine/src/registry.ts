@@ -8,16 +8,19 @@ import { barPlugin, columnPlugin } from './plugins/column.js';
 import { areaPlugin, linePlugin, scatterPlugin } from './plugins/line-area-scatter.js';
 import { shadedGapPlugin } from './plugins/shaded-gap.js';
 import { PluginRegistry } from './plugins/types.js';
+import { familyPlugins } from './families/index.js';
 
-/** Creates a new registry with all core chart types registered. */
+/** Creates a new registry with all core chart types and every stream-3 family registered. */
 export function createCoreRegistry(): PluginRegistry {
-  return new PluginRegistry()
+  const registry = new PluginRegistry()
     .register(columnPlugin)
     .register(barPlugin)
     .register(linePlugin)
     .register(areaPlugin)
     .register(scatterPlugin)
     .register(shadedGapPlugin);
+  for (const p of familyPlugins) registry.register(p);
+  return registry;
 }
 
 /** The shared default registry used by `compileChart` when no registry is passed. */

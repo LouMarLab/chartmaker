@@ -142,7 +142,12 @@ export const lollipopPlugin: ChartTypePlugin = {
     }));
   },
   // optional: continuousX, stackable, categoryDirection(spec), extraAxes(spec), defaultAxes(spec),
-  //           extent(ctx, series), legendItems(ctx, series), legendSwatch(ctx, s)
+  //           extent(ctx, series), legendItems(ctx, series), legendSwatch(ctx, s),
+  //           prepare({spec, table, diagnostics}) – rewrite the transformed table/spec before binding
+  //             (histogram bins, Pareto sort + cumulative %, Gantt WBS rows, S-curve running totals),
+  //           buildScale(axis, input, {spec, bound, extent}) – custom AxisScale (heatmap rows, Gantt date axis,
+  //             slope insets, control-chart fitted value axis), measuresOptional (tables), bands (date-axis
+  //             padding like columns), gallery { group, ids, keywords }
 };
 coreRegistry.register(lollipopPlugin);   // or createCoreRegistry().register(…) and pass { registry }
 ```
@@ -154,6 +159,11 @@ patterns, shadows → defs), `ids` (stable ids), `datum`, `pointLabel`, `formatV
 data labels), `addOverlay` (unclipped marks), `compact`, `theme`, `diagnostics`. Rules: every data mark carries a
 `datum` and `aria.label` (focusable) so tooltips, cross-filter and keyboard navigation work; ids come from
 `ctx.ids.id(...)`; no randomness, no wall clock.
+
+Small multiples are a compiler wrapper, not a plugin: when `encodings.facet` is bound, `compileChart` delegates
+to `compileFacets` (installed with `setFacetCompiler`), which compiles one panel per facet value with
+`CompileOptions.facetPanel` (pinned shared axis domains = union of the panels' own domains) and composes the
+panels (translated groups, merged defs) under one shared title and legend.
 
 ## 7. Renderers
 
@@ -225,18 +235,59 @@ switch happens exactly where the drawn lines cross (also on log axes). Property 
 Σ band areas = ∫|A − B| (also split by sign), colour switches only at crossings that lie on both lines, no polygon
 spans a gap, every vertex lies on A or B, stepped/mixed curves match the exact integral.
 
-## 13. Testing
+## 13. Chart families (stream 3)
 
-`pnpm vitest run --project chart-engine` (or `cd packages/chart-engine && pnpm vitest run`): ~200 tests – text
+All families live in `src/families/` (one module per family group, `familyPlugins` registered by
+`createCoreRegistry`); option types in `contracts/src/chart/families.ts` (`ChartOptions.<key>`), schemas in
+`contracts/src/chart/schema-families.ts`. The full status per research D id is `docs/CHART_CATALOGUE.md`.
+
+| Module | Types | Algorithms (pure, exported, unit-tested) |
+|---|---|---|
+| `pie.ts` | pie, doughnut, pieOfPie, barOfPie | `pieAngles` (AL-20, first-slice angle, abs of negatives), explosion with radius fit, best-fit / outside labels with leader lines and per-side de-overlap, `splitSecondPlot` (position/value/percent/custom, CO-30..33), "Other" slice facing the second plot, series lines |
+| `bubble-radar.ts` | bubble, radar | `bubbleDiameter` (AL-22 area/width, scale, negative outline), `spokeAngle` (AL-23), polygon/circle grids |
+| `heatmap.ts` | heatmap, severityHeatmap, contour, calendarHeatmap | `heatColorMapping` (sequential/diverging/bands/ordinal), marching triangles (`cellTriangles`, `bandPolygon`, `isoSegment`; 4 triangles per cell around the centre mean = saddle disambiguation), `calendarWeeks` (ISO weeks, 53-week years) |
+| `stock.ts` | stock | OHLC from encodings, candlesticks / HLC ticks, volume on y2 |
+| `distribution.ts` | histogram, pareto, boxWhisker | `histogramBins` (Scott via `binValues`, width/count, `[a, b]` then `(a, b]`, ≤u / >o), `paretoOrder`, `quantile` (QUARTILE.EXC/INC), `boxStats` (Tukey or min–max whiskers), `rawValuesByCategory` |
+| `waterfall-funnel.ts` | waterfall, funnel | `waterfallSteps` (AL-34 set-as-total), `totalFlags`, `funnelWidths` |
+| `hierarchy.ts` | treemap, sunburst | `buildHierarchy`, `squarify` (Bruls et al.), `partition` (AL-36) |
+| `sankey.ts` | sankey | `collectLinks` (source/target or hierarchy levels), `sankeyLayout` (columns by longest path, Gauss–Seidel relaxation, collision resolution), `ribbonPath` |
+| `marimekko.ts` | marimekko | `marimekkoCells` |
+| `planning.ts` | sCurve, variance, dumbbell, lollipop, bullet, capacityDemand, slope | `sCurveForecast` (recent / chosen rate, rolling-min/max or ± % cone), `spreadLabels` |
+| `control.ts` | controlChart | `controlLimits` (XmR MR̄/1.128 or sample SD, baseline window), `detectViolations` (WE1–4, N1–8), `ruleSet` |
+| `gantt.ts` | gantt | `activityDates`, `withGroupRows` (WBS summary rows) |
+| `compact.ts` | sparkline, kpi | `sparklineMarks` (shared with table cells), `kpiFigures` |
+| `table.ts` | table, pivot | `conditionalDecorator` (colour scales, data bars, icon sets), `tableModel`, `pivotMatrix`, `pivotModel`, `gridMarks` (frozen header, `scrollRow`, pinned totals) |
+| `gap-columns.ts` | gapColumns | `gapHelpers` (the workbook's K4 helper rows) |
+| `facet.ts` | (any type + `encodings.facet`) | `facetGrid`, `facetValues`, `compileFacets` |
+| `presets.ts` | – | workbook presets and `presetIndex` (see the catalogue) |
+
+Element gaps closed here: 54 OOXML pattern tiles (`scene/patterns.ts`), line arrow heads (`geometry/arrows.ts`),
+invert if negative (`options.bar.invertIfNegative`), callout label shapes (`dataLabels.shape`), glow / soft edges as
+centred shadow approximations (`PaintRegistry.effect`), multi-level category labels (`encodings.xGroup`), and the
+Canvas accessible mark list (`a11y/mark-list.ts`: hidden list + `aria-activedescendant`, mounted by `mountChart`).
+
+## 14. Testing
+
+`pnpm vitest run --project chart-engine` (or `cd packages/chart-engine && pnpm vitest run`): ~340 tests – text
 measurement, number/date formats, ISO weeks, nice rules and every scale, every transform, regressions against
 known values, stacking (+ property test), tick/label/legend layout, resolver & binding, shaded-gap properties,
 compile of every element, SVG snapshots per chart type, Canvas (recording context), hit-testing, interaction,
-transitions, themes and the DOM glue (fake DOM). Line coverage of `src/` ≈ 98.5 %.
+transitions, themes and the DOM glue (fake DOM); per family the layout math (quartiles vs Excel, Pareto %,
+waterfall totals, Scott bins, control rules with positive and negative cases, S-curve completion dates) and
+property tests (squarified tiles conserve area, isobands partition every cell, every value lands in one bin,
+Sankey inflow = outflow), plus SVG snapshots per family/variant (`test/__snapshots__/families/`, light 480 × 300 and
+dark 320 × 200 for a subset) and per workbook preset at its workbook size (`test/__snapshots__/presets/`).
+Line coverage of `src/` ≈ 98.4 %.
 
 Visual check during development: render snapshots into an HTML page with the Inter `@font-face` and screenshot it
 with headless Chrome (Playwright visual regression is the app stream's job).
 
-## 14. Implementation checklist vs research D (`docs/research/D-excel-chart-inventory.md`)
+## 15. Implementation checklist vs research D (`docs/research/D-excel-chart-inventory.md`)
+
+The authoritative per-id status (including stream 3) is `docs/CHART_CATALOGUE.md`. The lists below are the
+stream-2 record; items struck from "left for stream 3" are done there (chart families, BX-20..42/55..59/90/96,
+CO-04, EL-28, EL-78, FO-09, FO-27/28, FO-44/45 approximations, CU-01/23/31/32 via `packages/inspector`, Canvas
+accessible mark list).
 
 **Done in this stream**
 
@@ -288,10 +339,27 @@ with headless Chrome (Playwright visual regression is the app stream's job).
   embedding/outlining (research E §1).
 * Map charts (CT-62/63) are out of scope.
 
-## 15. Known limitations / notes
+## 16. Known limitations / notes
 
 * Text measurement covers Latin-1 plus common chart symbols; other scripts use an approximation (see §5). The
   app should load the same Inter build (`@fontsource-variable/inter`) for screen rendering.
 * `compileChart` never throws on bad specs: problems are returned as `diagnostics` (unknown types, missing fields
   with suggestions, orphaned annotations, out-of-domain references, insufficient trendline data, palette cycling).
 * Zoom on category axes uses fractional index viewports; date/linear axes use value viewports.
+* Small multiples with shared scales compile every panel twice (probe pass for the domains, then the pinned
+  pass); category x axes are not unified across panels (each panel shows its own categories).
+* The inspector's palette check flags the lighter hues of the default `calm` palette (< 3:1 on white); they pass
+  the adjacent-pair CVD check. Swap them in a custom palette where marks must meet IA-16 strictly.
+
+## 17. Inspector (`@chartmaker/inspector`)
+
+React 18 package (peer `react`/`react-dom`): `<Inspector spec selection onChange />` renders the property schema of
+the selected element (`propertySchemaFor`: every element type of CU-01; family options derived from the
+`options.<family>` JSON Schema filtered by the plugin's `supportedOptions`) and calls
+`onChange(nextSpec, description)` with an immutable update for the app's undo/redo stack. Pure helpers:
+`copyStyle(spec, selection)` / `pasteStyle(spec, selection, style)` (copy/paste style and format painter, formatting
+only, compatible element types), `selectionFromMark(markId, scene?)` (open the inspector on a clicked mark),
+`ensureElement` / `setIn` (paths), colour checks (`contrastRatio`, `simulateCvd`, `paletteIssues`). Editors: fill
+(solid, gradients with stops, every pattern), stroke (dash, cap, join, arrows), marker, font, opacity, corner radius,
+shadow, glow, spacing, palette editor, theme picker (light and dark together). Tests: `pnpm vitest run --project
+inspector` (jsdom + Testing Library).

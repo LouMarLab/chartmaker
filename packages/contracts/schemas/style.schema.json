@@ -64,6 +64,11 @@
           "description": "Corner radius in px (rects, label boxes, data-ends of bars)."
         },
         "shadow": { "$ref": "#/definitions/ShadowSpec" },
+        "glow": { "$ref": "#/definitions/GlowSpec", "description": "Glow (FO-44, approximation)." },
+        "softEdge": {
+          "type": "number",
+          "description": "Soft edges in px (FO-45, approximation: a feathered edge in the element's own colour)."
+        },
         "padding": { "$ref": "#/definitions/SpacingSpec" },
         "margin": { "$ref": "#/definitions/SpacingSpec" },
         "visible": { "type": "boolean", "description": "`false` hides the element." }
@@ -143,6 +148,13 @@
       "description": "Pattern fill with foreground/background colours and tile size in px."
     },
     "PatternName": {
+      "anyOf": [
+        { "$ref": "#/definitions/SimplePatternName" },
+        { "$ref": "#/definitions/ExcelPatternName" }
+      ],
+      "description": "Any pattern name."
+    },
+    "SimplePatternName": {
       "type": "string",
       "enum": [
         "diagonal",
@@ -153,7 +165,67 @@
         "grid",
         "dots"
       ],
-      "description": "Built-in pattern names (also the accessibility/print texture channel)."
+      "description": "Simple built-in pattern names (also the accessibility/print texture channel)."
+    },
+    "ExcelPatternName": {
+      "type": "string",
+      "enum": [
+        "pct5",
+        "pct10",
+        "pct20",
+        "pct25",
+        "pct30",
+        "pct40",
+        "pct50",
+        "pct60",
+        "pct70",
+        "pct75",
+        "pct80",
+        "pct90",
+        "horz",
+        "vert",
+        "ltHorz",
+        "ltVert",
+        "dkHorz",
+        "dkVert",
+        "narHorz",
+        "narVert",
+        "dashHorz",
+        "dashVert",
+        "cross",
+        "dnDiag",
+        "upDiag",
+        "ltDnDiag",
+        "ltUpDiag",
+        "dkDnDiag",
+        "dkUpDiag",
+        "wdDnDiag",
+        "wdUpDiag",
+        "dashDnDiag",
+        "dashUpDiag",
+        "diagCross",
+        "smCheck",
+        "lgCheck",
+        "smGrid",
+        "lgGrid",
+        "dotGrid",
+        "smConfetti",
+        "lgConfetti",
+        "horzBrick",
+        "diagBrick",
+        "solidDmnd",
+        "openDmnd",
+        "dotDmnd",
+        "plaid",
+        "sphere",
+        "weave",
+        "divot",
+        "shingle",
+        "wave",
+        "trellis",
+        "zigZag"
+      ],
+      "description": "Excel / OOXML preset patterns (`prstPattern`, research D FO-09), drawn as 8 × 8 bitmap tiles."
     },
     "NoFill": {
       "type": "object",
@@ -171,7 +243,12 @@
         "cap": { "type": "string", "enum": ["butt", "round", "square"] },
         "join": { "type": "string", "enum": ["miter", "round", "bevel"] },
         "opacity": { "type": "number" },
-        "visible": { "type": "boolean", "description": "`false` hides the stroke." }
+        "visible": { "type": "boolean", "description": "`false` hides the stroke." },
+        "startArrow": {
+          "$ref": "#/definitions/ArrowSpec",
+          "description": "Arrow head at the start / end of open lines (FO-27/28)."
+        },
+        "endArrow": { "$ref": "#/definitions/ArrowSpec" }
       },
       "additionalProperties": false,
       "description": "Stroke (outline / line) style."
@@ -187,6 +264,20 @@
         { "type": "array", "items": { "type": "number" } }
       ],
       "description": "Named dash presets (Excel names) or an explicit dash array in px."
+    },
+    "ArrowSpec": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["none", "arrow", "open", "stealth", "diamond", "oval"]
+        },
+        "width": { "type": "string", "enum": ["sm", "med", "lg"] },
+        "length": { "type": "string", "enum": ["sm", "med", "lg"] }
+      },
+      "required": ["type"],
+      "additionalProperties": false,
+      "description": "Line arrow head (FO-27/28). Sizes are multiples of the line width: small 2, medium 3, large 5."
     },
     "MarkerSpec": {
       "type": "object",
@@ -246,6 +337,16 @@
       },
       "additionalProperties": false,
       "description": "Drop shadow."
+    },
+    "GlowSpec": {
+      "type": "object",
+      "properties": {
+        "color": { "type": "string" },
+        "size": { "type": "number", "description": "Glow size in px." },
+        "opacity": { "type": "number" }
+      },
+      "additionalProperties": false,
+      "description": "Glow (FO-44), approximated by a centred blurred shadow in the glow colour."
     },
     "SpacingSpec": {
       "anyOf": [

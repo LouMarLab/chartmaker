@@ -7,6 +7,7 @@
  * @packageDocumentation
  */
 import type {
+  AxisId,
   AxisSpec,
   CellValue,
   ChartDiagnostic,
@@ -21,14 +22,33 @@ import type {
   SceneStroke,
 } from '@chartmaker/contracts';
 import type { BoundData, BoundPoint, BoundSeries } from '../data/bind.js';
-import type { AxisScale } from '../scales/axis-scale.js';
+import type { AxisScale, ScaleInput } from '../scales/axis-scale.js';
+import type { WorkTable } from '../data/table.js';
 import type { IdFactory } from '../scene/ids.js';
 import type { PaintRegistry } from '../scene/style.js';
 import type { Box } from '../layout/label-placement.js';
 
 /** A field a chart type needs (for the gallery recommender and the field wells). */
 export interface FieldRequirement {
-  channel: 'x' | 'y' | 'y2' | 'series' | 'size' | 'color' | 'label' | 'open' | 'high' | 'low' | 'close' | 'start' | 'end';
+  channel:
+    | 'x'
+    | 'y'
+    | 'y2'
+    | 'series'
+    | 'size'
+    | 'color'
+    | 'label'
+    | 'open'
+    | 'high'
+    | 'low'
+    | 'close'
+    | 'volume'
+    | 'start'
+    | 'end'
+    | 'hierarchy'
+    | 'source'
+    | 'target'
+    | 'facet';
   required: boolean;
   types: FieldType[];
   /** Accepts several fields (e.g. several y measures). */
@@ -127,6 +147,31 @@ export interface ExtentContext {
   bound: BoundData;
 }
 
+/** Input of {@link ChartTypePlugin.prepare}: the transformed table before binding. */
+export interface PrepareContext {
+  spec: ChartSpec;
+  table: WorkTable;
+  diagnostics: ChartDiagnostic[];
+}
+
+/** Input of {@link ChartTypePlugin.buildScale}. */
+export interface ScaleContext {
+  spec: ChartSpec;
+  bound: BoundData;
+  /** Value extent collected for this axis (plugin extents, references, error bars), if any. */
+  extent?: [number, number];
+}
+
+/** Gallery metadata of a chart type (recommender, gallery grouping). */
+export interface GalleryInfo {
+  /** Gallery group, e.g. `Excel parity`, `Planning`, `Tables`. */
+  group: string;
+  /** Research D ids this type implements. */
+  ids?: string[];
+  /** Keywords for search. */
+  keywords?: string[];
+}
+
 /** A chart type plugin. */
 export interface ChartTypePlugin {
   /** Type id used in `ChartSpec.type` and `SeriesSpec.type`. */
@@ -159,6 +204,19 @@ export interface ChartTypePlugin {
   legendSwatch?(ctx: ChartContext, series: BoundSeries): LegendSwatch;
   /** Builds the marks of this plugin's visible series. */
   buildMarks(ctx: ChartContext, series: BoundSeries[]): SceneNode[];
+  /**
+   * Pre-binding hook: rewrites the transformed table and spec (e.g. histogram bins, Pareto sort and cumulative %,
+   * Gantt defaults). Runs once, for the chart's main type only.
+   */
+  prepare?(ctx: PrepareContext): { spec: ChartSpec; table: WorkTable };
+  /** Custom scale for an axis (e.g. heatmap rows as categories, Gantt date value axis); `undefined` = default. */
+  buildScale?(axis: AxisId, input: ScaleInput, ctx: ScaleContext): AxisScale | undefined;
+  /** The chart binds without a y measure (tables): no `no-measures` error. */
+  measuresOptional?: boolean;
+  /** Draws bands on the category axis (date axes are padded by half a unit, like columns). */
+  bands?: boolean;
+  /** Gallery metadata. */
+  gallery?: GalleryInfo;
 }
 
 /** Registry of chart type plugins. */

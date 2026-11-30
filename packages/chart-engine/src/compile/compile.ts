@@ -71,6 +71,11 @@ export interface CompileOptions {
   instanceId?: string;
   /** Plugin registry (default: the core registry with all built-in chart types). */
   registry?: PluginRegistry;
+  /**
+   * Small-multiple panel compile (set by the facet wrapper): ignores `encodings.facet` and applies the given
+   * axis domains so panels share scales.
+   */
+  facetPanel?: { axes?: ChartSpec['axes'] };
 }
 
 /** Compile result. */
@@ -82,6 +87,15 @@ export interface CompileResult {
 }
 
 let defaultRegistry: PluginRegistry | undefined;
+
+/** Signature of the small-multiples wrapper (see `families/facet.ts`). */
+export type FacetCompiler = (spec: ChartSpec, data: DataTable, options: CompileOptions, compile: typeof compileChart) => CompileResult;
+let facetCompiler: FacetCompiler | undefined;
+
+/** Installs the small-multiples wrapper used when `encodings.facet` is bound (done by the package entry point). */
+export function setFacetCompiler(fn: FacetCompiler | undefined): void {
+  facetCompiler = fn;
+}
 
 /** Sets the registry used when `CompileOptions.registry` is omitted (done by the package entry point). */
 export function setDefaultRegistry(registry: PluginRegistry): void {
@@ -141,9 +155,10 @@ function union(a: [number, number] | undefined, b: [number, number] | undefined)
 
 /** Compiles a chart spec and data to a scene. */
 export function compileChart(specIn: ChartSpec, data: DataTable, options: CompileOptions): CompileResult {
+  if (specIn.encodings.facet && !options.facetPanel && facetCompiler) return facetCompiler(specIn, data, options, compileChart);
   const diagnostics: ChartDiagnostic[] = [];
   const registry = options.registry ?? defaultRegistry ?? new PluginRegistry();
-  const spec: ChartSpec = options.hiddenSeries?.length
+  let spec: ChartSpec = options.hiddenSeries?.length
     ? { ...specIn, filters: { ...specIn.filters, hiddenSeries: [...(specIn.filters?.hiddenSeries ?? []), ...options.hiddenSeries] } }
     : specIn;
   const W = Math.max(1, options.width);
@@ -171,8 +186,15 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
 
   // 2. Plugin and binding.
   const plugin = registry.get(spec.type);
+  if (plugin?.prepare) ({ spec, table } = plugin.prepare({ spec, table, diagnostics }));
+  if (options.facetPanel?.axes) spec = { ...spec, axes: { ...spec.axes, ...options.facetPanel.axes } };
   const stackableTypes = new Set(registry.list().filter((p) => p.stackable).map((p) => p.id));
-  const bound = bindData(spec, table, { continuousX: plugin?.continuousX ?? false, defaultType: spec.type, stackableTypes }, diagnostics);
+  const bound = bindData(
+    spec,
+    table,
+    { continuousX: plugin?.continuousX ?? false, defaultType: spec.type, stackableTypes, measuresOptional: plugin?.measuresOptional ?? false },
+    diagnostics,
+  );
   if (!plugin) diagnostics.push({ level: 'error', code: 'unknown-chart-type', message: `Unknown chart type "${spec.type}"` });
   for (const s of bound.series) {
     if (!registry.has(s.type)) {
@@ -353,6 +375,8 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
   const ext: Partial<Record<AxisId, [number, number]>> = {};
   const byPlugin = new Map<ChartTypePlugin, BoundSeries[]>();
   for (const s of visible) byPlugin.set(pluginOf(s), [...(byPlugin.get(pluginOf(s)) ?? []), s]);
+  // Plugins that bind without measures (tables) still draw when no series exist.
+  if (plugin?.measuresOptional && !byPlugin.has(plugin)) byPlugin.set(plugin, []);
   for (const [p, ss] of byPlugin) {
     const e = p.extent ? p.extent({ spec, bound }, ss) : defaultExtent(ss);
     for (const a of ['x', 'y', 'x2', 'y2'] as const) ext[a] = union(ext[a], e[a]);
@@ -371,7 +395,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
     const ss = visible.filter((s) => s.yAxis === a);
     return ss.length > 0 && ss.every((s) => s.percent);
   };
-  const usesBands = visible.some((s) => pluginOf(s).id === 'column' || pluginOf(s).id === 'bar') || (spec.type === 'shadedGap' && !!spec.options?.shadedGap?.gapBars);
+  const usesBands = visible.some((s) => pluginOf(s).id === 'column' || pluginOf(s).id === 'bar' || pluginOf(s).bands === true) || (spec.type === 'shadedGap' && !!spec.options?.shadedGap?.gapBars);
 
   const catLabels = categoryAxisLabels(bound);
   const buildScales = (plot: Box): ChartContext['scales'] => {
@@ -382,6 +406,8 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
       const start = orientation === 'horizontal' ? plot.x : plot.y + plot.height;
       const end = orientation === 'horizontal' ? plot.x + plot.width : plot.y;
       let aSpec = axisSpecs[a];
+      const custom = plugin?.buildScale?.(a, { axis: a, spec: aSpec, orientation, start, end }, { spec, bound, ...(ext[a] ? { extent: ext[a] } : {}) });
+      if (custom) return custom;
       const vp = isX ? options.viewport?.x : options.viewport?.y;
       if (isX) {
         if (bound.xKind === 'category') {
@@ -424,6 +450,10 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
     };
   };
 
+  // Multi-level category labels (EL-28): one extra label row with group dividers under the x axis.
+  const multiLevel = cartesian && !spark && categoryDirection === 'horizontal' && axisSpecs.x.visible !== false && bound.categories.some((c) => c.group !== undefined);
+  const groupFont = resolveFont(spec.style?.font, { family, size: theme.fonts.tick, weight: 600, color: theme.colors.textMuted });
+  const groupRowHeight = multiLevel ? groupFont.font.size * 1.25 + 8 : 0;
   let plot: Box = { ...area };
   if (dataTable) plot = { ...plot, height: Math.max(1, plot.height - dataTable.height - 4) };
   let scales = buildScales(plot);
@@ -453,6 +483,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
         }
       }
       if (dataTable) reserve.left = Math.max(reserve.left, dataTable.headerWidth);
+      if (multiLevel) reserve.bottom += groupRowHeight;
       const next: Box = {
         x: base.x + reserve.left,
         y: base.y + reserve.top,
@@ -472,7 +503,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
   const root: SceneNode[] = [];
   const chartFill = paints.paint(chartStyle?.fill ?? theme.colors.background);
   const chartStroke = paints.stroke(chartStyle?.stroke, { color: theme.colors.border, width: 0 });
-  const chartShadow = paints.shadow(chartStyle?.shadow);
+  const chartShadow = paints.effect(chartStyle);
   root.push({
     kind: 'rect',
     id: ids.id('chart-area'),
@@ -562,6 +593,27 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
         }),
       );
     }
+  }
+  if (multiLevel) root.push(groupLabelMarks());
+  function groupLabelMarks(): SceneNode {
+    const sc = scales.x;
+    const m = measures.get('x');
+    const top = plot.y + plot.height + (m?.size ?? 0);
+    const children: SceneNode[] = [];
+    const vm = verticalMetrics(groupFont.font);
+    let start = 0;
+    const cats = bound.categories;
+    const edge = (i: number): number => sc.range[0] + ((sc.range[1] - sc.range[0]) * i) / Math.max(1, cats.length);
+    const stroke = { paint: theme.colors.axis, width: theme.marks.axisWidth };
+    for (let i = 1; i <= cats.length; i++) {
+      if (i < cats.length && cats[i]?.group === cats[start]?.group) continue;
+      const a = edge(start);
+      const b = edge(i);
+      children.push(textMark(ids.id('axis', 'x', 'group', start), 'axis-label', cats[start]?.group ?? '', (a + b) / 2, top + 4 + vm.ascent, groupFont.font, groupFont.color, 'middle'));
+      if (i < cats.length) children.push({ kind: 'line', id: ids.id('axis', 'x', 'divider', i), role: 'axis-tick', x1: round(b), y1: round(plot.y + plot.height), x2: round(b), y2: round(top + groupRowHeight), stroke });
+      start = i;
+    }
+    return { kind: 'group', id: ids.id('axis', 'x', 'groups'), role: 'axis', children, aria: { hidden: true } };
   }
   if (cartesian) {
     const above = referenceMarks(ctx, 'above');

@@ -4,6 +4,7 @@
  *
  * @packageDocumentation
  */
+import { arrowMarks } from '../geometry/arrows.js';
 import type { AxisId, AxisValue, ComputedReference, ReferenceBandSpec, ReferenceLabelSpec, ReferenceLineSpec, SceneNode } from '@chartmaker/contracts';
 import type { BoundData } from '../data/bind.js';
 import { parseDateValue } from '../format/dates.js';
@@ -148,6 +149,20 @@ export function referenceMarks(ctx: ChartContext, layer: 'above' | 'below'): Sce
           : { x1: round(plot.x), y1: round(p), x2: round(plot.x + plot.width), y2: round(p) }),
         stroke,
       },
+      ...arrowMarks(
+        l.style?.stroke,
+        horizontal
+          ? [
+              [p, plot.y + plot.height],
+              [p, plot.y],
+            ]
+          : [
+              [plot.x, p],
+              [plot.x + plot.width, p],
+            ],
+        stroke,
+        `${id}-line`,
+      ),
     ];
     const label = labelOf(l.label);
     if (label) {

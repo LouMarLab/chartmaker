@@ -7,15 +7,19 @@
  * @packageDocumentation
  */
 import type { ChartSpec, ChartTheme, DataTable } from '@chartmaker/contracts';
-import { compileChart, setDefaultRegistry } from './compile/compile.js';
+import { compileChart, setDefaultRegistry, setFacetCompiler } from './compile/compile.js';
+import { compileFacets } from './families/facet.js';
 import type { CompileOptions } from './compile/compile.js';
 import { coreRegistry } from './registry.js';
 import { renderSvgString } from './render/svg.js';
+import { presets as corePresets } from './presets.js';
+import { workbookPresets } from './families/presets.js';
 
 setDefaultRegistry(coreRegistry);
+setFacetCompiler(compileFacets);
 
-export { compileChart, setDefaultRegistry, datumOf, defaultExtent } from './compile/compile.js';
-export type { CompileOptions, CompileResult } from './compile/compile.js';
+export { compileChart, setDefaultRegistry, setFacetCompiler, datumOf, defaultExtent } from './compile/compile.js';
+export type { CompileOptions, CompileResult, FacetCompiler } from './compile/compile.js';
 export { coreRegistry, createCoreRegistry } from './registry.js';
 export { PluginRegistry } from './plugins/types.js';
 export type {
@@ -27,6 +31,9 @@ export type {
   FieldRequirement,
   LegendItem,
   LegendSwatch,
+  PrepareContext,
+  ScaleContext,
+  GalleryInfo,
 } from './plugins/types.js';
 export { columnPlugin, barPlugin, barSlot, barDefaults, roundedBarPath } from './plugins/column.js';
 export { linePlugin, areaPlugin, scatterPlugin } from './plugins/line-area-scatter.js';
@@ -73,12 +80,14 @@ export { shadedGapBands, curveVertices, mergeVertices, bandPolygons, polygonArea
 export type { BandPolygon, ShadedGapGeometry, BandCurve } from './geometry/shaded-gap.js';
 export { linePath, areaPath, polygonPath, symbolPath, curveFactory, markerShape } from './geometry/curves.js';
 export { parsePath, flattenPath, pathBounds, arcToCubics } from './geometry/path.js';
+export { arrowHeadPath, arrowMarks } from './geometry/arrows.js';
 export type { PathCommand } from './geometry/path.js';
 
 export { createThemePair, getTheme, registerTheme, resolvePalette, darkStep, lightTheme, darkTheme, PALETTES } from './theme/themes.js';
 export type { ThemeOptions, PaletteDef } from './theme/themes.js';
 export { mergeStyles, PaintRegistry, dashArray, withAlpha } from './scene/style.js';
 export { IdFactory, escapeIdPart } from './scene/ids.js';
+export { EXCEL_PATTERNS, excelPatternTile, isExcelPattern, patternCoverage } from './scene/patterns.js';
 export { textMark, markerMark, countMarks } from './scene/marks.js';
 
 export { renderSvgString, renderNode, escapeXml } from './render/svg.js';
@@ -94,7 +103,14 @@ export { interpolateScene } from './interaction/transition.js';
 export { mountChart } from './dom/mount.js';
 export type { ChartView, MountOptions } from './dom/mount.js';
 export { describeChart } from './a11y/describe.js';
-export { presets, plannedVsActualShadedGap } from './presets.js';
+export { accessibleMarkList, markListHtml } from './a11y/mark-list.js';
+export type { AccessibleMarkGroup, AccessibleMarkItem, AccessibleMarkList } from './a11y/mark-list.js';
+export { plannedVsActualShadedGap } from './presets.js';
+export type { PlannedVsActualOptions } from './presets.js';
+export * from './families/index.js';
+
+/** Every chart preset: the core shaded-gap preset plus the workbook / gallery presets (see `presetIndex`). */
+export const presets = { ...corePresets, ...workbookPresets };
 
 /** Options of {@link renderToSvgString}. */
 export interface RenderToSvgOptions extends Omit<CompileOptions, 'theme'> {
