@@ -447,6 +447,16 @@ export function parsePsrSheet(
       weekly.push(w);
     }
   }
+  // Code rows whose Group No has no Group row (derived 74/75 rows) hang directly under their category.
+  const nodes = new Set(rows.map((p) => `${p.reportIndex}|${p.ship}|${p.nodeKey}`));
+  for (const p of rows) {
+    if (p.level !== 'Code' || p.parentKey === null || nodes.has(`${p.reportIndex}|${p.ship}|${p.parentKey}`)) continue;
+    const cat = p.parentKey.split('/')[0]!;
+    if (cat !== p.parentKey && nodes.has(`${p.reportIndex}|${p.ship}|${cat}`)) {
+      p.parentKey = cat;
+      p.nodeKey = `${cat}/${p.code ?? '?'}`;
+    }
+  }
   let dups = 0;
   for (const n of dupKeys.values()) if (n > 1) dups += n - 1;
   if (dups > 0) {

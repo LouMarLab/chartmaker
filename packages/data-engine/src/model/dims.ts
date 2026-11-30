@@ -338,7 +338,10 @@ export function buildDimProject(input: ProjectInputs): DimProject[] {
         if (best) copies.get(raw)!.duplicateOf = best.of;
         continue;
       }
-      const nonCopy = matches.filter((m) => !isCopyRaw(m.of));
+      // a counted project is never marked as a duplicate of a non-counted one (T.120 vs ST01)
+      const nonCopy = matches.filter(
+        (m) => !isCopyRaw(m.of) && !(input.isCounted(raw) && !input.isCounted(m.of)),
+      );
       const best = nonCopy[0];
       if (!best) continue;
       const p = primaries.get(key)!;
