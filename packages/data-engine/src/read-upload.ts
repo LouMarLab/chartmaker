@@ -85,9 +85,10 @@ const KIND_LABEL: Record<DatasetKind, string> = {
   'rebalancing-workbook': 'Rebalancing workbook',
 };
 
+/** FNV-1a over every 4th byte plus the length (an id seed, not a security hash). */
 function hashBytes(bytes: Uint8Array): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < bytes.length; i++) {
+  let h = 0x811c9dc5 ^ bytes.length;
+  for (let i = 0; i < bytes.length; i += 4) {
     h ^= bytes[i]!;
     h = Math.imul(h, 0x01000193);
   }

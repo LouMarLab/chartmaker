@@ -24,7 +24,7 @@ interface TeamSheetGolden {
 const KIND_MAP: Record<string, CellKind> = { zero: 'zero', pos: 'number', blank: 'blank', neg: 'negative', na: 'na' };
 
 describe.skipIf(!available)(`PvA workbook golden${available ? '' : ` – ${SKIP_MESSAGE}`}`, () => {
-  const g = loadGolden();
+  const g = loadGolden('pva');
   const pva = g.pva!.bundle;
   const rows = pva.tables.fact_weekly!;
   const psr = pva.tables.fact_psr!;

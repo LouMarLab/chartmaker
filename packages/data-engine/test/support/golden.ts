@@ -8,6 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { DatasetBundle } from '@chartmaker/contracts';
 import { readUploadDetailed, type ParsedDataset } from '../../src/read-upload';
+import { openWorkbook } from '../../src/io/xlsx/workbook';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -48,14 +49,24 @@ export interface GoldenSet {
 
 let cache: GoldenSet | null = null;
 
-/** Parses every `.xlsx` in sample-data once. */
-export function loadGolden(): GoldenSet {
+/**
+ * Parses the `.xlsx` files in sample-data once. `only: 'pva'` parses just the workbook that has a
+ * `Raw Data (Parsed)` sheet (decided from the sheet list, so test files do not all parse everything).
+ */
+export function loadGolden(only?: 'pva'): GoldenSet {
   if (cache) return cache;
   const dir = sampleDataDir();
   const set: GoldenSet = { timings: [], bundles: [] };
   if (!dir) return (cache = set);
   for (const f of readdirSync(dir).filter((n) => /\.xlsx$/i.test(n)).sort()) {
     const bytes = new Uint8Array(readFileSync(join(dir, f)));
+    if (only === 'pva') {
+      try {
+        if (!openWorkbook(bytes).sheetNames().includes('Raw Data (Parsed)')) continue;
+      } catch {
+        continue;
+      }
+    }
     const t0 = performance.now();
     let parsed: ParsedDataset[] = [];
     try {

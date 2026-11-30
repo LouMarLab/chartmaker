@@ -494,13 +494,21 @@ export function parsePsrSheet(
   return { rows, calendar, weekly };
 }
 
+const dateCache = new Map<string, string | null>();
+
 function dateText(sheet: SheetData, row: number, col: number | undefined): string | null {
   if (col === undefined) return null;
   const v = sheet.value(row, col);
   if (typeof v === 'number') return serialToIsoDate(v);
   if (typeof v === 'string') {
-    const s = parseDateText(v);
-    return s === null ? null : serialToIsoDate(s);
+    let r = dateCache.get(v);
+    if (r === undefined) {
+      const s = parseDateText(v);
+      r = s === null ? null : serialToIsoDate(s);
+      if (dateCache.size > 5000) dateCache.clear();
+      dateCache.set(v, r);
+    }
+    return r;
   }
   return null;
 }
