@@ -483,7 +483,8 @@ export function parseSheetXml(
             break;
           }
           const nS = p;
-          while (p < len && ch !== 61 && !isWs(ch) && ch !== 62 && ch !== 47) ch = xml.charCodeAt(++p);
+          while (p < len && ch !== 61 && !isWs(ch) && ch !== 62 && ch !== 47)
+            ch = xml.charCodeAt(++p);
           const nE = p;
           while (p < len && ch !== 61) ch = xml.charCodeAt(++p);
           ch = xml.charCodeAt(++p);
@@ -532,7 +533,8 @@ export function parseSheetXml(
         if (tS >= 0) {
           const tl = tE - tS;
           const t0 = xml.charCodeAt(tS);
-          if (tl === 1) tCode = t0 === 115 ? 1 : t0 === 98 ? 4 : t0 === 101 ? 5 : t0 === 100 ? 6 : 0;
+          if (tl === 1)
+            tCode = t0 === 115 ? 1 : t0 === 98 ? 4 : t0 === 101 ? 5 : t0 === 100 ? 6 : 0;
           else if (tl === 3 && t0 === 115) tCode = 2;
           else if (tl === 9 && t0 === 105) tCode = 3;
         }

@@ -32,7 +32,9 @@ export const SKIP_MESSAGE =
 
 /** Golden JSON from docs/research/golden. */
 export function golden<T = unknown>(name: string): T {
-  return JSON.parse(readFileSync(resolve(here, '../../../../docs/research/golden', name), 'utf8')) as T;
+  return JSON.parse(
+    readFileSync(resolve(here, '../../../../docs/research/golden', name), 'utf8'),
+  ) as T;
 }
 
 /** Parsed sample workbooks, discovered by kind. */
@@ -58,7 +60,9 @@ export function loadGolden(only?: 'pva'): GoldenSet {
   const dir = sampleDataDir();
   const set: GoldenSet = { timings: [], bundles: [] };
   if (!dir) return (cache = set);
-  for (const f of readdirSync(dir).filter((n) => /\.xlsx$/i.test(n)).sort()) {
+  for (const f of readdirSync(dir)
+    .filter((n) => /\.xlsx$/i.test(n))
+    .sort()) {
     const bytes = new Uint8Array(readFileSync(join(dir, f)));
     if (only === 'pva') {
       try {

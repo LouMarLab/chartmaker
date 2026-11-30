@@ -43,7 +43,9 @@ export function buildXlsx(opts: {
     rels.push(
       `<Relationship Id="rId${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${n}.xml"/>`,
     );
-    ct.push(`<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`);
+    ct.push(
+      `<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`,
+    );
     files[`xl/worksheets/sheet${n}.xml`] = strToU8(
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${s.before ?? ''}<sheetData>${s.rows}</sheetData>${s.after ?? ''}</worksheet>`,
     );
@@ -51,7 +53,9 @@ export function buildXlsx(opts: {
       const tr: string[] = [];
       for (const t of s.tables) {
         tableNo++;
-        tr.push(`<Relationship Id="rIdT${tableNo}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table${tableNo}.xml"/>`);
+        tr.push(
+          `<Relationship Id="rIdT${tableNo}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table${tableNo}.xml"/>`,
+        );
         files[`xl/tables/table${tableNo}.xml`] = strToU8(
           `<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="${tableNo}" name="${t.name}" displayName="${t.name}" ref="${t.ref}"${t.tableType ? ` tableType="${t.tableType}"` : ''}/>`,
         );
@@ -62,9 +66,14 @@ export function buildXlsx(opts: {
     }
   });
   const k = opts.sheets.length;
-  rels.push(`<Relationship Id="rId${k + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>`);
-  rels.push(`<Relationship Id="rId${k + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`);
-  const esc = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  rels.push(
+    `<Relationship Id="rId${k + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>`,
+  );
+  rels.push(
+    `<Relationship Id="rId${k + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`,
+  );
+  const esc = (t: string): string =>
+    t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   files['xl/sharedStrings.xml'] = strToU8(
     `<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${opts.rawSharedStrings ?? (opts.sharedStrings ?? []).map((s) => `<si><t xml:space="preserve">${esc(s)}</t></si>`).join('')}</sst>`,
   );
@@ -80,19 +89,25 @@ export function buildXlsx(opts: {
   files['_rels/.rels'] = strToU8(
     `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
   );
-  files['[Content_Types].xml'] = strToU8(`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">${ct.join('')}</Types>`);
+  files['[Content_Types].xml'] = strToU8(
+    `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">${ct.join('')}</Types>`,
+  );
   return zipSync(files, { level: opts.stored ? 0 : 6 });
 }
 
 /** Cell XML helpers. */
 export const c = {
-  s: (ref: string, idx: number, style?: number) => `<c r="${ref}" t="s"${style !== undefined ? ` s="${style}"` : ''}><v>${idx}</v></c>`,
-  n: (ref: string, v: number, style?: number) => `<c r="${ref}"${style !== undefined ? ` s="${style}"` : ''}><v>${v}</v></c>`,
+  s: (ref: string, idx: number, style?: number) =>
+    `<c r="${ref}" t="s"${style !== undefined ? ` s="${style}"` : ''}><v>${idx}</v></c>`,
+  n: (ref: string, v: number, style?: number) =>
+    `<c r="${ref}"${style !== undefined ? ` s="${style}"` : ''}><v>${v}</v></c>`,
   str: (ref: string, text: string) => `<c r="${ref}" t="inlineStr"><is><t>${text}</t></is></c>`,
-  f: (ref: string, formula: string, v: number | string, t?: string) => `<c r="${ref}"${t ? ` t="${t}"` : ''}><f>${formula}</f><v>${v}</v></c>`,
+  f: (ref: string, formula: string, v: number | string, t?: string) =>
+    `<c r="${ref}"${t ? ` t="${t}"` : ''}><f>${formula}</f><v>${v}</v></c>`,
   e: (ref: string, err: string) => `<c r="${ref}" t="e"><v>${err}</v></c>`,
   empty: (ref: string, style = 1) => `<c r="${ref}" s="${style}"/>`,
 };
 
 /** A row of cells. */
-export const row = (r: number, ...cells: string[]): string => `<row r="${r}">${cells.join('')}</row>`;
+export const row = (r: number, ...cells: string[]): string =>
+  `<row r="${r}">${cells.join('')}</row>`;

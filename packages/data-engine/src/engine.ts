@@ -28,7 +28,12 @@ import type {
   UploadFile,
 } from '@chartmaker/contracts';
 import { FIELD_CATALOGUE } from '@chartmaker/contracts';
-import { readUploadDetailed, UnrecognisedFileError, type ParsedDataset, type ReadUploadOptions } from './read-upload';
+import {
+  readUploadDetailed,
+  UnrecognisedFileError,
+  type ParsedDataset,
+  type ReadUploadOptions,
+} from './read-upload';
 import { TableStore } from './store/table-store';
 import { executeQuery } from './query/execute';
 import { facetAll } from './query/facets';
@@ -106,11 +111,20 @@ export class DataEngine implements DataEngineApi {
       } catch (e) {
         const reason = (e as Error).message;
         result.rejected.push({ fileName: f.name, reason });
-        if (e instanceof UnrecognisedFileError) result.reports.push({ fileName: f.name, report: e.report });
+        if (e instanceof UnrecognisedFileError)
+          result.reports.push({ fileName: f.name, report: e.report });
         else {
           result.reports.push({
             fileName: f.name,
-            report: { fileName: f.name, status: 'failed', sheets: [], items: [], warnings: [], rowCounts: {}, error: reason },
+            report: {
+              fileName: f.name,
+              status: 'failed',
+              sheets: [],
+              items: [],
+              warnings: [],
+              rowCounts: {},
+              error: reason,
+            },
           });
         }
       }
@@ -147,7 +161,13 @@ export class DataEngine implements DataEngineApi {
       const hist = b.tables.fact_history;
       if (!hist || b.meta.dataDate) continue;
       const donor =
-        all.find((x) => x.bundle.tables.fact_assignment && x.bundle.meta.dataDate && x.bundle.meta.fileName === b.meta.fileName && x.bundle.meta.uploadedAt === b.meta.uploadedAt) ??
+        all.find(
+          (x) =>
+            x.bundle.tables.fact_assignment &&
+            x.bundle.meta.dataDate &&
+            x.bundle.meta.fileName === b.meta.fileName &&
+            x.bundle.meta.uploadedAt === b.meta.uploadedAt,
+        ) ??
         [...all].reverse().find((x) => x.bundle.tables.fact_assignment && x.bundle.meta.dataDate);
       if (!donor) continue;
       const dd = donor.bundle.meta.dataDate!;
@@ -263,7 +283,8 @@ export class DataEngine implements DataEngineApi {
       const b = new TeamMasterBuilder();
       for (const l of this.datasets.values()) {
         const fam = l.bundle.tables.rebalancing_inputs?.tradeFamilies;
-        if (fam && fam.length > 0) b.setFamilyNames(Object.fromEntries(fam.map((f) => [f.code, f.name])));
+        if (fam && fam.length > 0)
+          b.setFamilyNames(Object.fromEntries(fam.map((f) => [f.code, f.name])));
         b.addDimTeams(l.bundle.tables.dim_team);
       }
       this.teamCache = applyTeamOverrides(b.build(), this.overrides.teams);
@@ -298,7 +319,9 @@ export class DataEngine implements DataEngineApi {
           }
         }
       }
-      this.projectCache = [...m.values()].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+      this.projectCache = [...m.values()].sort((a, b) =>
+        a.key < b.key ? -1 : a.key > b.key ? 1 : 0,
+      );
     }
     return this.projectCache;
   }
@@ -355,7 +378,10 @@ export class DataEngine implements DataEngineApi {
 
   /** Sources for a table: the given datasets (all datasets carrying the table when `ids` is empty). */
   sources(ids: readonly Id[], table: CanonicalTableName): QuerySource[] {
-    const list = ids.length > 0 ? ids.map((id) => this.datasets.get(id)).filter((l): l is Loaded => !!l) : [...this.datasets.values()];
+    const list =
+      ids.length > 0
+        ? ids.map((id) => this.datasets.get(id)).filter((l): l is Loaded => !!l)
+        : [...this.datasets.values()];
     const out: QuerySource[] = [];
     for (const l of list) {
       const s = this.store(l, table);
@@ -422,12 +448,19 @@ export class DataEngine implements DataEngineApi {
     if (!l) throw new RangeError(`unknown dataset ${datasetId}`);
     const asg = l.bundle.tables.fact_assignment;
     if (!asg) throw new RangeError(`dataset ${datasetId} has no P6 assignments`);
-    let hist = historyDatasetId ? this.datasets.get(historyDatasetId)?.bundle.tables.fact_history : l.bundle.tables.fact_history;
+    let hist = historyDatasetId
+      ? this.datasets.get(historyDatasetId)?.bundle.tables.fact_history
+      : l.bundle.tables.fact_history;
     if (!hist) {
       const all = [...this.datasets.values()];
       const m = l.bundle.meta;
       hist =
-        all.find((x) => x.bundle.tables.fact_history && x.bundle.meta.fileName === m.fileName && x.bundle.meta.uploadedAt === m.uploadedAt)?.bundle.tables.fact_history ??
+        all.find(
+          (x) =>
+            x.bundle.tables.fact_history &&
+            x.bundle.meta.fileName === m.fileName &&
+            x.bundle.meta.uploadedAt === m.uploadedAt,
+        )?.bundle.tables.fact_history ??
         [...all].reverse().find((x) => x.bundle.tables.fact_history)?.bundle.tables.fact_history ??
         [];
     }

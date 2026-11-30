@@ -51,7 +51,8 @@ export function encodeNum(n: number, get: (i: number) => unknown): NumColumn {
   const values = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const v = get(i);
-    values[i] = typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'boolean' ? (v ? 1 : 0) : NaN;
+    values[i] =
+      typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'boolean' ? (v ? 1 : 0) : NaN;
   }
   return { kind: 'num', values };
 }
@@ -62,7 +63,10 @@ export function mapCat(base: CatColumn, f: (v: Scalar) => Scalar | undefined): C
 }
 
 /** Numeric lookup column through a dictionary column. */
-export function mapCatToNum(base: CatColumn, f: (v: Scalar) => number | null | undefined): NumColumn {
+export function mapCatToNum(
+  base: CatColumn,
+  f: (v: Scalar) => number | null | undefined,
+): NumColumn {
   const per = base.dict.map((v) => {
     const r = f(v);
     return typeof r === 'number' && Number.isFinite(r) ? r : NaN;

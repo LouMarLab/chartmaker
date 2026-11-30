@@ -75,7 +75,9 @@ export class TableStore {
         : encodeCat(rows.length, (i) => {
             const v = get(rows[i]!);
             if (v === undefined || v === null) return null;
-            return typeof v === 'string' || typeof v === 'boolean' || typeof v === 'number' ? v : String(v);
+            return typeof v === 'string' || typeof v === 'boolean' || typeof v === 'number'
+              ? v
+              : String(v);
           });
     this.raw.set(key, col);
     return col;

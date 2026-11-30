@@ -20,7 +20,19 @@ export const DEFAULT_FAMILY_NAMES: Readonly<Record<string, string>> = {
 };
 
 /** Indirect 6xx codes besides supervisors (600–607, 693, 697, 699). */
-const INDIRECT = new Set(['600', '601', '602', '603', '604', '605', '606', '607', '693', '697', '699']);
+const INDIRECT = new Set([
+  '600',
+  '601',
+  '602',
+  '603',
+  '604',
+  '605',
+  '606',
+  '607',
+  '693',
+  '697',
+  '699',
+]);
 
 /** Codes excluded from productivity comparison by default (indirect "as reported"). */
 export const NOT_COMPARABLE_CODES: ReadonlySet<string> = new Set(['693', '697']);

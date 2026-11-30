@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { MessageChannel } from 'node:worker_threads';
-import { collectTransferables, createClient, exposeApi, RemoteError, transfer, type MessageEndpoint } from './index';
+import {
+  collectTransferables,
+  createClient,
+  exposeApi,
+  RemoteError,
+  transfer,
+  type MessageEndpoint,
+} from './index';
 
 interface Api {
   add(a: number, b: number): number;
@@ -46,7 +53,9 @@ describe('typed RPC', () => {
     expect(await client.bytes(buf)).toBe(3);
     expect(buf.byteLength).toBe(0); // transferred, not copied
     await expect(client.fail()).rejects.toMatchObject({ name: 'TypeError', message: 'boom' });
-    await expect((client as unknown as { nope: () => Promise<void> }).nope()).rejects.toBeInstanceOf(RemoteError);
+    await expect(
+      (client as unknown as { nope: () => Promise<void> }).nope(),
+    ).rejects.toBeInstanceOf(RemoteError);
     expect((client as unknown as { then?: unknown }).then).toBeUndefined();
     stop();
     client.dispose();
@@ -74,7 +83,13 @@ describe('typed RPC', () => {
 
   it('collects distinct buffers of nested typed arrays only', () => {
     const shared = new Float64Array(4);
-    const v = { a: shared, b: [shared.subarray(1), new Int32Array(2)], c: 'x', d: Array.from({ length: 100 }, () => 1), e: new ArrayBuffer(2) };
+    const v = {
+      a: shared,
+      b: [shared.subarray(1), new Int32Array(2)],
+      c: 'x',
+      d: Array.from({ length: 100 }, () => 1),
+      e: new ArrayBuffer(2),
+    };
     expect(collectTransferables(v)).toHaveLength(3);
     expect(collectTransferables(null)).toEqual([]);
   });

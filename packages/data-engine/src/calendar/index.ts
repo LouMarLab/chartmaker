@@ -5,7 +5,14 @@
  * @packageDocumentation
  */
 import type { DimWeek, IsoWeekKey } from '@chartmaker/contracts';
-import { parseIsoWeekKey, weekMonday, weekMonth, weekQuarter, weekRange, weekSunday } from './iso-week';
+import {
+  parseIsoWeekKey,
+  weekMonday,
+  weekMonth,
+  weekQuarter,
+  weekRange,
+  weekSunday,
+} from './iso-week';
 import type { ReportCalendar } from './report-calendar';
 
 export * from './excel-serial';

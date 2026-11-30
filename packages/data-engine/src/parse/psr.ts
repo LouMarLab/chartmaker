@@ -71,7 +71,14 @@ export interface PsrHeader {
   /** Last column of the contiguous long-table header. */
   lastCol: number;
   /** Side table columns, when present. */
-  side?: { week: number; label: number; date?: number; ships?: number; codeRows?: number; recovered?: number };
+  side?: {
+    week: number;
+    label: number;
+    date?: number;
+    ships?: number;
+    codeRows?: number;
+    recovered?: number;
+  };
   /** Matched header texts (for detection evidence). */
   matched: string[];
 }
@@ -228,9 +235,14 @@ export function parsePsrSheet(
       const label = cellText(sheet, r, S.label) ?? '';
       const weeks = parseReportWeekLabel(label);
       if (!weeks) {
-        ctx.warn('unparseable-report-week', 'warning', `Report week label "${label}" cannot be read`, {
-          ref: ctx.ref(name, `${colToLetters(S.label)}${r}`),
-        });
+        ctx.warn(
+          'unparseable-report-week',
+          'warning',
+          `Report week label "${label}" cannot be read`,
+          {
+            ref: ctx.ref(name, `${colToLetters(S.label)}${r}`),
+          },
+        );
         continue;
       }
       const e: ReportCalendarEntry = {
@@ -238,7 +250,11 @@ export function parsePsrSheet(
         reportWeekLabel: label,
         isoWeeks: weeks,
         reportDate: S.date ? dateText(sheet, r, S.date) : null,
-        sourceRef: ctx.ref(name, `${colToLetters(S.week)}${r}:${colToLetters(S.recovered ?? S.codeRows ?? S.ships ?? S.date ?? S.label)}${r}`, r),
+        sourceRef: ctx.ref(
+          name,
+          `${colToLetters(S.week)}${r}:${colToLetters(S.recovered ?? S.codeRows ?? S.ships ?? S.date ?? S.label)}${r}`,
+          r,
+        ),
       };
       const ships = shipsByReport.get(idx);
       if (ships) e.ships = [...ships].sort();
@@ -254,9 +270,14 @@ export function parsePsrSheet(
     for (const [idx, v] of [...labelByReport.entries()].sort((a, b) => a[0] - b[0])) {
       const weeks = parseReportWeekLabel(v.label);
       if (!weeks) {
-        ctx.warn('unparseable-report-week', 'warning', `Report week label "${v.label}" cannot be read`, {
-          ref: ctx.ref(name, `${colToLetters(C.reportWeek!)}${v.row}`),
-        });
+        ctx.warn(
+          'unparseable-report-week',
+          'warning',
+          `Report week label "${v.label}" cannot be read`,
+          {
+            ref: ctx.ref(name, `${colToLetters(C.reportWeek!)}${v.row}`),
+          },
+        );
         continue;
       }
       const e: ReportCalendarEntry = {
@@ -450,7 +471,12 @@ export function parsePsrSheet(
   // Code rows whose Group No has no Group row (derived 74/75 rows) hang directly under their category.
   const nodes = new Set(rows.map((p) => `${p.reportIndex}|${p.ship}|${p.nodeKey}`));
   for (const p of rows) {
-    if (p.level !== 'Code' || p.parentKey === null || nodes.has(`${p.reportIndex}|${p.ship}|${p.parentKey}`)) continue;
+    if (
+      p.level !== 'Code' ||
+      p.parentKey === null ||
+      nodes.has(`${p.reportIndex}|${p.ship}|${p.parentKey}`)
+    )
+      continue;
     const cat = p.parentKey.split('/')[0]!;
     if (cat !== p.parentKey && nodes.has(`${p.reportIndex}|${p.ship}|${cat}`)) {
       p.parentKey = cat;

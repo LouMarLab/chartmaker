@@ -6,13 +6,7 @@
  *
  * @packageDocumentation
  */
-import type {
-  CellKind,
-  FactWeekly,
-  PvaBlock,
-  ReportedRow,
-  SourceRef,
-} from '@chartmaker/contracts';
+import type { CellKind, FactWeekly, PvaBlock, ReportedRow, SourceRef } from '@chartmaker/contracts';
 import type { SheetData } from '../io/xlsx/sheet';
 import { cellRef, colToLetters } from '../io/xlsx/refs';
 import type { ReportCalendar } from '../calendar/report-calendar';
@@ -55,7 +49,12 @@ function readLabels(sheet: SheetData, row: number): LocatedBlock['labels'] {
     const t = sheet.text(row, c);
     const m = t === null ? null : WEEK_LABEL_RE.exec(t.trim());
     if (!m) break;
-    out.push({ label: t!.trim(), reportIndex: Number(m[1]), position: c - FIRST_WEEK_COL + 1, col: c });
+    out.push({
+      label: t!.trim(),
+      reportIndex: Number(m[1]),
+      position: c - FIRST_WEEK_COL + 1,
+      col: c,
+    });
   }
   return out;
 }
@@ -171,7 +170,9 @@ export function parseTeamSheet(
     }
     if (lb.labels.length === 0) continue;
     if (!sheetPositionToReport) {
-      sheetPositionToReport = new Map(lb.labels.map((l) => [l.position, l.reportIndex ?? l.position]));
+      sheetPositionToReport = new Map(
+        lb.labels.map((l) => [l.position, l.reportIndex ?? l.position]),
+      );
     }
     const pairs: Pair[] = [];
     const totals: { label: string; row: number }[] = [];
@@ -184,7 +185,11 @@ export function parseTeamSheet(
       if (c === 'planned' && b !== '') {
         const next = body[i + 1];
         let actualRow: number | null = null;
-        if (next !== undefined && norm(sheet.text(next, 3)) === 'actual' && sheet.isBlank(next, 2)) {
+        if (
+          next !== undefined &&
+          norm(sheet.text(next, 3)) === 'actual' &&
+          sheet.isBlank(next, 2)
+        ) {
           actualRow = next;
           i++;
         }
@@ -195,18 +200,31 @@ export function parseTeamSheet(
           continue;
         }
         if (seen.has(b.toUpperCase())) {
-          skipped.push({ cell: `B${r}`, reason: `duplicate S-code row ${b} in the block (first kept)` });
-          rowsSkipped += actualRow ? 2 : 1;
-          ctx.warn('duplicate-scode', 'warning', 'Duplicate S-code rows inside a block (first kept)', {
-            ref: ctx.ref(name, `B${r}`),
+          skipped.push({
+            cell: `B${r}`,
+            reason: `duplicate S-code row ${b} in the block (first kept)`,
           });
+          rowsSkipped += actualRow ? 2 : 1;
+          ctx.warn(
+            'duplicate-scode',
+            'warning',
+            'Duplicate S-code rows inside a block (first kept)',
+            {
+              ref: ctx.ref(name, `B${r}`),
+            },
+          );
           continue;
         }
         seen.add(b.toUpperCase());
         if (actualRow === null) {
-          ctx.warn('missing-actual-row', 'warning', 'Planned row without an Actual row below it (Actual read as blank)', {
-            ref: ctx.ref(name, `B${r}`),
-          });
+          ctx.warn(
+            'missing-actual-row',
+            'warning',
+            'Planned row without an Actual row below it (Actual read as blank)',
+            {
+              ref: ctx.ref(name, `B${r}`),
+            },
+          );
         }
         pairs.push({ scode: b, plannedRow: r, actualRow });
       } else if (c === 'total planned' || c === 'total actual') {
@@ -215,12 +233,21 @@ export function parseTeamSheet(
         skipped.push({ cell: `C${r}`, reason: 'Actual row without a Planned row above it' });
         rowsSkipped++;
       } else {
-        skipped.push({ cell: `B${r}`, reason: `unrecognised row (B="${b}", C="${sheet.text(r, 3) ?? ''}")` });
+        skipped.push({
+          cell: `B${r}`,
+          reason: `unrecognised row (B="${b}", C="${sheet.text(r, 3) ?? ''}")`,
+        });
         rowsSkipped++;
       }
     }
     for (const s of skipped) {
-      ctx.skip('row', `${name}!${s.cell} in block ${lb.title}`, 'unrecognised-row', s.reason, ctx.ref(name, s.cell));
+      ctx.skip(
+        'row',
+        `${name}!${s.cell} in block ${lb.title}`,
+        'unrecognised-row',
+        s.reason,
+        ctx.ref(name, s.cell),
+      );
     }
     // last report with data
     for (const p of pairs) {
@@ -252,7 +279,10 @@ export function parseTeamSheet(
         'Week header labels differ from column positions; values are mapped by label (= report index)',
         {
           key: name,
-          ref: ctx.ref(name, `${cellRef(lb.headerRow, mism[0]!.col)}:${cellRef(lb.headerRow, mism[mism.length - 1]!.col)}`),
+          ref: ctx.ref(
+            name,
+            `${cellRef(lb.headerRow, mism[0]!.col)}:${cellRef(lb.headerRow, mism[mism.length - 1]!.col)}`,
+          ),
         },
       );
     }
@@ -260,11 +290,15 @@ export function parseTeamSheet(
       const cp = canonicalProject(p.scode);
       for (const l of lb.labels) {
         const pv: SlotValue = classifySlot(sheet, p.plannedRow, l.col);
-        const av: SlotValue = p.actualRow === null ? { kind: 'blank', value: null } : classifySlot(sheet, p.actualRow, l.col);
+        const av: SlotValue =
+          p.actualRow === null
+            ? { kind: 'blank', value: null }
+            : classifySlot(sheet, p.actualRow, l.col);
         census.planned[pv.kind]++;
         census.actual[av.kind]++;
         if (l.reportIndex === null) continue;
-        if (!opts.dense && pv.kind === 'blank' && av.kind === 'blank' && l.reportIndex > lastReport) continue;
+        if (!opts.dense && pv.kind === 'blank' && av.kind === 'blank' && l.reportIndex > lastReport)
+          continue;
         const weeks = calendar.isoWeeksOf(l.reportIndex);
         const letter = colToLetters(l.col);
         const row: FactWeekly = {
@@ -289,7 +323,9 @@ export function parseTeamSheet(
           isLabelPositionMismatch: l.reportIndex !== l.position,
           sourceRef: ctx.ref(
             name,
-            p.actualRow === null ? `${letter}${p.plannedRow}` : `${letter}${p.plannedRow}:${letter}${p.actualRow}`,
+            p.actualRow === null
+              ? `${letter}${p.plannedRow}`
+              : `${letter}${p.plannedRow}:${letter}${p.actualRow}`,
           ),
         };
         if (pv.text !== undefined) row.rawPlannedText = pv.text;
@@ -301,9 +337,14 @@ export function parseTeamSheet(
         for (let c = FIRST_WEEK_COL + width; c < FIRST_WEEK_COL + width + 2; c++) {
           if (!sheet.isBlank(r, c)) {
             valuesBeyond++;
-            ctx.warn('value-beyond-header', 'warning', 'Values right of the last week header were ignored', {
-              ref: ctx.ref(name, cellRef(r, c)),
-            });
+            ctx.warn(
+              'value-beyond-header',
+              'warning',
+              'Values right of the last week header were ignored',
+              {
+                ref: ctx.ref(name, cellRef(r, c)),
+              },
+            );
           }
         }
       }
@@ -313,7 +354,8 @@ export function parseTeamSheet(
       const rr = reportedRow(sheet, ctx, t.row, t.label, lb.labels, null);
       reportedRows.push(rr.row);
       hardcoded += rr.hardcoded.length;
-      for (const h of rr.hardcoded) if (hardcodedRefs.length < 20) hardcodedRefs.push(ctx.ref(name, h));
+      for (const h of rr.hardcoded)
+        if (hardcodedRefs.length < 20) hardcodedRefs.push(ctx.ref(name, h));
     }
     const lastCol = colToLetters(FIRST_WEEK_COL + Math.max(width, 1) - 1);
     const lastBody = lb.bodyRows[lb.bodyRows.length - 1] ?? lb.headerRow;
@@ -380,7 +422,8 @@ export function parseTeamSheet(
 
   // Missing report weeks in the sub-block labels.
   const labelSet = new Set<number>();
-  for (const s of subs) for (const l of s.lb.labels) if (l.reportIndex !== null) labelSet.add(l.reportIndex);
+  for (const s of subs)
+    for (const l of s.lb.labels) if (l.reportIndex !== null) labelSet.add(l.reportIndex);
   const missing: number[] = [];
   for (let i = 1; i <= lastReport; i++) if (!labelSet.has(i)) missing.push(i);
   if (missing.length > 0) {
@@ -392,17 +435,32 @@ export function parseTeamSheet(
     );
   }
   if (hardcoded > 0) {
-    ctx.warn('hardcoded-total', 'info', `Sheet ${name}: total cells hold values where formulas are expected`, {
-      key: name,
-      count: hardcoded,
-    });
-    const w = ctx.warnings().find((x) => x.code === 'hardcoded-total' && x.message.includes(`Sheet ${name}:`));
+    ctx.warn(
+      'hardcoded-total',
+      'info',
+      `Sheet ${name}: total cells hold values where formulas are expected`,
+      {
+        key: name,
+        count: hardcoded,
+      },
+    );
+    const w = ctx
+      .warnings()
+      .find((x) => x.code === 'hardcoded-total' && x.message.includes(`Sheet ${name}:`));
     if (w) w.sourceRefs = hardcodedRefs;
   }
-  if (census.actual.blank === Object.values(census.actual).reduce((a, b) => a + b, 0) && subs.length > 0) {
-    ctx.warn('no-actuals', 'info', `Sheet ${name}: every Actual cell is blank (fixed-price contracts report no actuals)`, {
-      key: name,
-    });
+  if (
+    census.actual.blank === Object.values(census.actual).reduce((a, b) => a + b, 0) &&
+    subs.length > 0
+  ) {
+    ctx.warn(
+      'no-actuals',
+      'info',
+      `Sheet ${name}: every Actual cell is blank (fixed-price contracts report no actuals)`,
+      {
+        key: name,
+      },
+    );
   }
   void labelMismatchBlocks;
   void valuesBeyond;
@@ -416,7 +474,11 @@ export function parseTeamSheet(
       const vc = cols.find((x) => x > c && (!sheet.isBlank(r, x) || sheet.hasFormula(r, x)));
       if (vc === undefined) continue;
       const k = classifySlot(sheet, r, vc).kind;
-      const kpi: TeamSheetResult['kpiCells'][number] = { sheet: name, cell: cellRef(r, vc), kind: k };
+      const kpi: TeamSheetResult['kpiCells'][number] = {
+        sheet: name,
+        cell: cellRef(r, vc),
+        kind: k,
+      };
       const f = sheet.formula(r, vc);
       if (f !== undefined) kpi.formula = f;
       kpiCells.push(kpi);
@@ -452,7 +514,9 @@ function reportedRow(
   const kindsByReport: Record<number, CellKind> = {};
   const hardcoded: string[] = [];
   for (const l of labels) {
-    const idx = positionToReport ? (positionToReport.get(l.position) ?? l.reportIndex) : l.reportIndex;
+    const idx = positionToReport
+      ? (positionToReport.get(l.position) ?? l.reportIndex)
+      : l.reportIndex;
     if (idx === null) continue;
     const v = classifySlot(sheet, row, l.col);
     valuesByReport[idx] = v.value;
@@ -467,7 +531,10 @@ function reportedRow(
       measure: MEASURE_OF_LABEL[norm(label)] ?? 'planned',
       valuesByReport,
       kindsByReport,
-      sourceRef: ctx.ref(sheet.name, first && last ? `${cellRef(row, first.col)}:${cellRef(row, last.col)}` : `B${row}`),
+      sourceRef: ctx.ref(
+        sheet.name,
+        first && last ? `${cellRef(row, first.col)}:${cellRef(row, last.col)}` : `B${row}`,
+      ),
     },
     hardcoded,
   };

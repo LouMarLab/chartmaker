@@ -105,7 +105,10 @@ interface Dim {
   codes: Int32Array;
 }
 
-function binTransform(spec: GroupBySpec, type: SemanticFieldType): { f: (v: Scalar) => Scalar; type: SemanticFieldType } {
+function binTransform(
+  spec: GroupBySpec,
+  type: SemanticFieldType,
+): { f: (v: Scalar) => Scalar; type: SemanticFieldType } {
   if (spec.timeBin) {
     const tb = spec.timeBin;
     if (type === 'week') {
@@ -312,8 +315,7 @@ function aggregate(
   const G = groups.g;
   const agg = m.agg;
   const def = m.field ? findFieldDef(m.field) : undefined;
-  const unit: FieldUnit | undefined =
-    agg === 'count' || agg === 'distinct' ? 'count' : def?.unit;
+  const unit: FieldUnit | undefined = agg === 'count' || agg === 'distinct' ? 'count' : def?.unit;
   const sum = new Float64Array(G);
   const cnt = new Float64Array(G);
   const mn = new Float64Array(G).fill(Infinity);
@@ -426,15 +428,28 @@ function aggregate(
 // ---------------------------------------------------------------------------------------------------
 // Dense domains
 
-function denseDomain(dim: Dim, observed: Int32Array, sources: QuerySource[], env: QueryEnv): Scalar[] {
-  const present = [...new Set(Array.from(observed))].map((c) => dim.values[c] ?? null).filter((v) => v !== null);
+function denseDomain(
+  dim: Dim,
+  observed: Int32Array,
+  sources: QuerySource[],
+  env: QueryEnv,
+): Scalar[] {
+  const present = [...new Set(Array.from(observed))]
+    .map((c) => dim.values[c] ?? null)
+    .filter((v) => v !== null);
   if (dim.type === 'week') {
-    const weeks = present.filter((v): v is string => typeof v === 'string' && parseIsoWeekKey(v) !== null).sort();
+    const weeks = present
+      .filter((v): v is string => typeof v === 'string' && parseIsoWeekKey(v) !== null)
+      .sort();
     if (weeks.length === 0) return present;
     const n = weeksBetween(weeks[0]!, weeks[weeks.length - 1]!);
     return Array.from({ length: n + 1 }, (_, i) => addWeeks(weeks[0]!, i));
   }
-  if (dim.spec.timeBin === 'month' || dim.spec.timeBin === 'quarter' || dim.spec.timeBin === 'year') {
+  if (
+    dim.spec.timeBin === 'month' ||
+    dim.spec.timeBin === 'quarter' ||
+    dim.spec.timeBin === 'year'
+  ) {
     const keys = present.map(String).sort();
     if (keys.length === 0) return present;
     const out: string[] = [];
@@ -474,7 +489,12 @@ function denseDomain(dim: Dim, observed: Int32Array, sources: QuerySource[], env
     const nums = present.filter((v): v is number => typeof v === 'number').sort((a, b) => a - b);
     if (nums.length === 0) return present;
     const out: number[] = [];
-    for (let v = nums[0]!; v <= nums[nums.length - 1]! + 1e-9 && out.length < 100_000; v += dim.spec.binWidth) out.push(v);
+    for (
+      let v = nums[0]!;
+      v <= nums[nums.length - 1]! + 1e-9 && out.length < 100_000;
+      v += dim.spec.binWidth
+    )
+      out.push(v);
     return out;
   }
   // categories: every value of the column in the queried datasets (unfiltered)
@@ -496,11 +516,7 @@ function denseDomain(dim: Dim, observed: Int32Array, sources: QuerySource[], env
 // ---------------------------------------------------------------------------------------------------
 // Windows
 
-function applyWindow(
-  w: WindowSpec,
-  table: Table,
-  defaultOrder: string | undefined,
-): void {
+function applyWindow(w: WindowSpec, table: Table, defaultOrder: string | undefined): void {
   const idx = (name: string): number => table.fields.findIndex((f) => f.name === name);
   const mi = idx(w.measure);
   const out = new Float64Array(table.n).fill(NaN);
@@ -526,7 +542,10 @@ function applyWindow(
     l.push(i);
   }
   for (const rows of groups.values()) {
-    if (oi >= 0) rows.sort((a, b) => compareScalars(cell(table.cols[oi]!, a), cell(table.cols[oi]!, b)) || a - b);
+    if (oi >= 0)
+      rows.sort(
+        (a, b) => compareScalars(cell(table.cols[oi]!, a), cell(table.cols[oi]!, b)) || a - b,
+      );
     switch (w.kind) {
       case 'cumulative': {
         let run = 0;
@@ -605,7 +624,9 @@ function selectRows(table: Table, keep: number[]): Table {
   const t: Table = {
     fields: table.fields,
     cols: table.cols.map((c) =>
-      c instanceof Float64Array ? Float64Array.from(keep, (i) => c[i]!) : keep.map((i) => c[i] ?? null),
+      c instanceof Float64Array
+        ? Float64Array.from(keep, (i) => c[i]!)
+        : keep.map((i) => c[i] ?? null),
     ),
     n: keep.length,
   };
@@ -674,7 +695,9 @@ function pivotTable(table: Table, spec: NonNullable<QuerySpec['pivot']>): Table 
   }
   const vf = table.fields[vi]!;
   const fields: ResultField[] = rowIdx.map((r) => table.fields[r]!);
-  const cols: (Scalar[] | Float64Array)[] = rowIdx.map((_, k) => rowVals.map((rv) => rv[k] ?? null));
+  const cols: (Scalar[] | Float64Array)[] = rowIdx.map((_, k) =>
+    rowVals.map((rv) => rv[k] ?? null),
+  );
   const nRows = rowVals.length + (spec.totals ? 1 : 0);
   const pushCol = (name: string, pivotValue: Scalar | undefined, j: number | 'total'): void => {
     const f: ResultField = { name, type: 'number', role: 'measure' };
@@ -686,25 +709,29 @@ function pivotTable(table: Table, spec: NonNullable<QuerySpec['pivot']>): Table 
       if (j === 'total') {
         let s = 0;
         let any = false;
-        for (let k = 0; k < nCols; k++) if (has[r]![k]) {
-          s += cells[r]![k]!;
-          any = true;
-        }
+        for (let k = 0; k < nCols; k++)
+          if (has[r]![k]) {
+            s += cells[r]![k]!;
+            any = true;
+          }
         out[r] = any ? s : NaN;
       } else out[r] = has[r]![j] ? cells[r]![j]! : NaN;
     }
     if (spec.totals) {
       let s = 0;
       let any = false;
-      for (let r = 0; r < rowVals.length; r++) if (!Number.isNaN(out[r]!)) {
-        s += out[r]!;
-        any = true;
-      }
+      for (let r = 0; r < rowVals.length; r++)
+        if (!Number.isNaN(out[r]!)) {
+          s += out[r]!;
+          any = true;
+        }
       out[rowVals.length] = any ? s : NaN;
     }
     cols.push(out);
   };
-  columns.forEach(([, e], j) => pushCol(e.value === null ? '(blank)' : String(e.value), e.value, j));
+  columns.forEach(([, e], j) =>
+    pushCol(e.value === null ? '(blank)' : String(e.value), e.value, j),
+  );
   if (other) pushCol('Other', 'Other', columns.length);
   if (spec.totals) pushCol('Total', undefined, 'total');
   if (spec.totals) {
@@ -721,7 +748,10 @@ function pivotTable(table: Table, spec: NonNullable<QuerySpec['pivot']>): Table 
 function sortTable(table: Table, sort: QuerySpec['sort']): Table {
   if (!sort || sort.length === 0) return table;
   const keys = sort
-    .map((s) => ({ i: table.fields.findIndex((f) => f.name === s.field), desc: s.direction === 'desc' }))
+    .map((s) => ({
+      i: table.fields.findIndex((f) => f.name === s.field),
+      desc: s.direction === 'desc',
+    }))
     .filter((k) => k.i >= 0);
   if (keys.length === 0) return table;
   const order = Array.from({ length: table.n }, (_, i) => i);
@@ -836,12 +866,21 @@ export function defaultMeasure(field: string, as = field): MeasureSpec {
       denominator: { agg: 'sum', field: def.ratioOf[1] },
     };
   }
-  const agg = def?.defaultAgg && def.defaultAgg !== 'none' && def.defaultAgg !== 'ratio' ? def.defaultAgg : 'sum';
+  const agg =
+    def?.defaultAgg && def.defaultAgg !== 'none' && def.defaultAgg !== 'ratio'
+      ? def.defaultAgg
+      : 'sum';
   return agg === 'count' ? { as, agg } : { as, agg, field };
 }
 
 /** Raw-row mode (no group-by, no measures). */
-function rawTable(spec: QuerySpec, sources: QuerySource[], sels: Selection[], env: QueryEnv, unresolved: Set<string>): Table {
+function rawTable(
+  spec: QuerySpec,
+  sources: QuerySource[],
+  sels: Selection[],
+  env: QueryEnv,
+  unresolved: Set<string>,
+): Table {
   const names =
     spec.select && spec.select.length > 0
       ? spec.select
@@ -859,7 +898,9 @@ function rawTable(spec: QuerySpec, sources: QuerySource[], sels: Selection[], en
       continue;
     }
     const numeric = first.column.kind === 'num';
-    const col: Scalar[] | Float64Array = numeric ? new Float64Array(total) : new Array<Scalar>(total);
+    const col: Scalar[] | Float64Array = numeric
+      ? new Float64Array(total)
+      : new Array<Scalar>(total);
     let o = 0;
     sources.forEach((_, si) => {
       const rows = sels[si]!.rows;
@@ -928,7 +969,10 @@ export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: Query
     t = sortTable(t, spec.sort);
     let truncated = false;
     if (spec.limit !== undefined && t.n > spec.limit) {
-      t = selectRows(t, Array.from({ length: spec.limit }, (_, i) => i));
+      t = selectRows(
+        t,
+        Array.from({ length: spec.limit }, (_, i) => i),
+      );
       truncated = true;
     }
     return toResult(t, sources, matchedRows, truncated, [...unresolved], warnings);
@@ -964,7 +1008,8 @@ export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: Query
   const runAggregation = (ds: Dim[]): Agg => {
     const groups = makeGroups(ds, total);
     const values = new Map<string, AggResult>();
-    for (const [k, m] of simple) values.set(k, aggregate(m, sources, sels, env, groups, unresolved));
+    for (const [k, m] of simple)
+      values.set(k, aggregate(m, sources, sels, env, groups, unresolved));
     let refs: number[][] | undefined;
     if (spec.includeSourceRefs) {
       refs = Array.from({ length: groups.g }, () => []);
@@ -999,7 +1044,8 @@ export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: Query
       const size = domains.reduce((a, b) => a * Math.max(b.length, 0), 1);
       if (size <= MAX_DENSE_GROUPS) {
         const existing = new Map<string, number>();
-        for (let gi = 0; gi < groups.g; gi++) existing.set(groups.keys.map((k) => k[gi]).join(','), gi);
+        for (let gi = 0; gi < groups.g; gi++)
+          existing.set(groups.keys.map((k) => k[gi]).join(','), gi);
         const newKeys: number[][] = ds.map(() => []);
         const map: number[] = [];
         const rec = (d: number, acc: number[]): void => {
@@ -1013,7 +1059,8 @@ export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: Query
         rec(0, []);
         for (const [k, r] of values) {
           const nv = new Float64Array(map.length);
-          for (let i = 0; i < map.length; i++) nv[i] = map[i]! < 0 ? (r.zeroWhenEmpty ? 0 : NaN) : r.values[map[i]!]!;
+          for (let i = 0; i < map.length; i++)
+            nv[i] = map[i]! < 0 ? (r.zeroWhenEmpty ? 0 : NaN) : r.values[map[i]!]!;
           values.set(k, { ...r, values: nv });
         }
         if (refs) refs = map.map((m) => (m < 0 ? [] : refs![m]!));
@@ -1036,15 +1083,19 @@ export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: Query
         const num = a.values.get(simpleKey(m.numerator))!.values;
         const den = a.values.get(simpleKey(m.denominator))!.values;
         out = new Float64Array(a.g);
-        for (let i = 0; i < a.g; i++) out[i] = den[i] === 0 || Number.isNaN(den[i]!) ? NaN : num[i]! / den[i]!;
+        for (let i = 0; i < a.g; i++)
+          out[i] = den[i] === 0 || Number.isNaN(den[i]!) ? NaN : num[i]! / den[i]!;
         f.unit = 'ratio';
         f.label = m.as;
       } else if (m.agg === 'share-of-total') {
         const v = a.values.get(simpleKey(m.of))!.values;
-        const within = (m.within ?? []).map((w) => dims.findIndex((d) => d.name === w)).filter((i) => i >= 0);
+        const within = (m.within ?? [])
+          .map((w) => dims.findIndex((d) => d.name === w))
+          .filter((i) => i >= 0);
         const totals = new Map<string, number>();
         const pk = (i: number): string => within.map((d) => a.keys[d]![i]).join(',');
-        for (let i = 0; i < a.g; i++) if (!Number.isNaN(v[i]!)) totals.set(pk(i), (totals.get(pk(i)) ?? 0) + v[i]!);
+        for (let i = 0; i < a.g; i++)
+          if (!Number.isNaN(v[i]!)) totals.set(pk(i), (totals.get(pk(i)) ?? 0) + v[i]!);
         out = new Float64Array(a.g);
         for (let i = 0; i < a.g; i++) {
           const t = totals.get(pk(i)) ?? 0;
@@ -1086,8 +1137,11 @@ export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: Query
         score.set(c, (score.get(c) ?? 0) + (Number.isNaN(v) ? 0 : v));
       }
       const desc = (tn.direction ?? 'desc') === 'desc';
-      const ranked = [...score.entries()]
-        .sort((a, b) => (desc ? b[1] - a[1] : a[1] - b[1]) || compareScalars(dims[di]!.values[a[0]]!, dims[di]!.values[b[0]]!));
+      const ranked = [...score.entries()].sort(
+        (a, b) =>
+          (desc ? b[1] - a[1] : a[1] - b[1]) ||
+          compareScalars(dims[di]!.values[a[0]]!, dims[di]!.values[b[0]]!),
+      );
       const top = new Set(ranked.slice(0, Math.max(0, tn.n)).map(([c]) => c));
       if (ranked.length > top.size) truncated = true;
       if (tn.otherBucket && ranked.length > top.size) {
@@ -1096,8 +1150,11 @@ export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: Query
         d.values.push('Other');
         d.index.set(keyOf('Other') + '#other', otherCode);
         const remapped = new Int32Array(d.codes.length);
-        for (let i = 0; i < d.codes.length; i++) remapped[i] = top.has(d.codes[i]!) ? d.codes[i]! : otherCode;
-        dims = dims.map((x, i) => (i === di ? { ...x, codes: remapped, spec: { ...x.spec, dense: false } } : x));
+        for (let i = 0; i < d.codes.length; i++)
+          remapped[i] = top.has(d.codes[i]!) ? d.codes[i]! : otherCode;
+        dims = dims.map((x, i) =>
+          i === di ? { ...x, codes: remapped, spec: { ...x.spec, dense: false } } : x,
+        );
         agg = runAggregation(dims);
       } else {
         keepGroups = (a) => {
@@ -1113,7 +1170,10 @@ export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: Query
   const order = Array.from({ length: agg.g }, (_, i) => i);
   order.sort((a, b) => {
     for (let d = 0; d < dims.length; d++) {
-      const c = compareScalars(dims[d]!.values[agg.keys[d]![a]!]!, dims[d]!.values[agg.keys[d]![b]!]!);
+      const c = compareScalars(
+        dims[d]!.values[agg.keys[d]![a]!]!,
+        dims[d]!.values[agg.keys[d]![b]!]!,
+      );
       if (c !== 0) return c;
     }
     return a - b;
@@ -1141,12 +1201,19 @@ export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: Query
   // windows
   const timeDim = dims.find((d) => d.type === 'week' || d.type === 'date' || d.spec.timeBin);
   for (const w of spec.windows ?? []) applyWindow(w, table, timeDim?.name ?? dims[0]?.name);
-  if (keepOrder) table = selectRows(table, order.map((g, i) => (keepOrder.has(g) ? i : -1)).filter((i) => i >= 0));
+  if (keepOrder)
+    table = selectRows(
+      table,
+      order.map((g, i) => (keepOrder.has(g) ? i : -1)).filter((i) => i >= 0),
+    );
 
   if (spec.pivot) table = pivotTable(table, spec.pivot);
   table = sortTable(table, spec.sort);
   if (spec.limit !== undefined && table.n > spec.limit) {
-    table = selectRows(table, Array.from({ length: spec.limit }, (_, i) => i));
+    table = selectRows(
+      table,
+      Array.from({ length: spec.limit }, (_, i) => i),
+    );
     truncated = true;
   }
   return toResult(table, sources, matchedRows, truncated, [...unresolved], warnings);

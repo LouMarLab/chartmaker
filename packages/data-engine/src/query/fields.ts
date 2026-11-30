@@ -140,7 +140,11 @@ function safeSerial(iso: string): number | null {
 /**
  * Resolves `name` on a source. Returns `null` when the field does not exist on that table.
  */
-export function resolveField(source: QuerySource, name: string, env: QueryEnv): ResolvedField | null {
+export function resolveField(
+  source: QuerySource,
+  name: string,
+  env: QueryEnv,
+): ResolvedField | null {
   const { store } = source;
   const table = store.table;
   const def = findFieldDef(name);
@@ -222,10 +226,11 @@ function buildColumn(source: QuerySource, def: FieldDef, env: QueryEnv): Column 
       const x = w ? w[prop] : undefined;
       return x === undefined ? null : (x as Scalar);
     };
-    if (def.type === 'date') return mapCatToNum(base, (v) => {
-      const x = look(v);
-      return typeof x === 'string' ? safeSerial(x) : null;
-    });
+    if (def.type === 'date')
+      return mapCatToNum(base, (v) => {
+        const x = look(v);
+        return typeof x === 'string' ? safeSerial(x) : null;
+      });
     if (isNumericType(def.type)) return mapCatToNum(base, (v) => look(v) as number | null);
     return mapCat(base, look);
   }
@@ -235,10 +240,7 @@ function buildColumn(source: QuerySource, def: FieldDef, env: QueryEnv): Column 
 }
 
 /** Entity keys `<field>:<value>` → highest severity (badges, optionally restricted to some checks). */
-export function flagSet(
-  ctx: QueryContext,
-  checkIds?: string[],
-): Map<string, Map<string, number>> {
+export function flagSet(ctx: QueryContext, checkIds?: string[]): Map<string, Map<string, number>> {
   const byField = new Map<string, Map<string, number>>();
   const add = (k: string, s: CheckSeverity): void => {
     const i = k.indexOf(':');
@@ -250,7 +252,8 @@ export function flagSet(
     m.set(value, Math.max(m.get(value) ?? 0, SEVERITY_RANK[s] ?? 0));
   };
   if (checkIds && checkIds.length > 0) {
-    for (const id of checkIds) for (const [k, s] of Object.entries(ctx.findingsByCheck?.[id] ?? {})) add(k, s);
+    for (const id of checkIds)
+      for (const [k, s] of Object.entries(ctx.findingsByCheck?.[id] ?? {})) add(k, s);
   } else {
     for (const [k, s] of Object.entries(ctx.badges ?? {})) add(k, s);
   }
@@ -301,8 +304,12 @@ function ratingColumn(source: QuerySource, env: QueryEnv): Column {
   const { store } = source;
   const n = store.length;
   if (Object.keys(ratings).length === 0) return constCat(n, null);
-  const sheet = store.hasProperty('teamSheet') ? (store.column('teamSheet', 'cat') as CatColumn) : null;
-  const ws = store.hasProperty('workstream') ? (store.column('workstream', 'cat') as CatColumn) : null;
+  const sheet = store.hasProperty('teamSheet')
+    ? (store.column('teamSheet', 'cat') as CatColumn)
+    : null;
+  const ws = store.hasProperty('workstream')
+    ? (store.column('workstream', 'cat') as CatColumn)
+    : null;
   const tp = teamProp(store.table);
   const team = tp ? (store.column(tp, 'cat') as CatColumn) : null;
   const cache = new Map<string, Scalar>();
@@ -326,5 +333,7 @@ function ratingColumn(source: QuerySource, env: QueryEnv): Column {
 
 /** Catalogue fields available on a table (excluding check-computed ones unless asked). */
 export function fieldsForTable(table: CanonicalTableName, includeComputed = true): FieldDef[] {
-  return FIELD_CATALOGUE.filter((f) => f.tables.includes(table) && (includeComputed || !f.computedBy));
+  return FIELD_CATALOGUE.filter(
+    (f) => f.tables.includes(table) && (includeComputed || !f.computedBy),
+  );
 }

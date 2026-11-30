@@ -4,7 +4,13 @@
  *
  * @packageDocumentation
  */
-import type { FacetCounts, FacetRequest, FacetValue, FilterClause, Scalar } from '@chartmaker/contracts';
+import type {
+  FacetCounts,
+  FacetRequest,
+  FacetValue,
+  FilterClause,
+  Scalar,
+} from '@chartmaker/contracts';
 import { applyFilters, clauseFields, scalarEquals } from './filter';
 import { compareScalars } from './execute';
 import { findFieldDef, resolveField, type QueryEnv, type QuerySource } from './fields';
@@ -30,7 +36,8 @@ export function facetField(
   const counts = new Map<string, { value: Scalar; count: number }>();
   let total = 0;
   let missing = 0;
-  const key = (v: Scalar): string => (typeof v === 'number' ? `n${v}` : typeof v === 'boolean' ? `b${v}` : `s${v}`);
+  const key = (v: Scalar): string =>
+    typeof v === 'number' ? `n${v}` : typeof v === 'boolean' ? `b${v}` : `s${v}`;
   for (const s of sources) {
     const rf = resolveField(s, field, env);
     const sel = applyFilters(s, clauses, env);
@@ -71,7 +78,8 @@ export function facetField(
     }
   }
   const own = req.filters.filter(
-    (c): c is Extract<FilterClause, { kind: 'values' }> => c.kind === 'values' && c.enabled !== false && clauseTouches(c, field),
+    (c): c is Extract<FilterClause, { kind: 'values' }> =>
+      c.kind === 'values' && c.enabled !== false && clauseTouches(c, field),
   );
   const canonicalName = canonical(field);
   let values: FacetValue[] = [...counts.values()].map(({ value, count }) => {
@@ -80,21 +88,27 @@ export function facetField(
       const t = env.teams.get(String(value));
       if (t && t.name && t.name !== t.code) fv.label = `${t.code} – ${t.name}`;
     }
-    if (own.some((c) => c.mode !== 'exclude' && c.values.some((x) => scalarEquals(x, value)))) fv.selected = true;
+    if (own.some((c) => c.mode !== 'exclude' && c.values.some((x) => scalarEquals(x, value))))
+      fv.selected = true;
     const badge = env.context.badges?.[`${canonicalName}:${String(value)}`];
     if (badge) fv.flagged = badge;
     if (canonicalName === 'workstream' || canonicalName === 'team') {
       const ratings = env.context.ratings ?? {};
-      const hit = Object.entries(ratings).find(([k]) => k === String(value) || k.endsWith(`:${String(value)}`));
+      const hit = Object.entries(ratings).find(
+        ([k]) => k === String(value) || k.endsWith(`:${String(value)}`),
+      );
       if (hit) fv.rating = hit[1];
     }
     return fv;
   });
   if (req.search && req.search.trim() !== '') {
     const q = req.search.trim().toLowerCase();
-    values = values.filter((v) => String(v.value).toLowerCase().includes(q) || (v.label ?? '').toLowerCase().includes(q));
+    values = values.filter(
+      (v) => String(v.value).toLowerCase().includes(q) || (v.label ?? '').toLowerCase().includes(q),
+    );
   }
-  if (req.orderBy === 'count') values.sort((a, b) => b.count - a.count || compareScalars(a.value, b.value));
+  if (req.orderBy === 'count')
+    values.sort((a, b) => b.count - a.count || compareScalars(a.value, b.value));
   else values.sort((a, b) => compareScalars(a.value, b.value));
   const max = req.maxValues ?? 200;
   const truncated = values.length > max;

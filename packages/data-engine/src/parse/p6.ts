@@ -138,18 +138,30 @@ export const HISTORY_SIGNATURE = ['Period Start', 'Activities Worked'];
 
 function reportHeader<K extends string>(ctx: ParseContext, sheet: string, h: HeaderMap<K>): void {
   if (h.missing.length > 0) {
-    ctx.warn('missing-column', 'warning', `${sheet}: missing column(s) ${h.missing.join(', ')} (read as blank)`, {
-      key: sheet,
-      ref: ctx.ref(sheet, `A${h.row}`),
-    });
+    ctx.warn(
+      'missing-column',
+      'warning',
+      `${sheet}: missing column(s) ${h.missing.join(', ')} (read as blank)`,
+      {
+        key: sheet,
+        ref: ctx.ref(sheet, `A${h.row}`),
+      },
+    );
   }
   if (h.extra.length > 0) {
-    ctx.warn('extra-column', 'info', `${sheet}: extra column(s) ${h.extra.join(', ')} ignored`, { key: sheet });
-  }
-  if (h.reordered) {
-    ctx.warn('reordered-columns', 'info', `${sheet}: columns are in a different order (matched by header)`, {
+    ctx.warn('extra-column', 'info', `${sheet}: extra column(s) ${h.extra.join(', ')} ignored`, {
       key: sheet,
     });
+  }
+  if (h.reordered) {
+    ctx.warn(
+      'reordered-columns',
+      'info',
+      `${sheet}: columns are in a different order (matched by header)`,
+      {
+        key: sheet,
+      },
+    );
   }
 }
 
@@ -228,7 +240,10 @@ function reportDates(ctx: ParseContext, sheet: string, stats: DateStats): void {
     );
   }
   if (stats.textDates > 0) {
-    ctx.warn('date-as-text', 'info', `${sheet}: dates stored as text were parsed`, { key: sheet, count: stats.textDates });
+    ctx.warn('date-as-text', 'info', `${sheet}: dates stored as text were parsed`, {
+      key: sheet,
+      count: stats.textDates,
+    });
   }
   if (stats.bad > 0) {
     ctx.warn('unreadable-date', 'warning', `${sheet}: date cells that could not be read (blank)`, {
@@ -361,7 +376,8 @@ export function parseAssignmentsSheet(
       floatWeeks:
         totalFloatHrs === null
           ? null
-          : totalFloatHrs / (calendarHrsPerWeek && calendarHrsPerWeek > 0 ? calendarHrsPerWeek : 40),
+          : totalFloatHrs /
+            (calendarHrsPerWeek && calendarHrsPerWeek > 0 ? calendarHrsPerWeek : 40),
       isOverdue: rs !== null && dataDate !== null && Math.floor(rs) <= Math.floor(dataDate) + 1,
       isFirstWeek: rf !== null && dataDate !== null && rf < dataDate + 1 + 7,
       family: familyPrefix(team),
@@ -380,19 +396,32 @@ export function parseAssignmentsSheet(
   let dup = 0;
   for (const n of seenIds.values()) if (n > 1) dup += n - 1;
   if (dup > 0) {
-    ctx.warn('duplicate-key', 'warning', `${name}: taskrsrc_id is not unique`, { key: name, count: dup });
+    ctx.warn('duplicate-key', 'warning', `${name}: taskrsrc_id is not unique`, {
+      key: name,
+      count: dup,
+    });
   }
   if (dataDates.size > 1) {
-    ctx.warn('multiple-data-dates', 'warning', `${name}: rows carry ${dataDates.size} different data dates; the latest is used`, {
-      key: name,
-    });
+    ctx.warn(
+      'multiple-data-dates',
+      'warning',
+      `${name}: rows carry ${dataDates.size} different data dates; the latest is used`,
+      {
+        key: name,
+      },
+    );
   }
   const numericTeams = teamNumeric.reduce((n, v) => n + v, 0);
   if (numericTeams > 0) {
-    ctx.warn('team-stored-as-number', 'warning', `${name}: Team cells stored as numbers (read as text)`, {
-      key: name,
-      count: numericTeams,
-    });
+    ctx.warn(
+      'team-stored-as-number',
+      'warning',
+      `${name}: Team cells stored as numbers (read as text)`,
+      {
+        key: name,
+        count: numericTeams,
+      },
+    );
   }
   ctx.sheet({
     sheet: name,
@@ -446,10 +475,15 @@ export function parseHistorySheet(
     const periodStart = date(sheet, r, C.periodStart, stats, date1904);
     if (project === '' || periodStart === null) {
       skipped++;
-      ctx.warn('history-row-skipped', 'warning', `${name}: rows without Project or Period Start were skipped`, {
-        key: name,
-        ref: ctx.ref(name, `A${r}:${lastLetter}${r}`, r),
-      });
+      ctx.warn(
+        'history-row-skipped',
+        'warning',
+        `${name}: rows without Project or Period Start were skipped`,
+        {
+          key: name,
+          ref: ctx.ref(name, `A${r}:${lastLetter}${r}`, r),
+        },
+      );
       continue;
     }
     const periodEnd = date(sheet, r, C.periodEnd, stats, date1904) ?? periodStart + 6;

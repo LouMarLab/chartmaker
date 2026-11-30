@@ -59,8 +59,16 @@ describe('XML helpers', () => {
     expect(isDateFormatCode('#,##0.00')).toBe(false);
     expect(isDateFormatCode('General')).toBe(false);
     expect(isDateFormatCode('[Red]0.0"days"')).toBe(false);
-    const st = new StyleTable('<styleSheet><numFmts><numFmt numFmtId="164" formatCode="dd-mmm-yy"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="164"/><xf numFmtId="22"/><xf numFmtId="4"/></cellXfs></styleSheet>');
-    expect([0, 1, 2, 3, 9].map((s) => st.isDateStyle(s))).toEqual([false, true, true, false, false]);
+    const st = new StyleTable(
+      '<styleSheet><numFmts><numFmt numFmtId="164" formatCode="dd-mmm-yy"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="164"/><xf numFmtId="22"/><xf numFmtId="4"/></cellXfs></styleSheet>',
+    );
+    expect([0, 1, 2, 3, 9].map((s) => st.isDateStyle(s))).toEqual([
+      false,
+      true,
+      true,
+      false,
+      false,
+    ]);
     expect(st.formatCode(1)).toBe('dd-mmm-yy');
     expect(st.formatCode(0)).toBe('General');
     expect(st.formatCode(2)).toBe('builtin:22');
@@ -75,17 +83,40 @@ describe('own XLSX reader', () => {
       '<si><t>Week 1</t></si><si><t>Planned</t></si><si><t>612</t></si><si><r><rPr><b/></rPr><t>Wee</t></r><r><t>k 2</t></r><rPh><t>PH</t></rPh></si>',
     numFmts: [{ id: 164, code: 'dd\\-mmm\\-yy' }],
     xfs: [0, 164, 0],
-    definedNames: '<definedName name="d_Proj">P6!$A$2:$A$10</definedName><definedName name="local" localSheetId="1" hidden="1">x</definedName>',
+    definedNames:
+      '<definedName name="d_Proj">P6!$A$2:$A$10</definedName><definedName name="local" localSheetId="1" hidden="1">x</definedName>',
     sheets: [
       {
         name: 'A & B',
         before: '<dimension ref="A1:F6"/>',
         rows:
           row(1, c.s('A1', 0), c.s('B1', 3), c.str('C1', 'inline &amp; text'), c.empty('D1')) +
-          row(2, c.n('A2', 46342.25, 1), c.n('B2', -1.5), c.n('C2', 0), '<c r="D2" t="b"><v>1</v></c>', c.e('E2', '#N/A'), c.e('F2', '#VALUE!')) +
-          row(3, c.f('A3', 'SUM(A2:B2)', 0), '<c r="B3"><f>NA()</f></c>', '<c r="C3" t="str"><f>A1&amp;"x"</f><v>Week 1x</v></c>', '<c r="D3"><f t="shared" si="0"/><v>4</v></c>', '<c r="E3" t="d"><v>2026-11-16T06:00:00</v></c>') +
+          row(
+            2,
+            c.n('A2', 46342.25, 1),
+            c.n('B2', -1.5),
+            c.n('C2', 0),
+            '<c r="D2" t="b"><v>1</v></c>',
+            c.e('E2', '#N/A'),
+            c.e('F2', '#VALUE!'),
+          ) +
+          row(
+            3,
+            c.f('A3', 'SUM(A2:B2)', 0),
+            '<c r="B3"><f>NA()</f></c>',
+            '<c r="C3" t="str"><f>A1&amp;"x"</f><v>Week 1x</v></c>',
+            '<c r="D3"><f t="shared" si="0"/><v>4</v></c>',
+            '<c r="E3" t="d"><v>2026-11-16T06:00:00</v></c>',
+          ) +
           '<row r="5"><c><v>1</v></c><c><v>2</v></c></row>' +
-          row(6, c.n('A6', 0.16516613427259985), c.n('B6', 40467.177496), c.n('C6', 1e-7), '<c r="D6"><v>abc</v></c>', '<c r="E6"><v></v></c>'),
+          row(
+            6,
+            c.n('A6', 0.16516613427259985),
+            c.n('B6', 40467.177496),
+            c.n('C6', 1e-7),
+            '<c r="D6"><v>abc</v></c>',
+            '<c r="E6"><v></v></c>',
+          ),
         after: '<mergeCells count="1"><mergeCell ref="A1:B1"/></mergeCells>',
         tables: [{ name: 'Query2', ref: 'A1:F6', tableType: 'queryTable' }],
       },
@@ -104,7 +135,15 @@ describe('own XLSX reader', () => {
       { name: 'd_Proj', ref: 'P6!$A$2:$A$10' },
       { name: 'local', ref: 'x', localSheet: 'Hidden', hidden: true },
     ]);
-    expect(wb.tables()).toEqual([{ name: 'Query2', displayName: 'Query2', ref: 'A1:F6', sheet: 'A & B', tableType: 'queryTable' }]);
+    expect(wb.tables()).toEqual([
+      {
+        name: 'Query2',
+        displayName: 'Query2',
+        ref: 'A1:F6',
+        sheet: 'A & B',
+        tableType: 'queryTable',
+      },
+    ]);
     expect(wb.date1904).toBe(false);
     expect(wb.fullCalcOnLoad).toBe(true);
     expect(() => wb.sheet('nope')).toThrow();
@@ -152,7 +191,13 @@ describe('own XLSX reader', () => {
     expect(sh.number(3, 4)).toBe(4);
     expect(sh.number(3, 5)).toBe(46342.25);
     const cell = sh.get(3, 1)!;
-    expect(cell).toMatchObject({ ref: 'A3', type: 'number', value: 0, hasFormula: true, formula: 'SUM(A2:B2)' });
+    expect(cell).toMatchObject({
+      ref: 'A3',
+      type: 'number',
+      value: 0,
+      hasFormula: true,
+      formula: 'SUM(A2:B2)',
+    });
     expect(sh.get(99, 1)).toBeUndefined();
   });
 
@@ -188,19 +233,31 @@ describe('own XLSX reader', () => {
   });
 
   it('sorts out-of-order cells and keeps the last duplicate', () => {
-    const s = parseSheetXml('x', `<worksheet><sheetData><row r="2"><c r="B2"><v>2</v></c></row><row r="1"><c r="C1"><v>3</v></c><c r="A1"><v>1</v></c><c r="A1"><v>9</v></c></row></sheetData></worksheet>`, []);
+    const s = parseSheetXml(
+      'x',
+      `<worksheet><sheetData><row r="2"><c r="B2"><v>2</v></c></row><row r="1"><c r="C1"><v>3</v></c><c r="A1"><v>1</v></c><c r="A1"><v>9</v></c></row></sheetData></worksheet>`,
+      [],
+    );
     expect(s.rowColumns(1)).toEqual([1, 3]);
     expect(s.number(1, 1)).toBe(9);
     expect(s.number(2, 2)).toBe(2);
     const empty = parseSheetXml('e', '<worksheet><sheetData/></worksheet>', []);
     expect(empty.cellCount).toBe(0);
-    const other = parseSheetXml('o', '<worksheet><sheetData><row r="1"><c r="A1"><extLst><ext/></extLst><v>5</v></c><c r="B1" t="inlineStr"><is/></c></row></sheetData></worksheet>', []);
+    const other = parseSheetXml(
+      'o',
+      '<worksheet><sheetData><row r="1"><c r="A1"><extLst><ext/></extLst><v>5</v></c><c r="B1" t="inlineStr"><is/></c></row></sheetData></worksheet>',
+      [],
+    );
     expect(other.number(1, 1)).toBe(5);
     expect(other.string(1, 2)).toBe('');
   });
 
   it('supports the 1904 date system flag and stored (uncompressed) entries', () => {
-    const b = buildXlsx({ date1904: true, stored: true, sheets: [{ name: 'S', rows: row(1, c.n('A1', 1)) }] });
+    const b = buildXlsx({
+      date1904: true,
+      stored: true,
+      sheets: [{ name: 'S', rows: row(1, c.n('A1', 1)) }],
+    });
     const w = openWorkbook(b);
     expect(w.date1904).toBe(true);
     expect(w.sheet('S').number(1, 1)).toBe(1);
@@ -229,7 +286,9 @@ describe('own reader vs ExcelJS-written workbooks', () => {
     ws.getCell('C2').value = { formula: 'B2-B2', result: 0 };
     ws.getCell('D2').value = { formula: 'NA()', result: { error: '#N/A' } };
     ws.getCell('E2').value = new Date(Date.UTC(2026, 10, 16, 6, 0));
-    ws.getCell('F2').value = { richText: [{ text: 'rich ' }, { text: 'text', font: { bold: true } }] };
+    ws.getCell('F2').value = {
+      richText: [{ text: 'rich ' }, { text: 'text', font: { bold: true } }],
+    };
     ws.getCell('G2').value = true;
     ws.mergeCells('A4:C4');
     const hidden = wb.addWorksheet('Secret', { state: 'hidden' });

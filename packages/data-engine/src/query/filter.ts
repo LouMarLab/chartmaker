@@ -4,19 +4,9 @@
  *
  * @packageDocumentation
  */
-import type {
-  FilterClause,
-  IsoWeekKey,
-  Scalar,
-  WeekRangeClause,
-} from '@chartmaker/contracts';
+import type { FilterClause, IsoWeekKey, Scalar, WeekRangeClause } from '@chartmaker/contracts';
 import { isoDateToSerial } from '../calendar/excel-serial';
-import {
-  addWeeks,
-  parseIsoWeekKey,
-  weekKeyOfSerial,
-  weekQuarter,
-} from '../calendar/iso-week';
+import { addWeeks, parseIsoWeekKey, weekKeyOfSerial, weekQuarter } from '../calendar/iso-week';
 import type { CatColumn, Column } from '../store/column';
 import { flagSet, resolveField, severityRanks, type QueryEnv, type QuerySource } from './fields';
 
@@ -236,7 +226,10 @@ function compileClause(
         return parseIsoWeekKey(anchor) ? anchor : null;
       });
       if (!range) {
-        if (c.preset !== 'all') out.warnings.push(`week preset ${c.preset} has no anchor week on ${source.store.datasetId}`);
+        if (c.preset !== 'all')
+          out.warnings.push(
+            `week preset ${c.preset} has no anchor week on ${source.store.datasetId}`,
+          );
         return null;
       }
       const get = weekGetter(rf.column);
@@ -325,7 +318,11 @@ function compileClause(
       const test = (v: Scalar): boolean => {
         if (v === null) return false;
         const s = String(v).toLowerCase();
-        return mode === 'equals' ? s === needle : mode === 'startsWith' ? s.startsWith(needle) : s.includes(needle);
+        return mode === 'equals'
+          ? s === needle
+          : mode === 'startsWith'
+            ? s.startsWith(needle)
+            : s.includes(needle);
       };
       const col = rf.column;
       if (col.kind === 'cat') {

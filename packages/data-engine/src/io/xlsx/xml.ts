@@ -106,7 +106,12 @@ export function* elements(
     }
     const ce = xml.indexOf(close, gt);
     const innerEnd = ce < 0 ? to : ce;
-    yield { tag, inner: xml.slice(gt + 1, innerEnd), start: i, end: ce < 0 ? to : ce + close.length };
+    yield {
+      tag,
+      inner: xml.slice(gt + 1, innerEnd),
+      start: i,
+      end: ce < 0 ? to : ce + close.length,
+    };
     p = ce < 0 ? to : ce + close.length;
   }
 }

@@ -31,7 +31,8 @@ function cellValue(sheet: SheetData, r: number, c: number): number | string | nu
 /** `true` when a sheet looks like the Review (title cell mentions data confidence / its header rows exist). */
 export function looksLikeReview(sheet: SheetData): boolean {
   for (let r = 1; r <= Math.min(sheet.maxRow, 60); r++) {
-    if (norm(sheet.text(r, 1)) === 'sheet' && norm(sheet.text(r, 2)) === 'team / workstream') return true;
+    if (norm(sheet.text(r, 1)) === 'sheet' && norm(sheet.text(r, 2)) === 'team / workstream')
+      return true;
   }
   return false;
 }
@@ -44,7 +45,8 @@ export function parseReviewSheet(sheet: SheetData, ctx: ParseContext): ReviewShe
 
   for (let r = 1; r <= sheet.maxRow; r++) {
     for (const t of TABLE_HEADERS) {
-      if (norm(sheet.text(r, t.col)) !== t.first || norm(sheet.text(r, t.col + 1)) !== t.second) continue;
+      if (norm(sheet.text(r, t.col)) !== t.first || norm(sheet.text(r, t.col + 1)) !== t.second)
+        continue;
       if (tables[t.name]) continue;
       // header cells: contiguous from t.col
       const headers: { col: number; text: string }[] = [];

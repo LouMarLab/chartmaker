@@ -58,7 +58,10 @@ export function pvaSlotAudit(
     if (!m) continue;
     let s = m.get(r.sourceProject);
     if (!s) {
-      s = { p: new Array<CellKind>(slots + 1).fill('blank'), a: new Array<CellKind>(slots + 1).fill('blank') };
+      s = {
+        p: new Array<CellKind>(slots + 1).fill('blank'),
+        a: new Array<CellKind>(slots + 1).fill('blank'),
+      };
       m.set(r.sourceProject, s);
     }
     const slot = mode === 'workbook' ? r.position : r.reportIndex;

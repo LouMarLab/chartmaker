@@ -1,8 +1,19 @@
 /**
  * Deterministic synthetic datasets for query-engine tests and benchmarks (no Math.random).
  */
-import type { CellKind, DatasetBundle, DimTeam, FactHistory, FactWeekly } from '@chartmaker/contracts';
-import { addWeeks, buildDimWeek, defaultReportCalendar, weekMondaySerial } from '../../src/calendar/index';
+import type {
+  CellKind,
+  DatasetBundle,
+  DimTeam,
+  FactHistory,
+  FactWeekly,
+} from '@chartmaker/contracts';
+import {
+  addWeeks,
+  buildDimWeek,
+  defaultReportCalendar,
+  weekMondaySerial,
+} from '../../src/calendar/index';
 import { TeamMasterBuilder } from '../../src/model/dims';
 
 /** Mulberry32 PRNG. */
@@ -20,7 +31,8 @@ export function prng(seed: number): () => number {
 export const TEAMS = ['612', '613', '615', '631', '632', '641', '651', '671', '693', '711'];
 export const HULLS = ['S036', 'S037', 'S040', 'S041', 'S042'];
 
-const kind = (v: number | null): CellKind => (v === null ? 'blank' : v === 0 ? 'zero' : v < 0 ? 'negative' : 'number');
+const kind = (v: number | null): CellKind =>
+  v === null ? 'blank' : v === 0 ? 'zero' : v < 0 ? 'negative' : 'number';
 
 /** `n` fact_weekly rows over 52 reports, 10 teams and 5 hulls (some blanks, zeros and negatives). */
 export function weeklyRows(n: number, datasetId = 'ds-a', seed = 1): FactWeekly[] {
@@ -56,7 +68,11 @@ export function weeklyRows(n: number, datasetId = 'ds-a', seed = 1): FactWeekly[
       rawPlanned: kind(planned),
       rawActual: kind(actual),
       isLabelPositionMismatch: false,
-      sourceRef: { fileName: 'synthetic.xlsx', sheet: `${team.slice(0, 2)}0`, range: `D${i + 2}:D${i + 3}` },
+      sourceRef: {
+        fileName: 'synthetic.xlsx',
+        sheet: `${team.slice(0, 2)}0`,
+        range: `D${i + 2}:D${i + 3}`,
+      },
     });
   }
   return rows;
@@ -88,7 +104,12 @@ export function historyRows(n: number, datasetId = 'ds-h', seed = 7): FactHistor
       isAfterDataDate: false,
       isDepartmentCode: false,
       isSixHundreds: team.startsWith('6'),
-      sourceRef: { fileName: 'hist.xlsx', sheet: 'Query3', range: `A${i + 2}:H${i + 2}`, row: i + 2 },
+      sourceRef: {
+        fileName: 'hist.xlsx',
+        sheet: 'Query3',
+        range: `A${i + 2}:H${i + 2}`,
+        row: i + 2,
+      },
     });
   }
   return out;
@@ -102,7 +123,11 @@ export function teamsFor(rows: FactWeekly[]): DimTeam[] {
 }
 
 /** A minimal bundle around synthetic weekly rows. */
-export function weeklyBundle(rows: FactWeekly[], id = rows[0]?.datasetId ?? 'ds-a', dataDate?: string): DatasetBundle {
+export function weeklyBundle(
+  rows: FactWeekly[],
+  id = rows[0]?.datasetId ?? 'ds-a',
+  dataDate?: string,
+): DatasetBundle {
   const meta: DatasetBundle['meta'] = {
     id,
     name: id,
@@ -110,7 +135,13 @@ export function weeklyBundle(rows: FactWeekly[], id = rows[0]?.datasetId ?? 'ds-
     fileName: `${id}.xlsx`,
     uploadedAt: '2026-11-30T00:00:00Z',
     rowCounts: { fact_weekly: rows.length },
-    detection: { kind: 'pva-workbook', rule: 'synthetic', confidence: 1, matchedSheets: [], matchedHeaders: [] },
+    detection: {
+      kind: 'pva-workbook',
+      rule: 'synthetic',
+      confidence: 1,
+      matchedSheets: [],
+      matchedHeaders: [],
+    },
   };
   if (dataDate) meta.dataDate = dataDate;
   return {
@@ -119,10 +150,20 @@ export function weeklyBundle(rows: FactWeekly[], id = rows[0]?.datasetId ?? 'ds-
       fact_weekly: rows,
       dim_team: teamsFor(rows),
       dim_project: [],
-      dim_week: buildDimWeek(rows.flatMap((r) => r.isoWeeksCovered), defaultReportCalendar()),
+      dim_week: buildDimWeek(
+        rows.flatMap((r) => r.isoWeeksCovered),
+        defaultReportCalendar(),
+      ),
     },
     structure: {},
-    report: { fileName: `${id}.xlsx`, status: 'ok', sheets: [], items: [], warnings: [], rowCounts: {} },
+    report: {
+      fileName: `${id}.xlsx`,
+      status: 'ok',
+      sheets: [],
+      items: [],
+      warnings: [],
+      rowCounts: {},
+    },
   };
 }
 
@@ -130,6 +171,11 @@ export function weeklyBundle(rows: FactWeekly[], id = rows[0]?.datasetId ?? 'ds-
 export function historyBundle(rows: FactHistory[], id = 'ds-h'): DatasetBundle {
   const b = weeklyBundle([], id);
   b.meta.kind = 'p6-history';
-  b.tables = { fact_history: rows, dim_team: [], dim_project: [], dim_week: buildDimWeek(rows.map((r) => r.isoWeek)) };
+  b.tables = {
+    fact_history: rows,
+    dim_team: [],
+    dim_project: [],
+    dim_week: buildDimWeek(rows.map((r) => r.isoWeek)),
+  };
   return b;
 }

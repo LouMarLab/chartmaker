@@ -47,7 +47,13 @@ export function detectWorkbook(wb: WorkbookReader): Detection {
   const worksheets = wb.sheets.filter((s) => s.kind === 'worksheet').map((s) => s.name);
   const tables = wb.tables();
   const tableNames = tables.map((t) => t.name);
-  const det: Detection = { kind: null, evidence: null, teamSheets: [], assignments: [], history: [] };
+  const det: Detection = {
+    kind: null,
+    evidence: null,
+    teamSheets: [],
+    assignments: [],
+    history: [],
+  };
   const matchedHeaders: string[] = [];
 
   for (const name of worksheets) {
@@ -78,13 +84,20 @@ export function detectWorkbook(wb: WorkbookReader): Detection {
     }
   }
   const has = (n: string): boolean => names.includes(n);
-  const rebalancingSheets = has('Inputs') && (has('600 Rebalance') || (has('Results') && has('Trades')));
+  const rebalancingSheets =
+    has('Inputs') && (has('600 Rebalance') || (has('Results') && has('Trades')));
   if (rebalancingSheets) {
     const head = wb.sheetHead('Inputs', 60);
     if (looksLikeInputs(head)) det.inputsSheet = 'Inputs';
   }
 
-  const candidates: { kind: DatasetKind; confidence: number; rule: string; sheets: string[]; notes?: string[] }[] = [];
+  const candidates: {
+    kind: DatasetKind;
+    confidence: number;
+    rule: string;
+    sheets: string[];
+    notes?: string[];
+  }[] = [];
   if (det.inputsSheet) {
     const sheets = ['Inputs', ...['600 Rebalance', 'Results', 'Trades'].filter(has)];
     const p6 = det.assignments.length + det.history.length;
@@ -92,7 +105,11 @@ export function detectWorkbook(wb: WorkbookReader): Detection {
       kind: 'rebalancing-workbook',
       confidence: p6 > 0 ? 1 : 0.8,
       rule: 'sheets:Inputs+600 Rebalance|Results+Trades',
-      sheets: [...sheets, ...det.assignments.map((x) => x.sheet), ...det.history.map((x) => x.sheet)],
+      sheets: [
+        ...sheets,
+        ...det.assignments.map((x) => x.sheet),
+        ...det.history.map((x) => x.sheet),
+      ],
       ...(p6 === 0 ? { notes: ['no embedded P6 tables found'] } : {}),
     });
   }
@@ -100,7 +117,9 @@ export function detectWorkbook(wb: WorkbookReader): Detection {
     candidates.push({
       kind: 'pva-workbook',
       confidence: det.psr ? 1 : 0.6,
-      rule: det.psr ? 'sheets:6x0/700 with Week 1 + PSR header' : 'sheets:6x0/700 with Week 1 (no PSR sheet)',
+      rule: det.psr
+        ? 'sheets:6x0/700 with Week 1 + PSR header'
+        : 'sheets:6x0/700 with Week 1 (no PSR sheet)',
       sheets: [...det.teamSheets, ...(det.psr ? [det.psr.sheet] : [])],
       ...(det.psr ? {} : { notes: ['no PSR sheet: the built-in report calendar is used'] }),
     });
@@ -136,7 +155,13 @@ export function detectWorkbook(wb: WorkbookReader): Detection {
     return det;
   }
   // Priority: rebalancing > pva > psr > p6 (P6 files may legitimately yield two datasets).
-  const order: DatasetKind[] = ['rebalancing-workbook', 'pva-workbook', 'psr-raw', 'p6-assignments', 'p6-history'];
+  const order: DatasetKind[] = [
+    'rebalancing-workbook',
+    'pva-workbook',
+    'psr-raw',
+    'p6-assignments',
+    'p6-history',
+  ];
   candidates.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   const top = candidates[0]!;
   det.kind = top.kind;

@@ -59,7 +59,8 @@ export class ZipArchive {
         break;
       }
     }
-    if (eocd < 0) throw new ZipFormatError('no ZIP end-of-central-directory record (not an XLSX file)');
+    if (eocd < 0)
+      throw new ZipFormatError('no ZIP end-of-central-directory record (not an XLSX file)');
     const total = this.u16(eocd + 10);
     const cdOffset = this.u32(eocd + 16);
     if (total === 0xffff || cdOffset === 0xffffffff) {

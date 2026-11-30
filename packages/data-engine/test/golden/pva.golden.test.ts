@@ -4,7 +4,13 @@
  * when sample-data/ is absent; the synthetic twin is test/fixtures.test.ts.
  */
 import { describe, expect, it } from 'vitest';
-import type { CellKind, FactPsr, FactWeekly } from '@chartmaker/contracts';
+import type {
+  CellKind,
+  DatasetBundle,
+  FactPsr,
+  FactWeekly,
+  PvaWorkbookStructure,
+} from '@chartmaker/contracts';
 import { golden, goldenAvailable, loadGolden, SKIP_MESSAGE } from '../support/golden';
 import { pvaSlotAudit } from '../../src/pva/audit';
 
@@ -16,28 +22,40 @@ interface TeamSheetGolden {
   block_header_rows: number[];
   all_tables_header_row: number;
   week_columns: string;
-  week_label_traps: { header_row: number; title: string; missing_labels: number[]; cells: string }[];
+  week_label_traps: {
+    header_row: number;
+    title: string;
+    missing_labels: number[];
+    cells: string;
+  }[];
   scode_cell_kinds: { Planned: Record<string, number>; Actual: Record<string, number> };
   block_total_hardcoded_cells: string[];
 }
 
-const KIND_MAP: Record<string, CellKind> = { zero: 'zero', pos: 'number', blank: 'blank', neg: 'negative', na: 'na' };
+const KIND_MAP: Record<string, CellKind> = {
+  zero: 'zero',
+  pos: 'number',
+  blank: 'blank',
+  neg: 'negative',
+  na: 'na',
+};
 
 describe.skipIf(!available)(`PvA workbook golden${available ? '' : ` – ${SKIP_MESSAGE}`}`, () => {
-  const g = loadGolden('pva');
-  const pva = g.pva!.bundle;
-  const rows = pva.tables.fact_weekly!;
-  const psr = pva.tables.fact_psr!;
-  const structure = pva.structure.pva!;
+  // describe bodies run during collection even when skipped: keep top-level access null-safe
+  const g = available ? loadGolden('pva') : null;
+  const pva = g?.pva?.bundle as DatasetBundle;
+  const rows = pva?.tables.fact_weekly as FactWeekly[];
+  const psr = pva?.tables.fact_psr as FactPsr[];
+  const structure = pva?.structure.pva as PvaWorkbookStructure;
   const teamGolden = golden<Record<string, TeamSheetGolden>>('pva-team-sheets.json');
 
   it('detects the workbook and its ten team sheets', () => {
     expect(pva.meta.kind).toBe('pva-workbook');
     expect(pva.meta.detection.confidence).toBe(1);
     expect(pva.meta.detection.tableNames).toContain('RawData');
-    expect(pva.report.sheets.filter((s) => s.role === 'pva-team-sheet').map((s) => s.sheet)).toEqual([
-      '610', '620', '630', '640', '650', '660', '670', '680', '690', '700',
-    ]);
+    expect(
+      pva.report.sheets.filter((s) => s.role === 'pva-team-sheet').map((s) => s.sheet),
+    ).toEqual(['610', '620', '630', '640', '650', '660', '670', '680', '690', '700']);
     expect(pva.meta.reportWeekRange).toEqual({ first: 1, last: 45 });
     expect(pva.meta.isoWeekRange).toEqual({ first: '2025-W52', last: '2026-W45' });
     expect(pva.meta.dataDate).toBe('2026-11-08');
@@ -48,7 +66,10 @@ describe.skipIf(!available)(`PvA workbook golden${available ? '' : ` – ${SKIP_
       const blocks = structure.blocks.filter((b) => b.sheet === sheet);
       const subs = blocks.filter((b) => !b.isAllTables);
       expect(subs.length, sheet).toBe(tg.sub_team_blocks);
-      expect(subs.map((b) => Number(b.sourceRef.range!.match(/^B(\d+)/)![1])), sheet).toEqual(tg.block_header_rows);
+      expect(
+        subs.map((b) => Number(b.sourceRef.range!.match(/^B(\d+)/)![1])),
+        sheet,
+      ).toEqual(tg.block_header_rows);
       const all = blocks.filter((b) => b.isAllTables);
       expect(all.length).toBe(1);
       expect(Number(all[0]!.sourceRef.range!.match(/^B(\d+)/)![1])).toBe(tg.all_tables_header_row);
@@ -77,15 +98,34 @@ describe.skipIf(!available)(`PvA workbook golden${available ? '' : ` – ${SKIP_
       }
       const sheetRows = rows.filter((r) => r.teamSheet === sheet);
       expect(sheetRows.some((r) => r.reportIndex === 42 || r.reportIndex === 43)).toBe(false);
-      expect(sheetRows.filter((r) => r.position === 42).every((r) => r.reportIndex === 44 && r.isLabelPositionMismatch)).toBe(true);
-      expect(pva.report.warnings.some((w) => w.code === 'report-weeks-missing' && w.message.includes(`Sheet ${sheet}: report weeks 42, 43`))).toBe(true);
+      expect(
+        sheetRows
+          .filter((r) => r.position === 42)
+          .every((r) => r.reportIndex === 44 && r.isLabelPositionMismatch),
+      ).toBe(true);
+      expect(
+        pva.report.warnings.some(
+          (w) =>
+            w.code === 'report-weeks-missing' &&
+            w.message.includes(`Sheet ${sheet}: report weeks 42, 43`),
+        ),
+      ).toBe(true);
     }
     for (const sheet of ['630', '640', '650', '660', '670', '680', '690', '700']) {
-      expect(rows.filter((r) => r.teamSheet === sheet).every((r) => r.reportIndex === r.position)).toBe(true);
+      expect(
+        rows.filter((r) => r.teamSheet === sheet).every((r) => r.reportIndex === r.position),
+      ).toBe(true);
     }
     // 610 E9 example: 612, S037, week 2 → Planned 10, Actual 11
     const e9 = rows.find((r) => r.teamSheet === '610' && r.sourceRef.range === 'E9:E10')!;
-    expect(e9).toMatchObject({ team: '612', hull: 'S037', reportIndex: 2, planned: 10, actual: 11, isoWeek: '2026-W02' });
+    expect(e9).toMatchObject({
+      team: '612',
+      hull: 'S037',
+      reportIndex: 2,
+      planned: 10,
+      actual: 11,
+      isoWeek: '2026-W02',
+    });
   });
 
   it('classifies every S-code slot exactly as the census (blank/0/>0/<0 per sheet)', () => {
@@ -98,32 +138,55 @@ describe.skipIf(!available)(`PvA workbook golden${available ? '' : ` – ${SKIP_
           expected[kind] = (expected[kind] ?? 0) + n;
         }
       }
-      for (const [k, n] of Object.entries(expected)) expect(summary.cellKindCounts?.[k as CellKind], `${sheet} ${k}`).toBe(n);
+      for (const [k, n] of Object.entries(expected))
+        expect(summary.cellKindCounts?.[k as CellKind], `${sheet} ${k}`).toBe(n);
       expect(summary.cellKindCounts?.na ?? 0).toBe(0);
       expect(summary.cellKindCounts?.['value-error'] ?? 0).toBe(0);
       expect(summary.cellKindCounts?.text ?? 0).toBe(0);
     }
     // sheet 700: no Actuals at all
-    expect(rows.filter((r) => r.teamSheet === '700').every((r) => r.rawActual === 'blank')).toBe(true);
-    expect(pva.report.warnings.some((w) => w.code === 'no-actuals' && w.message.includes('700'))).toBe(true);
+    expect(rows.filter((r) => r.teamSheet === '700').every((r) => r.rawActual === 'blank')).toBe(
+      true,
+    );
+    expect(
+      pva.report.warnings.some((w) => w.code === 'no-actuals' && w.message.includes('700')),
+    ).toBe(true);
   });
 
   it('records #N/A totals, the 9 broken #VALUE! KPI cells and hard-coded total cells', () => {
     const kpi = structure.kpiCells;
     expect(kpi.filter((k) => k.kind === 'value-error').map((k) => `${k.sheet}!${k.cell}`)).toEqual([
-      '610!BH9', '620!BH9', '630!BJ9', '640!BJ9', '650!BJ9', '660!BJ9', '670!BJ9', '680!BJ9', '690!BJ9',
+      '610!BH9',
+      '620!BH9',
+      '630!BJ9',
+      '640!BJ9',
+      '650!BJ9',
+      '660!BJ9',
+      '670!BJ9',
+      '680!BJ9',
+      '690!BJ9',
     ]);
-    expect(kpi.every((k) => k.kind !== 'value-error' || /SUMPRODUCT/.test(k.formula ?? ''))).toBe(true);
+    expect(kpi.every((k) => k.kind !== 'value-error' || /SUMPRODUCT/.test(k.formula ?? ''))).toBe(
+      true,
+    );
     expect(kpi.find((k) => k.sheet === '700')?.kind).toBe('text');
     // #N/A only in total rows: 610 has 56/56 in block totals
-    const t610 = structure.blocks.filter((b) => b.sheet === '610' && !b.isAllTables).flatMap((b) => b.reportedRows);
-    const na = (m: string) => t610.filter((r) => r.measure === m).reduce((n, r) => n + Object.values(r.kindsByReport).filter((k) => k === 'na').length, 0);
+    const t610 = structure.blocks
+      .filter((b) => b.sheet === '610' && !b.isAllTables)
+      .flatMap((b) => b.reportedRows);
+    const na = (m: string) =>
+      t610
+        .filter((r) => r.measure === m)
+        .reduce((n, r) => n + Object.values(r.kindsByReport).filter((k) => k === 'na').length, 0);
     expect(na('planned')).toBe(56);
     expect(na('actual')).toBe(56);
     const allTables610 = structure.blocks.find((b) => b.sheet === '610' && b.isAllTables)!;
-    for (const r of allTables610.reportedRows) expect(Object.values(r.kindsByReport).filter((k) => k === 'na')).toHaveLength(7);
+    for (const r of allTables610.reportedRows)
+      expect(Object.values(r.kindsByReport).filter((k) => k === 'na')).toHaveLength(7);
     for (const [sheet, tg] of Object.entries(teamGolden)) {
-      const w = pva.report.warnings.find((x) => x.code === 'hardcoded-total' && x.message.startsWith(`Sheet ${sheet}:`));
+      const w = pva.report.warnings.find(
+        (x) => x.code === 'hardcoded-total' && x.message.startsWith(`Sheet ${sheet}:`),
+      );
       expect(w?.count ?? 0, sheet).toBe(tg.block_total_hardcoded_cells.length);
     }
   });
@@ -138,7 +201,9 @@ describe.skipIf(!available)(`PvA workbook golden${available ? '' : ` – ${SKIP_
           const sum = bRows
             .filter((r) => r.reportIndex === Number(idx))
             .reduce((s, r) => s + ((rr.measure === 'planned' ? r.planned : r.actual) ?? 0), 0);
-          expect(Math.abs(sum - v), `${b.sheet} ${b.title} ${rr.label} ${idx}`).toBeLessThanOrEqual(0.5);
+          expect(Math.abs(sum - v), `${b.sheet} ${b.title} ${rr.label} ${idx}`).toBeLessThanOrEqual(
+            0.5,
+          );
           checked++;
         }
       }
@@ -156,7 +221,12 @@ describe.skipIf(!available)(`PvA workbook golden${available ? '' : ` – ${SKIP_
       else idx.set(k, [p]);
     }
     const stats = { pMatch: 0, pMis: 0, aMatch: 0, aMis: 0 };
-    const check = (r: FactWeekly, v: number | null, field: 'periodProgress' | 'periodActual', which: 'p' | 'a'): void => {
+    const check = (
+      r: FactWeekly,
+      v: number | null,
+      field: 'periodProgress' | 'periodActual',
+      which: 'p' | 'a',
+    ): void => {
       if (v === null) return;
       const cands = idx.get(`${r.reportIndex}|${r.sourceProject}|${r.team}`) ?? [];
       if (cands.length === 0) return;
@@ -190,19 +260,36 @@ describe.skipIf(!available)(`PvA workbook golden${available ? '' : ` – ${SKIP_
 
   it('audits 16,120 pair slots / 0 / 0 / 0 in the workbook-compatible positional view', () => {
     const wb = pvaSlotAudit(rows, structure.blocks, { mode: 'workbook' });
-    expect(wb).toMatchObject({ workstreams: 62, pairSlots: 16120, oneSidedBlanks: 0, internalGaps: 0, nonNumeric: 0, nonblankSlots: 11065 });
+    expect(wb).toMatchObject({
+      workstreams: 62,
+      pairSlots: 16120,
+      oneSidedBlanks: 0,
+      internalGaps: 0,
+      nonNumeric: 0,
+      nonblankSlots: 11065,
+    });
     const rep = pvaSlotAudit(rows, structure.blocks, { mode: 'report' });
-    const g2 = golden<{ slot_audit_report_mode: { internal_gaps: number; internal_gap_workstreams: string[] } }>('pva-review.json');
+    const g2 = golden<{
+      slot_audit_report_mode: { internal_gaps: number; internal_gap_workstreams: string[] };
+    }>('pva-review.json');
     expect(rep.internalGaps).toBe(g2.slot_audit_report_mode.internal_gaps);
-    expect(rep.internalGapWorkstreams.length).toBe(g2.slot_audit_report_mode.internal_gap_workstreams.length);
+    expect(rep.internalGapWorkstreams.length).toBe(
+      g2.slot_audit_report_mode.internal_gap_workstreams.length,
+    );
   });
 
   it('reads the workbook Review: 62 ratings with the documented distribution and every table', () => {
     const rv = structure.reviewSheet!;
     const counts: Record<string, number> = {};
     for (const r of rv.ratings) counts[r.rating] = (counts[r.rating] ?? 0) + 1;
-    expect(counts).toEqual(golden<{ rating_counts: Record<string, number> }>('pva-review.json').rating_counts);
-    expect(rv.ratings.find((r) => r.workstream.startsWith('612'))).toMatchObject({ sheet: '610', rating: 'Review', cell: 'G37' });
+    expect(counts).toEqual(
+      golden<{ rating_counts: Record<string, number> }>('pva-review.json').rating_counts,
+    );
+    expect(rv.ratings.find((r) => r.workstream.startsWith('612'))).toMatchObject({
+      sheet: '610',
+      rating: 'Review',
+      cell: 'G37',
+    });
     expect(Object.fromEntries(Object.entries(rv.tables!).map(([k, v]) => [k, v.length]))).toEqual({
       sheets: 9,
       scodes: 5,
@@ -214,7 +301,17 @@ describe.skipIf(!available)(`PvA workbook golden${available ? '' : ` – ${SKIP_
   });
 
   it('builds the report calendar (45 entries) exactly as pva-calendar.json', () => {
-    const cal = golden<{ calendar: { report_index: number; report_week_label: string; iso_weeks: string[]; report_date: string; ships_in_long_table: string[]; code_rows: number; recovered_rows: number }[] }>('pva-calendar.json').calendar;
+    const cal = golden<{
+      calendar: {
+        report_index: number;
+        report_week_label: string;
+        iso_weeks: string[];
+        report_date: string;
+        ships_in_long_table: string[];
+        code_rows: number;
+        recovered_rows: number;
+      }[];
+    }>('pva-calendar.json').calendar;
     expect(structure.reportCalendar).toHaveLength(45);
     structure.reportCalendar.forEach((e, i) => {
       const c = cal[i]!;
@@ -227,8 +324,16 @@ describe.skipIf(!available)(`PvA workbook golden${available ? '' : ` – ${SKIP_
       expect(e.recoveredRows).toBe(c.recovered_rows);
     });
     const w52 = pva.tables.dim_week.find((w) => w.key === '2025-W52')!;
-    expect(w52).toMatchObject({ reportIndex: 1, reportLabel: '2552 - 2601', reportDate: '2026-01-06' });
-    expect(rows.filter((r) => r.reportIndex === 1).every((r) => r.isoWeek === '2026-W01' && r.isoWeeksCovered.length === 2)).toBe(true);
+    expect(w52).toMatchObject({
+      reportIndex: 1,
+      reportLabel: '2552 - 2601',
+      reportDate: '2026-01-06',
+    });
+    expect(
+      rows
+        .filter((r) => r.reportIndex === 1)
+        .every((r) => r.isoWeek === '2026-W01' && r.isoWeeksCovered.length === 2),
+    ).toBe(true);
   });
 
   it('parses the PSR long table (34,108 rows) with levels, hierarchy keys and traps', () => {
@@ -248,7 +353,9 @@ describe.skipIf(!available)(`PvA workbook golden${available ? '' : ` – ${SKIP_
     expect(pva.report.warnings.find((w) => w.code === 'duplicate-key')?.count).toBe(14);
     // hierarchy keys: every Code/Group row's parent exists in the same report × ship
     const keys = new Set(psr.map((p) => `${p.reportIndex}|${p.ship}|${p.nodeKey}`));
-    const orphans = psr.filter((p) => p.parentKey !== null && !keys.has(`${p.reportIndex}|${p.ship}|${p.parentKey}`));
+    const orphans = psr.filter(
+      (p) => p.parentKey !== null && !keys.has(`${p.reportIndex}|${p.ship}|${p.parentKey}`),
+    );
     expect(orphans).toHaveLength(0);
     expect(new Set(psr.filter((p) => p.level === 'Category').map((p) => p.nodeKey))).toEqual(
       new Set(['C1', 'C3', 'C4', 'C6', 'C6D', 'C6I', 'C7', 'C8', 'C9']),
@@ -256,24 +363,57 @@ describe.skipIf(!available)(`PvA workbook golden${available ? '' : ` – ${SKIP_
   });
 
   it('builds the team master with name drift (PVA-25) and classes', () => {
-    const drift = pva.tables.dim_team.filter((t) => t.hasNameDrift).map((t) => t.code).sort();
-    expect(drift).toEqual(Object.keys(golden<{ name_drift_raw: Record<string, unknown> }>('pva-raw-checks.json').name_drift_raw).sort());
+    const drift = pva.tables.dim_team
+      .filter((t) => t.hasNameDrift)
+      .map((t) => t.code)
+      .sort();
+    expect(drift).toEqual(
+      Object.keys(
+        golden<{ name_drift_raw: Record<string, unknown> }>('pva-raw-checks.json').name_drift_raw,
+      ).sort(),
+    );
     const t = (c: string) => pva.tables.dim_team.find((x) => x.code === c)!;
-    expect(t('612')).toMatchObject({ name: 'General Services', family: '61', class: 'Direct', comparableForProductivity: true });
+    expect(t('612')).toMatchObject({
+      name: 'General Services',
+      family: '61',
+      class: 'Direct',
+      comparableForProductivity: true,
+    });
     expect(t('693')).toMatchObject({ class: 'Indirect', comparableForProductivity: false });
     expect(t('610')).toMatchObject({ isSupervisor: true, comparableForProductivity: false });
     expect(t('711')).toMatchObject({ class: 'Fixed price', family: '71' });
-    expect(pva.tables.dim_team).toHaveLength(golden<{ teams: unknown[] }>('pva-raw-checks.json').teams.length);
-    expect(pva.tables.dim_project.map((p) => p.key)).toEqual(['S035', 'S036', 'S037', 'S038', 'S040', 'S041', 'S042']);
-    expect(pva.tables.dim_project.find((p) => p.key === 'S040')!.name).toBe('CV3600 Aloha Class-L I');
+    expect(pva.tables.dim_team).toHaveLength(
+      golden<{ teams: unknown[] }>('pva-raw-checks.json').teams.length,
+    );
+    expect(pva.tables.dim_project.map((p) => p.key)).toEqual([
+      'S035',
+      'S036',
+      'S037',
+      'S038',
+      'S040',
+      'S041',
+      'S042',
+    ]);
+    expect(pva.tables.dim_project.find((p) => p.key === 'S040')!.name).toBe(
+      'CV3600 Aloha Class-L I',
+    );
   });
 
   it('reports skipped sheets with reasons and uncached cumulative formulas', () => {
     const skipped = pva.report.items.filter((i) => i.action === 'skipped' && i.scope === 'sheet');
-    expect(skipped.map((i) => i.reasonCode)).toEqual(expect.arrayContaining(['layout-only', 'charts-only', 'recomputed']));
-    const uncached = golden<{ formula_cells_without_cached_value: Record<string, number> }>('pva-cumulative-sheets.json').formula_cells_without_cached_value;
+    expect(skipped.map((i) => i.reasonCode)).toEqual(
+      expect.arrayContaining(['layout-only', 'charts-only', 'recomputed']),
+    );
+    const uncached = golden<{ formula_cells_without_cached_value: Record<string, number> }>(
+      'pva-cumulative-sheets.json',
+    ).formula_cells_without_cached_value;
     for (const [sheet, n] of Object.entries(uncached)) {
-      expect(pva.report.warnings.find((w) => w.code === 'uncached-formula' && w.message.startsWith(sheet))?.count, sheet).toBe(n);
+      expect(
+        pva.report.warnings.find(
+          (w) => w.code === 'uncached-formula' && w.message.startsWith(sheet),
+        )?.count,
+        sheet,
+      ).toBe(n);
     }
   });
 });

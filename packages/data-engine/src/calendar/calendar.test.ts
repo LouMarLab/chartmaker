@@ -152,17 +152,20 @@ describe('ISO weeks', () => {
 
   it('round-trips weeks (property)', () => {
     fc.assert(
-      fc.property(fc.integer({ min: Date.UTC(1990, 0, 1) / 864e5, max: Date.UTC(2100, 0, 1) / 864e5 }), (day) => {
-        const ms = day * 864e5;
-        const { isoYear, week } = isoWeekOfUtcMs(ms);
-        const key = isoWeekKey(isoYear, week);
-        expect(parseIsoWeekKey(key)).toEqual({ isoYear, week });
-        const monday = isoDateToUtcMs(weekMonday(key));
-        expect(ms - monday).toBeGreaterThanOrEqual(0);
-        expect(ms - monday).toBeLessThan(7 * 864e5);
-        expect(addWeeks(addWeeks(key, 7), -7)).toBe(key);
-        expect(weeksBetween(key, addWeeks(key, 60))).toBe(60);
-      }),
+      fc.property(
+        fc.integer({ min: Date.UTC(1990, 0, 1) / 864e5, max: Date.UTC(2100, 0, 1) / 864e5 }),
+        (day) => {
+          const ms = day * 864e5;
+          const { isoYear, week } = isoWeekOfUtcMs(ms);
+          const key = isoWeekKey(isoYear, week);
+          expect(parseIsoWeekKey(key)).toEqual({ isoYear, week });
+          const monday = isoDateToUtcMs(weekMonday(key));
+          expect(ms - monday).toBeGreaterThanOrEqual(0);
+          expect(ms - monday).toBeLessThan(7 * 864e5);
+          expect(addWeeks(addWeeks(key, 7), -7)).toBe(key);
+          expect(weeksBetween(key, addWeeks(key, 60))).toBe(60);
+        },
+      ),
     );
   });
 });
@@ -197,8 +200,20 @@ describe('report calendar', () => {
     const ref = { fileName: 'x', sheet: 'y' };
     const cal = new ReportCalendar(
       [
-        { reportIndex: 3, reportWeekLabel: '2603', isoWeeks: ['2026-W03'], reportDate: '2026-01-20', sourceRef: ref },
-        { reportIndex: 6, reportWeekLabel: '2606', isoWeeks: ['2026-W06'], reportDate: null, sourceRef: ref },
+        {
+          reportIndex: 3,
+          reportWeekLabel: '2603',
+          isoWeeks: ['2026-W03'],
+          reportDate: '2026-01-20',
+          sourceRef: ref,
+        },
+        {
+          reportIndex: 6,
+          reportWeekLabel: '2606',
+          isoWeeks: ['2026-W06'],
+          reportDate: null,
+          sourceRef: ref,
+        },
       ],
       'side-table',
     );
@@ -216,7 +231,14 @@ describe('report calendar', () => {
     expect(rows[0]!.reportIndex).toBeUndefined();
     expect(rows[1]!.reportIndex).toBe(1);
     expect(rows[2]!.reportLabel).toBe('2552 - 2601');
-    expect(rows[3]).toMatchObject({ isoYear: 2026, isoWeek: 2, monday: '2026-01-05', sunday: '2026-01-11', quarterKey: '2026-Q1', monthKey: '2026-01' });
+    expect(rows[3]).toMatchObject({
+      isoYear: 2026,
+      isoWeek: 2,
+      monday: '2026-01-05',
+      sunday: '2026-01-11',
+      quarterKey: '2026-Q1',
+      monthKey: '2026-01',
+    });
     expect(buildDimWeek([])).toEqual([]);
     expect(() => dimWeekRow('x')).toThrow();
   });

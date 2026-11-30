@@ -88,7 +88,8 @@ export function collectTransferables(value: unknown, depth = 5): ArrayBuffer[] {
 }
 
 function transfersOf(value: unknown, auto: boolean): Transferable[] {
-  if (value !== null && typeof value === 'object' && explicit.has(value)) return explicit.get(value)!;
+  if (value !== null && typeof value === 'object' && explicit.has(value))
+    return explicit.get(value)!;
   return auto ? collectTransferables(value) : [];
 }
 
@@ -104,7 +105,11 @@ function isResponse(d: unknown): d is RpcResponse {
  * Serves `impl` on `endpoint`: every request calls `impl[method](...args)` (sync or async) and posts the
  * result or the error back. Returns a function that stops serving.
  */
-export function exposeApi<T extends object>(endpoint: MessageEndpoint, impl: T, opts: RpcOptions = {}): () => void {
+export function exposeApi<T extends object>(
+  endpoint: MessageEndpoint,
+  impl: T,
+  opts: RpcOptions = {},
+): () => void {
   const auto = opts.autoTransfer ?? true;
   const listener = (ev: MessageEvent): void => {
     const req = ev.data;
@@ -123,7 +128,12 @@ export function exposeApi<T extends object>(endpoint: MessageEndpoint, impl: T, 
     };
     const fn = (impl as Record<string, unknown>)[req.method];
     if (typeof fn !== 'function') {
-      reply({ __cmRpc: 1, id: req.id, ok: false, error: { name: 'TypeError', message: `unknown method ${req.method}` } });
+      reply({
+        __cmRpc: 1,
+        id: req.id,
+        ok: false,
+        error: { name: 'TypeError', message: `unknown method ${req.method}` },
+      });
       return;
     }
     Promise.resolve()
@@ -163,7 +173,10 @@ export function createClient<T extends object>(
 ): Remote<T> & { dispose(): void } {
   const auto = opts.autoTransfer ?? true;
   let next = 1;
-  const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: unknown) => void }>();
+  const pending = new Map<
+    number,
+    { resolve: (v: unknown) => void; reject: (e: unknown) => void }
+  >();
   const listener = (ev: MessageEvent): void => {
     const res = ev.data;
     if (!isResponse(res)) return;
@@ -171,13 +184,21 @@ export function createClient<T extends object>(
     if (!p) return;
     pending.delete(res.id);
     if (res.ok) p.resolve(res.value);
-    else p.reject(new RemoteError(res.error?.name ?? 'Error', res.error?.message ?? 'remote call failed', res.error?.stack));
+    else
+      p.reject(
+        new RemoteError(
+          res.error?.name ?? 'Error',
+          res.error?.message ?? 'remote call failed',
+          res.error?.stack,
+        ),
+      );
   };
   endpoint.addEventListener('message', listener);
   endpoint.start?.();
   const dispose = (): void => {
     endpoint.removeEventListener('message', listener);
-    for (const p of pending.values()) p.reject(new RemoteError('AbortError', 'RPC client disposed'));
+    for (const p of pending.values())
+      p.reject(new RemoteError('AbortError', 'RPC client disposed'));
     pending.clear();
   };
   return new Proxy({} as Remote<T> & { dispose(): void }, {

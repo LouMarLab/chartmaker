@@ -82,7 +82,8 @@ export class TeamMasterBuilder {
     n.rows += rows;
     if (week !== null) {
       if (n.rec.firstSeen === null || week < n.rec.firstSeen) n.rec.firstSeen = week;
-      if (n.rec.lastSeen === null || n.rec.lastSeen === undefined || week > n.rec.lastSeen) n.rec.lastSeen = week;
+      if (n.rec.lastSeen === null || n.rec.lastSeen === undefined || week > n.rec.lastSeen)
+        n.rec.lastSeen = week;
     }
     if (ship) n.ships.add(ship);
   }
@@ -155,8 +156,10 @@ export class TeamMasterBuilder {
         if (!ex) {
           t.names.set(k, { rec: { ...n }, rows: weight, ships: new Set(n.ships ?? []) });
         } else {
-          if (n.firstSeen !== null && (ex.rec.firstSeen === null || n.firstSeen < ex.rec.firstSeen)) ex.rec.firstSeen = n.firstSeen;
-          if (n.lastSeen && (!ex.rec.lastSeen || n.lastSeen > ex.rec.lastSeen)) ex.rec.lastSeen = n.lastSeen;
+          if (n.firstSeen !== null && (ex.rec.firstSeen === null || n.firstSeen < ex.rec.firstSeen))
+            ex.rec.firstSeen = n.firstSeen;
+          if (n.lastSeen && (!ex.rec.lastSeen || n.lastSeen > ex.rec.lastSeen))
+            ex.rec.lastSeen = n.lastSeen;
           for (const s of n.ships ?? []) ex.ships.add(s);
           ex.rows += weight;
         }
@@ -171,7 +174,9 @@ export class TeamMasterBuilder {
   /** Builds the rows, sorted by code. */
   build(): DimTeam[] {
     const out: DimTeam[] = [];
-    for (const t of [...this.teams.values()].sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))) {
+    for (const t of [...this.teams.values()].sort((a, b) =>
+      a.code < b.code ? -1 : a.code > b.code ? 1 : 0,
+    )) {
       const names = [...t.names.values()];
       const history = names
         .map((n) => {
@@ -191,13 +196,17 @@ export class TeamMasterBuilder {
           const lb = b.rec.lastSeen ?? '';
           return la < lb ? 1 : la > lb ? -1 : b.rows - a.rows;
         });
-      const fromSheet = names.filter((n) => n.rec.sourceDetail?.startsWith('team sheet') && n.rec.name !== '');
+      const fromSheet = names.filter(
+        (n) => n.rec.sourceDetail?.startsWith('team sheet') && n.rec.name !== '',
+      );
       const name = fromPsr[0]?.rec.name ?? fromSheet[0]?.rec.name ?? t.code;
       // drift: more than one distinct non-blank name within the same source detail
       const bySource = new Map<string, Set<string>>();
       for (const n of names) {
         if (n.rec.name === '') continue;
-        const k = n.rec.sourceDetail?.startsWith('team sheet') ? 'team sheet' : (n.rec.sourceDetail ?? n.rec.source);
+        const k = n.rec.sourceDetail?.startsWith('team sheet')
+          ? 'team sheet'
+          : (n.rec.sourceDetail ?? n.rec.source);
         let s = bySource.get(k);
         if (!s) bySource.set(k, (s = new Set()));
         s.add(n.rec.name);
@@ -236,7 +245,10 @@ export class TeamMasterBuilder {
 }
 
 /** Applies team-master edits (name, family, department, class, comparable …); edited rows get `isEdited`. */
-export function applyTeamOverrides(rows: DimTeam[], overrides: readonly Partial<DimTeam>[] | undefined): DimTeam[] {
+export function applyTeamOverrides(
+  rows: DimTeam[],
+  overrides: readonly Partial<DimTeam>[] | undefined,
+): DimTeam[] {
   if (!overrides || overrides.length === 0) return rows;
   const byCode = new Map(overrides.filter((o) => o.code).map((o) => [o.code!, o]));
   const out = rows.map((r) => {
@@ -296,7 +308,13 @@ export function buildDimProject(input: ProjectInputs): DimProject[] {
     if (!cp.isCopy) {
       let p = primaries.get(cp.canonical);
       if (!p) {
-        p = { key: cp.canonical, canonical: cp.canonical, aliases: [], isCopy: false, classificationSource: 'rule' };
+        p = {
+          key: cp.canonical,
+          canonical: cp.canonical,
+          aliases: [],
+          isCopy: false,
+          classificationSource: 'rule',
+        };
         const name = input.shipNames?.get(cp.canonical) ?? KNOWN_SHIP_NAMES[cp.canonical];
         if (name) p.name = name;
         primaries.set(cp.canonical, p);
@@ -333,7 +351,10 @@ export function buildDimProject(input: ProjectInputs): DimProject[] {
       if (!key) continue;
       if (isCopyRaw(raw)) {
         const best = [...matches].sort(
-          (a, b) => Number(isCopyRaw(a.of)) - Number(isCopyRaw(b.of)) || b.share - a.share || (a.of < b.of ? -1 : 1),
+          (a, b) =>
+            Number(isCopyRaw(a.of)) - Number(isCopyRaw(b.of)) ||
+            b.share - a.share ||
+            (a.of < b.of ? -1 : 1),
         )[0];
         if (best) copies.get(raw)!.duplicateOf = best.of;
         continue;
@@ -355,7 +376,17 @@ export function buildDimProject(input: ProjectInputs): DimProject[] {
     }
   }
   return [...primaries.values(), ...copies.values()].sort((a, b) =>
-    a.canonical < b.canonical ? -1 : a.canonical > b.canonical ? 1 : a.isCopy === b.isCopy ? (a.key < b.key ? -1 : 1) : a.isCopy ? 1 : -1,
+    a.canonical < b.canonical
+      ? -1
+      : a.canonical > b.canonical
+        ? 1
+        : a.isCopy === b.isCopy
+          ? a.key < b.key
+            ? -1
+            : 1
+          : a.isCopy
+            ? 1
+            : -1,
   );
 }
 

@@ -130,7 +130,8 @@ export function classifySlot(sheet: SheetData, row: number, col: number): SlotVa
     return { kind: v === 0 ? 'zero' : v < 0 ? 'negative' : 'number', value: v };
   }
   const t = sheet.type(row, col);
-  if (t === 'error') return { kind: v === '#N/A' ? 'na' : 'value-error', value: null, text: String(v) };
+  if (t === 'error')
+    return { kind: v === '#N/A' ? 'na' : 'value-error', value: null, text: String(v) };
   if (typeof v === 'boolean') return { kind: 'text', value: null, text: v ? 'TRUE' : 'FALSE' };
   if (v.trim() === '') return { kind: 'blank', value: null };
   return { kind: 'text', value: null, text: v };

@@ -12,8 +12,10 @@ import { DataEngine } from '../src/engine';
 import { pvaSlotAudit } from '../src/pva/audit';
 
 const dir = resolve(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/data-engine');
-const bytes = (name: string): Uint8Array => new Uint8Array(readFileSync(resolve(dir, `${name}.xlsx`)));
-const expected = <T = Record<string, unknown>>(name: string): T => JSON.parse(readFileSync(resolve(dir, `${name}.expected.json`), 'utf8')) as T;
+const bytes = (name: string): Uint8Array =>
+  new Uint8Array(readFileSync(resolve(dir, `${name}.xlsx`)));
+const expected = <T = Record<string, unknown>>(name: string): T =>
+  JSON.parse(readFileSync(resolve(dir, `${name}.expected.json`), 'utf8')) as T;
 const opts = { uploadedAt: '2026-11-30T09:00:00Z' };
 
 interface SheetExp {
@@ -27,7 +29,17 @@ interface SheetExp {
 }
 
 describe('PvA fixture (pva-mini.xlsx)', () => {
-  const exp = expected<Record<string, SheetExp> & { psr: { rows: number; levels: Record<string, number>; duplicateKeys: number; derived: number; shipsByReport: Record<string, string[]> } }>('pva-mini');
+  const exp = expected<
+    Record<string, SheetExp> & {
+      psr: {
+        rows: number;
+        levels: Record<string, number>;
+        duplicateKeys: number;
+        derived: number;
+        shipsByReport: Record<string, string[]>;
+      };
+    }
+  >('pva-mini');
   const [b] = readUpload(bytes('pva-mini'), 'pva-mini.xlsx', opts) as [DatasetBundle];
   const rows = b.tables.fact_weekly!;
   const pva = b.structure.pva!;
@@ -51,9 +63,17 @@ describe('PvA fixture (pva-mini.xlsx)', () => {
   it('maps by header label on the 610 layout and reports the missing weeks', () => {
     const r610 = rows.filter((x) => x.teamSheet === '610');
     expect(r610.some((x) => x.reportIndex === 42 || x.reportIndex === 43)).toBe(false);
-    expect(r610.filter((x) => x.position === 42).every((x) => x.reportIndex === 44 && x.isLabelPositionMismatch)).toBe(true);
-    expect(b.report.warnings.find((w) => w.code === 'report-weeks-missing')!.message).toContain('42, 43');
-    expect(b.report.warnings.find((w) => w.code === 'hardcoded-total')!.count).toBe(exp['610']!.hardcoded);
+    expect(
+      r610
+        .filter((x) => x.position === 42)
+        .every((x) => x.reportIndex === 44 && x.isLabelPositionMismatch),
+    ).toBe(true);
+    expect(b.report.warnings.find((w) => w.code === 'report-weeks-missing')!.message).toContain(
+      '42, 43',
+    );
+    expect(b.report.warnings.find((w) => w.code === 'hardcoded-total')!.count).toBe(
+      exp['610']!.hardcoded,
+    );
     const audit = pvaSlotAudit(rows, pva.blocks, { mode: 'report', sheets: ['610'] });
     expect(audit.internalGaps).toBeGreaterThan(0);
     const wb = pvaSlotAudit(rows, pva.blocks, { mode: 'workbook', sheets: ['610'] });
@@ -66,15 +86,27 @@ describe('PvA fixture (pva-mini.xlsx)', () => {
     expect(s036.every((x) => x.isBlankPlanned && x.isBlankActual)).toBe(true);
     const s042 = rows.filter((x) => x.sourceProject === 'S042' && x.reportIndex < 20);
     expect(s042.every((x) => x.rawPlanned === 'blank')).toBe(true);
-    expect(pva.blocks.find((x) => x.sheet === '690' && !x.isAllTables)!.sourceRef.range).toMatch(/^B3:/);
+    expect(pva.blocks.find((x) => x.sheet === '690' && !x.isAllTables)!.sourceRef.range).toMatch(
+      /^B3:/,
+    );
     const b697 = pva.blocks.find((x) => x.title.startsWith('697'))!;
     expect(b697.skipped[0]!.reason).toMatch(/duplicate S-code/);
-    expect(pva.blocks.find((x) => x.title.startsWith('693'))!.skipped[0]!.reason).toMatch(/unrecognised row/);
+    expect(pva.blocks.find((x) => x.title.startsWith('693'))!.skipped[0]!.reason).toMatch(
+      /unrecognised row/,
+    );
     const text = rows.find((x) => x.rawPlanned === 'text')!;
-    expect(text).toMatchObject({ planned: null, rawPlannedText: 'n.a.', team: '697', hull: 'S037', reportIndex: 5 });
+    expect(text).toMatchObject({
+      planned: null,
+      rawPlannedText: 'n.a.',
+      team: '697',
+      hull: 'S037',
+      reportIndex: 5,
+    });
     const err = rows.find((x) => x.rawActual === 'value-error')!;
     expect(err).toMatchObject({ actual: null, rawActualText: '#VALUE!' });
-    expect(rows.filter((x) => x.teamSheet === '700').every((x) => x.rawActual === 'blank')).toBe(true);
+    expect(rows.filter((x) => x.teamSheet === '700').every((x) => x.rawActual === 'blank')).toBe(
+      true,
+    );
     // the duplicated S037 rows (999) were not read
     expect(rows.some((x) => x.planned === 999)).toBe(false);
   });
@@ -87,7 +119,11 @@ describe('PvA fixture (pva-mini.xlsx)', () => {
     const totals = pva.blocks.find((x) => x.title.startsWith('612'))!.reportedRows;
     expect(totals.map((r) => r.measure)).toEqual(['planned', 'actual']);
     expect(Object.values(totals[0]!.kindsByReport)).toContain('na');
-    expect(pva.kpiCells.map((k) => `${k.sheet}!${k.cell}:${k.kind}`)).toEqual(['610!BH9:value-error', '690!BJ9:value-error', '700!BJ9:text']);
+    expect(pva.kpiCells.map((k) => `${k.sheet}!${k.cell}:${k.kind}`)).toEqual([
+      '610!BH9:value-error',
+      '690!BJ9:value-error',
+      '700!BJ9:text',
+    ]);
     expect(pva.kpiCells[0]!.formula).toMatch(/SUMPRODUCT/);
   });
 
@@ -98,19 +134,35 @@ describe('PvA fixture (pva-mini.xlsx)', () => {
     for (const p of psr) lv[p.level] = (lv[p.level] ?? 0) + 1;
     expect(lv).toEqual(exp.psr.levels);
     expect(psr.filter((p) => p.derived)).toHaveLength(exp.psr.derived);
-    expect(b.report.warnings.find((w) => w.code === 'duplicate-key')!.count).toBe(exp.psr.duplicateKeys);
+    expect(b.report.warnings.find((w) => w.code === 'duplicate-key')!.count).toBe(
+      exp.psr.duplicateKeys,
+    );
     expect(psr.filter((p) => p.reportDate === null).every((p) => p.reportIndex === 40)).toBe(true);
     expect(pva.reportCalendar).toHaveLength(45);
-    expect(pva.reportCalendar[0]).toMatchObject({ reportWeekLabel: '2552 - 2601', isoWeeks: ['2025-W52', '2026-W01'], reportDate: '2026-01-06' });
+    expect(pva.reportCalendar[0]).toMatchObject({
+      reportWeekLabel: '2552 - 2601',
+      isoWeeks: ['2025-W52', '2026-W01'],
+      reportDate: '2026-01-06',
+    });
     expect(pva.reportCalendar[39]!.ships).toEqual(exp.psr.shipsByReport['40']);
     const derived = psr.find((p) => p.derived)!;
     expect(derived).toMatchObject({ nodeKey: 'C7/753', parentKey: 'C7', groupNo: '74' });
     const keys = new Set(psr.map((p) => `${p.reportIndex}|${p.ship}|${p.nodeKey}`));
-    expect(psr.every((p) => p.parentKey === null || keys.has(`${p.reportIndex}|${p.ship}|${p.parentKey}`))).toBe(true);
+    expect(
+      psr.every(
+        (p) => p.parentKey === null || keys.has(`${p.reportIndex}|${p.ship}|${p.parentKey}`),
+      ),
+    ).toBe(true);
     let matches = 0;
     let mismatches = 0;
     for (const r of rows.filter((x) => x.teamSheet === '610')) {
-      const p = psr.find((x) => x.level === 'Code' && x.reportIndex === r.reportIndex && x.ship === r.sourceProject && x.code === r.team);
+      const p = psr.find(
+        (x) =>
+          x.level === 'Code' &&
+          x.reportIndex === r.reportIndex &&
+          x.ship === r.sourceProject &&
+          x.code === r.team,
+      );
       if (!p || r.planned === null) continue;
       if (p.periodProgress === r.planned) matches++;
       else mismatches++;
@@ -121,24 +173,46 @@ describe('PvA fixture (pva-mini.xlsx)', () => {
 
   it('builds team master (drift), projects, weeks and the Review reference values', () => {
     const t612 = b.tables.dim_team.find((t) => t.code === '612')!;
-    expect(t612).toMatchObject({ name: 'General Services', hasNameDrift: true, class: 'Direct', department: '6100', familyName: 'Outfitting' });
+    expect(t612).toMatchObject({
+      name: 'General Services',
+      hasNameDrift: true,
+      class: 'Direct',
+      department: '6100',
+      familyName: 'Outfitting',
+    });
     expect(b.tables.dim_team.find((t) => t.code === '699')).toMatchObject({ class: 'Indirect' });
-    expect(b.tables.dim_project.map((p) => p.key)).toEqual(['S036', 'S037', 'S040', 'S041', 'S042']);
+    expect(b.tables.dim_project.map((p) => p.key)).toEqual([
+      'S036',
+      'S037',
+      'S040',
+      'S041',
+      'S042',
+    ]);
     expect(b.tables.dim_week[0]).toMatchObject({ key: '2025-W52', reportIndex: 1 });
     const rv = pva.reviewSheet!;
     expect(rv.ratings).toEqual([
       { sheet: '610', workstream: '612 - General Services', rating: 'Review', cell: 'G37' },
       { sheet: '610', workstream: '613 - Deckhouse Outfitting', rating: 'Good', cell: 'G38' },
     ]);
-    expect(rv.headline).toMatchObject({ 'PLANNED HOURS': 123, 'WORKED HOURS': 456, 'total:L39': 10 });
+    expect(rv.headline).toMatchObject({
+      'PLANNED HOURS': 123,
+      'WORKED HOURS': 456,
+      'total:L39': 10,
+    });
     expect(rv.headline.timingText).toMatch(/^TIMING/);
     expect(b.report.warnings.find((w) => w.code === 'uncached-formula')!.count).toBe(2);
   });
 
   it('emits dense rows on request', () => {
-    const [dense] = readUpload(bytes('pva-mini'), 'pva-mini.xlsx', { ...opts, dense: true, psrWeekly: true });
+    const [dense] = readUpload(bytes('pva-mini'), 'pva-mini.xlsx', {
+      ...opts,
+      dense: true,
+      psrWeekly: true,
+    });
     const r = dense!.tables.fact_weekly!;
-    expect(r.filter((x) => x.source === 'pva-team-sheet')).toHaveLength(2 * 5 * 50 + 2 * 5 * 52 + 5 * 52);
+    expect(r.filter((x) => x.source === 'pva-team-sheet')).toHaveLength(
+      2 * 5 * 50 + 2 * 5 * 52 + 5 * 52,
+    );
     expect(r.filter((x) => x.source === 'psr-raw').length).toBeGreaterThan(0);
     expect(r.find((x) => x.reportIndex === 52 && x.teamSheet === '690')!.isoWeek).toBe('2026-W52');
   });
@@ -154,13 +228,25 @@ describe('PSR-only fixture (psr-only.xlsx)', () => {
     expect(cal[39]!.reportDate).toBeNull();
     const w = b.tables.fact_weekly!;
     expect(w.every((r) => r.source === 'psr-raw' && r.hull !== 'ALL')).toBe(true);
-    expect(w.find((r) => r.team === '612' && r.reportIndex === 2)).toMatchObject({ workstream: '612 - General Services', isoWeek: '2026-W02' });
+    expect(w.find((r) => r.team === '612' && r.reportIndex === 2)).toMatchObject({
+      workstream: '612 - General Services',
+      isoWeek: '2026-W02',
+    });
     expect(b.meta.reportWeekRange).toEqual({ first: 1, last: 45 });
   });
 });
 
 describe('P6 fixtures (p6-queries.xlsx, rebalancing-mini.xlsx)', () => {
-  const exp = expected<{ assignments: number; history: number; dataDate: string; overdue: number; remaining600s: number; afterDataDate: number; negativeHistory: number; countedRows: number }>('p6-queries');
+  const exp = expected<{
+    assignments: number;
+    history: number;
+    dataDate: string;
+    overdue: number;
+    remaining600s: number;
+    afterDataDate: number;
+    negativeHistory: number;
+    countedRows: number;
+  }>('p6-queries');
   const parsed = readUploadDetailed(bytes('p6-queries'), 'p6-queries.xlsx', opts);
   const asg = parsed[0]!.bundle;
   const hist = parsed[1]!.bundle;
@@ -171,8 +257,12 @@ describe('P6 fixtures (p6-queries.xlsx, rebalancing-mini.xlsx)', () => {
     expect(hist.tables.fact_history).toHaveLength(exp.history);
     expect(asg.meta.dataDate).toBe(exp.dataDate);
     expect(hist.meta.dataDate).toBe(exp.dataDate);
-    expect(hist.tables.fact_history!.filter((r) => r.isAfterDataDate)).toHaveLength(exp.afterDataDate);
-    expect(hist.tables.fact_history!.filter((r) => r.actualHrs < 0)).toHaveLength(exp.negativeHistory);
+    expect(hist.tables.fact_history!.filter((r) => r.isAfterDataDate)).toHaveLength(
+      exp.afterDataDate,
+    );
+    expect(hist.tables.fact_history!.filter((r) => r.actualHrs < 0)).toHaveLength(
+      exp.negativeHistory,
+    );
     expect(hist.tables.fact_history!.filter((r) => r.isCountedHull)).toHaveLength(exp.countedRows);
     expect(asg.meta.id).not.toBe(hist.meta.id);
   });
@@ -180,26 +270,69 @@ describe('P6 fixtures (p6-queries.xlsx, rebalancing-mini.xlsx)', () => {
   it('derives assignment fields (overdue by calendar day, first week, float weeks, WBS, departments)', () => {
     const a = asg.tables.fact_assignment!;
     expect(a.filter((r) => r.isOverdue)).toHaveLength(exp.overdue);
-    expect(a.filter((r) => r.isSixHundreds).reduce((s, r) => s + r.remainingHrs, 0)).toBe(exp.remaining600s);
+    expect(a.filter((r) => r.isSixHundreds).reduce((s, r) => s + r.remainingHrs, 0)).toBe(
+      exp.remaining600s,
+    );
     const ip = a.find((r) => r.taskrsrcId === 101)!;
     expect(ip.growthPct).toBeCloseTo(0.2, 12);
-    expect(ip).toMatchObject({ isOverdue: true, isFirstWeek: true, eac: 120, vac: -20, floatWeeks: 2, family: '61', expectedDepartment: '6100', nameBracketCode: '6100', wbsLevels: ['S.040', '07', 'Z01', 'DCNS', 'OUT', '00'], remainingDurationDays: 2, slippageDays: 0 });
+    expect(ip).toMatchObject({
+      isOverdue: true,
+      isFirstWeek: true,
+      eac: 120,
+      vac: -20,
+      floatWeeks: 2,
+      family: '61',
+      expectedDepartment: '6100',
+      nameBracketCode: '6100',
+      wbsLevels: ['S.040', '07', 'Z01', 'DCNS', 'OUT', '00'],
+      remainingDurationDays: 2,
+      slippageDays: 0,
+    });
     const dep = a.find((r) => r.taskrsrcId === 102)!;
-    expect(dep).toMatchObject({ team: '6100', isDepartmentCode: true, department: null, growthPct: null, floatWeeks: null, activityId: '20001', isOverdue: false });
+    expect(dep).toMatchObject({
+      team: '6100',
+      isDepartmentCode: true,
+      department: null,
+      growthPct: null,
+      floatWeeks: null,
+      activityId: '20001',
+      isOverdue: false,
+    });
     expect(a.find((r) => r.taskrsrcId === 104)!.floatWeeks).toBe(2);
-    expect(a.find((r) => r.taskrsrcId === 103)).toMatchObject({ status: 'Completed', remainingStart: null, isOverdue: false });
-    expect(asg.report.warnings.find((w) => w.code === 'date-without-format')!.count).toBeGreaterThan(0);
-    expect(asg.tables.dim_wbs!.find((w) => w.path === 'S.041.07.ZOO')).toMatchObject({ depth: 3, code: 'ZOO', parentPath: 'S.041.07' });
+    expect(a.find((r) => r.taskrsrcId === 103)).toMatchObject({
+      status: 'Completed',
+      remainingStart: null,
+      isOverdue: false,
+    });
+    expect(
+      asg.report.warnings.find((w) => w.code === 'date-without-format')!.count,
+    ).toBeGreaterThan(0);
+    expect(asg.tables.dim_wbs!.find((w) => w.path === 'S.041.07.ZOO')).toMatchObject({
+      depth: 3,
+      code: 'ZOO',
+      parentPath: 'S.041.07',
+    });
   });
 
   it('matches history columns by header (reordered + extra column) and finds content duplicates', () => {
-    expect(hist.report.warnings.map((w) => w.code)).toEqual(expect.arrayContaining(['extra-column', 'reordered-columns']));
+    expect(hist.report.warnings.map((w) => w.code)).toEqual(
+      expect.arrayContaining(['extra-column', 'reordered-columns']),
+    );
     const p = (raw: string) => hist.tables.dim_project.find((d) => d.aliases.includes(raw))!;
     expect(p('S.041-1')).toMatchObject({ isCopy: true, duplicateOf: 'S.041' });
-    expect(p('ST01')).toMatchObject({ isCopy: true, copyOf: 'T120', duplicateOf: 'T.120', classificationSource: 'content' });
+    expect(p('ST01')).toMatchObject({
+      isCopy: true,
+      copyOf: 'T120',
+      duplicateOf: 'T.120',
+      classificationSource: 'content',
+    });
     expect(p('ST02').duplicateOf).toBe('T.121');
     expect(p('T.120').duplicateOf).toBeUndefined();
-    expect(hist.tables.fact_history!.filter((r) => r.project === 'ST01').every((r) => r.isCopy && r.duplicateOf === 'T.120')).toBe(true);
+    expect(
+      hist.tables
+        .fact_history!.filter((r) => r.project === 'ST01')
+        .every((r) => r.isCopy && r.duplicateOf === 'T.120'),
+    ).toBe(true);
     expect(hist.tables.fact_history!.filter((r) => r.isDepartmentCode).length).toBeGreaterThan(0);
   });
 
@@ -241,10 +374,15 @@ describe('P6 fixtures (p6-queries.xlsx, rebalancing-mini.xlsx)', () => {
     try {
       readUpload(bytes('unknown'), 'unknown.xlsx', opts);
     } catch (e) {
-      expect((e as UnrecognisedFileError).report).toMatchObject({ status: 'failed', fileName: 'unknown.xlsx' });
+      expect((e as UnrecognisedFileError).report).toMatchObject({
+        status: 'failed',
+        fileName: 'unknown.xlsx',
+      });
       expect((e as UnrecognisedFileError).report.sheets[0]!.sheet).toBe('Notes');
     }
-    expect(() => readUpload(new Uint8Array([80, 75, 1, 2]), 'x.xlsx', opts)).toThrow(/Not a readable/);
+    expect(() => readUpload(new Uint8Array([80, 75, 1, 2]), 'x.xlsx', opts)).toThrow(
+      /Not a readable/,
+    );
   });
 });
 
@@ -265,14 +403,21 @@ describe('DataEngine on fixtures', () => {
     expect(res.datasets).toHaveLength(4);
     expect(res.rejected.map((r) => r.fileName)).toEqual(['unknown.xlsx', 'broken.xlsx']);
     expect(res.reports.filter((r) => r.report.status === 'failed')).toHaveLength(2);
-    expect((await e.listDatasets()).map((d) => d.kind)).toEqual(['p6-assignments', 'p6-history', 'p6-assignments', 'p6-history']);
+    expect((await e.listDatasets()).map((d) => d.kind)).toEqual([
+      'p6-assignments',
+      'p6-history',
+      'p6-assignments',
+      'p6-history',
+    ]);
     const ids = res.datasets.map((d) => d.id);
     expect(new Set(ids).size).toBe(4);
     await e.removeDataset(ids[2]!);
     expect(e.listDatasetsSync()).toHaveLength(3);
     expect(e.getBundle(ids[0]!)!.meta.id).toBe(ids[0]);
     const fields = await e.fields(ids[0]!);
-    expect(fields.map((f) => f.name)).toEqual(expect.arrayContaining(['remaining', 'eac', 'wbsL3', 'team']));
+    expect(fields.map((f) => f.name)).toEqual(
+      expect.arrayContaining(['remaining', 'eac', 'wbsL3', 'team']),
+    );
     expect(fields.map((f) => f.name)).not.toContain('activitiesWorked');
     expect(await e.fields('nope')).toEqual([]);
   });
@@ -287,8 +432,12 @@ describe('DataEngine on fixtures', () => {
     expect(e.getBundles()[0]!.tables.fact_history!.some((r) => r.isAfterDataDate)).toBe(false);
     e.addDatasets([parsed[0]!]);
     expect(e.getBundle(hist.meta.id)!.meta.dataDate).toBe('2026-11-15');
-    expect(e.getBundle(hist.meta.id)!.tables.fact_history!.filter((r) => r.isAfterDataDate)).toHaveLength(72);
-    expect(e.getBundle(hist.meta.id)!.report.warnings.some((w) => w.code === 'data-date-linked')).toBe(true);
+    expect(
+      e.getBundle(hist.meta.id)!.tables.fact_history!.filter((r) => r.isAfterDataDate),
+    ).toHaveLength(72);
+    expect(
+      e.getBundle(hist.meta.id)!.report.warnings.some((w) => w.code === 'data-date-linked'),
+    ).toBe(true);
   });
 
   it('applies project-copy and team overrides, unions teams/projects and exports rows', async () => {
@@ -297,24 +446,58 @@ describe('DataEngine on fixtures', () => {
     e.addDatasets(readUploadDetailed(bytes('pva-mini'), 'pva-mini.xlsx', opts));
     const histId = e.listDatasetsSync()[1]!.id;
     const copies = () =>
-      e.querySync({ datasetIds: [histId], table: 'fact_history', filters: [{ id: 'c', kind: 'values', field: 'isCopy', mode: 'include', values: [true] }], groupBy: [], measures: [{ as: 'n', agg: 'count' }] }).columns[0] as Float64Array;
+      e.querySync({
+        datasetIds: [histId],
+        table: 'fact_history',
+        filters: [{ id: 'c', kind: 'values', field: 'isCopy', mode: 'include', values: [true] }],
+        groupBy: [],
+        measures: [{ as: 'n', agg: 'count' }],
+      }).columns[0] as Float64Array;
     const before = copies()[0]!;
-    await e.setOverrides({ projectCopy: { 's.038': true }, teams: [{ code: '612', name: 'Renamed', comparableForProductivity: false }, { code: '999', name: 'New team' }] });
+    await e.setOverrides({
+      projectCopy: { 's.038': true },
+      teams: [
+        { code: '612', name: 'Renamed', comparableForProductivity: false },
+        { code: '999', name: 'New team' },
+      ],
+    });
     expect(copies()[0]!).toBeGreaterThan(before);
-    expect((await e.projects()).find((p) => p.key === 'S038')).toMatchObject({ isCopy: true, classificationSource: 'user' });
+    expect((await e.projects()).find((p) => p.key === 'S038')).toMatchObject({
+      isCopy: true,
+      classificationSource: 'user',
+    });
     const teams = await e.teams();
-    expect(teams.find((t) => t.code === '612')).toMatchObject({ name: 'Renamed', isEdited: true, comparableForProductivity: false });
+    expect(teams.find((t) => t.code === '612')).toMatchObject({
+      name: 'Renamed',
+      isEdited: true,
+      comparableForProductivity: false,
+    });
     expect(teams.find((t) => t.code === '999')).toMatchObject({ name: 'New team', isEdited: true });
     expect(teams.find((t) => t.code === '641')!.sources).toEqual(['p6-assignments', 'p6-history']);
     e.setOverridesSync({});
     expect(copies()[0]!).toBe(before);
-    const exp = await e.exportRows({ datasetIds: [e.listDatasetsSync()[0]!.id], table: 'fact_assignment', filters: [], groupBy: [], measures: [], select: ['taskrsrcId', 'team', 'remainingStart', 'department'], sort: [{ field: 'taskrsrcId' }], limit: 2 });
+    const exp = await e.exportRows({
+      datasetIds: [e.listDatasetsSync()[0]!.id],
+      table: 'fact_assignment',
+      filters: [],
+      groupBy: [],
+      measures: [],
+      select: ['taskrsrcId', 'team', 'remainingStart', 'department'],
+      sort: [{ field: 'taskrsrcId' }],
+      limit: 2,
+    });
     expect(exp.columns).toEqual(['taskrsrcId', 'team', 'remainingStart', 'department']);
     expect(exp.rows[0]).toEqual([101, '612', '2026-11-16T06:00', '6100']);
     expect(exp.rows[1]![2]).toBe('2026-12-05T06:00');
     expect(exp.rows[1]![3]).toBeNull();
     const pvaId = e.listDatasetsSync()[2]!.id;
-    const fam = e.querySync({ datasetIds: [pvaId], table: 'fact_weekly', filters: [], groupBy: [{ field: 'familyName' }, { field: 'quarter' }], measures: [{ as: 'p', agg: 'sum', field: 'planned' }] });
+    const fam = e.querySync({
+      datasetIds: [pvaId],
+      table: 'fact_weekly',
+      filters: [],
+      groupBy: [{ field: 'familyName' }, { field: 'quarter' }],
+      measures: [{ as: 'p', agg: 'sum', field: 'planned' }],
+    });
     expect(fam.rowCount).toBeGreaterThan(0);
     expect(fam.fields[1]!.type).toBe('string');
   });
@@ -327,7 +510,13 @@ describe('DataEngine on fixtures', () => {
     const d = e.toRebalanceData(id);
     expect(d.assignments).toHaveLength(12);
     expect(d.history).toHaveLength(246);
-    expect(d.assignments[0]).toMatchObject({ project: 'S.040', team: '612', teamStoredAsText: false, remainingStart: 46342.25, dataDate: 46341 });
+    expect(d.assignments[0]).toMatchObject({
+      project: 'S.040',
+      team: '612',
+      teamStoredAsText: false,
+      remainingStart: 46342.25,
+      dataDate: 46341,
+    });
     expect(d.assignments[1]!.teamStoredAsText).toBeUndefined();
     expect(d.assignments[2]!.remainingStart).toBeNull();
     expect(e.dataDateSerial(id)).toBe(46341);
@@ -335,7 +524,9 @@ describe('DataEngine on fixtures', () => {
     const qp = readUploadDetailed(bytes('p6-queries'), 'p6-queries.xlsx', opts);
     q.addDatasets(qp);
     expect(q.toRebalanceData(qp[0]!.bundle.meta.id).history).toHaveLength(246);
-    expect(q.toRebalanceData(qp[0]!.bundle.meta.id, qp[1]!.bundle.meta.id).history).toHaveLength(246);
+    expect(q.toRebalanceData(qp[0]!.bundle.meta.id, qp[1]!.bundle.meta.id).history).toHaveLength(
+      246,
+    );
     expect(() => q.toRebalanceData(qp[1]!.bundle.meta.id)).toThrow(/no P6 assignments/);
     expect(() => q.toRebalanceData('nope')).toThrow(/unknown dataset/);
     expect(q.dataDateSerial('nope')).toBeNull();

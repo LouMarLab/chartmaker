@@ -38,12 +38,7 @@ import { buildDimWeek } from './calendar/index';
 import { serialToIsoDate } from './calendar/excel-serial';
 import { weekKeyOfSerial } from './calendar/iso-week';
 import { DEFAULT_COUNTED_HULLS, makeCountedMatcher } from './normalise/project';
-import {
-  buildDimProject,
-  buildDimWbs,
-  projectLookup,
-  TeamMasterBuilder,
-} from './model/dims';
+import { buildDimProject, buildDimWbs, projectLookup, TeamMasterBuilder } from './model/dims';
 import { Fnv1a, fnv1a } from './util/hash';
 
 /** Options of {@link readUpload}. Only `uploadedAt` is required. */
@@ -198,19 +193,27 @@ function skipOtherSheets(b: Base, ctx: ParseContext, read: Set<string>): void {
     } else if (/project cumulative data$/i.test(name)) {
       role = 'pva-project-cumulative';
       reasonCode = 'recomputed';
-      reason = 'cumulative and shaded-gap helper rows are recomputed from the team sheets (cached values stale/missing)';
+      reason =
+        'cumulative and shaded-gap helper rows are recomputed from the team sheets (cached values stale/missing)';
       const n = b.wb.sheet(name).uncachedFormulaCount();
       if (n > 0) {
-        ctx.warn('uncached-formula', 'info', `${name}: ${n} formula cells without a cached value (recomputed by the app)`, {
-          key: name,
-          count: n,
-        });
+        ctx.warn(
+          'uncached-formula',
+          'info',
+          `${name}: ${n} formula cells without a cached value (recomputed by the app)`,
+          {
+            key: name,
+            count: n,
+          },
+        );
       }
     } else if (/review/i.test(name)) {
       role = 'pva-review';
       reasonCode = 'not-applicable';
       reason = 'review sheet not recognised';
-    } else if (['results', 'bottlenecks', '600 rebalance', 'trades', 'capacity'].includes(name.toLowerCase())) {
+    } else if (
+      ['results', 'bottlenecks', '600 rebalance', 'trades', 'capacity'].includes(name.toLowerCase())
+    ) {
       role = 'rebalancing-output';
       reasonCode = 'recomputed';
       reason = 'model output – recomputed by the rebalance package (golden reference only)';
@@ -248,12 +251,17 @@ function rowCounts(t: CanonicalTables): TableRowCounts {
 
 function fingerprint(t: CanonicalTables): string {
   const h = new Fnv1a();
-  for (const r of t.fact_weekly ?? []) h.add(`${r.workstream}|${r.hull}|${r.reportIndex}|${r.planned}|${r.actual};`);
-  for (const r of t.fact_psr ?? []) h.add(`${r.reportIndex}|${r.ship}|${r.nodeKey}|${r.periodActual}|${r.periodProgress};`);
+  for (const r of t.fact_weekly ?? [])
+    h.add(`${r.workstream}|${r.hull}|${r.reportIndex}|${r.planned}|${r.actual};`);
+  for (const r of t.fact_psr ?? [])
+    h.add(`${r.reportIndex}|${r.ship}|${r.nodeKey}|${r.periodActual}|${r.periodProgress};`);
   for (const r of t.fact_assignment ?? []) {
-    h.add(`${r.taskrsrcId}|${r.status}|${r.team}|${r.budgetHrs}|${r.actualHrs}|${r.remainingHrs}|${r.remainingStart}|${r.remainingFinish}|${r.activityName};`);
+    h.add(
+      `${r.taskrsrcId}|${r.status}|${r.team}|${r.budgetHrs}|${r.actualHrs}|${r.remainingHrs}|${r.remainingStart}|${r.remainingFinish}|${r.activityName};`,
+    );
   }
-  for (const r of t.fact_history ?? []) h.add(`${r.project}|${r.periodStart}|${r.team}|${r.actualHrs}|${r.activitiesWorked};`);
+  for (const r of t.fact_history ?? [])
+    h.add(`${r.project}|${r.periodStart}|${r.team}|${r.actualHrs}|${r.activitiesWorked};`);
   return h.hex();
 }
 
@@ -317,7 +325,9 @@ function readPva(b: Base, kind: 'pva-workbook' | 'psr-raw'): ParsedDataset {
   let weekly: FactWeekly[] = [];
   let calendar: ReportCalendar | null = null;
   if (det.psr) {
-    const res = parsePsrSheet(wb.sheet(det.psr.sheet), det.psr.header, ctx, id, { weekly: psrWeekly });
+    const res = parsePsrSheet(wb.sheet(det.psr.sheet), det.psr.header, ctx, id, {
+      weekly: psrWeekly,
+    });
     read.add(det.psr.sheet);
     psrRows = res.rows;
     weekly = res.weekly;
@@ -332,12 +342,18 @@ function readPva(b: Base, kind: 'pva-workbook' | 'psr-raw'): ParsedDataset {
     );
   }
 
-  const structure: PvaWorkbookStructure = { blocks: [], reportCalendar: [...calendar.entries], kpiCells: [] };
+  const structure: PvaWorkbookStructure = {
+    blocks: [],
+    reportCalendar: [...calendar.entries],
+    kpiCells: [],
+  };
   const reportsWithData = new Set<number>();
   const teamRows: FactWeekly[] = [];
   if (kind === 'pva-workbook') {
     for (const name of det.teamSheets) {
-      const res = parseTeamSheet(wb.sheet(name), ctx, id, calendar, { dense: b.opts.dense ?? false });
+      const res = parseTeamSheet(wb.sheet(name), ctx, id, calendar, {
+        dense: b.opts.dense ?? false,
+      });
       read.add(name);
       for (const r of res.rows) teamRows.push(r);
       structure.blocks.push(...res.blocks);
@@ -394,9 +410,21 @@ function readPva(b: Base, kind: 'pva-workbook' | 'psr-raw'): ParsedDataset {
     const end = calendar.periodEnd(last);
     if (end) extra.dataDate = end;
   }
-  const label = extra.reportWeekRange ? ` · reports ${extra.reportWeekRange.first}–${extra.reportWeekRange.last}` : '';
+  const label = extra.reportWeekRange
+    ? ` · reports ${extra.reportWeekRange.first}–${extra.reportWeekRange.last}`
+    : '';
   return {
-    bundle: finalize(b, ctx, kind, id, `${KIND_LABEL[kind]}${label} (${b.fileName})`, tables, { pva: structure }, det.evidence!, extra),
+    bundle: finalize(
+      b,
+      ctx,
+      kind,
+      id,
+      `${KIND_LABEL[kind]}${label} (${b.fileName})`,
+      tables,
+      { pva: structure },
+      det.evidence!,
+      extra,
+    ),
   };
 }
 
@@ -408,7 +436,13 @@ interface P6Tables {
   inputs?: RebalancingWorkbookInputs;
 }
 
-function p6Tables(b: Base, ctx: ParseContext, kind: DatasetKind, p: P6Tables, countedList: readonly string[]): CanonicalTables {
+function p6Tables(
+  b: Base,
+  ctx: ParseContext,
+  kind: DatasetKind,
+  p: P6Tables,
+  countedList: readonly string[],
+): CanonicalTables {
   const tm = new TeamMasterBuilder();
   if (p.inputs && p.inputs.tradeFamilies.length > 0) {
     tm.setFamilyNames(Object.fromEntries(p.inputs.tradeFamilies.map((f) => [f.code, f.name])));
@@ -452,7 +486,15 @@ function p6Tables(b: Base, ctx: ParseContext, kind: DatasetKind, p: P6Tables, co
     let min = Infinity;
     let max = -Infinity;
     for (const r of asg) {
-      for (const v of [r.plannedStart, r.plannedFinish, r.actualStart, r.actualFinish, r.remainingStart, r.remainingFinish, r.dataDate]) {
+      for (const v of [
+        r.plannedStart,
+        r.plannedFinish,
+        r.actualStart,
+        r.actualFinish,
+        r.remainingStart,
+        r.remainingFinish,
+        r.dataDate,
+      ]) {
         if (v === null || !Number.isFinite(v)) continue;
         if (v < min) min = v;
         if (v > max) max = v;
@@ -500,7 +542,10 @@ function readRebalancing(b: Base): ParsedDataset {
   const read = new Set<string>();
   const inputs = parseRebalancingInputs(wb.sheet(det.inputsSheet!), ctx, wb.date1904);
   read.add(det.inputsSheet!);
-  const countedList = inputs.countedHulls.length > 0 ? inputs.countedHulls : (b.opts.countedHulls ?? DEFAULT_COUNTED_HULLS);
+  const countedList =
+    inputs.countedHulls.length > 0
+      ? inputs.countedHulls
+      : (b.opts.countedHulls ?? DEFAULT_COUNTED_HULLS);
   const p: P6Tables = { inputs };
   const a = det.assignments[0];
   if (a) {
@@ -524,7 +569,17 @@ function readRebalancing(b: Base): ParsedDataset {
   const tables = p6Tables(b, ctx, kind, p, countedList);
   const extra = p6Extra(p, dataDate);
   const out: ParsedDataset = {
-    bundle: finalize(b, ctx, kind, id, `${KIND_LABEL[kind]}${extra.dataDate ? ` · data date ${extra.dataDate}` : ''} (${b.fileName})`, tables, {}, det.evidence!, extra),
+    bundle: finalize(
+      b,
+      ctx,
+      kind,
+      id,
+      `${KIND_LABEL[kind]}${extra.dataDate ? ` · data date ${extra.dataDate}` : ''} (${b.fileName})`,
+      tables,
+      {},
+      det.evidence!,
+      extra,
+    ),
   };
   if (p.assignments) out.teamNumeric = p.assignments.teamNumeric;
   return out;
@@ -534,7 +589,10 @@ function readP6Files(b: Base): ParsedDataset[] {
   const { wb, det } = b;
   const out: ParsedDataset[] = [];
   const countedList = b.opts.countedHulls ?? DEFAULT_COUNTED_HULLS;
-  const allRead = new Set<string>([...det.assignments.map((x) => x.sheet), ...det.history.map((x) => x.sheet)]);
+  const allRead = new Set<string>([
+    ...det.assignments.map((x) => x.sheet),
+    ...det.history.map((x) => x.sheet),
+  ]);
   let sharedDataDate: number | null = null;
   let first = true;
   for (const a of det.assignments) {
@@ -548,9 +606,24 @@ function readP6Files(b: Base): ParsedDataset[] {
     const p: P6Tables = { assignments: res };
     const tables = p6Tables(b, ctx, kind, p, countedList);
     const extra = p6Extra(p, res.dataDate);
-    const evidence: DetectionEvidence = { ...det.evidence!, kind, matchedSheets: [a.sheet], matchedHeaders: a.header.matched };
+    const evidence: DetectionEvidence = {
+      ...det.evidence!,
+      kind,
+      matchedSheets: [a.sheet],
+      matchedHeaders: a.header.matched,
+    };
     out.push({
-      bundle: finalize(b, ctx, kind, id, `${KIND_LABEL[kind]} – ${a.sheet}${extra.dataDate ? ` · data date ${extra.dataDate}` : ''} (${b.fileName})`, tables, {}, evidence, extra),
+      bundle: finalize(
+        b,
+        ctx,
+        kind,
+        id,
+        `${KIND_LABEL[kind]} – ${a.sheet}${extra.dataDate ? ` · data date ${extra.dataDate}` : ''} (${b.fileName})`,
+        tables,
+        {},
+        evidence,
+        extra,
+      ),
       teamNumeric: res.teamNumeric,
     });
   }
@@ -583,7 +656,17 @@ function readP6Files(b: Base): ParsedDataset[] {
       matchedHeaders: h.header.matched,
     };
     out.push({
-      bundle: finalize(b, ctx, kind, id, `${KIND_LABEL[kind]} – ${h.sheet}${extra.isoWeekRange ? ` · ${extra.isoWeekRange.first}…${extra.isoWeekRange.last}` : ''} (${b.fileName})`, tables, {}, evidence, extra),
+      bundle: finalize(
+        b,
+        ctx,
+        kind,
+        id,
+        `${KIND_LABEL[kind]} – ${h.sheet}${extra.isoWeekRange ? ` · ${extra.isoWeekRange.first}…${extra.isoWeekRange.last}` : ''} (${b.fileName})`,
+        tables,
+        {},
+        evidence,
+        extra,
+      ),
     });
   }
   return out;
