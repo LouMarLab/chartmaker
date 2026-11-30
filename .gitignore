@@ -11,3 +11,5 @@ server/**/obj/
 *.db
 .env
 .claude/worktrees/
+__pycache__/
+*.pyc
