@@ -252,6 +252,10 @@ export function propertyFromSchema(path: readonly string[], schema: JsonSchema |
   if (!schema) return { ...base, control: 'json' };
   if (Array.isArray(schema['enum'])) return { ...base, control: 'select', options: opts(...(schema['enum'] as string[])) };
   const t = schema['type'];
+  // Number-or-text values (axis values, "constant or field") edit as an axis value.
+  const scalar = (n: JsonSchema): boolean => n['type'] === 'number' || n['type'] === 'string' || n['type'] === 'integer' || Array.isArray(n['enum']);
+  if (Array.isArray(t) && t.every((x) => x === 'number' || x === 'string')) return { ...base, control: 'axisValue' };
+  if (Array.isArray(schema['anyOf']) && (schema['anyOf'] as JsonSchema[]).every(scalar)) return { ...base, control: 'axisValue' };
   if (t === 'boolean') return { ...base, control: 'boolean' };
   if (t === 'number' || t === 'integer') {
     const min = (schema['minimum'] ?? schema['exclusiveMinimum']) as number | undefined;

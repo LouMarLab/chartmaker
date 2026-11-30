@@ -182,3 +182,63 @@ describe('editors', () => {
     expect(screen.getByRole('figure', { name: 'light variant' }).textContent).toMatch(/text \d+\.\d:1/);
   });
 });
+
+describe('every element renders an inspector', () => {
+  const full: ChartSpec = {
+    ...spec,
+    type: 'pieOfPie',
+    referenceLines: [{ axis: 'y', value: 1 }],
+    referenceBands: [{ axis: 'y', from: 0, to: 1 }],
+    annotations: [{ id: 'a', kind: 'callout', target: { x: 'x' } }],
+    style: { palette: ['#123456', '#abcdef'] },
+  };
+  const all: ElementSelection[] = [
+    { element: 'chart' }, { element: 'chartArea' }, { element: 'plotArea' }, { element: 'title' }, { element: 'subtitle' }, { element: 'legend' },
+    { element: 'axis', axis: 'x2' }, { element: 'axisTitle', axis: 'y2' }, { element: 'gridlines', axis: 'x', which: 'minor' }, { element: 'series', seriesKey: 's' },
+    { element: 'point', seriesKey: 's', point: { index: 2 } }, { element: 'dataLabels', seriesKey: 's' }, { element: 'dataTable' }, { element: 'trendline', seriesKey: 's', index: 1 },
+    { element: 'errorBars', seriesKey: 's', direction: 'x' }, { element: 'upDownBars' }, { element: 'highLowLines' }, { element: 'dropLines' }, { element: 'seriesLines' },
+    { element: 'referenceLine', index: 0 }, { element: 'referenceBand', index: 0 }, { element: 'annotation', id: 'a' }, { element: 'theme' },
+  ];
+  it.each(all.map((s) => [s.element, s] as const))('%s', (_name, sel) => {
+    render(<Inspector spec={full} selection={sel} onChange={() => {}} mode="dark" headingLevel={3} />);
+    expect(screen.getAllByRole('heading', { level: 3 }).length).toBe(1);
+    expect(screen.getByRole('region').querySelectorAll('fieldset').length).toBeGreaterThan(0);
+  });
+
+  it('effects, spacing, marker, font and JSON editors produce values', async () => {
+    const log = vi.fn();
+    render(<Host selection={{ element: 'chartArea' }} log={log} />);
+    await userEvent.click(screen.getByLabelText('Enable shadow'));
+    expect((log.mock.calls[0]?.[0] as ChartSpec).style?.chartArea?.shadow).toEqual({ dx: 0, dy: 2, blur: 4, opacity: 0.25 });
+    fireEvent.change(screen.getByLabelText('Blur'), { target: { value: '9' } });
+    expect((log.mock.calls[1]?.[0] as ChartSpec).style?.chartArea?.shadow?.blur).toBe(9);
+    await userEvent.click(screen.getByLabelText('Enable glow'));
+    fireEvent.change(screen.getByLabelText('Glow size'), { target: { value: '5' } });
+    expect((log.mock.calls[3]?.[0] as ChartSpec).style?.chartArea?.glow?.size).toBe(5);
+    fireEvent.change(screen.getByLabelText('Padding (all sides)'), { target: { value: '8' } });
+    await userEvent.click(screen.getByLabelText('Per side'));
+    fireEvent.change(screen.getByLabelText('Padding left'), { target: { value: '20' } });
+    expect((log.mock.calls[log.mock.calls.length - 1]?.[0] as ChartSpec).style?.chartArea?.padding).toEqual({ top: 8, right: 8, bottom: 8, left: 20 });
+    cleanup();
+    const log2 = vi.fn();
+    render(<Host selection={{ element: 'series', seriesKey: 'planned' }} log={log2} />);
+    const marker = screen.getByRole('group', { name: 'Marker' });
+    await userEvent.selectOptions(within(marker).getByLabelText('Shape'), 'diamond');
+    fireEvent.change(within(marker).getByLabelText('Size'), { target: { value: '9' } });
+    expect((log2.mock.calls[1]?.[0] as ChartSpec).series?.[0]?.style?.marker).toEqual({ shape: 'diamond', size: 9 });
+    cleanup();
+    const log3 = vi.fn();
+    render(<Host selection={{ element: 'chart' }} initial={{ ...spec, type: 'bullet' }} log={log3} />);
+    fireEvent.change(screen.getByLabelText('Ranges'), { target: { value: '10, 20, x, 30' } });
+    expect((log3.mock.calls[0]?.[0] as ChartSpec).options?.bullet?.ranges).toEqual([10, 20, 30]);
+    cleanup();
+    const log4 = vi.fn();
+    render(<Host selection={{ element: 'chart' }} initial={{ ...spec, type: 'sCurve' }} log={log4} />);
+    fireEvent.change(screen.getByLabelText('Cone'), { target: { value: '{"visible":' } });
+    expect(screen.getByRole('alert').textContent).toBe('Not valid JSON');
+    fireEvent.change(screen.getByLabelText('Cone'), { target: { value: '{"visible":true}' } });
+    expect((log4.mock.calls[0]?.[0] as ChartSpec).options?.sCurve?.cone).toEqual({ visible: true });
+    fireEvent.change(screen.getByLabelText('Data date'), { target: { value: '2026-04-06' } });
+    expect((log4.mock.calls[1]?.[0] as ChartSpec).options?.sCurve?.dataDate).toBe('2026-04-06');
+  });
+});
