@@ -14,6 +14,8 @@ import { funnelPlugin, waterfallPlugin } from './waterfall-funnel.js';
 import { sunburstPlugin, treemapPlugin } from './hierarchy.js';
 import { sankeyPlugin } from './sankey.js';
 import { marimekkoPlugin } from './marimekko.js';
+import { bulletPlugin, capacityDemandPlugin, dumbbellPlugin, lollipopPlugin, sCurvePlugin, slopePlugin, variancePlugin } from './planning.js';
+import { controlChartPlugin } from './control.js';
 
 export * from './shared.js';
 export * from './pie.js';
@@ -25,6 +27,8 @@ export * from './waterfall-funnel.js';
 export * from './hierarchy.js';
 export * from './sankey.js';
 export * from './marimekko.js';
+export * from './planning.js';
+export * from './control.js';
 
 /** Every family plugin, in gallery order. */
 export const familyPlugins: readonly ChartTypePlugin[] = [
@@ -48,4 +52,12 @@ export const familyPlugins: readonly ChartTypePlugin[] = [
   sunburstPlugin,
   sankeyPlugin,
   marimekkoPlugin,
+  sCurvePlugin,
+  variancePlugin,
+  dumbbellPlugin,
+  lollipopPlugin,
+  bulletPlugin,
+  capacityDemandPlugin,
+  slopePlugin,
+  controlChartPlugin,
 ];

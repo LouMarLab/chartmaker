@@ -4,6 +4,7 @@
  */
 import type { ChartSpec, DataTable } from '@chartmaker/contracts';
 import * as F from './family-fixtures.js';
+import { teamQuarters as teamQuartersData } from './fixtures.js';
 
 /** [name, spec, data]. */
 export type GalleryEntry = [string, ChartSpec, DataTable];
@@ -57,4 +58,34 @@ export const familyGallery: GalleryEntry[] = [
   ['sunburst', spec('sunburst', { type: 'sunburst', encodings: { hierarchy: ['hull', 'family', 'team'], y: 'hours' }, options: { sunburst: { holeSize: 25 } } }), F.hierarchyHours()],
   ['sankey', spec('sankey', { type: 'sankey', title: 'Hours: hull → family → team', encodings: { hierarchy: ['hull', 'family', 'team'], y: 'hours' } }), F.hierarchyHours()],
   ['marimekko', spec('marimekko', { type: 'marimekko', encodings: { x: 'hull', series: 'family', y: 'hours' } }), F.hierarchyHours()],
+
+  [
+    's-curve-forecast',
+    spec('s-curve-forecast', {
+      type: 'sCurve',
+      title: 'Cumulative hours with forecast to completion',
+      encodings: { x: 'week', y: ['planned', 'actual'] },
+      options: { sCurve: { cumulative: true, recentPeriods: 4, chosenRate: 520, cone: { visible: true } } },
+      axes: { y: { numberFormat: '#,##0' } },
+    }),
+    F.weeklyCumulative(),
+  ],
+  ['variance-bars', spec('variance-bars', { type: 'variance', encodings: { x: 'family', y: ['plan', 'hours'] } }), F.familyShares()],
+  ['variance-arrows', spec('variance-arrows', { type: 'variance', encodings: { x: 'family', y: ['plan', 'hours'] }, options: { variance: { display: 'arrows', polarity: 'lowerIsBetter' } } }), F.familyShares()],
+  ['dumbbell', spec('dumbbell', { type: 'dumbbell', encodings: { x: 'family', y: ['plan', 'hours'] } }), F.familyShares()],
+  ['lollipop', spec('lollipop', { type: 'lollipop', encodings: { x: 'family', y: 'hours' }, sort: { by: 'value', order: 'descending' }, dataLabels: { visible: true } }), F.familyShares()],
+  ['bullet', spec('bullet', { type: 'bullet', encodings: { x: 'family', y: 'hours' }, options: { bullet: { ranges: [1500, 3000, 4500], target: 'plan' } } }), F.familyShares()],
+  [
+    'capacity-demand',
+    spec('capacity-demand', {
+      type: 'capacityDemand',
+      title: 'Planned demand, rebalanced plan and capacity',
+      encodings: { x: 'quarter', y: ['demand', 'rebalanced', 'capacity'], y2: 'backlog' },
+      options: { capacityDemand: { shadeArea: true } },
+      axes: { y: { title: 'Hours per quarter' }, y2: { title: 'Backlog' } },
+    }),
+    F.capacityQuarters(),
+  ],
+  ['slope', spec('slope', { type: 'slope', encodings: { x: 'quarter', y: 'hours', series: 'team' }, filters: { hiddenCategories: ['2026-Q2', '2026-Q3'] } }), teamQuartersData()],
+  ['control-chart', spec('control-chart', { type: 'controlChart', title: 'Hours per activity (XmR)', encodings: { x: 'week', y: 'value' }, options: { controlChart: { rules: 'nelson' } } }), F.controlSeries()],
 ];
