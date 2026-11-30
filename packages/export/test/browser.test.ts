@@ -3,7 +3,7 @@
  * svg2pdf, and image-mode PPTX with real rasterised charts. Outputs are verified in Node.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { verifyPdf, verifyPng, verifyPptx } from '../src/verify/index.js';
+import { verifyPdf, verifyPng, verifyPptx, verifySvg, verifyXlsx } from '../src/verify/index.js';
 import { b64, loadPlaywright, openHarness } from './helpers/browser.js';
 import type { BrowserHarness } from './helpers/browser.js';
 import { decodePng } from './helpers/png-decode.js';
@@ -51,6 +51,34 @@ describe.skipIf(skip)('in Chromium', () => {
       expect(ink).toBeGreaterThan(500);
     }
   }, 120_000);
+
+  it('exports PNG inside a Web Worker (OffscreenCanvas, self.fonts)', async () => {
+    const r = await h.run<{ png?: string; fonts?: boolean; hasDocument?: boolean; error?: string }>(`
+      const w = new Worker('/worker.js', { type: 'module' });
+      const out = await new Promise((resolve) => { w.onmessage = (e) => resolve(e.data); w.onerror = (e) => resolve({ error: e.message }); w.postMessage({ scale: 2 }); });
+      w.terminate();
+      return out;
+    `);
+    expect(r.error).toBeUndefined();
+    expect(r.hasDocument).toBe(false);
+    expect(r.fonts).toBe(true);
+    const info = await verifyPng(b64(r.png as string));
+    expect([info.width, info.height]).toEqual([640, 400]);
+    expect(info.text.Dataset).toBe('Synthetic PvA (fixture)');
+  }, 60_000);
+
+  it('exports XLSX and SVG in the browser too', async () => {
+    const r = await h.run<{ xlsx: string; svg: string }>(`
+      const xlsx = await CM.exportXlsx({ data: { columns: ['team', 'hours'], rows: [['610', 12.5], ['618', 7]] }, meta: CM.fixtures.META });
+      const svg = await CM.exportSvg(CM.fixtures.columnScene(), { meta: CM.fixtures.META, text: 'outline' });
+      return { xlsx: CM.toBase64(xlsx), svg };
+    `);
+    const x = await verifyXlsx(b64(r.xlsx));
+    expect(x.sheets.map((s) => s.name)).toEqual(['Data', 'Export info']);
+    expect(x.sheets[0]?.rowCount).toBe(3);
+    expect(x.customProps.Dataset).toBe('Synthetic PvA (fixture)');
+    expect(verifySvg(r.svg).textElements).toBe(0);
+  }, 60_000);
 
   it('draws pattern fills and text in PNG', async () => {
     const png = b64(await h.run<string>(`

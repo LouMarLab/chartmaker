@@ -76,6 +76,19 @@ export async function openHarness(): Promise<BrowserHarness> {
       await route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"></head><body><script type="module" src="/bundle.js"></script></body></html>' });
     } else if (url.pathname === '/bundle.js') {
       await route.fulfill({ contentType: 'text/javascript', body: js });
+    } else if (url.pathname === '/worker.js') {
+      // Module worker: PNG export off the main thread (OffscreenCanvas + self.fonts).
+      await route.fulfill({
+        contentType: 'text/javascript',
+        body: `import '/bundle.js';
+self.onmessage = async (e) => {
+  try {
+    const CM = self.CM;
+    const bytes = await CM.exportPngBytes(CM.fixtures.shadedGapScene(320, 200), { scale: e.data.scale, meta: CM.fixtures.META });
+    self.postMessage({ png: CM.toBase64(bytes), fonts: self.fonts ? self.fonts.check('600 12px Inter') : null, hasDocument: typeof document !== 'undefined' });
+  } catch (err) { self.postMessage({ error: String(err && err.stack || err) }); }
+};`,
+      });
     } else if (url.pathname.startsWith('/fonts/')) {
       const name = url.pathname.slice('/fonts/'.length).replace(/[^\w.-]/g, '');
       const body = await readFile(`${here}../../assets/fonts/${name}`);
