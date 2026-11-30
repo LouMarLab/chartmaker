@@ -65,12 +65,17 @@ export function fontAssetUrl(name: FontAssetName): URL {
   return URLS[name]();
 }
 
+/** The part of `node:fs/promises` the Node fallback uses. */
+interface NodeFs {
+  readFile(url: URL): Promise<Uint8Array>;
+}
+
 async function defaultLoader(name: FontAssetName): Promise<Uint8Array> {
   const url = fontAssetUrl(name);
   if (url.protocol === 'file:') {
     // Node (tests, scripts). The specifier is a variable so browser bundlers do not try to include `node:fs`.
     const spec = 'node:fs/promises';
-    const fs = (await import(/* @vite-ignore */ spec)) as typeof import('node:fs/promises');
+    const fs = (await import(/* @vite-ignore */ spec)) as NodeFs;
     return new Uint8Array(await fs.readFile(url));
   }
   const res = await fetch(url);

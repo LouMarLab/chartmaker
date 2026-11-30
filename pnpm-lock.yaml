@@ -159,6 +159,9 @@ importers:
         specifier: 2.9.0
         version: 2.9.0(jspdf@4.2.1)
     devDependencies:
+      '@chartmaker/rebalance':
+        specifier: workspace:*
+        version: link:../rebalance
       '@expo-google-fonts/inter':
         specifier: 0.4.2
         version: 0.4.2
