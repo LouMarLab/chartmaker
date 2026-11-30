@@ -172,8 +172,12 @@ public static class RowDataGuard
     {
         var options = state.Options;
         var length = array.GetArrayLength();
-        if (length <= Math.Min(Math.Min(options.MaxHomogeneousObjects, options.MaxHomogeneousArrays),
-                Math.Min(options.MaxNumericArrayLength, options.MaxStringArrayLength)))
+        var smallestLimit = new[]
+        {
+            options.MaxHomogeneousObjects, options.MaxObjectsPerArray, options.MaxHomogeneousArrays,
+            options.MaxNumericArrayLength, options.MaxStringArrayLength,
+        }.Min();
+        if (length <= smallestLimit)
         {
             return true; // too short to break any per-array rule
         }
