@@ -99,6 +99,14 @@ public static class WebHosting
         {
             var path = context.Request.Path;
             var isGet = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method);
+            if (!isGet && path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+                && context.Request.ContentLength is > 0 && !context.Request.HasJsonContentType())
+            {
+                // JSON endpoints only match JSON requests; say so instead of a bare 404.
+                return Results.Problem(statusCode: StatusCodes.Status415UnsupportedMediaType, title: "Unsupported media type",
+                    detail: "Send the request body as application/json.");
+            }
+
             if (!isGet || path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
                 || path.StartsWithSegments("/openapi", StringComparison.OrdinalIgnoreCase)
                 || System.IO.Path.HasExtension(path.Value))

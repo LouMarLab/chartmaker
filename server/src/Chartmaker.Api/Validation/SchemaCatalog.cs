@@ -32,6 +32,7 @@ public sealed partial class SchemaCatalog
 {
     public const string EnvelopeFileName = "definition-envelope.schema.json";
     private const int MaxReportedErrors = 50;
+    private static readonly Uri SyntheticBase = new("https://chartmaker.local/schemas/");
 
     private readonly Dictionary<DefinitionType, JsonSchema> _schemas;
 
@@ -213,7 +214,10 @@ public sealed partial class SchemaCatalog
             {
                 try
                 {
-                    var schema = JsonSchema.FromText(File.ReadAllText(file), buildOptions, new Uri(file));
+                    // Files without "$id" get a synthetic https base URI so relative cross-file refs
+                    // ("common.schema.json#/$defs/x") resolve; file:// base URIs lose the fragment in JsonSchema.Net.
+                    var baseUri = new Uri(SyntheticBase, Uri.EscapeDataString(System.IO.Path.GetFileName(file)));
+                    var schema = JsonSchema.FromText(File.ReadAllText(file), buildOptions, baseUri);
                     built.Add((System.IO.Path.GetFileName(file), schema));
                     pending.Remove(file);
                     progress = true;

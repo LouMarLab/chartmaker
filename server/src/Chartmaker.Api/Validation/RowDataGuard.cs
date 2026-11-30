@@ -123,7 +123,7 @@ public static class RowDataGuard
         var names = new List<string>();
         int suspicious = 0, weekColumns = 0;
         bool hasPlan = false, hasActual = false, hasWeek = false;
-        string? firstMatch = null;
+        List<string>? matched = null;
 
         foreach (var property in obj.EnumerateObject())
         {
@@ -132,7 +132,7 @@ public static class RowDataGuard
             if (state.SuspiciousKeys.Contains(key))
             {
                 suspicious++;
-                firstMatch ??= property.Name;
+                (matched ??= []).Add(property.Name);
             }
 
             hasPlan |= key.Contains("plan", StringComparison.Ordinal);
@@ -149,7 +149,13 @@ public static class RowDataGuard
         {
             state.RecordLikeCount++;
             state.RecordLikeFirstPath ??= path;
-            state.MatchedColumns.Add(firstMatch ?? (weekColumns >= 10 ? "Week 1…Week N" : "planned/actual/week"));
+            foreach (var name in matched ?? [weekColumns >= 10 ? "Week 1…Week N" : "planned/actual/week"])
+            {
+                if (state.MatchedColumns.Count < 10)
+                {
+                    state.MatchedColumns.Add(name);
+                }
+            }
         }
 
         if (names.Count >= options.MinKeysForShapeCount)

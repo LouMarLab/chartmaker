@@ -5,8 +5,6 @@ using Chartmaker.Api.Auth;
 using Chartmaker.Api.Data;
 using Chartmaker.Api.Domain;
 using Chartmaker.Api.Validation;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -56,7 +54,9 @@ public static class DefinitionEndpoints
         defs.MapPost("/", Create).WithSummary("Create a definition.");
         defs.MapPut("/{id:guid}", Update).WithSummary("Replace a definition (If-Match or body.version required); creates a new version.");
         defs.MapDelete("/{id:guid}", Delete).WithSummary("Soft-delete a definition.");
-        defs.MapPost("/{id:guid}/duplicate", Duplicate).WithSummary("Copy a definition into a new private definition owned by the caller.");
+        defs.MapPost("/{id:guid}/duplicate", Duplicate)
+            .WithSummary("Copy a definition into a new private definition owned by the caller. Optional JSON body: {\"name\": \"…\"}.")
+            .Produces<DefinitionDto>(StatusCodes.Status201Created);
         defs.MapGet("/{id:guid}/versions", ListVersions).WithSummary("Version history (newest first).");
         defs.MapGet("/{id:guid}/versions/{version:int}", GetVersion).WithSummary("One historical version including its body.");
         defs.MapPost("/{id:guid}/restore/{version:int}", Restore).WithSummary("Restore a historical version as a new version.");
@@ -431,13 +431,28 @@ public static class DefinitionEndpoints
     }
 
     internal static async Task<IResult> Duplicate(
-        Guid id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] DuplicateRequest? request, ChartmakerDbContext db, ICurrentUser user,
-        TimeProvider clock, CancellationToken ct)
+        Guid id, HttpRequest httpRequest, ChartmakerDbContext db, ICurrentUser user, TimeProvider clock,
+        IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions> json, CancellationToken ct)
     {
         var source = await FindVisibleAsync(db, id, user, tracked: false, ct).ConfigureAwait(false);
         if (source is null)
         {
             return NotFound(id);
+        }
+
+        // The body is optional, so it is read by hand: a declared body parameter would make requests without a
+        // JSON content type miss the endpoint entirely.
+        DuplicateRequest? request = null;
+        if (httpRequest.HasJsonContentType() && httpRequest.ContentLength is not 0)
+        {
+            try
+            {
+                request = await httpRequest.ReadFromJsonAsync<DuplicateRequest>(json.Value.SerializerOptions, ct).ConfigureAwait(false);
+            }
+            catch (JsonException)
+            {
+                return Problem(StatusCodes.Status400BadRequest, "Invalid JSON", "The request body is not valid JSON.");
+            }
         }
 
         var name = string.IsNullOrWhiteSpace(request?.Name) ? Truncate($"{source.Name} (copy)", ChartmakerDbContext.NameMaxLength) : request.Name.Trim();
