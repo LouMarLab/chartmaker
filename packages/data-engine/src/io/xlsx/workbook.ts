@@ -76,6 +76,8 @@ export interface WorkbookReader {
   tables(): TableInfo[];
   /** Raw bytes of a worksheet part (for content hashing). */
   sheetBytes(name: string): Uint8Array | null;
+  /** Frees memory held for sheets read with {@link WorkbookReader.sheetHead} but never fully parsed. */
+  release?(): void;
 }
 
 function resolveTarget(base: string, target: string): string {
@@ -134,6 +136,8 @@ export class XlsxWorkbook implements WorkbookReader {
   private stylesTable: StyleTable | null = null;
   private readonly cache = new Map<string, SheetData>();
   private tableCache: TableInfo[] | null = null;
+  /** Inflated parts kept between `sheetHead` and the full `sheet` parse (avoids inflating twice). */
+  private readonly inflated = new Map<string, Uint8Array>();
   private readonly sstPath: string | null;
   private readonly stylesPath: string | null;
 
@@ -225,17 +229,27 @@ export class XlsxWorkbook implements WorkbookReader {
 
   sheetBytes(name: string): Uint8Array | null {
     const info = this.info(name);
-    return info.path ? this.zip.read(info.path) : null;
+    return this.inflated.get(name) ?? (info.path ? this.zip.read(info.path) : null);
   }
 
   sheet(name: string): SheetData {
     const hit = this.cache.get(name);
     if (hit) return hit;
     const info = this.info(name);
-    const xml = info.kind === 'worksheet' && info.path ? (this.zip.text(info.path) ?? '') : '';
+    let xml = '';
+    if (info.kind === 'worksheet' && info.path) {
+      const bytes = this.inflated.get(name) ?? this.zip.read(info.path);
+      this.inflated.delete(name);
+      xml = bytes ? new TextDecoder('utf-8').decode(bytes) : '';
+    }
     const data = parseSheetXml(name, xml, this.sharedStrings(), this.styles());
     this.cache.set(name, data);
     return data;
+  }
+
+  /** Drops inflated parts kept by {@link sheetHead} for sheets that will not be parsed. */
+  release(): void {
+    this.inflated.clear();
   }
 
   sheetHead(name: string, maxRow: number): SheetData {
@@ -245,7 +259,8 @@ export class XlsxWorkbook implements WorkbookReader {
     if (info.kind !== 'worksheet' || !info.path) {
       return parseSheetXml(name, '', this.sharedStrings(), this.styles());
     }
-    const bytes = this.zip.read(info.path) ?? new Uint8Array();
+    const bytes = this.inflated.get(name) ?? this.zip.read(info.path) ?? new Uint8Array();
+    this.inflated.set(name, bytes);
     // Decode only a prefix: header rows sit at the top of the part.
     const prefix = bytes.length > 262_144 ? bytes.subarray(0, 262_144) : bytes;
     const xml = new TextDecoder('utf-8').decode(prefix);
