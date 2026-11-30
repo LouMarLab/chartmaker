@@ -51,4 +51,10 @@ export const familyGallery: GalleryEntry[] = [
   ['box-whisker-inner', spec('box-whisker-inner', { type: 'boxWhisker', encodings: { y: 'hours', series: 'team' }, options: { boxWhisker: { quartileMethod: 'inclusive', showInnerPoints: true, jitter: 0.6 } } }), F.durations()],
   ['waterfall', spec('waterfall', { type: 'waterfall', title: 'Plan to forecast bridge', encodings: { x: 'step', y: 'delta' }, options: { waterfall: { totalField: 'isTotal' } }, dataLabels: { visible: true } }), F.bridge()],
   ['funnel', spec('funnel', { type: 'funnel', encodings: { x: 'stage', y: 'count' }, options: { funnel: { labels: 'percentOfFirst' } } }), F.funnelStages()],
+
+  ['treemap', spec('treemap', { type: 'treemap', title: 'Hours by hull, family and team', encodings: { hierarchy: ['hull', 'family', 'team'], y: 'hours' } }), F.hierarchyHours()],
+  ['treemap-banner', spec('treemap-banner', { type: 'treemap', encodings: { hierarchy: ['hull', 'family'], y: 'hours' }, options: { treemap: { labels: 'banner', padding: 2 } } }), F.hierarchyHours()],
+  ['sunburst', spec('sunburst', { type: 'sunburst', encodings: { hierarchy: ['hull', 'family', 'team'], y: 'hours' }, options: { sunburst: { holeSize: 25 } } }), F.hierarchyHours()],
+  ['sankey', spec('sankey', { type: 'sankey', title: 'Hours: hull → family → team', encodings: { hierarchy: ['hull', 'family', 'team'], y: 'hours' } }), F.hierarchyHours()],
+  ['marimekko', spec('marimekko', { type: 'marimekko', encodings: { x: 'hull', series: 'family', y: 'hours' } }), F.hierarchyHours()],
 ];

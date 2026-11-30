@@ -11,6 +11,9 @@ import { calendarHeatmapPlugin, contourPlugin, heatmapPlugin, severityHeatmapPlu
 import { stockPlugin } from './stock.js';
 import { boxWhiskerPlugin, histogramPlugin, paretoPlugin } from './distribution.js';
 import { funnelPlugin, waterfallPlugin } from './waterfall-funnel.js';
+import { sunburstPlugin, treemapPlugin } from './hierarchy.js';
+import { sankeyPlugin } from './sankey.js';
+import { marimekkoPlugin } from './marimekko.js';
 
 export * from './shared.js';
 export * from './pie.js';
@@ -19,6 +22,9 @@ export * from './heatmap.js';
 export * from './stock.js';
 export * from './distribution.js';
 export * from './waterfall-funnel.js';
+export * from './hierarchy.js';
+export * from './sankey.js';
+export * from './marimekko.js';
 
 /** Every family plugin, in gallery order. */
 export const familyPlugins: readonly ChartTypePlugin[] = [
@@ -38,4 +44,8 @@ export const familyPlugins: readonly ChartTypePlugin[] = [
   boxWhiskerPlugin,
   waterfallPlugin,
   funnelPlugin,
+  treemapPlugin,
+  sunburstPlugin,
+  sankeyPlugin,
+  marimekkoPlugin,
 ];
