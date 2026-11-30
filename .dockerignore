@@ -1,0 +1,8 @@
+sample-data/
+**/node_modules/
+**/bin/
+**/obj/
+**/*.db
+.git/
+.claude/
+coverage/
