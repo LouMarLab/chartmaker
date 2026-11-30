@@ -11,17 +11,24 @@
 - Stream 2 chart-engine core: spec v1, layout, scene graph, SVG/Canvas, interaction, bar/line/area/scatter/combo,
   shaded gap; 201 tests; CHART_ENGINE.md.
 
+- Stream 7 export: SVG/PNG/PDF/PPTX/XLSX from the scene graph; verify helpers.
+- Stream 1 data-engine: own XLSX reader, parsers, calendar, store/query, RPC; parse 2.1 s; all golden facts.
+- Stream 4 checks: 101 checks, ratings, profiles, insights; real-data golden 24/24.
+- Totals on main: 817 tests, 97.5 % lines over data-engine/checks/rebalance/chart-engine.
+
 ## In progress (worktree branches)
-- Stream 1 data-engine (own XLSX reader, parsers, calendar, store/query, RPC).
-- Stream 4 checks + insights (golden tests enabled after data-engine merges).
 - Stream 6 web app (apps/web) with integration adapters.
 - Stream 3 remaining chart types + packages/inspector + CHART_CATALOGUE.md.
-- Stream 7 export (SVG/PNG/PDF/PPTX/XLSX).
 
 ## Next
 - Phase 3 integration: wire worker (data-engine + checks + rebalance), chart-engine + inspector + export into apps/web;
   built-in templates as definitions; Help pages; themes.
 - Phase 4: e2e, visual regression, axe, perf benchmarks, no-data-egress test, independent review, VERIFICATION.md, README.
+
+## Known follow-ups for integration
+- Checks sum counts across datasets of one kind: the worker must pass only the active dataset per source.
+- Scope filtering in checks ignores `flagged`/`rating` clauses.
+- PVA-33 (chart inventory) returns not-enough-data until the parser inventories charts.
 
 ## Decisions
 - See docs/adr/ and docs/ASSUMPTIONS.md.
