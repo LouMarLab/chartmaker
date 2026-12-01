@@ -1,0 +1,204 @@
+/**
+ * Builder spec ⇄ chart-engine `ChartSpec`, and query result → `DataTable`.
+ *
+ * The saved `ChartDefinitionBody.spec` is a real `ChartSpec` bound to semantic field names, so templates re-bind to
+ * a new upload. `fromChartSpec` recovers the builder state from it (chart type, wells, aggregation, window, time
+ * grain, title and style).
+ */
+import type {
+  CanonicalTableName,
+  ChartSpec,
+  ChartStyleSpec,
+  DataField,
+  DataTable,
+  QueryResult,
+  TransformSpec,
+} from '@chartmaker/contracts';
+import { coreRegistry, plannedVsActualShadedGap } from '@chartmaker/chart-engine';
+import { BUILDER_TO_ENGINE, emptySpec, ratioName, type BuilderAggregation, type BuilderSpec, type ChartTypeId } from './model';
+
+/** True when the chart engine has a plugin for a builder chart type (else the app's simple preview draws it). */
+export function engineDraws(chartType: string): boolean {
+  return coreRegistry.has(BUILDER_TO_ENGINE[chartType] ?? chartType);
+}
+
+/** Deep merge of a patch into a value (arrays and scalars replace). */
+export function deepMerge<T>(base: T, patch: unknown): T {
+  if (!isObj(patch) || !isObj(base)) return (patch === undefined ? base : (structuredClone(patch) as T));
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(patch)) out[k] = k in out ? deepMerge(out[k], v) : structuredClone(v);
+  return out as T;
+}
+
+/** The minimal patch that turns `base` into `next` (`undefined` when equal; removed keys are not tracked). */
+export function deepDiff(base: unknown, next: unknown): unknown {
+  if (isObj(base) && isObj(next)) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(next)) {
+      const d = deepDiff(base[k], v);
+      if (d !== undefined) out[k] = d;
+    }
+    return Object.keys(out).length ? out : undefined;
+  }
+  return JSON.stringify(base) === JSON.stringify(next) ? undefined : structuredClone(next);
+}
+
+function isObj(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+/** Overrides that make the generated spec of `b` equal `next` (inspector edits, pasted styles). */
+export function overridesFor(b: BuilderSpec, next: ChartSpec): Record<string, unknown> | undefined {
+  const { overrides: _o, ...plain } = b;
+  const d = deepDiff(toChartSpec(plain), next) as Record<string, unknown> | undefined;
+  if (d) {
+    delete d.name;
+    delete d.id;
+  }
+  return d && Object.keys(d).length ? d : undefined;
+}
+
+const AGG_TO_ENGINE: Record<BuilderAggregation, 'sum' | 'mean' | 'min' | 'max' | 'count'> = {
+  sum: 'sum',
+  avg: 'mean',
+  min: 'min',
+  max: 'max',
+  count: 'count',
+};
+
+/** Measures plotted on Y (the ratio window plots its own output). */
+function yFields(b: BuilderSpec): string[] {
+  return b.window.kind === 'ratio' ? [ratioName(b.window)] : b.wells.y;
+}
+
+function windowTransforms(b: BuilderSpec): TransformSpec[] {
+  const x = b.wells.x[0];
+  const groupBy = [...b.wells.series, ...b.wells.facet];
+  const g = groupBy.length ? { groupBy } : {};
+  const o = x ? { orderBy: x } : {};
+  switch (b.window.kind) {
+    case 'cumulative':
+      return b.wells.y.map((f) => ({ type: 'cumulative', field: f, ...g, ...o }));
+    case 'rolling': {
+      const n = b.window.n;
+      return b.wells.y.map((f) => ({ type: 'rolling', field: f, window: n, op: 'mean', partial: true, ...g, ...o }));
+    }
+    case 'shareOfTotal':
+      return b.wells.y.map((f) => ({ type: 'shareOfTotal', field: f, ...(x ? { groupBy: [x] } : {}) }));
+    case 'ratio':
+      return [{ type: 'ratio', numerator: b.window.numerator, denominator: b.window.denominator, as: ratioName(b.window) }];
+    default:
+      return [];
+  }
+}
+
+/** Builds the chart-engine spec for a builder spec. */
+export function toChartSpec(b: BuilderSpec, id = 'explore'): ChartSpec {
+  const x = b.wells.x[0];
+  const y = yFields(b);
+  const transforms = windowTransforms(b);
+  let spec: ChartSpec;
+  if (b.chartType === 'shadedGap' && y.length >= 2) {
+    spec = plannedVsActualShadedGap({ planned: y[0]!, actual: y[1]!, ...(x ? { x } : {}), id, title: b.title });
+    // The worker already aggregated per x; keep the preset's sort, add the window transforms.
+    spec.transforms = [...(spec.transforms ?? []).filter((t) => t.type === 'sort'), ...transforms];
+    if (spec.series) spec.series = spec.series.map((s, i) => ({ ...s, label: i === 0 ? 'Planned' : 'Actual' }));
+  } else {
+    const type: ChartSpec['type'] = BUILDER_TO_ENGINE[b.chartType] ?? b.chartType;
+    spec = {
+      specVersion: 1,
+      id,
+      title: b.title,
+      type,
+      encodings: {
+        ...(x ? { x } : {}),
+        y: y.length === 1 ? y[0]! : y,
+        ...(b.wells.series[0] ? { series: b.wells.series[0] } : {}),
+        ...(b.wells.size[0] ? { size: b.wells.size[0] } : {}),
+        ...(b.wells.color[0] ? { color: b.wells.color[0] } : {}),
+        ...(b.wells.facet[0] ? { facet: b.wells.facet[0] } : {}),
+        aggregate: AGG_TO_ENGINE[b.aggregation],
+      },
+      legend: { position: 'top' },
+      axes: { y: { numberFormat: b.window.kind === 'shareOfTotal' ? '0%' : '#,##0' } },
+      interaction: { tooltip: { shared: true, showSource: true }, crosshair: 'x', legendToggle: true, keyboard: true, crossFilter: { enabled: true } },
+    };
+    if (transforms.length) spec.transforms = transforms;
+    if (b.chartType === 'stackedColumn') spec.variant = 'stacked';
+    if (b.chartType === 'combo' && y.length > 1) spec.series = [{ key: y[y.length - 1]!, type: 'line' }];
+  }
+  if (b.timeBin && b.timeBin !== 'week') spec.axes = { ...(spec.axes ?? {}), x: { ...(spec.axes?.x ?? {}), type: 'category', baseUnit: b.timeBin } };
+  if (Object.keys(b.style).length) spec.style = b.style;
+  // App-level metadata the engine ignores: the builder's chart type and source table (for reloading).
+  spec.name = `${b.chartType}|${b.table}`;
+  return b.overrides ? deepMerge(spec, b.overrides) : spec;
+}
+
+/** Recovers the builder spec from a stored chart spec. */
+export function fromChartSpec(spec: ChartSpec, table?: CanonicalTableName): BuilderSpec | null {
+  if (!spec || typeof spec !== 'object' || !spec.encodings) return null;
+  const [typeTag, tableTag] = (spec.name ?? '').split('|');
+  const base = emptySpec((tableTag as CanonicalTableName | undefined) ?? table ?? 'fact_weekly');
+  const e = spec.encodings;
+  const ys = e.y === undefined ? [] : Array.isArray(e.y) ? e.y : [e.y];
+  const t = spec.transforms ?? [];
+  const ratio = t.find((x) => x.type === 'ratio');
+  const rolling = t.find((x) => x.type === 'rolling');
+  const window: BuilderSpec['window'] = ratio
+    ? { kind: 'ratio', numerator: ratio.numerator, denominator: ratio.denominator }
+    : t.some((x) => x.type === 'cumulative')
+      ? { kind: 'cumulative' }
+      : rolling
+        ? { kind: 'rolling', n: rolling.window }
+        : t.some((x) => x.type === 'shareOfTotal')
+          ? { kind: 'shareOfTotal' }
+          : { kind: 'none' };
+  const chartType: ChartTypeId = typeTag ? typeTag : spec.type === 'column' && spec.variant === 'stacked' ? 'stackedColumn' : spec.type;
+  const agg = e.aggregate === 'mean' ? 'avg' : e.aggregate === 'min' || e.aggregate === 'max' || e.aggregate === 'count' ? e.aggregate : 'sum';
+  const title = typeof spec.title === 'string' ? spec.title : (spec.title?.text ?? base.title);
+  const out: BuilderSpec = {
+    ...base,
+    chartType,
+    title,
+    wells: {
+      x: e.x ? [e.x] : [],
+      y: ratio ? [] : ys,
+      series: e.series ? [e.series] : [],
+      size: e.size ? [e.size] : [],
+      color: e.color ? [e.color] : [],
+      facet: e.facet ? [e.facet] : [],
+    },
+    aggregation: agg,
+    window,
+    style: (spec.style ?? {}) as ChartStyleSpec,
+  };
+  const bu = spec.axes?.x?.baseUnit;
+  if (spec.axes?.x?.type === 'category' && (bu === 'month' || bu === 'quarter' || bu === 'year')) out.timeBin = bu;
+  const overrides = overridesFor(out, spec);
+  if (overrides) out.overrides = overrides;
+  return out;
+}
+
+/** Converts a worker query result into the chart engine's columnar `DataTable`. */
+export function toDataTable(r: QueryResult): DataTable {
+  const fields: DataField[] = r.fields.map((f) => {
+    const type: DataField['type'] = f.type === 'number' ? 'number' : f.type === 'boolean' ? 'boolean' : 'string';
+    const d: DataField = { name: f.name, type };
+    if (f.sourceField) d.semantic = f.sourceField;
+    else d.semantic = f.name;
+    if (f.label) d.label = f.label;
+    if (f.unit === 'hours' || f.unit === 'hours/week') d.unit = 'h';
+    return d;
+  });
+  const columns: DataTable['columns'] = {};
+  r.fields.forEach((f, i) => {
+    const col = r.columns[i] as ArrayLike<string | number | boolean | null> | undefined;
+    const out: (string | number | boolean | null)[] = new Array(r.rowCount);
+    for (let k = 0; k < r.rowCount; k++) {
+      const v = col?.[k] ?? null;
+      out[k] = typeof v === 'number' && (Number.isNaN(v) || f.nullMask?.[k]) ? null : v;
+    }
+    columns[f.name] = out;
+  });
+  return { fields, columns };
+}
