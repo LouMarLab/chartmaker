@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import type { ChartDiagnostic, DataTable } from '@chartmaker/contracts';
-import { WorkTable } from '../src/data/table.js';
+import { MAX_MERGED_REFS, WorkTable, mergeSourceRefs } from '../src/data/table.js';
 import { aggregate, applyTransform, applyTransforms, groupRows } from '../src/transforms/apply.js';
 import { binValues, cumulativeSum, lttb, rollingWindow, stackMatrix } from '../src/transforms/core.js';
 
@@ -186,6 +186,22 @@ describe('table transforms', () => {
     expect(out.rowCount).toBe(6);
     expect(diags.map((d) => d.code)).toEqual(['transform-field-missing', 'transform-field-missing']);
     expect(applyTransforms(t()).rowCount).toBe(6);
+  });
+
+  it('keeps every source ref of an aggregated group, not just the first (B1)', () => {
+    const refs = table.columns['team']!;
+    const withRefs: DataTable = { ...table, sourceRefs: Array.from({ length: refs.length }, (_, i) => ({ file: 'f.xlsx', sheet: String(refs[i]), cell: `D${i + 1}` })) };
+    const out = applyTransform(WorkTable.from(withRefs), { type: 'aggregate', groupBy: ['team'], measures: [{ op: 'sum', field: 'p', as: 'p' }] });
+    const first = out.sourceRefs?.[0];
+    expect(first?.cell).toBe('D1');
+    expect(first?.refs?.map((r) => r.cell)).toEqual(['D1', 'D2', 'D3']);
+    expect(out.sourceRefs?.[1]?.refs?.map((r) => r.cell)).toEqual(['D4', 'D5', 'D6']);
+    expect(mergeSourceRefs([null, undefined])).toBeUndefined();
+    expect(mergeSourceRefs([{ sheet: 'a', cell: 'A1' }, { sheet: 'a', cell: 'A1' }])).toEqual({ sheet: 'a', cell: 'A1' });
+    const many = mergeSourceRefs(Array.from({ length: MAX_MERGED_REFS + 5 }, (_, i) => ({ sheet: 's', cell: `A${i}` })));
+    expect(many?.refs).toHaveLength(MAX_MERGED_REFS);
+    expect(many?.truncated).toBe(true);
+    expect(mergeSourceRefs([{ sheet: 's', cell: 'A1', truncated: true, refs: [{ sheet: 's', cell: 'A1' }] }])?.truncated).toBe(true);
   });
 
   it('aggregates with every op and groups rows', () => {

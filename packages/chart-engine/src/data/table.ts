@@ -26,6 +26,38 @@ export function findField(fields: readonly DataField[], ref: string): DataField 
   );
 }
 
+/** Maximum source cells kept per merged datum (the rest are counted as truncated). */
+export const MAX_MERGED_REFS = 200;
+
+/**
+ * Merges the source references of several rows into one: the first ref's file/sheet/cell stay on top and every
+ * distinct cell is listed in `refs` (capped at {@link MAX_MERGED_REFS}). Returns `undefined` when no row has a ref.
+ */
+export function mergeSourceRefs(list: readonly (DatumSourceRef | null | undefined)[]): DatumSourceRef | undefined {
+  const flat: DatumSourceRef[] = [];
+  let truncated = false;
+  const seen = new Set<string>();
+  for (const r of list) {
+    if (!r) continue;
+    if (r.truncated) truncated = true;
+    for (const one of r.refs?.length ? r.refs : [r]) {
+      const k = `${one.file ?? ''}|${one.sheet ?? ''}|${one.cell ?? ''}|${one.row ?? ''}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (flat.length >= MAX_MERGED_REFS) {
+        truncated = true;
+        continue;
+      }
+      const { refs: _r, truncated: _t, ...plain } = one;
+      flat.push(plain);
+    }
+  }
+  const first = flat[0];
+  if (!first) return undefined;
+  if (flat.length === 1 && !truncated) return first;
+  return { ...first, refs: flat, ...(truncated ? { truncated: true } : {}) };
+}
+
 /** True for values treated as missing: null/undefined, NaN, empty string and `#N/A`. */
 export function isMissing(v: CellValue | undefined): boolean {
   return v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v)) || v === '' || v === '#N/A';

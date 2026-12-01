@@ -40,7 +40,7 @@ export { linePlugin, areaPlugin, scatterPlugin } from './plugins/line-area-scatt
 export { shadedGapPlugin, gapValues, pickPair } from './plugins/shaded-gap.js';
 export { lineSwatch, markerStyle, pointMarks, seriesCurve, seriesFill, seriesPixels, seriesStroke } from './plugins/shared.js';
 
-export { WorkTable, findField, isMissing, toNumber, toDateMs, cellKey, compareCells } from './data/table.js';
+export { WorkTable, findField, isMissing, toNumber, toDateMs, cellKey, compareCells, mergeSourceRefs, MAX_MERGED_REFS } from './data/table.js';
 export { bindData, decideXKind } from './data/bind.js';
 export type { BoundData, BoundPoint, BoundSeries, BoundCategory, XKind } from './data/bind.js';
 export { resolveFields, suggestFields, applyRemap, collectFieldUses, nameSimilarity } from './data/resolve.js';
@@ -90,7 +90,7 @@ export { IdFactory, escapeIdPart } from './scene/ids.js';
 export { EXCEL_PATTERNS, excelPatternTile, isExcelPattern, patternCoverage } from './scene/patterns.js';
 export { textMark, markerMark, countMarks } from './scene/marks.js';
 
-export { renderSvgString, renderNode, escapeXml } from './render/svg.js';
+export { renderSvgString, renderOverlaySvgString, renderNode, escapeXml } from './render/svg.js';
 export type { SvgOptions } from './render/svg.js';
 export { renderToCanvas, chooseRenderer } from './render/canvas.js';
 export type { Canvas2DLike, CanvasOptions } from './render/canvas.js';

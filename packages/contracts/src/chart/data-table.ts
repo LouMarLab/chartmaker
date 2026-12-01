@@ -24,6 +24,13 @@ export interface DatumSourceRef {
   cell?: string;
   /** Free-form row identifier when no cell applies. */
   row?: string | number;
+  /**
+   * Every source cell behind an aggregated datum (the first one is repeated in `file`/`sheet`/`cell`). Absent when
+   * the datum comes from a single source row.
+   */
+  refs?: DatumSourceRef[];
+  /** `true` when `refs` was capped (very large groups). */
+  truncated?: boolean;
 }
 
 /** Describes one column. */

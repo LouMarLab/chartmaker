@@ -46,6 +46,8 @@ export interface BoundPoint {
   y0?: number;
   /** First contributing row in the bound table. */
   rowIndex: number | null;
+  /** Every contributing row when a category aggregates several rows (for merged source refs). */
+  rows?: number[];
   /** Additional cells: size, label field, tooltip fields, error-bar fields, open/high/low/close … */
   extra: Record<string, CellValue>;
 }
@@ -280,6 +282,7 @@ export function bindData(spec: ChartSpec, table: WorkTable, opts: BindOptions, d
           y: value,
           raw: value,
           rowIndex: rows[0] ?? null,
+          ...(rows.length > 1 ? { rows } : {}),
           extra: rows[0] !== undefined ? extraAt(rows[0]) : {},
         };
       });

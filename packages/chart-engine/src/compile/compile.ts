@@ -27,7 +27,7 @@ import type { BoundData, BoundPoint, BoundSeries } from '../data/bind.js';
 import { bindData } from '../data/bind.js';
 import type { FieldResolution } from '../data/resolve.js';
 import { resolveFields } from '../data/resolve.js';
-import { WorkTable, cellKey } from '../data/table.js';
+import { WorkTable, cellKey, mergeSourceRefs } from '../data/table.js';
 import { annotationMarks } from '../features/annotations.js';
 import { dataTableMarks, measureDataTable } from '../features/data-table.js';
 import type { DataTableLayout } from '../features/data-table.js';
@@ -422,7 +422,12 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
             const span = Math.max(1, v1 - v0 + 1);
             const len = end - start;
             const s0 = start - (v0 / span) * len;
-            return buildCategoryScale({ axis: a, spec: aSpec, orientation, start: s0, end: s0 + (n / span) * len }, bound.categories.map((c) => c.key), { labels: catLabels });
+            const sc = buildCategoryScale({ axis: a, spec: aSpec, orientation, start: s0, end: s0 + (n / span) * len }, bound.categories.map((c) => c.key), { labels: catLabels });
+            // Only the categories inside the plot get ticks/labels (the rest are scrolled out of view).
+            const lo = Math.min(start, end) - 0.5;
+            const hi = Math.max(start, end) + 0.5;
+            const inside = (p: number): boolean => p >= lo && p <= hi;
+            return { ...sc, ticks: sc.ticks.filter((t) => inside(t.pos)), majorPositions: sc.majorPositions.filter(inside) };
           }
           return buildCategoryScale({ axis: a, spec: aSpec, orientation, start, end }, bound.categories.map((c) => c.key), {
             labels: catLabels,
@@ -712,7 +717,8 @@ export function datumOf(s: BoundSeries, p: BoundPoint, bound: BoundData, extra?:
     ...extra,
   };
   if (bound.seriesField && s.seriesValue !== undefined) values[bound.seriesField] = s.seriesValue;
-  const sourceRef = p.rowIndex !== null ? bound.table.sourceRefs?.[p.rowIndex] : undefined;
+  const refs = bound.table.sourceRefs;
+  const sourceRef = !refs ? undefined : p.rows ? mergeSourceRefs(p.rows.map((r) => refs[r])) : p.rowIndex !== null ? (refs[p.rowIndex] ?? undefined) : undefined;
   return {
     seriesKey: s.key,
     index: p.index,
