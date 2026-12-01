@@ -182,3 +182,67 @@ export function runAllChecks(
     durationMs: Math.max(0, clock() - t0),
   };
 }
+
+/** Thrown by {@link runAllChecksAsync} when its run was cancelled. */
+export class CheckRunCancelled extends Error {
+  constructor() {
+    super('Check run cancelled (a newer run replaced it).');
+    this.name = 'CheckRunCancelled';
+  }
+}
+
+/** Options of {@link runAllChecksAsync}. */
+export interface AsyncRunOptions extends RunOptions {
+  /** Checked between chunks; returning true stops the run with {@link CheckRunCancelled}. */
+  shouldStop?: () => boolean;
+  /** Progress after each chunk (checks done, total). */
+  onProgress?: (done: number, total: number) => void;
+  /** Checks per chunk before yielding to the event loop (default 8). */
+  chunkSize?: number;
+  /** How to yield (default: a macrotask, so queued worker messages – queries, cancels – run in between). */
+  yieldNow?: () => Promise<void>;
+}
+
+/**
+ * {@link runAllChecks} in chunks (m14): yields to the event loop every few checks so a worker keeps answering
+ * queries during a long run, reports progress, and can be cancelled between chunks. Same results as the
+ * synchronous run.
+ */
+export async function runAllChecksAsync(
+  bundles: readonly DatasetBundle[],
+  profile?: ThresholdProfileBody | null,
+  scope?: readonly FilterClause[] | FilterState | null,
+  options: AsyncRunOptions = {},
+): Promise<CheckRunSummary> {
+  const clock = options.clock ?? defaultClock;
+  const t0 = clock();
+  const yieldNow = options.yieldNow ?? ((): Promise<void> => new Promise((r) => setTimeout(r, 0)));
+  const chunk = Math.max(1, options.chunkSize ?? 8);
+  const { ctx, thresholds } = createContext(bundles, profile, scope, options.rebalance);
+  const disabled = new Set(profile?.disabledChecks ?? []);
+  const wanted = options.checkIds ? new Set(options.checkIds) : null;
+  const todo = CHECKS.filter((c) => !disabled.has(c.definition.id) && (!wanted || wanted.has(c.definition.id)));
+  const results: CheckResult[] = [];
+  for (let i = 0; i < todo.length; i++) {
+    if (i % chunk === 0) {
+      if (i > 0) {
+        options.onProgress?.(i, todo.length);
+        await yieldNow();
+      }
+      if (options.shouldStop?.()) throw new CheckRunCancelled();
+    }
+    const id = (todo[i] as (typeof CHECKS)[number]).definition.id;
+    const r = guarded(id, { ...ctx, thresholds: thresholds[id] ?? {} });
+    results.push(applySeverityOverride(r, profile?.severityOverrides?.[id]));
+  }
+  options.onProgress?.(todo.length, todo.length);
+  if (options.shouldStop?.()) throw new CheckRunCancelled();
+  const insights = buildInsights({ ctx, thresholds, results });
+  return {
+    results,
+    insights,
+    ratings: ratingsOf(ctx, thresholds),
+    badges: badgesOf(results),
+    durationMs: Math.max(0, clock() - t0),
+  };
+}

@@ -21,7 +21,7 @@ import type {
   ThresholdProfileBody,
 } from '@chartmaker/contracts';
 import { DataEngine } from '@chartmaker/data-engine';
-import { runAllChecks as libraryRunAllChecks, scenarioFromWorkbookInputs } from '@chartmaker/checks';
+import { runAllChecksAsync, scenarioFromWorkbookInputs } from '@chartmaker/checks';
 import { compareScenarios, runScenario } from '@chartmaker/rebalance';
 import { roleOf, unitOf, type SourceRole } from './sources';
 import { buildReviewData, type ReviewData } from './reviewData';
@@ -75,6 +75,8 @@ export type WorkerEngine = EngineApi & {
   runScenarioWith(inputs: ScenarioInputs, source: { synthetic: true } | { datasetId: Id }, lpCheck: boolean): Promise<ScenarioResult>;
   /** Compares scenarios on the synthetic fixture in the worker. */
   compareSyntheticScenarios(inputs: ScenarioInputs[]): Promise<ScenarioComparison>;
+  /** Cancels running check runs (they reject with a "cancelled" error at their next chunk). */
+  cancelChecks(): Promise<void>;
   /** The levers of an uploaded Rebalancing workbook's own `Inputs` sheet, or `null` (m3). */
   workbookScenarioInputs(datasetId: Id): Promise<ScenarioInputs | null>;
 };
@@ -87,8 +89,18 @@ function synthetic(): Promise<RebalanceData> {
 }
 
 /** Builds the engine. */
-export function composeEngine(runAllChecks: RunAllChecks = libraryRunAllChecks, data: DataEngine = new DataEngine()): WorkerEngine {
+export function composeEngine(runAllChecksIn?: RunAllChecks, data: DataEngine = new DataEngine()): WorkerEngine {
   let selection: Partial<Record<SourceRole, Id>> = {};
+  // Check runs (m14) run in chunks that yield to the worker's event loop – queries are answered in between – and a
+  // newer run of the same kind (the upload's run, or a filtered Insights run) cancels the older one.
+  const generations = { global: 0, scoped: 0 };
+  const runAllChecks: RunAllChecks =
+    runAllChecksIn ??
+    ((bundles, profile, scope) => {
+      const kind = scope ? 'scoped' : 'global';
+      const mine = ++generations[kind];
+      return runAllChecksAsync(bundles, profile, scope, { shouldStop: () => generations[kind] !== mine });
+    });
   /** The dataset whose P6 rows feed the model: the given one, else the newest dataset with assignments. */
   const rebalanceId = (id?: Id): Id => {
     if (id) return id;
@@ -145,6 +157,10 @@ export function composeEngine(runAllChecks: RunAllChecks = libraryRunAllChecks, 
       const unit = b ? unitOf(b.meta) : null;
       const withInputs = data.getBundles().find((x) => (x.meta.id === datasetId || (unit !== null && unitOf(x.meta) === unit)) && x.tables.rebalancing_inputs);
       return withInputs?.tables.rebalancing_inputs ? scenarioFromWorkbookInputs(withInputs.tables.rebalancing_inputs) : null;
+    },
+    async cancelChecks() {
+      generations.global++;
+      generations.scoped++;
     },
     async setActiveSources(sel) {
       selection = { ...sel };

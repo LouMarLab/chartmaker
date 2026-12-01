@@ -13,6 +13,9 @@ import { topFindings } from '@chartmaker/checks';
 import { EmptyState, SeverityBadge, Skeleton } from '../components/ui';
 import { fmtInt, fmtValue } from '../lib/format';
 
+/** Filtered check runs already computed in this session (m14), newest last; capped. */
+const scopedCache = new Map<string, CheckRunSummary>();
+
 /** The Insights page. */
 export default function InsightsPage(): ReactElement {
   const datasets = useSession((s) => s.datasets);
@@ -22,11 +25,16 @@ export default function InsightsPage(): ReactElement {
   const filtered = activeCount(filterState) > 0;
   const [summary, setSummary] = useState<CheckRunSummary | null>(null);
   const [loading, setLoading] = useState(false);
-  const key = JSON.stringify([filterState, profile?.id, datasets.map((d) => d.id), baseChecks?.results.length]);
+  const key = JSON.stringify([filterState, profile?.id, profile?.body ?? null, datasets.map((d) => d.id), baseChecks?.durationMs ?? null]);
   useEffect(() => {
     if (!datasets.length) return;
     if (!filtered) {
       setSummary(baseChecks);
+      return;
+    }
+    const hit = scopedCache.get(key);
+    if (hit) {
+      setSummary(hit);
       return;
     }
     let cancel = false;
@@ -35,6 +43,8 @@ export default function InsightsPage(): ReactElement {
       void getEngine()
         .runChecks(profile?.body, filterState)
         .then((s) => {
+          scopedCache.set(key, s);
+          if (scopedCache.size > 12) scopedCache.delete(scopedCache.keys().next().value!);
           if (!cancel) {
             setSummary(s);
             setLoading(false);

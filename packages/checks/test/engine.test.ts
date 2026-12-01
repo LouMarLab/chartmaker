@@ -10,6 +10,8 @@ import {
   getCheck,
   resolveThresholds,
   runAllChecks,
+  runAllChecksAsync,
+  CheckRunCancelled,
   runCheck,
   scopeClauses,
   validateProfile,
@@ -287,6 +289,31 @@ describe('runAllChecks', () => {
     expect(s.badges['team:612']).toBeUndefined();
     expect(s.insights[0]!.severity).toBe('high');
     expect(s.durationMs).toBeGreaterThanOrEqual(0);
+  });
+  it('runs in chunks with progress, yields between them and matches the synchronous run (m14)', async () => {
+    const progress: number[] = [];
+    let yields = 0;
+    const s = await runAllChecksAsync([pva], null, null, {
+      clock: () => 0,
+      chunkSize: 10,
+      onProgress: (done) => progress.push(done),
+      yieldNow: async () => {
+        yields++;
+      },
+    });
+    const sync = runAllChecks([pva], null, null, { clock: () => 0 });
+    expect(s).toEqual(sync);
+    expect(yields).toBe(Math.ceil(CHECK_IDS.length / 10) - 1);
+    expect(progress.at(-1)).toBe(CHECK_IDS.length);
+    expect(progress[0]).toBe(10);
+  });
+  it('a cancelled run stops at the next chunk with CheckRunCancelled (m14)', async () => {
+    let chunks = 0;
+    const run = runAllChecksAsync([pva], null, null, { chunkSize: 5, shouldStop: () => chunks >= 2, yieldNow: async () => void chunks++ });
+    await expect(run).rejects.toBeInstanceOf(CheckRunCancelled);
+    await expect(runAllChecksAsync([pva], null, null, { shouldStop: () => true })).rejects.toThrow(/cancelled/);
+    // Default yield (a macrotask) works too.
+    expect((await runAllChecksAsync([pva], null, null, { checkIds: ['PVA-01', 'PVA-11'] })).results.map((r) => r.checkId)).toEqual(['PVA-01', 'PVA-11']);
   });
   it('applies disabled checks, severity overrides, a check subset and a scope', () => {
     const s = runAllChecks(

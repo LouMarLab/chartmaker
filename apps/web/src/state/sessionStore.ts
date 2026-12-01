@@ -254,8 +254,11 @@ export const useSession = create<SessionState>((set, get) => {
         }
         return summary;
       } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        // A newer run replaced this one (m14): it reports its own result.
+        if (/cancelled/i.test(msg)) return null;
         set({ checking: false });
-        toast('error', 'Checks failed', e instanceof Error ? e.message : String(e));
+        toast('error', 'Checks failed', msg);
         return null;
       }
     },
