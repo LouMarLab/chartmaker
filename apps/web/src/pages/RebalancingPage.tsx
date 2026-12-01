@@ -338,6 +338,76 @@ function CapacityTab({ r }: { r: ScenarioResult }): ReactElement {
           </tbody>
         </table>
       </div>
+      <CapacityWindows r={r} />
+    </div>
+  );
+}
+
+/** The 23 rolling 13-week windows (oldest first) of a family or team, with the best one marked (m13). */
+export function windowSeries(c: { windows: number[]; best13: number }, endsIso: string[]): { categories: string[]; values: number[]; best: (number | null)[]; bestIndex: number } {
+  const n = c.windows.length;
+  const categories = endsIso.slice(0, n).reverse();
+  const values = [...c.windows].reverse();
+  let bestIndex = 0;
+  values.forEach((v, i) => {
+    if (v > (values[bestIndex] ?? -Infinity)) bestIndex = i;
+  });
+  return { categories, values, best: values.map((v, i) => (i === bestIndex ? v : null)), bestIndex };
+}
+
+/** Trade-family and team capacity-window charts (rolling 13-week averages ending every 4 weeks). */
+function CapacityWindows({ r }: { r: ScenarioResult }): ReactElement | null {
+  const fams = r.capacity.families;
+  const teams = r.capacity.teams;
+  const [team, setTeam] = useState(teams[0]?.code ?? '');
+  const ends = r.capacity.windowEndsIso;
+  if (!fams.length && !teams.length) return null;
+  const famCats = ends.slice(0, Math.max(0, ...fams.map((f) => f.windows.length))).reverse();
+  const t = teams.find((x) => x.code === team) ?? teams[0];
+  const ts = t ? windowSeries(t, ends) : null;
+  return (
+    <div className="stack" style={{ gap: 12 }}>
+      {fams.length ? (
+        <SeriesChart
+          chartType="line"
+          title="Trade-family capacity windows (13-week average, hrs/week)"
+          xLabel="Window ending"
+          categories={famCats}
+          series={fams.map((f) => ({ name: `${f.code} ${f.name}`.trim(), values: windowSeries(f, ends).values }))}
+          height={260}
+        />
+      ) : null}
+      {t && ts ? (
+        <div className="stack" style={{ gap: 4 }}>
+          <div className="row">
+            <label htmlFor="cap-team" className="small muted">
+              Team capacity windows
+            </label>
+            <select id="cap-team" className="select sm" value={t.code} onChange={(e) => setTeam(e.target.value)}>
+              {teams.map((x) => (
+                <option key={x.code} value={x.code}>
+                  {x.code}
+                  {x.name ? ` – ${x.name}` : ''}
+                </option>
+              ))}
+            </select>
+            <span className="xs muted">
+              Best window ends {ts.categories[ts.bestIndex] ?? '–'}: {fmtInt(t.best13)} hrs/week
+            </span>
+          </div>
+          <SeriesChart
+            chartType="stackedColumn"
+            title={`Team ${t.code} capacity windows`}
+            xLabel="Window ending"
+            categories={ts.categories}
+            series={[
+              { name: '13-week average', values: ts.values },
+              { name: 'Best window', values: ts.best },
+            ]}
+            height={240}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

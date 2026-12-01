@@ -108,6 +108,8 @@ export interface BuilderSpec {
   presetId?: string;
   /** Extra measures listed in the tooltip (queried at the chart's grain). */
   tooltipFields?: string[];
+  /** Column + line: draw the line on the same axis as the columns (default: its own secondary axis, m15). */
+  comboSameAxis?: boolean;
   /** Chart style (palette, chart/plot area defaults). */
   style: ChartStyleSpec;
   /**

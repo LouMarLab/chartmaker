@@ -337,6 +337,17 @@ function ChartOptions({ spec, fields }: { spec: BuilderSpec; fields: FieldDef[] 
           <option value="year">Year</option>
         </select>
       </div>
+      {spec.chartType === 'combo' ? (
+        <label className="check small" style={{ minHeight: 26 }}>
+          <input type="checkbox" checked={!spec.comboSameAxis} onChange={(e) => apply('Line axis', (s) => {
+            const next: BuilderSpec = { ...s };
+            if (e.target.checked) delete next.comboSameAxis;
+            else next.comboSameAxis = true;
+            return next;
+          })} />{' '}
+          Line on a secondary axis
+        </label>
+      ) : null}
       <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="small" style={{ fontWeight: 600 }}>
           Tooltip fields

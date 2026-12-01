@@ -39,6 +39,13 @@ describe('rebalancing page', () => {
     await screen.findByText('Capacity in use', { selector: '.kpi-label' });
     await user.click(screen.getByRole('tab', { name: 'Capacity scenarios' }));
     expect(await screen.findByText('Best 13-week average', { selector: 'td' })).toBeInTheDocument();
+    // m13: trade-family and team capacity-window charts (Capacity history tab).
+    await user.click(screen.getByRole('tab', { name: 'Capacity history' }));
+    expect(await screen.findByText(/^Trade-family capacity windows/, { selector: 'figcaption' })).toBeInTheDocument();
+    const teamPick = screen.getByRole('combobox', { name: 'Team capacity windows' });
+    expect(screen.getByText(/^Team .* capacity windows$/, { selector: 'figcaption' })).toBeInTheDocument();
+    expect(screen.getByText(/^Best window ends/)).toBeInTheDocument();
+    expect(teamPick).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Bottlenecks' }));
     expect(await screen.findByRole('heading', { name: 'Teams to watch' })).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Data checks' }));

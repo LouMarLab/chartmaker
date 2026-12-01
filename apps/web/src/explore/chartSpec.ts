@@ -129,7 +129,7 @@ export function toChartSpec(b: BuilderSpec, id = 'explore'): ChartSpec {
     if (transforms.length) spec.transforms = transforms;
     if (b.chartType === 'stackedColumn') spec.variant = 'stacked';
     // Column + line: the line (a rate, capacity …) gets its own secondary axis so it is not flattened (m15).
-    if (b.chartType === 'combo' && y.length > 1) spec.series = [{ key: y[y.length - 1]!, type: 'line', yAxis: 'secondary' }];
+    if (b.chartType === 'combo' && y.length > 1) spec.series = [{ key: y[y.length - 1]!, type: 'line', ...(b.comboSameAxis ? {} : { yAxis: 'secondary' as const }) }];
   }
   if (b.timeBin && b.timeBin !== 'week') spec.axes = { ...(spec.axes ?? {}), x: { ...(spec.axes?.x ?? {}), type: 'category', baseUnit: b.timeBin } };
   if (Object.keys(b.style).length) spec.style = b.style;
@@ -189,6 +189,8 @@ export function fromChartSpec(spec: ChartSpec, table?: CanonicalTableName): Buil
   };
   const tf = spec.interaction?.tooltip?.fields;
   if (tf?.length) out.tooltipFields = [...tf];
+  // Combos saved before the secondary axis existed keep their single axis.
+  if (chartType === 'combo' && spec.series?.some((s) => s.type === 'line') && !spec.series.some((s) => s.yAxis === 'secondary')) out.comboSameAxis = true;
   const bu = spec.axes?.x?.baseUnit;
   if (spec.axes?.x?.type === 'category' && (bu === 'month' || bu === 'quarter' || bu === 'year')) out.timeBin = bu;
   const overrides = overridesFor(out, spec);

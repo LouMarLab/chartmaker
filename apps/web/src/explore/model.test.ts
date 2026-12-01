@@ -3,7 +3,7 @@ import { FIELD_CATALOGUE, type FieldDef } from '@chartmaker/contracts';
 import { compileChart, renderSvgString } from '@chartmaker/chart-engine';
 import { addToWell, CHART_TYPES, emptySpec, moveInWell, recommendChartTypes, removeFromWell, rowLimitNotice, toQuerySpec, type BuilderSpec } from './model';
 import { builderTags, deepDiff, deepMerge, engineDraws, fromChartSpec, overridesFor, toChartSpec, toDataTable } from './chartSpec';
-import { presetSpec, CHART_PRESETS, extractSeries, seriesToResult } from '../integration/charts';
+import { presetSpec, CHART_PRESETS, extractSeries, seriesSpec, seriesToResult } from '../integration/charts';
 
 const weeklyFields: FieldDef[] = FIELD_CATALOGUE.filter((f) => f.tables.includes('fact_weekly'));
 
@@ -121,6 +121,12 @@ describe('builder ⇄ ChartSpec', () => {
     expect(fromChartSpec(s)).toMatchObject({ chartType: 'combo', timeBin: 'month' });
     expect(fromChartSpec(s)?.overrides).toBeUndefined();
     expect(toChartSpec({ ...b, chartType: 'stackedColumn' }).variant).toBe('stacked');
+    // Same-axis combos (ad-hoc hour series, combos saved before m15) keep one axis and round-trip.
+    const same = toChartSpec({ ...b, comboSameAxis: true });
+    expect(same.series).toEqual([{ key: 'actual', type: 'line' }]);
+    expect(fromChartSpec(same)).toMatchObject({ comboSameAxis: true });
+    expect(fromChartSpec(same)?.overrides).toBeUndefined();
+    expect(seriesSpec('combo', 'T', 'Quarter', 3).comboSameAxis).toBe(true);
   });
 
   it('keeps app metadata in spec.app, not in name, and still reads legacy name tags (n3)', () => {

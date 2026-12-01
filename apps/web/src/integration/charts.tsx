@@ -538,7 +538,8 @@ export function seriesToResult(xLabel: string, categories: string[], series: { n
 /** A builder spec for ad-hoc series. */
 export function seriesSpec(chartType: ChartTypeId, title: string, xLabel: string, count: number): BuilderSpec {
   const base = emptySpec();
-  return { ...base, chartType, title, wells: { ...base.wells, x: [xLabel], y: Array.from({ length: count }, (_, i) => `m${i}`) } };
+  // Ad-hoc series share one unit (hours): a combo's line stays on the columns' axis.
+  return { ...base, chartType, title, wells: { ...base.wells, x: [xLabel], y: Array.from({ length: count }, (_, i) => `m${i}`) }, ...(chartType === 'combo' ? { comboSameAxis: true } : {}) };
 }
 
 /** Convenience: a chart of ad-hoc series. */
