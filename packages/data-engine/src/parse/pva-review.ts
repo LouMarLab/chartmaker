@@ -8,7 +8,7 @@
 import type { PvaWorkbookStructure, ReviewTableRow } from '@chartmaker/contracts';
 import type { SheetData } from '../io/xlsx/sheet';
 import { cellRef } from '../io/xlsx/refs';
-import { norm, type ParseContext, usedRange } from './context';
+import { norm, type ParseContext, usedRange, textRecord } from './context';
 
 type ReviewSheet = NonNullable<PvaWorkbookStructure['reviewSheet']>;
 
@@ -39,8 +39,8 @@ export function looksLikeReview(sheet: SheetData): boolean {
 
 /** Reads the Review sheet. */
 export function parseReviewSheet(sheet: SheetData, ctx: ParseContext): ReviewSheet {
-  const tables: Record<string, ReviewTableRow[]> = {};
-  const headline: Record<string, number | string | null> = {};
+  const tables = textRecord<ReviewTableRow[]>();
+  const headline = textRecord<number | string | null>();
   const ratings: ReviewSheet['ratings'] = [];
 
   for (let r = 1; r <= sheet.maxRow; r++) {
@@ -58,7 +58,7 @@ export function parseReviewSheet(sheet: SheetData, ctx: ParseContext): ReviewShe
       const rows: ReviewTableRow[] = [];
       for (let rr = r + 1; rr <= sheet.maxRow; rr++) {
         if (sheet.isBlank(rr, t.col) && sheet.isBlank(rr, t.col + 1)) break;
-        const values: Record<string, number | string | null> = {};
+        const values = textRecord<number | string | null>();
         for (const h of headers) values[h.text] = cellValue(sheet, rr, h.col);
         rows.push({ row: rr, values });
       }

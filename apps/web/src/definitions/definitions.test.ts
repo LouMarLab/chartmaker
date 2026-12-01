@@ -4,6 +4,10 @@ import { RestDefinitionsClient } from './restClient';
 import { IdbDefinitionsClient } from './idbClient';
 import { connectDefinitions } from './definitionsStore';
 import { DefinitionsError } from './types';
+import { defaultScenarioInputs, type ChartDefinitionBody } from '@chartmaker/contracts';
+import { newDashboard } from '../dashboards/layout';
+
+const CHART: ChartDefinitionBody = { spec: { specVersion: 1, id: 'c1', type: 'line', encodings: { x: 'isoWeek', y: 'planned' } } };
 
 type Call = { url: string; init: RequestInit };
 
@@ -106,10 +110,10 @@ describe('IndexedDB fallback store', () => {
 
   it('implements create / get / update with version checks / list / search', async () => {
     const c = make();
-    const a = await c.create({ type: 'chart', name: 'Weekly gap', tags: ['psr'], body: { spec: { specVersion: 1 } } });
-    await c.create({ type: 'dashboard', name: 'Team 610', body: { items: [] } });
+    const a = await c.create({ type: 'chart', name: 'Weekly gap', tags: ['psr'], body: CHART });
+    await c.create({ type: 'dashboard', name: 'Team 610', body: newDashboard() });
     expect(a.version).toBe(1);
-    const u = await c.update(a.id, { type: 'chart', name: 'Weekly gap v2', body: { spec: { specVersion: 1 } } }, 1);
+    const u = await c.update(a.id, { type: 'chart', name: 'Weekly gap v2', body: CHART }, 1);
     expect(u.version).toBe(2);
     await expect(c.update(a.id, { type: 'chart', name: 'stale', body: {} }, 1)).rejects.toMatchObject({ status: 412 });
     expect((await c.list({ type: 'chart' })).items.map((d) => d.name)).toEqual(['Weekly gap v2']);
@@ -120,11 +124,13 @@ describe('IndexedDB fallback store', () => {
 
   it('keeps versions, restores, duplicates, exports, imports, publishes and deletes', async () => {
     const c = make();
-    const a = await c.create({ type: 'scenario', name: 'Base', body: { inputs: { n: 1 } } });
-    await c.update(a.id, { type: 'scenario', name: 'Base', body: { inputs: { n: 2 } } }, 1);
+    const s1 = { inputs: defaultScenarioInputs() };
+    const s2 = { inputs: { ...defaultScenarioInputs(), projects: defaultScenarioInputs().projects.slice(0, 2) } };
+    const a = await c.create({ type: 'scenario', name: 'Base', body: s1 });
+    await c.update(a.id, { type: 'scenario', name: 'Base', body: s2 }, 1);
     expect((await c.versions(a.id)).map((v) => v.version)).toEqual([2, 1]);
     const r = await c.restore(a.id, 1);
-    expect(r.body).toEqual({ inputs: { n: 1 } });
+    expect(r.body).toEqual(s1);
     expect(r.version).toBe(3);
     const d = await c.duplicate(a.id);
     expect(d.name).toBe('Base (copy)');
@@ -137,6 +143,22 @@ describe('IndexedDB fallback store', () => {
     expect((await c.publish(d.id)).visibility).toBe('team');
     await c.remove(a.id);
     await expect(c.get(a.id)).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('IndexedDB store validation (m11)', () => {
+  it('rejects invalid bodies and row data before writing, on create, update and import', async () => {
+    const c = new IdbDefinitionsClient(new IDBFactory());
+    await expect(c.create({ type: 'chart', name: 'Bad', body: { spec: { specVersion: 1 } } })).rejects.toMatchObject({ status: 422, kind: 'schema' });
+    const rows = Array.from({ length: 400 }, (_, i) => ({ team: `6${i % 9}0`, isoWeek: `2026-W${String((i % 52) + 1).padStart(2, '0')}`, planned: 100 + i, actual: 90 + i }));
+    const withRows = { ...CHART, rows };
+    await expect(c.create({ type: 'chart', name: 'Rows', body: withRows })).rejects.toMatchObject({ status: 422, kind: 'rowData' });
+    await expect(c.create({ type: 'chart', name: 'Rows', body: withRows })).rejects.toThrow(/data rows/);
+    const ok = await c.create({ type: 'chart', name: 'Good', body: CHART });
+    await expect(c.update(ok.id, { type: 'chart', name: 'Good', body: withRows }, 1)).rejects.toMatchObject({ status: 422 });
+    await expect(c.importMany([{ type: 'chart', name: 'A', body: CHART }, { type: 'chart', name: 'B', body: withRows }])).rejects.toThrow(/Item 2/);
+    // All or nothing: the valid first item was not imported either.
+    expect((await c.list({ type: 'chart' })).items.map((d) => d.name)).toEqual(['Good']);
   });
 });
 
