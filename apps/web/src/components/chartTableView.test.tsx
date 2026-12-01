@@ -16,9 +16,9 @@ import { useDefinitions } from '../definitions/definitionsStore';
 /** Waits until engine charts are drawn, then checks each has its own table view and toggle. */
 async function expectEveryChartHasATable(min: number): Promise<void> {
   await waitFor(() => expect(screen.getAllByTestId('engine-chart').filter((c) => c.querySelector('svg, canvas')).length).toBeGreaterThanOrEqual(min), { timeout: 8000 });
-  const charts = screen.getAllByTestId('engine-chart');
+  // The table view follows the scene a frame after the chart is drawn.
+  await waitFor(() => expect(screen.queryAllByTestId('chart-table-view').length).toBe(screen.getAllByTestId('engine-chart').length));
   const views = screen.getAllByTestId('chart-table-view');
-  expect(views.length).toBe(charts.length);
   for (const v of views) {
     expect(v.querySelector('table caption')?.textContent?.length).toBeGreaterThan(0);
     expect(v.querySelectorAll('tbody tr').length).toBeGreaterThan(0);

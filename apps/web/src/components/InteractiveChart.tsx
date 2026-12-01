@@ -15,7 +15,7 @@
  *   summary and the plotted values as a table) is rendered under every chart – visually hidden but read by screen
  *   readers, and shown on screen with the "View as table" toggle.
  */
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import type { AccessibleDescription, ChartSpec, DataTable, DatumRef, Scalar, Scene } from '@chartmaker/contracts';
 import { compileChart, mountChart, type ChartView as MountedChart, type CompileResult, type InteractionEvent, type TooltipModel } from '@chartmaker/chart-engine';
 import { prefersReducedMotion } from '../theme/themeStore';
@@ -98,6 +98,9 @@ export function ChartTableView({ id, description, open }: { id: string; descript
   );
 }
 
+/** The table view re-renders only when its description or toggle changes. */
+const MemoTableView = memo(ChartTableView);
+
 const WEEK = /^\d{4}-W\d{2}$/;
 
 /** True when the scene has a zoomable x scale (cartesian charts). */
@@ -167,6 +170,22 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
     }
   }, [spec, data, width, height, theme, instanceId, headingLevel, viewport, hidden]);
   const scene = compiled && !(compiled instanceof Error) ? compiled.scene : null;
+  // The accessible table follows the scene after the next frame, so a filter change redraws the chart first
+  // (SPEC §5 filter-change budget); it is hidden on screen meanwhile and screen readers get it a frame later.
+  const [deferredDescription, setDeferredDescription] = useState<AccessibleDescription | null>(null);
+  const nextDescription = useDeferredValue(scene?.meta.description ?? null);
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const apply = (): void => {
+      t = setTimeout(() => setDeferredDescription(nextDescription), 0);
+    };
+    const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(apply) : undefined;
+    if (raf === undefined) apply();
+    return () => {
+      if (raf !== undefined && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf);
+      if (t) clearTimeout(t);
+    };
+  }, [nextDescription]);
 
   useEffect(() => {
     latest.current.onScene?.(scene);
@@ -378,7 +397,7 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
           </div>
         ) : null}
       </div>
-      {withTable && scene ? <ChartTableView id={tableViewId} description={scene.meta.description} open={tableOpen} /> : null}
+      {withTable && deferredDescription ? <MemoTableView id={tableViewId} description={deferredDescription} open={tableOpen} /> : null}
       {source ? (
         <SourceDialog
           open

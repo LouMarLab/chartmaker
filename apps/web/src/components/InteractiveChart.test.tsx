@@ -135,7 +135,7 @@ describe('InteractiveChart', () => {
     renderUi(<SceneView spec={spec} data={data} height={300} instanceId="it" onScene={view} />);
     await waitFor(() => host());
     const scene = view.mock.calls.at(-1)?.[0] as Scene;
-    const tv = screen.getByTestId('chart-table-view');
+    const tv = await screen.findByTestId('chart-table-view');
     // Visually hidden but in the accessibility tree: summary + table with the engine's caption, columns and rows.
     expect(tv).toHaveClass('sr-only');
     expect(tv).toHaveTextContent(scene.meta.description.summary);
