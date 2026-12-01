@@ -3,7 +3,7 @@
  * `SceneView`, and the `table` / `kpi` types as accessible HTML (rating, severity and status columns coloured), with an
  * engine scene of the same table compiled in the background for PDF/PowerPoint exports.
  */
-import { useEffect, useMemo, type ReactElement } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { ChartDefinitionBody, ChartSpec, DataField, DataTable, FilterClause, Scalar, TableColumnSpec } from '@chartmaker/contracts';
 import { DATA_CONFIDENCE_COLOURS, type DataConfidenceRating } from '@chartmaker/contracts';
 import { compileChart, createFormatter } from '@chartmaker/chart-engine';
@@ -77,8 +77,22 @@ export function SpecTable({ spec, data, dense, caption }: { spec: ChartSpec; dat
   const cols = columnsOf(spec, data);
   const n = data.fields[0] ? (data.columns[data.fields[0].name]?.length ?? 0) : 0;
   const totals = spec.options?.table?.totals;
+  // Dense (report) tables shrink to fit their fixed item box instead of being cut off.
+  const ref = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(1);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const box = el?.parentElement;
+    if (!dense || !el || !box) return;
+    el.style.zoom = '1';
+    const available = box.getBoundingClientRect().bottom - el.getBoundingClientRect().top - 6;
+    const needed = el.scrollHeight;
+    const s = needed > 0 && available > 0 ? Math.min(1, available / needed) : 1;
+    el.style.zoom = String(s);
+    setFit(s);
+  }, [dense, data, spec]);
   return (
-    <div className={`table-wrap spec-table${dense ? ' dense' : ''}`} tabIndex={0}>
+    <div ref={ref} className={`table-wrap spec-table${dense ? ' dense' : ''}`} tabIndex={0} data-fit={fit < 1 ? fit.toFixed(2) : undefined} style={dense && fit < 1 ? { zoom: fit } : undefined}>
       <table className="table">
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         <thead>

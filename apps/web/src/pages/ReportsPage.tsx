@@ -63,7 +63,7 @@ function ItemContent({ item, ctx, heightPx, filters }: { item: ReportItem; ctx: 
     case 'text':
       return <RichText text={renderTokens(item.text?.text ?? '', ctx)} className="report-text" />;
     case 'sectionTitle':
-      return <div style={{ fontSize: 16, fontWeight: 650 }}>{renderTokens(item.text?.text ?? item.title ?? '', ctx)}</div>;
+      return <div style={{ fontSize: 14, fontWeight: 650, lineHeight: 1.2 }}>{renderTokens(item.text?.text ?? item.title ?? '', ctx)}</div>;
     case 'insights':
       return (
         <div style={{ fontSize: 10 }}>
