@@ -31,12 +31,14 @@ export function hasUnsavedWork(s: Pick<UnsavedState, 'dirty' | 'dataLoaded'> = u
   return s.dataLoaded || Object.values(s.dirty).some(Boolean);
 }
 
-/** Marks `key` dirty while `dirty` is true (and clean on unmount). */
+/**
+ * Marks `key` dirty while `dirty` is true. The flag is NOT cleared on unmount: the document stores keep their edits
+ * when the page is left (m9); `initUnsavedTracking` keeps the flags in step with the stores app-wide.
+ */
 export function useUnsavedWork(key: string, dirty: boolean): void {
   useEffect(() => {
     useUnsaved.getState().setDirty(key, dirty);
   }, [key, dirty]);
-  useEffect(() => () => useUnsaved.getState().setDirty(key, false), [key]);
 }
 
 /** Installs the `beforeunload` guard. */
