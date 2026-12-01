@@ -5,7 +5,7 @@
 import { useMemo, useRef, useState, type PointerEvent, type ReactElement } from 'react';
 import type { FacetValue, WeekRangeClause } from '@chartmaker/contracts';
 import { clauseId, resolveWeekRange, weekInRange } from './model';
-import { describeWeek, quarterOfWeek } from '../lib/isoWeek';
+import { describeWeek, quarterOfWeek } from '../lib/weeks';
 
 export interface WeekRangeProps {
   weeks: FacetValue[];
