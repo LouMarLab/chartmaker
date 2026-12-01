@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chartmaker perf harness</title>
+    <style>
+      html, body { margin: 0; padding: 0; background: #fff; font-family: 'Inter Variable', system-ui, sans-serif; }
+      #perf { display: grid; grid-template-columns: repeat(2, 560px); gap: 8px; padding: 8px; }
+      .panel { width: 560px; height: 300px; }
+    </style>
+  </head>
+  <body>
+    <main id="perf" aria-label="Performance harness"></main>
+    <script type="module" src="/src/perf.ts"></script>
+  </body>
+</html>
