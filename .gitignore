@@ -13,3 +13,4 @@ server/**/obj/
 .claude/worktrees/
 __pycache__/
 *.pyc
+tests/perf/results/

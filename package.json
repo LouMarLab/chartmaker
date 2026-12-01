@@ -19,7 +19,12 @@
     "build": "pnpm --filter @chartmaker/web build",
     "e2e": "pnpm --filter @chartmaker/web e2e",
     "verify": "pnpm typecheck && pnpm lint && pnpm test",
-    "bench": "CHARTMAKER_PERF=1 vitest run --project data-engine --no-file-parallelism test/golden/p6.golden.test.ts test/bench.test.ts"
+    "bench": "CHARTMAKER_PERF=1 vitest run --project data-engine --no-file-parallelism test/golden/p6.golden.test.ts test/bench.test.ts",
+    "e2e:real": "CHARTMAKER_SAMPLE_DATA=${CHARTMAKER_SAMPLE_DATA:-$PWD/sample-data} pnpm --filter @chartmaker/web e2e",
+    "e2e:visual": "pnpm --filter @chartmaker/web exec playwright test -c playwright.visual.config.ts --trace off",
+    "e2e:visual:update": "pnpm --filter @chartmaker/web exec playwright test -c playwright.visual.config.ts --trace off --update-snapshots",
+    "perf": "node tests/perf/run.mjs",
+    "audit:deps": "bash scripts/audit.sh"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

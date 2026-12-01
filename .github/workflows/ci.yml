@@ -1,0 +1,140 @@
+# Chartmaker CI – every automated check of SPEC §13 that can run without company data.
+# Real-data golden/e2e variants skip by design (sample-data/ is never in the repository); everything else runs on the
+# committed synthetic fixtures. See docs/TESTING.md.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CI: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  NODE_VERSION: '22.22'
+  DOTNET_VERSION: '10.0.x'
+
+jobs:
+  checks:
+    name: Install, typecheck, lint, unit tests + coverage, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      # Unit, property and synthetic golden-twin tests; thresholds (≥ 90 % lines on data-engine, checks, rebalance,
+      # chart-engine) are enforced by vitest.config.ts. Real-data goldens skip with a message.
+      - run: pnpm test:coverage
+      - run: pnpm build
+
+  backend:
+    name: Backend (dotnet test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - run: dotnet build -warnaserror
+        working-directory: server
+      - run: dotnet test --no-build
+        working-directory: server
+
+  e2e:
+    name: End-to-end (flow, security/CSP, a11y, smoke) – synthetic
+    needs: [checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @chartmaker/web exec playwright install --with-deps chromium
+      # Starts vite preview (production build) and the real backend (Development, dev stub, temp SQLite).
+      - run: pnpm e2e
+
+  visual:
+    name: Visual regression (charts + built-in templates)
+    needs: [checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @chartmaker/web exec playwright install --with-deps chromium
+      - run: pnpm e2e:visual
+      # Diffs come from synthetic data only (gallery fixtures + synthetic demo), so they are safe to upload.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diffs
+          path: apps/web/test-results/
+          retention-days: 7
+
+  perf:
+    name: Performance budgets (§5)
+    needs: [checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @chartmaker/web exec playwright install --with-deps chromium
+      - run: pnpm perf
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-results
+          path: tests/perf/results/
+          retention-days: 30
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit:deps

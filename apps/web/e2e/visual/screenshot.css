@@ -1,0 +1,2 @@
+/* Injected into every visual-regression screenshot: hide transient overlays (toasts) that may cover charts. */
+[aria-label="Notifications"] { visibility: hidden !important; }
