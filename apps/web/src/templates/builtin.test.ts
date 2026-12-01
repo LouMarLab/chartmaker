@@ -138,7 +138,7 @@ describe('built-in templates on the synthetic fixtures', () => {
     const r = runScenario(inputs, data, { lpCheck: false });
     const t = rebalanceTable('rebalance.projectQuarters', r);
     const hulls = r.demand.byProject.map((p) => p.project);
-    const col = (n: string): (string | number | boolean | null)[] => t.columns[n] ?? [];
+    const col = (n: string): (string | number | boolean | null)[] => Array.from(t.columns[n] ?? []);
     expect(col('hull')).toHaveLength(hulls.length * r.quarters.length);
     // Per quarter the hulls add up to the totals of chart1; the capacity line is the pool's.
     r.quarters.forEach((q, k) => {
