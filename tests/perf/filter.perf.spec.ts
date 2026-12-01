@@ -12,18 +12,45 @@ import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '../../apps/web/e2e/support/pw';
 import { HARNESS_URL } from '../../apps/web/e2e/support/servers';
-import { LARGE_PVA, largePvaRowCount, tempDir, writeLargePvaWorkbook } from '../../apps/web/e2e/support/workbooks';
+import {
+  LARGE_PVA,
+  largePvaRowCount,
+  tempDir,
+  writeLargePvaWorkbook,
+} from '../../apps/web/e2e/support/workbooks';
 import { stats, writeResult, type PerfResult } from './support';
 
 const BUDGET = 150;
 
-test('harness: filter change → re-aggregate + redraw of 4 charts on 200k rows', async ({ page }) => {
+test('harness: filter change → re-aggregate + redraw of 4 charts on 200k rows', async ({
+  page,
+}) => {
   await page.goto(`${HARNESS_URL}/perf.html?mode=filter&rows=200000`);
-  await page.waitForFunction(() => (window as unknown as { __perf?: { ready: boolean } }).__perf?.ready === true, undefined, { timeout: 120_000 });
-  const rows = await page.evaluate(() => (window as unknown as { __perf: { rows: number } }).__perf.rows);
+  await page.waitForFunction(
+    () => (window as unknown as { __perf?: { ready: boolean } }).__perf?.ready === true,
+    undefined,
+    { timeout: 120_000 },
+  );
+  const rows = await page.evaluate(
+    () => (window as unknown as { __perf: { rows: number } }).__perf.rows,
+  );
   expect(rows).toBe(200_000);
-  const run = (i: number): Promise<{ total: number; query: number; render: number; matched: number }> =>
-    page.evaluate((k) => (window as unknown as { __perf: { filterChange(i: number): Promise<{ total: number; query: number; render: number; matched: number }> } }).__perf.filterChange(k), i);
+  const run = (
+    i: number,
+  ): Promise<{ total: number; query: number; render: number; matched: number }> =>
+    page.evaluate(
+      (k) =>
+        (
+          window as unknown as {
+            __perf: {
+              filterChange(
+                i: number,
+              ): Promise<{ total: number; query: number; render: number; matched: number }>;
+            };
+          }
+        ).__perf.filterChange(k),
+      i,
+    );
   for (let i = 0; i < 6; i++) await run(i); // warm-up: lazy columns, JIT
   const totals: number[] = [];
   const queries: number[] = [];
@@ -37,9 +64,29 @@ test('harness: filter change → re-aggregate + redraw of 4 charts on 200k rows'
   }
   const t = stats(totals);
   const results: PerfResult[] = [
-    { name: 'Filter change, 200k rows, 4 charts + facets (harness: worker query + redraw + frame)', budget: BUDGET, unit: 'ms', ...t, pass: t.median < BUDGET },
-    { name: '  of which worker queries + facets', budget: BUDGET, unit: 'ms', ...stats(queries), pass: true, note: 'breakdown' },
-    { name: '  of which compile + draw + frame', budget: BUDGET, unit: 'ms', ...stats(renders), pass: true, note: 'breakdown' },
+    {
+      name: 'Filter change, 200k rows, 4 charts + facets (harness: worker query + redraw + frame)',
+      budget: BUDGET,
+      unit: 'ms',
+      ...t,
+      pass: t.median < BUDGET,
+    },
+    {
+      name: '  of which worker queries + facets',
+      budget: BUDGET,
+      unit: 'ms',
+      ...stats(queries),
+      pass: true,
+      note: 'breakdown',
+    },
+    {
+      name: '  of which compile + draw + frame',
+      budget: BUDGET,
+      unit: 'ms',
+      ...stats(renders),
+      pass: true,
+      note: 'breakdown',
+    },
   ];
   writeResult('filter-harness', results);
   test.info().annotations.push({ type: 'perf', description: JSON.stringify(results) });
@@ -59,19 +106,31 @@ test('app: Hull filter toggle → redraw on a 203,840-row upload', async ({ page
     await expect(dlg.getByRole('status')).toContainText(/Checks finished/, { timeout: 180_000 });
     await expect(dlg).toContainText(`fact_weekly ${largePvaRowCount().toLocaleString('en-US')}`);
     await dlg.getByRole('button', { name: 'Done' }).click();
-    await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Explore', exact: true }).click();
+    await page
+      .getByRole('navigation', { name: 'Pages' })
+      .getByRole('link', { name: 'Explore', exact: true })
+      .click();
     const host = page.getByTestId('chart-canvas').getByTestId('engine-chart');
     await expect(host.locator('svg, canvas').first()).toBeVisible();
-    await expect(page.getByRole('listbox', { name: 'Hull' }).getByRole('option').first()).toBeVisible();
+    await expect(
+      page.getByRole('listbox', { name: 'Hull' }).getByRole('option').first(),
+    ).toBeVisible();
 
     /** Clicks Hull option `i` and resolves with click → chart DOM changed → two animation frames. */
     const toggle = (i: number): Promise<number> =>
       page.evaluate(async (k) => {
-        const chart = document.querySelector('[data-testid="chart-canvas"] [data-testid="engine-chart"]')!;
-        const opts = [...document.querySelectorAll('[role="listbox"][aria-label="Hull"] [role="option"]')] as HTMLElement[];
+        const chart = document.querySelector(
+          '[data-testid="chart-canvas"] [data-testid="engine-chart"]',
+        )!;
+        const opts = [
+          ...document.querySelectorAll('[role="listbox"][aria-label="Hull"] [role="option"]'),
+        ] as HTMLElement[];
         const opt = opts[k % opts.length]!;
         return new Promise<number>((resolve, reject) => {
-          const timer = setTimeout(() => reject(new Error('chart did not redraw within 5 s')), 5000);
+          const timer = setTimeout(
+            () => reject(new Error('chart did not redraw within 5 s')),
+            5000,
+          );
           let t0 = 0;
           const mo = new MutationObserver(() => {
             mo.disconnect();
@@ -82,7 +141,12 @@ test('app: Hull filter toggle → redraw on a 203,840-row upload', async ({ page
               }),
             );
           });
-          mo.observe(chart, { childList: true, subtree: true, attributes: true, characterData: true });
+          mo.observe(chart, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            characterData: true,
+          });
           t0 = performance.now();
           opt.click();
         });

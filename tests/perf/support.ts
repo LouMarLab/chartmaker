@@ -21,9 +21,16 @@ export interface Stats {
 
 export function stats(xs: readonly number[]): Stats {
   const s = [...xs].sort((a, b) => a - b);
-  const q = (p: number): number => s[Math.min(s.length - 1, Math.max(0, Math.ceil(p * s.length) - 1))] ?? NaN;
+  const q = (p: number): number =>
+    s[Math.min(s.length - 1, Math.max(0, Math.ceil(p * s.length) - 1))] ?? NaN;
   const r = (v: number): number => Math.round(v * 10) / 10;
-  return { n: s.length, median: r(q(0.5)), p95: r(q(0.95)), min: r(s[0] ?? NaN), max: r(s[s.length - 1] ?? NaN) };
+  return {
+    n: s.length,
+    median: r(q(0.5)),
+    p95: r(q(0.95)),
+    min: r(s[0] ?? NaN),
+    max: r(s[s.length - 1] ?? NaN),
+  };
 }
 
 /** One budget line of the perf report. */
