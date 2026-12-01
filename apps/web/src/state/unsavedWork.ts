@@ -41,6 +41,23 @@ export function useUnsavedWork(key: string, dirty: boolean): void {
   }, [key, dirty]);
 }
 
+interface DirtyStore {
+  getState(): { dirty: boolean };
+  subscribe(fn: (s: { dirty: boolean }) => void): () => void;
+}
+
+/**
+ * Keeps `useUnsaved` in step with document stores' `dirty` flags (m9). Each store module registers itself when it
+ * is first loaded, so the flags follow the stores, not the mounted page. Returns an unsubscribe function.
+ */
+export function trackDirty(stores: Record<string, DirtyStore>): () => void {
+  const unsubs = Object.entries(stores).map(([key, store]) => {
+    useUnsaved.getState().setDirty(key, store.getState().dirty);
+    return store.subscribe((s) => useUnsaved.getState().setDirty(key, s.dirty));
+  });
+  return () => unsubs.forEach((u) => u());
+}
+
 /** Installs the `beforeunload` guard. */
 export function initBeforeUnload(): () => void {
   const handler = (e: BeforeUnloadEvent): void => {

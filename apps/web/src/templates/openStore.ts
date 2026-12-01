@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import type { DashboardBody, ReportLayoutBody } from '@chartmaker/contracts';
 import { createUndoableDoc } from '../state/undoableDoc';
+import { trackDirty } from '../state/unsavedWork';
 import { newDashboard } from '../dashboards/layout';
 import { newReport } from '../reports/model';
 
@@ -13,6 +14,9 @@ export const useDashboard = createUndoableDoc<DashboardBody>(newDashboard);
 
 /** The report layout being edited. */
 export const useReport = createUndoableDoc<ReportLayoutBody>(newReport);
+
+// Unsaved-work flags follow the stores, not the mounted pages (m9).
+trackDirty({ dashboard: useDashboard, report: useReport });
 
 /** Template a document was opened from (suggested save name and the banner on the page). */
 export interface TemplateOrigin {

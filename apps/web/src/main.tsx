@@ -12,7 +12,6 @@ import { useDefinitions } from './definitions/definitionsStore';
 import { useSession } from './state/sessionStore';
 import { initBeforeUnload } from './state/unsavedWork';
 import { initStartupDefinitions } from './state/startup';
-import { initUnsavedTracking } from './state/unsavedTracking';
 import { App } from './App';
 
 const style = document.createElement('style');
@@ -25,7 +24,6 @@ applyPalette();
 initRouter();
 initFilterUrlSync();
 initBeforeUnload();
-initUnsavedTracking();
 initStartupDefinitions();
 void useDefinitions.getState().connect();
 void useSession.getState().init();
