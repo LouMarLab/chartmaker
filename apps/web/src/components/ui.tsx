@@ -104,7 +104,9 @@ export interface MenuItem {
 /** Dropdown menu (arrow-key navigation, typeahead). */
 export function Menu({ trigger, items, label, align = 'end' }: { trigger: ReactElement; items: (MenuItem | 'separator' | { heading: string })[]; label?: string; align?: 'start' | 'end' }): ReactElement {
   return (
-    <RMenu.Root>
+    // Non-modal: a modal menu hides the rest of the page with aria-hidden while focusable elements stay in it
+    // (axe aria-hidden-focus). Focus still moves into the menu, arrow keys/typeahead work and Escape returns focus.
+    <RMenu.Root modal={false}>
       <RMenu.Trigger asChild>{trigger}</RMenu.Trigger>
       <RMenu.Portal>
         <RMenu.Content className="menu-content" align={align} sideOffset={6} aria-label={label}>

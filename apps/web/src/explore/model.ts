@@ -193,6 +193,8 @@ export function toQuerySpec(spec: BuilderSpec, fields: readonly FieldDef[], data
   if (spec.chartType === 'bar' && firstMeasure) q.sort = [{ field: firstMeasure.as, direction: 'desc' }];
   else if (dims[0]) q.sort = [{ field: dims[0], direction: 'asc' }];
   q.limit = 5000;
+  // Tooltips offer "Show source": the worker returns the cells behind every aggregated row (B1).
+  q.includeSourceRefs = true;
   return q;
 }
 

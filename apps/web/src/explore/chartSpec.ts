@@ -11,7 +11,9 @@ import type {
   ChartStyleSpec,
   DataField,
   DataTable,
+  DatumSourceRef,
   QueryResult,
+  SourceRef,
   TransformSpec,
 } from '@chartmaker/contracts';
 import { coreRegistry, plannedVsActualShadedGap } from '@chartmaker/chart-engine';
@@ -200,5 +202,29 @@ export function toDataTable(r: QueryResult): DataTable {
     }
     columns[f.name] = out;
   });
-  return { fields, columns };
+  const table: DataTable = { fields, columns };
+  const sr = r.sourceRefs;
+  if (sr) {
+    // Every source cell of a result row (aggregated rows keep all of them, B1).
+    const refs: (DatumSourceRef | null)[] = new Array(r.rowCount);
+    for (let k = 0; k < r.rowCount; k++) {
+      const from = sr.rowOffsets[k] ?? 0;
+      const to = sr.rowOffsets[k + 1] ?? from;
+      const cells: DatumSourceRef[] = [];
+      for (let j = from; j < to; j++) {
+        const ref = sr.refs[sr.refIds[j] ?? -1];
+        if (ref) cells.push(toDatumSourceRef(ref));
+      }
+      const first = cells[0];
+      refs[k] = !first ? null : cells.length === 1 && !sr.truncated ? first : { ...first, refs: cells, ...(sr.truncated ? { truncated: true } : {}) };
+    }
+    table.sourceRefs = refs;
+  }
+  return table;
+}
+
+/** Converts a data-engine `SourceRef` to the chart datum shape (`file`, `sheet`, `cell` = cell or range). */
+export function toDatumSourceRef(r: SourceRef): DatumSourceRef {
+  const cell = r.cell ?? r.range;
+  return { file: r.fileName, sheet: r.sheet, ...(cell ? { cell } : {}), ...(r.row !== undefined ? { row: r.row } : {}) };
 }

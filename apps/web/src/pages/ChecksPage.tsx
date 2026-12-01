@@ -11,6 +11,8 @@ import { EmptyState, SeverityBadge, Skeleton } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { fmtInt, fmtValue, plural } from '../lib/format';
 import { InspectorContent } from '../shell/Inspector';
+import { SourceDialog } from '../components/SourceDialog';
+import { toDatumSourceRef } from '../explore/chartSpec';
 
 const GROUPS: { id: CheckGroup; label: string }[] = [
   { id: 'PVA', label: 'Planned vs Actual / PSR' },
@@ -47,6 +49,7 @@ export default function ChecksPage(): ReactElement {
   const [search, setSearch] = useState('');
   const [checkId, setCheckId] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [sourceOf, setSourceOf] = useState<Finding | null>(null);
   const all = useMemo(() => checks?.results.flatMap((r) => r.findings) ?? [], [checks]);
   const shown = useMemo(() => filterFindings(all, { severities, group, search, ...(checkId ? { checkId } : {}) }), [all, severities, group, search, checkId]);
   const count = (s: CheckSeverity): number => all.filter((f) => f.severity === s).length;
@@ -166,6 +169,9 @@ export default function ChecksPage(): ReactElement {
                             <button type="button" className="btn sm" aria-expanded={expanded === f.id} onClick={() => setExpanded(expanded === f.id ? null : f.id)}>
                               Evidence
                             </button>{' '}
+                            <button type="button" className="btn sm" disabled={f.sourceRefs.length === 0} title={f.sourceRefs.length === 0 ? 'Aggregate finding – no single source cell' : undefined} onClick={() => setSourceOf(f)}>
+                              Show source
+                            </button>{' '}
                             <button type="button" className="btn sm primary" onClick={() => showMe(f.showMe)}>
                               Show me
                             </button>
@@ -221,6 +227,9 @@ export default function ChecksPage(): ReactElement {
           </section>
         </>
       )}
+      {sourceOf ? (
+        <SourceDialog open onOpenChange={(o) => !o && setSourceOf(null)} subject={`${sourceOf.checkId} · ${sourceOf.entity.label ?? sourceOf.entity.key}`} cells={sourceOf.sourceRefs.map(toDatumSourceRef)} />
+      ) : null}
       <InspectorContent title="Check results">
         <ul className="stack" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 6 }}>
           {checks?.results.map((r) => (

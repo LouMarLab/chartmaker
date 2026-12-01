@@ -48,7 +48,7 @@ export function querySpecFor(spec: ChartSpec, table: CanonicalTableName, fields:
     else if (def.defaultAgg === 'ratio' && def.ratioOf) measures.push({ as: r, agg: 'ratio', numerator: { agg: 'sum', field: def.ratioOf[0] }, denominator: { agg: 'sum', field: def.ratioOf[1] } });
     else measures.push({ as: r, agg: def.defaultAgg === 'avg' ? 'avg' : def.defaultAgg === 'max' ? 'max' : def.defaultAgg === 'min' ? 'min' : 'sum', field: r });
   }
-  return { datasetIds: [datasetId], table, filters, groupBy: dims.map((field) => ({ field })), measures, ...(dims[0] ? { sort: dims.map((field) => ({ field, direction: 'asc' as const })) } : {}), limit: 5000 };
+  return { datasetIds: [datasetId], table, filters, groupBy: dims.map((field) => ({ field })), measures, ...(dims[0] ? { sort: dims.map((field) => ({ field, direction: 'asc' as const })) } : {}), limit: 5000, ...(spec.interaction?.tooltip?.showSource !== false ? { includeSourceRefs: true } : {}) };
 }
 
 // ── Shared model caches ─────────────────────────────────────────────────────────────────────
