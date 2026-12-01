@@ -132,3 +132,69 @@ export async function writeLargePvaWorkbook(
   await wb.commit();
   return largePvaRowCount(o);
 }
+
+/** A text column to overwrite with sentinels: every data row of `sheet` gets `${prefix}-${row}`. */
+export interface SentinelColumn {
+  sheet: string;
+  header: string;
+  prefix: string;
+}
+
+/**
+ * Copies `src` to `<dir>/<name>` with sentinel text in the given columns (header row 1) and, optionally, sentinel
+ * numbers in Planned cells (week 3, column F) of team sheets. Returns every sentinel written, so a test can assert
+ * that none of them ever leaves the browser.
+ */
+export async function injectSentinels(
+  src: string,
+  dir: string,
+  name: string,
+  columns: SentinelColumn[],
+  plannedNumbers: number[] = [],
+): Promise<{ path: string; strings: string[]; numbers: number[] }> {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(src);
+  const strings: string[] = [];
+  for (const c of columns) {
+    const ws = wb.getWorksheet(c.sheet);
+    if (!ws) throw new Error(`Sheet ${c.sheet} not found in ${src}`);
+    const col = (ws.getRow(1).values as unknown[]).findIndex((h) => h === c.header);
+    if (col < 1) throw new Error(`Column ${c.header} not found on ${c.sheet}`);
+    for (let r = 2; r <= ws.rowCount; r++) {
+      const s = `${c.prefix}-${r}`;
+      ws.getCell(r, col).value = s;
+      strings.push(s);
+    }
+  }
+  const numbers: number[] = [];
+  let k = 0;
+  for (const ws of wb.worksheets) {
+    if (k >= plannedNumbers.length) break;
+    if (!TEAM_SHEET.test(ws.name.trim())) continue;
+    ws.eachRow((row) => {
+      if (k >= plannedNumbers.length || row.getCell(3).value !== 'Planned') return;
+      if (typeof row.getCell(6).value !== 'number') return;
+      row.getCell(6).value = plannedNumbers[k]!;
+      numbers.push(plannedNumbers[k]!);
+      k++;
+    });
+  }
+  const path = join(dir, name);
+  await wb.xlsx.writeFile(path);
+  return { path, strings, numbers };
+}
+
+/** Distinct non-empty text values of one column (header row 1) – native values to scan requests for. */
+export async function columnTexts(src: string, sheet: string, header: string): Promise<string[]> {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(src);
+  const ws = wb.getWorksheet(sheet);
+  if (!ws) throw new Error(`Sheet ${sheet} not found in ${src}`);
+  const col = (ws.getRow(1).values as unknown[]).findIndex((h) => h === header);
+  const out = new Set<string>();
+  for (let r = 2; r <= ws.rowCount; r++) {
+    const v = ws.getCell(r, col).value;
+    if (typeof v === 'string' && v.trim()) out.add(v.trim());
+  }
+  return [...out];
+}

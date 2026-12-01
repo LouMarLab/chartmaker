@@ -15,7 +15,7 @@
  */
 import { readFileSync, rmSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { verifyPdf, verifyPng, verifyPptx, verifySvg, verifyXlsx } from '@chartmaker/export/verify';
 // Imported from the module file: the contracts entry imports JSON schemas, which Node ESM cannot load without attributes.
 import { looksLikeRowData } from '../../../packages/contracts/src/validation/row-data';
@@ -30,6 +30,7 @@ import {
   filterWeeks,
   gotoPage,
   matchedRows,
+  pickFirstTeam,
   recordCspViolations,
   uploadFiles,
   uploadReport,
@@ -101,36 +102,6 @@ const VARIANTS: Variant[] = [
     },
   },
 ];
-
-/** Picks the first team with rows: department → family → team, with the keyboard. Returns its tree label. */
-async function pickFirstTeam(page: Page): Promise<string> {
-  const tree = page.getByRole('tree', { name: 'Organisation' });
-  const count = (name: string): number =>
-    Number(/(\d[\d,]*)$/.exec(name.trim())?.[1]?.replace(/,/g, '') ?? 0);
-  let scope = tree;
-  for (const level of [1, 2, 3]) {
-    const items = scope.locator(`[role="treeitem"][aria-level="${level}"]`);
-    const names = await items.evaluateAll((els) =>
-      els.map((e) => e.getAttribute('aria-label') ?? e.textContent ?? ''),
-    );
-    const idx = names.findIndex((n) => count(n) > 0);
-    expect(
-      idx,
-      `a level-${level} tree item with rows (${names.join(' | ')})`,
-    ).toBeGreaterThanOrEqual(0);
-    const item = items.nth(idx);
-    await item.focus();
-    if (level < 3) {
-      await page.keyboard.press('ArrowRight');
-      await expect(item).toHaveAttribute('aria-expanded', 'true');
-      scope = item;
-    } else {
-      await page.keyboard.press('Space');
-      return names[idx]!;
-    }
-  }
-  throw new Error('unreachable');
-}
 
 for (const v of VARIANTS) {
   test.describe(`full flow – ${v.id} data`, () => {
