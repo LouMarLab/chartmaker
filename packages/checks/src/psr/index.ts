@@ -7,6 +7,7 @@ import type {
   CheckDefinition,
   CheckResult,
   DatasetBundle,
+  DimTeam,
   FactPsr,
   Finding,
   ReportCalendarEntry,
@@ -542,12 +543,19 @@ export const PVA25 = defineCheck(
   },
   (ctx, def) => {
     const t = ctx.thresholds;
-    const bundles = ctx.bundles.filter(
-      (b) =>
-        psrRows(b).length > 0 ||
-        teamSheetRows(b).length > 0 ||
-        (b.tables.dim_team ?? []).some((d) => d.hasNameDrift),
-    );
+    // The team master is not a fact table, so the filter scope does not reach it: under a scope, only the teams
+    // that still have rows in a scoped fact table count (m5).
+    const masterDrift = (b: DatasetBundle): DimTeam[] => {
+      const drift = (b.tables.dim_team ?? []).filter((d) => d.hasNameDrift);
+      if (!ctx.scope?.length) return drift;
+      const live = new Set<string>();
+      for (const r of b.tables.fact_weekly ?? []) live.add(String(r.team));
+      for (const r of b.tables.fact_psr ?? []) if (r.code) live.add(String(r.code));
+      for (const r of b.tables.fact_assignment ?? []) live.add(String(r.team));
+      for (const r of b.tables.fact_history ?? []) live.add(String(r.team));
+      return drift.filter((d) => live.has(d.code));
+    };
+    const bundles = ctx.bundles.filter((b) => psrRows(b).length > 0 || teamSheetRows(b).length > 0 || masterDrift(b).length > 0);
     if (bundles.length === 0) return notEnoughData(def, t, 'no team names in the current scope');
     const norm = (s: string): string => s.replace(/\s+/g, ' ').trim();
     const findings: Finding[] = [];
@@ -607,8 +615,7 @@ export const PVA25 = defineCheck(
         );
       }
       if (psrRows(b).length === 0)
-        for (const d of b.tables.dim_team ?? []) {
-          if (!d.hasNameDrift) continue;
+        for (const d of masterDrift(b)) {
           psrDrift++;
           findings.push(
             makeFinding(def, t, {

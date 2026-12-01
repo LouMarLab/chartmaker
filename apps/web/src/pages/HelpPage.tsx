@@ -157,6 +157,12 @@ export default function HelpPage(): ReactElement {
 
       <h2 id="checks">Checks and insights</h2>
       <p>
+        <strong>Threshold profile</strong> – the automatic check runs use the profile marked <em>team default</em> (loaded at start-up), else the built-in workbook
+        defaults. A profile picked in Settings, or the PVA-12 switch on the Checks page, applies for the rest of the session; the Checks page shows which profile is
+        in use. <strong>PVA-12 recent window</strong>: the workbook’s own Review compares the year to date with fixed column slots (report weeks 40–43). The default
+        keeps that workbook-compatible window; one click on <em>Last 4 reported weeks</em> makes the window follow the latest reported weeks of each upload.
+      </p>
+      <p>
         The check library is built in: Planned vs Actual / PSR checks (PVA), P6 assignment checks (P6), P6 history checks (H), the rebalancing data checks (RB) and
         cross-dataset checks (X). There is no AI anywhere: every finding comes from a <strong>named rule</strong> and its <strong>thresholds</strong>, and the register
         shows both, with the source cells.
