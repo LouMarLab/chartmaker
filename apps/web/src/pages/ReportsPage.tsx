@@ -214,6 +214,12 @@ export default function ReportsPage(): ReactElement {
           <Icon name="download" size="sm" /> PDF
         </button>
       </div>
+      {body.pages.every((p) => p.items.length === 0) ? (
+        <p className="callout small no-print">
+          This report is empty. Add charts, KPIs and text with the buttons above, or <a href="#/templates">start from a template</a> such as the 610–690 Review or the
+          Productivity Report.
+        </p>
+      ) : null}
       <div className="row no-print">
         <label htmlFor="page-pick" className="small muted">
           Editing

@@ -190,8 +190,16 @@ export default function DashboardsPage(): ReactElement {
         </button>
       </div>
       {d.items.length === 0 ? (
-        <EmptyState icon="grid" title="An empty dashboard">
-          Add a chart, KPI, text block or the top findings. Filters in the left panel apply to every tile; tiles can cross-filter each other.
+        <EmptyState
+          icon="grid"
+          title="An empty dashboard"
+          action={
+            <a className="btn sm" href="#/templates">
+              Start from a template
+            </a>
+          }
+        >
+          Add a chart, KPI, text block or the top findings – or start from a built-in template such as the per-team Planned vs Actual dashboard. Filters in the left panel apply to every tile; tiles can cross-filter each other.
         </EmptyState>
       ) : (
         <div className="dash-grid" style={{ ['--cols' as string]: d.layout.columns, ['--row-h' as string]: `${d.layout.rowHeight}px`, ['--gap' as string]: `${d.layout.gap ?? 12}px` }} aria-label="Dashboard grid" role="region">
