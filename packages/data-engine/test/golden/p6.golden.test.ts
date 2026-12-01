@@ -13,7 +13,12 @@ import { serialToIsoDate } from '../../src/calendar/excel-serial';
 /** Coverage instrumentation slows parsing ~4×; the 3 s budget applies to uninstrumented runs. */
 const vitestWorker = (globalThis as Record<string, unknown>).__vitest_worker__ as
   { config?: { coverage?: { enabled?: boolean } } } | undefined;
-const BUDGET_FACTOR = vitestWorker?.config?.coverage?.enabled ? 4 : 1;
+/**
+ * The strict 3 s budget is asserted by `pnpm bench` (CHARTMAKER_PERF=1, test files run alone). Inside the parallel
+ * full suite other test files compete for the CPU, so a 2× contention margin applies there.
+ */
+const STRICT_PERF = process.env['CHARTMAKER_PERF'] === '1';
+const BUDGET_FACTOR = (vitestWorker?.config?.coverage?.enabled ? 4 : 1) * (STRICT_PERF ? 1 : 2);
 
 const available = goldenAvailable();
 if (!available) process.stderr.write(`[data-engine golden] ${SKIP_MESSAGE}\n`);

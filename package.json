@@ -18,7 +18,8 @@
     "dev": "pnpm --filter @chartmaker/web dev",
     "build": "pnpm --filter @chartmaker/web build",
     "e2e": "pnpm --filter @chartmaker/web e2e",
-    "verify": "pnpm typecheck && pnpm lint && pnpm test"
+    "verify": "pnpm typecheck && pnpm lint && pnpm test",
+    "bench": "CHARTMAKER_PERF=1 vitest run --project data-engine --no-file-parallelism test/golden/p6.golden.test.ts test/bench.test.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

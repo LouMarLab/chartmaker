@@ -162,12 +162,12 @@ describe('editors', () => {
       );
     }
     render(<P />);
-    // The default palette is CVD-safe; its lighter hues are flagged for < 3:1 contrast on white.
+    // The default palette is CVD-safe and clears 3:1 on white; imported light colours are flagged below.
     expect(screen.getByRole('status').textContent).not.toMatch(/look alike/);
     await userEvent.selectOptions(screen.getByLabelText('Palette'), 'custom');
     expect((onChange.mock.calls[0]?.[0] as string[]).length).toBe(8);
     await userEvent.click(screen.getByRole('button', { name: 'Move colour 2 up' }));
-    expect((onChange.mock.calls[1]?.[0] as string[])[0]).toBe('#f47230');
+    expect((onChange.mock.calls[1]?.[0] as string[])[0]).toBe('#ee6d2b');
     await userEvent.type(screen.getByLabelText('Import hex list'), '#ff0000, #00aa00, #fdfdfd');
     await userEvent.click(screen.getByRole('button', { name: 'Import' }));
     expect(onChange).toHaveBeenLastCalledWith(['#FF0000', '#00AA00', '#FDFDFD']);
