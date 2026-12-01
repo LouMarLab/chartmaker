@@ -4,7 +4,7 @@
  * The export package's entry is a thin wrapper: the heavy writers (jsPDF, PptxGenJS, ExcelJS, fontkit) are loaded on
  * first use, so they stay out of the initial bundle.
  */
-import type { CheckResult, ExportRowsResult, ReportLayoutBody, Scene, ScenarioResult } from '@chartmaker/contracts';
+import type { CheckResult, ExportRowsResult, QueryResult, ReportLayoutBody, Scene, ScenarioResult } from '@chartmaker/contracts';
 import type { ExportMeta, ReportExport, ReportExportItem, ReportExportPage } from '@chartmaker/export';
 import { EXPORT_FORMATS, exportPdf, exportPng, exportPptx, exportSvg, exportXlsx } from '@chartmaker/export';
 import { paginate, renderTokens, type TokenContext } from '../reports/model';
@@ -46,11 +46,11 @@ export function slug(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'chart';
 }
 
-/** Chart as SVG (embedded or outlined fonts) or PNG (1×/2×/3×). */
-export async function exportChart(scene: Scene, format: 'svg' | 'svg-outlined' | 'png', meta: ExportMeta, scale: 1 | 2 | 3 = 2): Promise<void> {
+/** Chart as SVG (embedded or outlined fonts) or PNG (1×/2×/3×, theme or transparent background). */
+export async function exportChart(scene: Scene, format: 'svg' | 'svg-outlined' | 'png', meta: ExportMeta, scale: 1 | 2 | 3 = 2, background: 'theme' | 'transparent' = 'theme'): Promise<void> {
   const name = slug(meta.title ?? scene.meta.title);
   if (format === 'png') {
-    download(await exportPng(scene, { scale, meta }), `${name}.png`, EXPORT_FORMATS.png.mime);
+    download(await exportPng(scene, { scale, meta, background }), `${name}.png`, EXPORT_FORMATS.png.mime);
     return;
   }
   const svg = await exportSvg(scene, { meta, text: format === 'svg-outlined' ? 'outline' : 'embed' });
@@ -63,15 +63,20 @@ export async function exportChartsPptx(slides: { title: string; scene: Scene }[]
   download(res.bytes, `${slug(meta.title ?? 'charts')}.pptx`, EXPORT_FORMATS.pptx.mime);
 }
 
-/** Filtered data (tidy) to Excel, optionally with the check register and rebalancing scenario tables. */
-export async function exportRowsXlsx(rows: ExportRowsResult, meta: ExportMeta, extras: { checks?: CheckResult[]; scenario?: ScenarioResult } = {}): Promise<void> {
-  const bytes = await exportXlsx({ data: rows, meta, ...(extras.checks ? { checks: extras.checks } : {}), ...(extras.scenario ? { scenario: extras.scenario } : {}) });
+/**
+ * Filtered data (tidy) to Excel, optionally with the chart's summary as shown (pivot sheet), the check register and
+ * the rebalancing scenario tables.
+ */
+export async function exportRowsXlsx(rows: ExportRowsResult, meta: ExportMeta, extras: { checks?: CheckResult[]; scenario?: ScenarioResult; pivots?: QueryResult[] } = {}): Promise<void> {
+  const bytes = await exportXlsx({ data: rows, meta, ...(extras.checks ? { checks: extras.checks } : {}), ...(extras.scenario ? { scenario: extras.scenario } : {}), ...(extras.pivots?.length ? { pivots: extras.pivots } : {}) });
   download(bytes, `${slug(meta.title ?? 'data')}.xlsx`, EXPORT_FORMATS.xlsx.mime);
 }
 
 /** Item content the report exporter cannot read from the layout alone (scenes, KPI values, rendered text). */
 export interface ReportContent {
   scenes: Map<string, Scene>;
+  /** Rows of `table` items as shown in the preview (m7). */
+  tables?: Map<string, { columns: string[]; rows: (string | number | boolean | null)[][]; numeric: boolean[] }>;
   kpiValues: Map<string, string>;
   insights: string[];
   checksText: string;
@@ -111,6 +116,16 @@ export function toReportExport(layout: ReportLayoutBody, content: ReportContent,
           break;
         case 'checks':
           items.push({ ...base, kind: 'text', text: `${it.title ?? 'Checks'}\n${content.checksText}`, variant: 'body' });
+          break;
+        case 'table': {
+          const t = content.tables?.get(it.id);
+          if (t) items.push({ ...base, kind: 'table', columns: t.columns.map((label, i) => ({ label, align: t.numeric[i] ? 'right' : 'left' })), rows: t.rows });
+          else items.push({ ...base, kind: 'text', text: `${it.title ?? 'Table'} (no data)`, variant: 'caption' });
+          break;
+        }
+        case 'image':
+          // Images are bundled asset names; none are shipped, so the slot prints its caption rather than vanishing.
+          items.push({ ...base, kind: 'text', text: it.title ?? `Image ${it.imageAsset ?? ''}`.trim(), variant: 'caption' });
           break;
         default:
           break;

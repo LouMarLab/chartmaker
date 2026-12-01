@@ -67,17 +67,20 @@ export function loadReview(key: string, filters: FilterClause[]): Promise<Review
   return p;
 }
 
-/** The rebalancing source for the current session: the active P6 upload, else the committed synthetic data. */
+/** The rebalancing source for given session state: the active P6 upload, else the committed synthetic data. */
+export function rebalanceSourceOf(engineInfo: { rebalance?: boolean } | null, datasets: readonly DatasetMeta[], activeP6: string | undefined): { source: RebalanceSource; label: string } {
+  const unit = datasets.find((d) => d.id === activeP6);
+  const p6 = datasets.find((d) => (d.kind === 'rebalancing-workbook' || d.kind === 'p6-assignments') && (!unit || unitOf(d) === unitOf(unit)));
+  if (engineInfo?.rebalance !== false && p6) return { source: { kind: 'engine', datasetId: p6.id }, label: p6.name };
+  return { source: { kind: 'synthetic' }, label: 'Synthetic P6 data (no upload)' };
+}
+
+/** The rebalancing source for the current session (hook). */
 export function useRebalanceSource(): { source: RebalanceSource; label: string } {
   const engineInfo = useSession((s) => s.engineInfo);
   const datasets = useSession((s) => s.datasets);
   const activeP6 = useSession((s) => s.activeSources.p6);
-  return useMemo(() => {
-    const unit = datasets.find((d) => d.id === activeP6);
-    const p6 = datasets.find((d) => (d.kind === 'rebalancing-workbook' || d.kind === 'p6-assignments') && (!unit || unitOf(d) === unitOf(unit)));
-    if (engineInfo?.rebalance !== false && p6) return { source: { kind: 'engine', datasetId: p6.id }, label: p6.name };
-    return { source: { kind: 'synthetic' }, label: 'Synthetic P6 data (no upload)' };
-  }, [engineInfo, datasets, activeP6]);
+  return useMemo(() => rebalanceSourceOf(engineInfo, datasets, activeP6), [engineInfo, datasets, activeP6]);
 }
 
 /** The scenario result for a source and the current levers (cached per key). */

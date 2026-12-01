@@ -39,6 +39,8 @@ import { definitions, useDefinitions } from '../definitions/definitionsStore';
 import { toast } from '../state/toastStore';
 import { useUnsavedWork } from '../state/unsavedWork';
 import { DefinitionsError } from '../definitions/types';
+import { useExportPrefs, type ExportOptions } from '../exports/exportPrefs';
+import { loadScenario, rebalanceSourceOf } from '../templates/useTemplateData';
 
 const DND_TYPE = 'application/x-chartmaker-field';
 
@@ -457,6 +459,7 @@ export default function ExplorePage(): ReactElement {
   const onCross = (field: string, value: Scalar): void =>
     crossFilter({ id: `cross:${field}`, kind: 'values', field, mode: 'include', values: [value], label: `${labelOf(field)} = ${String(value)}` });
 
+  const xo = (): ExportOptions => useExportPrefs.getState().options;
   const exportMeta = (): ReturnType<typeof makeMeta> =>
     makeMeta({ datasetName: dataset?.name, dataDate: dataset?.dataDate, filters: filters.map((c) => describeClause(c, labelOf)), title: spec.title });
   const withScene = (fn: (scene: Scene) => Promise<void>) => () => {
@@ -521,20 +524,29 @@ export default function ExplorePage(): ReactElement {
               </button>
             }
             items={[
-              { label: 'PNG (1×)', onSelect: withScene((sc) => exportChart(sc, 'png', exportMeta(), 1)) },
-              { label: 'PNG (2×)', onSelect: withScene((sc) => exportChart(sc, 'png', exportMeta(), 2)) },
-              { label: 'PNG (3×)', onSelect: withScene((sc) => exportChart(sc, 'png', exportMeta(), 3)) },
+              { label: 'PNG (1×)', onSelect: withScene((sc) => exportChart(sc, 'png', exportMeta(), 1, xo().pngBackground)) },
+              { label: 'PNG (2×)', onSelect: withScene((sc) => exportChart(sc, 'png', exportMeta(), 2, xo().pngBackground)) },
+              { label: 'PNG (3×)', onSelect: withScene((sc) => exportChart(sc, 'png', exportMeta(), 3, xo().pngBackground)) },
               { label: 'SVG (fonts embedded)', onSelect: withScene((sc) => exportChart(sc, 'svg', exportMeta())) },
               { label: 'SVG (text outlined, for Office)', onSelect: withScene((sc) => exportChart(sc, 'svg-outlined', exportMeta())) },
-              { label: 'PowerPoint slide', onSelect: withScene((sc) => exportChartsPptx([{ title: spec.title, scene: sc }], exportMeta())) },
+              { label: 'PowerPoint slide', onSelect: withScene((sc) => exportChartsPptx([{ title: spec.title, scene: sc }], exportMeta(), xo().pptxMode)) },
               {
                 label: 'Filtered data + check register (Excel)',
                 onSelect: () =>
-                  void getEngine()
-                    .exportRows({ datasetIds, table, filters, groupBy: [], measures: [] })
-                    .then((rows) => exportRowsXlsx(rows, exportMeta(), { checks: useSession.getState().checks?.results ?? [] }))
-                    .catch((e: unknown) => toast('error', 'Export failed', e instanceof Error ? e.message : String(e))),
+                  void (async () => {
+                    const o = xo();
+                    const rows = await getEngine().exportRows({ datasetIds, table, filters, groupBy: [], measures: [] });
+                    const s = useSession.getState();
+                    const scenario = o.xlsxScenario ? await loadScenario(rebalanceSourceOf(s.engineInfo, s.datasets, s.activeSources.p6).source).catch(() => undefined) : undefined;
+                    await exportRowsXlsx(rows, exportMeta(), {
+                      ...(o.xlsxChecks ? { checks: s.checks?.results ?? [] } : {}),
+                      ...(o.xlsxPivot && result ? { pivots: [result] } : {}),
+                      ...(scenario ? { scenario } : {}),
+                    });
+                  })().catch((e: unknown) => toast('error', 'Export failed', e instanceof Error ? e.message : String(e))),
               },
+              'separator',
+              { label: 'Export options…', onSelect: () => useExportPrefs.getState().setDialogOpen(true) },
             ]}
           />
           <button type="button" className="btn" onClick={() => setSaveOpen('template')}>

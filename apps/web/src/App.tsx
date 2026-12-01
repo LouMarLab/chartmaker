@@ -12,6 +12,7 @@ import { useFilterStore } from './filters/filterStore';
 import { useRouter } from './router/router';
 import { IconButton, Skeleton, TooltipProvider } from './components/ui';
 import { HomePage } from './pages/HomePage';
+import { ExportOptionsDialog } from './exports/ExportOptionsDialog';
 
 const ExplorePage = lazy(() => import('./pages/ExplorePage'));
 const DashboardsPage = lazy(() => import('./pages/DashboardsPage'));
@@ -134,6 +135,7 @@ export function App(): ReactElement {
       <Toaster />
       <ParseReportDialog />
       <ShortcutsDialog />
+      <ExportOptionsDialog />
     </TooltipProvider>
   );
 }

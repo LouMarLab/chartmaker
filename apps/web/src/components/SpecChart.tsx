@@ -200,17 +200,20 @@ export function SpecChart({ body, filters, height, instanceId, showTitle = false
     return { ...rest, accessibility: { ...(rest.accessibility ?? {}), title: text } } as ChartSpec;
   }, [baseSpec, showTitle]);
   const isHtml = spec.type === 'table' || spec.type === 'kpi';
-  // Export scene of HTML-rendered tables (PDF / PowerPoint read the scene registry).
+  const tableBox = useRef<HTMLDivElement>(null);
+  // Export scene of HTML-rendered tables (PDF / PowerPoint read the scene registry), compiled at the size the table
+  // occupies on screen so the export matches the preview (m7).
   useEffect(() => {
     if (!isHtml || !data || spec.type !== 'table') return;
     try {
-      const res = compileChart(body.spec, data, { width: 900, height: Math.max(height, 60), theme: appChartTheme('light'), instanceId });
+      const w = Math.round(tableBox.current?.getBoundingClientRect().width ?? 0) || 900;
+      const res = compileChart(baseSpec, data, { width: w, height: Math.max(height, 60), theme: appChartTheme('light'), instanceId });
       sceneRegistry.set(instanceId, res.scene);
     } catch {
       // export falls back to a caption
     }
     return () => void sceneRegistry.delete(instanceId);
-  }, [isHtml, data, body.spec, height, instanceId, spec.type, scheme]);
+  }, [isHtml, data, baseSpec, height, instanceId, spec.type, scheme]);
   if (error) return <p className="callout danger small">{error}</p>;
   const rows = data ? (data.fields[0] ? (data.columns[data.fields[0].name]?.length ?? 0) : 0) : 0;
   if (!data || rows === 0) {
@@ -221,7 +224,14 @@ export function SpecChart({ body, filters, height, instanceId, showTitle = false
       </div>
     );
   }
-  if (spec.type === 'table') return <SpecTable spec={spec} data={data} {...(dense ? { dense } : {})} caption={typeof body.spec.title === 'string' ? body.spec.title : body.spec.title?.text ?? 'Table'} />;
+  if (spec.type === 'table')
+    return (
+      <>
+        {/* Zero-height probe: the table keeps its own parent (dense tables fit to it). */}
+        <div ref={tableBox} aria-hidden="true" style={{ height: 0 }} />
+        <SpecTable spec={spec} data={data} {...(dense ? { dense } : {})} caption={typeof body.spec.title === 'string' ? body.spec.title : body.spec.title?.text ?? 'Table'} />
+      </>
+    );
   if (spec.type === 'kpi') return <SpecKpi spec={body.spec} data={data} instanceId={instanceId} />;
   return <SceneView spec={spec} data={data} height={height} instanceId={instanceId} {...(headingLevel ? { headingLevel } : {})} {...(onCrossFilter ? { onCrossFilter } : {})} />;
 }

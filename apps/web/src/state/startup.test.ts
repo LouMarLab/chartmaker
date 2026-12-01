@@ -56,7 +56,7 @@ describe('start-up definitions', () => {
     const client = new IdbDefinitionsClient(new IDBFactory());
     const rec = await client.create({ type: 'checkProfile', name: 'Team', body: strict });
     await client.setDefault(rec.id);
-    await useSession.getState().setProfile({ name: 'Mine', body: { values: {} } });
+    await useSession.getState().setProfile({ name: 'Mine', body: { values: {}, isTeamDefault: false } });
     await loadStartupDefinitions(client, LOCAL_USER.id);
     expect(useSession.getState().profile?.name).toBe('Mine');
     expect(useSession.getState().profileSource).toBe('user');
