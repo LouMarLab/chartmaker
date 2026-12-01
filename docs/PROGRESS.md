@@ -32,16 +32,22 @@
   at category n / tick-mark interval / label high-low, fraction/text/conditional number formats, Chart Styles gallery
   and Colorful/Monochromatic sets; VERIFICATION 451 met / 7 partial / 1 out of scope; 1,285 Vitest tests.
 
-## In progress (worktree branches)
-- Phase 4: full e2e flow (synthetic + real), no-egress + CSP + audit, visual regression, perf benchmarks, CI, TESTING.md.
-- Review fixes (docs/review/INDEPENDENT_REVIEW.md): tooltips + Show source (B1), zoom/pan/legend/brush that change the
-  view and an overlay layer (M1, M2), Measure filter (M3), team-default profile at start-up (M4), exports from tiles and
-  dashboards + options dialog (M5), ZIP limits + upload watchdog (M9), row-limit notice + LTTB (M10), all minors and
-  nits; element picker for the whole chart (band colours) and non-modal menus (e2e findings).
+- Phase 4 verification (merged): e2e flow on synthetic + real data, no-egress + CSP + audit, visual regression,
+  perf benchmarks, TESTING.md; independent review (docs/review/INDEPENDENT_REVIEW.md) and all its fixes;
+  VERIFICATION.md and README.md.
+- Final state of main (2026-12-01): typecheck + lint green; Vitest 1,285 passed / 1 skipped, 97.85 % lines;
+  e2e 14 passed with real data; visual 9 passed; backend 129 passed; web build green; audit clean; `pnpm perf`
+  all budgets met.
 
-## Next
-- Independent review subagent (reads code without notes, checks against SPEC) → fixes.
-- VERIFICATION.md (every requirement → code + test/screenshot, gaps stated) and README.md.
+## In progress
+- Nothing. All phases are complete.
+
+## Next (optional, beyond the spec as delivered)
+- The 7 partial rows in VERIFICATION.md: Excel-parity extras (true 3-D, picture fills, manual title size/position),
+  Productivity Report physical output and the sub-team filter level (both need data the uploads do not contain),
+  ExcelJS browser polyfills.
+- Check run after the real upload takes about 3.2 s (outside the parse budget, but worth trimming).
+- Filter-change redraw in the app: median about 114 ms against 150 ms; p95 can exceed 150 ms on a loaded machine.
 
 ## Known follow-ups for integration
 - (done) Worker passes checks only the active dataset per source.
