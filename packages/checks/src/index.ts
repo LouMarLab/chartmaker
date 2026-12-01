@@ -55,7 +55,9 @@ export {
   type Workstream,
   type ScodeRow,
   type SlotCell,
+  windowSums,
 } from './pva/model';
+export { recentWindowOf, sheetStreak } from './pva/review-checks';
 export {
   rebalanceRunOf,
   scenarioFromWorkbookInputs,
