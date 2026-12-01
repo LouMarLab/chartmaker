@@ -68,7 +68,7 @@ live in temp dirs that are deleted; no real value is written to the repository.
   exporting PNG/SVG/PPTX/XLSX/PDF and visiting every page. Asserted: no request leaves the origin; no `/api` URL or
   body contains a sentinel or a native fixture value; no JSON body trips `looksLikeRowData` (the client mirror of the
   backend's `RowDataGuard`); bodies < 64 KB; static requests carry no body; ≥ 3 definitions really POSTed and what the
-  backend stored is clean. (A run records 65 requests, 18 to `/api`, 3 of them writes.)
+  backend stored is clean. (A run records 65–69 requests, 18 to `/api`, 3 of them writes.)
 * **CSP + headers**: `/`, a client route, a hashed script, `/api/me` and `/health` carry the CSP of docs/BACKEND.md
   (no `unsafe-eval`), `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`,
   COOP/CORP same-origin; assets are `immutable`, the shell `no-cache`; unknown `/api` routes are 404 problem details.
@@ -85,7 +85,8 @@ live in temp dirs that are deleted; no real value is written to the repository.
 * `smoke.spec.ts`: axe on every page, with data, light and dark.
 * `a11y.spec.ts`: axe (WCAG 2.0/2.1/2.2 A + AA) with data loaded and overlays open – upload report, Explore with
   filters, inspector on the title and on a series, export menu, save-as-template / save-chart / save-filter-set
-  dialogs, keyboard shortcuts sheet, Data → mappings, Templates with a saved template, Reports with a chart – light
+  dialogs, keyboard shortcuts sheet, Data → mappings, Templates with a saved template, Reports with a chart, and the
+  remap dialog (a template with a renamed field stored through the backend API, applied to the PvA data) – light
   and dark: **zero serious/critical**, except one tolerated, annotated app finding (below).
 * Keyboard-only main flow: Tab to "Upload" + Enter opens the file chooser, Tab to "Done", the Explore link, the tree
   (arrows + Space) for a team, the "13 wk" preset, the gallery ("Line", then Shift+Tab back to the shaded gap),
@@ -97,11 +98,11 @@ live in temp dirs that are deleted; no real value is written to the repository.
   scatter/combo/shaded gap variants), 52 family entries, 13 workbook presets; synthetic test fixtures – and a test
   asserts that every type in the engine registry is covered. Each chart: light and dark × 480 × 300 and 320 × 200
   (presets at workbook size and 60 %) → 348 baselines.
-* `templates.visual.spec.ts`: loads the synthetic demo in the app, then opens every card under "Built-in · …" on
-  Templates and compares every chart it draws – light and dark × 1440 × 900 and 1100 × 800 → 56 baselines today
-  (templates with an open action: per-team PvA, project cumulative, rebalancing results/scenarios/bottlenecks/trade/
-  history/teams). Cards without an open action or without charts are annotated, not failed, so the suite follows the
-  built-in template set when the templates stream merges; then run `pnpm e2e:visual:update` and review the new PNGs.
+* `templates.visual.spec.ts`: loads the synthetic demo in the app, then presses "Apply" on every card under
+  "Built-in · …" on Templates (accepting the remap dialog's suggestions if one opens) and compares every chart the
+  template draws (up to 8) – light and dark × 1440 × 900 and 1100 × 800 → 116 baselines for the 13 built-in templates
+  (12 draw charts; "Bottlenecks" is table-only and is annotated). Cards without an apply action or without charts are
+  annotated, not failed. When templates change, run `pnpm e2e:visual:update` and review the new PNGs.
 * Determinism: Chromium, deviceScaleFactor 1, fixed viewport, bundled Inter variable font awaited, reduced motion,
   CSS animations off, caret hidden, toasts hidden (`e2e/visual/screenshot.css`); tolerance `threshold 0.15`,
   `maxDiffPixelRatio 0.002`. Baselines come from synthetic data only. A tampered baseline fails (checked).
@@ -110,14 +111,14 @@ live in temp dirs that are deleted; no real value is written to the repository.
 
 | Budget | Measured (median, p95) | Budget |
 |---|---|---|
-| Parse in Node, the three real workbooks (`pnpm bench`) | 2,209–2,484 ms | < 3,000 ms |
-| Parse in the browser through the app: real PvA + P6 Queries (to parse report) | 2,358 ms (checks done at 3,507 ms) | < 3,000 ms |
-| Parse in the browser: synthetic PvA, 203,840 weekly rows | 1,007–1,145 ms (checks done ≈ 2 s) | < 3,000 ms |
-| Query in Node: 200k rows filter + group + aggregate | 14.5–15.1 ms | < 50 ms |
-| Facets in Node: 3 fields on 200k rows | 42–49 ms | < 150 ms |
+| Parse in Node, the three real workbooks (`pnpm bench`) | 2,162–2,484 ms | < 3,000 ms |
+| Parse in the browser through the app: real PvA + P6 Queries (to parse report) | 2,158–2,358 ms (checks done at 3.5–3.7 s) | < 3,000 ms |
+| Parse in the browser: synthetic PvA, 203,840 weekly rows | 872–1,145 ms (checks done at 1.6–2.1 s) | < 3,000 ms |
+| Query in Node: 200k rows filter + group + aggregate | 13.4–15.1 ms | < 50 ms |
+| Facets in Node: 3 fields on 200k rows | 36–49 ms | < 150 ms |
 | Filter change, harness: worker queries for 4 charts + facets, compile, draw, frame (200k rows) | 64–77 ms (p95 79–110) | < 150 ms |
-| Filter change in the app (203,840-row upload, Hull toggle → chart redrawn + frame, incl. the 60 ms query debounce) | 87–94 ms (p95 110–113) | < 150 ms |
-| 50k-point line, Canvas, LTTB → 1,500: work per zoom/pan event | 15–16 ms (p95 28) | < 33 ms (60 Hz target 16.7 ms) |
+| Filter change in the app (203,840-row upload, Hull toggle → chart redrawn + frame, incl. the 60 ms query debounce) | 87–94 ms (p95 97–113) | < 150 ms |
+| 50k-point line, Canvas, LTTB → 1,500: work per zoom/pan event | 14–16 ms (p95 25–28) | < 33 ms (60 Hz target 16.7 ms) |
 | 50k-point line: frame interval during wheel + drag gestures | 16.7 ms (p95 67) | < 33 ms |
 
 The browser specs (`tests/perf/*.perf.spec.ts`, config `apps/web/playwright.perf.config.ts`) run with one worker;
@@ -127,8 +128,9 @@ laptop; the margins above are ≥ 1.5× except the zoom work per event (2× vs i
 
 ## Stability
 
-Before committing, the functional e2e suite ran 3× in a row (`--repeat-each 3`: 36/36 passed, real variant 3/3), the
-visual suite 3× (27/27) and in CI mode (`CI=1`, fresh servers, one worker) once each. Measures that removed
+After merging the templates stream, the functional e2e suite ran 3× in a row with the real workbooks
+(`--repeat-each 3`: 42/42 passed, real variant included), the visual suite 3× (27/27), and both once in CI mode
+(`CI=1`, fresh servers, one worker); `pnpm perf` passed twice. Measures that removed
 flakiness: mark clicks are dispatched on the element (a bbox-centre click can land on another mark); tree keyboard
 navigation waits for the focus to move after each key (the tree re-renders on expand) and for facet counts to load;
 toasts are hidden in screenshots; charts are screenshotted after their size has settled.
@@ -142,8 +144,6 @@ toasts are hidden in screenshots; charts are screenshotted after their size has 
 * **axe `aria-hidden-focus` (serious) while a menu is open**: Radix `DropdownMenu` in modal mode hides the app shell
   with `aria-hidden` while the skip link / shell keep focusable descendants. Tolerated and annotated in
   `a11y.spec.ts` (`KNOWN`); fix in `components/ui.tsx` (`modal={false}` or `inert`), then delete the entry.
-* **No remap dialog**: applying a template whose fields are missing only shows a toast (ARCHITECTURE "Template
-  reload … a remap dialog is offered"). The a11y suite covers Data → mappings instead.
 * jsPDF logs a console warning during report PDF export ("Unable to look up font label for font 'times', '600normal'")
   – harmless (Inter is embedded) but noisy.
 * The visual gallery repeats the core chart list of `packages/chart-engine/test/charts.test.ts` (not exported there).
