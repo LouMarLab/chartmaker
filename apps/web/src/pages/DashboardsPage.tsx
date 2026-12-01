@@ -100,7 +100,7 @@ function Tile({ item, d, selected, onSelect, filters }: { item: DashboardItem; d
         <h3>{item.title ?? item.kind}</h3>
         <IconButton icon="x" size="sm" label={`Remove ${item.title ?? 'tile'}`} onClick={() => apply('Remove tile', (doc) => removeTile(doc, item.id))} />
       </div>
-      <div className="dash-tile-body">
+      <div className="dash-tile-body" {...(item.kind === 'insights' || item.kind === 'text' ? { tabIndex: 0, role: 'region', 'aria-label': item.title ?? item.kind } : {})}>
         {item.kind === 'chart' ? <ChartTile instanceId={item.id} chart={item.chart} filters={item.ignoreSharedFilters ? [] : filters} height={Math.max(120, item.h * d.layout.rowHeight - 70)} {...(onCross ? { onCrossFilter: onCross } : {})} /> : null}
         {item.kind === 'kpi' && item.kpi ? <KpiTile kpi={item.kpi} filters={item.ignoreSharedFilters ? [] : filters} /> : null}
         {item.kind === 'text' ? <RichText text={item.text?.text ?? ''} className="small" /> : null}

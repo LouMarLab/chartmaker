@@ -8,6 +8,7 @@
  * Screenshots go to the output directory (keep it outside the repository: they show company data).
  */
 import { chromium, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -44,7 +45,8 @@ async function settle(page: Page): Promise<void> {
 
 async function main(): Promise<void> {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1600, height: 4200 } });
+  const context = await browser.newContext({ viewport: { width: 1600, height: 4200 } });
+  const page = await context.newPage();
   page.on('pageerror', (e) => console.error('pageerror', e.message));
   await upload(page);
   const notes: string[] = [];
@@ -75,6 +77,10 @@ async function main(): Promise<void> {
         if ((scheme === 'dark' && label?.includes('dark')) || (scheme === 'light' && label?.includes('light'))) await toggle.click();
         await settle(page);
         await page.locator('main').screenshot({ path: resolve(outDir!, `${slug}-${scheme}.png`) }).catch(async () => page.screenshot({ path: resolve(outDir!, `${slug}-${scheme}.png`), fullPage: true }));
+      }
+      if (process.env.AXE) {
+        const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+        for (const v of res.violations.filter((x) => x.impact === 'serious' || x.impact === 'critical')) notes.push(`  axe ${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`);
       }
       const text = await page.locator('main').innerText();
       writeFileSync(resolve(outDir!, `${slug}.txt`), text);
