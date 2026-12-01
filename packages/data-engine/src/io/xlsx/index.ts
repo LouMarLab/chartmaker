@@ -4,7 +4,8 @@
  * @packageDocumentation
  */
 export { openWorkbook, XlsxWorkbook, NotAWorkbookError } from './workbook';
-export type { WorkbookReader, SheetInfo, SheetState, DefinedName, TableInfo } from './workbook';
+export type { WorkbookReader, SheetInfo, SheetState, DefinedName, TableInfo, ChartInventoryItem } from './workbook';
+export { parseChartXml, parseDrawingXml, stripPrefixes } from './charts';
 export { SheetData, parseSheetXml, parseSharedStrings } from './sheet';
 export type { Cell, CellType, SheetParseOptions } from './sheet';
 export { StyleTable, isDateFormatCode } from './styles';

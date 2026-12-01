@@ -82,12 +82,47 @@ export interface ReportCalendarEntry {
   sourceRef: SourceRef;
 }
 
+/** One series of a workbook chart: its name and the references it plots (no cached values). */
+export interface WorkbookChartSeries {
+  /** Literal name, `=<ref>` for a referenced name, or `null` when the series has no name (Excel shows "Series n"). */
+  name: string | null;
+  /** Category (or scatter x) reference as written, e.g. `'610'!$D$6:$BA$6`; `(literal)` for inline values. */
+  cat: string | null;
+  /** Value (or scatter y) reference as written. */
+  val: string | null;
+}
+
+/**
+ * A chart part of the workbook (`xl/charts/chartN.xml`) with the sheet and drawing anchor it is placed at
+ * (workbook → sheet rels → drawing → drawing rels). Inventory only: series caches are not read (PVA-33).
+ */
+export interface WorkbookChart {
+  /** Chart part file name, e.g. `chart12.xml`. */
+  part: string;
+  /** Sheet the chart is anchored on. */
+  sheet: string;
+  /** Drawing anchor kind. */
+  anchorType: 'twoCellAnchor' | 'oneCellAnchor' | 'absoluteAnchor';
+  /** `BP12:CC26` for two-cell anchors, the top-left cell (`BD43`) for one-cell anchors, `''` for absolute ones. */
+  anchor: string;
+  /** Graphic-frame name (`Chart 1`). */
+  frameName?: string;
+  /** Title text, `=<ref>` for a referenced title, or `null` without a title. */
+  title: string | null;
+  /** Chart groups in plot order (`lineChart`, `barChart` …) with their series. */
+  groups: { type: string; grouping?: string; series: WorkbookChartSeries[] }[];
+  /** Dashboard band (the nearest label above the anchor in column A of a dashboard sheet), when there is one. */
+  band?: string;
+}
+
 /** Structure facts of a Planned vs Actual workbook, used by reconciliation and header checks. */
 export interface PvaWorkbookStructure {
   blocks: PvaBlock[];
   reportCalendar: ReportCalendarEntry[];
   /** The broken streak KPI cells (`BH9`/`BJ9`) as found: formula text and cached kind. */
   kpiCells: { sheet: string; cell: string; formula?: string; kind: CellKind }[];
+  /** Every chart of the workbook (absent when the reader did not inventory charts). */
+  charts?: WorkbookChart[];
   /** Values of the workbook's own `610-690 Review` sheet, when present (for "rebuilt vs workbook" comparison). */
   reviewSheet?: {
     ratings: { workstream: string; sheet: string; rating: string; cell: string }[];

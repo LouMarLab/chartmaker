@@ -264,6 +264,16 @@ describe.skipIf(reason !== null)(
         mismatches: 0,
       });
       expect(runCheck('PVA-36', bundles).findings).toHaveLength(14);
+      // PVA-33 on the reader's chart inventory (research A §5.2/§8): 237 charts; the two 640 charts in the 630
+      // band of TEMP Dashboard, 36 charts with unnamed series (35 K4 on 630–690 + the 700 weekly chart), 30 charts
+      // labelled from the trapped 610/620 header rows; every series plots its own block's total and header rows.
+      const r33 = runCheck('PVA-33', bundles);
+      expect(r33.status).toBe('finding');
+      expect(r33.counts).toEqual({ findings: 68, charts: 237, 'chart-band': 2, 'chart-unnamed': 36, 'chart-trapped': 30 });
+      expect(r33.findings.filter((f) => f.values.issue === 'chart-band').map((f) => [f.values.chart, f.values.band])).toEqual([
+        ['chart175.xml', '630'],
+        ['chart176.xml', '630'],
+      ]);
       expect(runCheck('PVA-38', bundles).counts).toMatchObject({ ratingsDiffering: 0 });
       const s = runAllChecks(bundles);
       expect(s.insights.find((i) => i.id === 'INS-SPIKE-MASK:610:618')?.text).toBe(
