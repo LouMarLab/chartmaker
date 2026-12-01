@@ -1,0 +1,594 @@
+{
+  "format": "chartmaker.definition",
+  "formatVersion": 1,
+  "id": "builtin:rb.results",
+  "type": "template",
+  "name": "Rebalancing Results",
+  "description": "The Results sheet: summary, planned demand vs rebalanced hours with available capacity by quarter (chart1), backlog behind the P6 plan (chart2), finishes by hull and the data checks.",
+  "tags": [
+    "rebalancing",
+    "Results",
+    "chart1",
+    "chart2"
+  ],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "body": {
+    "templateKind": "builtin",
+    "category": "Rebalancing",
+    "datasetKinds": [
+      "rebalancing-workbook",
+      "p6-assignments"
+    ],
+    "requiredFields": [
+      {
+        "name": "quarter"
+      },
+      {
+        "name": "demand"
+      },
+      {
+        "name": "rebalanced"
+      },
+      {
+        "name": "capacity"
+      },
+      {
+        "name": "backlog"
+      },
+      {
+        "name": "hull"
+      },
+      {
+        "name": "p6Finish"
+      },
+      {
+        "name": "rebalancedFinish"
+      }
+    ],
+    "dashboards": [
+      {
+        "key": "default",
+        "name": "Rebalancing Results",
+        "body": {
+          "layout": {
+            "columns": 12,
+            "rowHeight": 80,
+            "gap": 12,
+            "breakpoints": {
+              "860": 1
+            }
+          },
+          "sharedFilters": [],
+          "filterScope": "global",
+          "crossFilter": false,
+          "items": [
+            {
+              "id": "basis",
+              "kind": "text",
+              "x": 0,
+              "y": 0,
+              "w": 12,
+              "h": 1,
+              "title": "Basis",
+              "text": {
+                "text": "A capacity check, not a schedule: the model never starts work before its P6 date and does not re-run P6 logic. Finish quarters are the earliest possible at the measured capacity; use the lag as the warning sign. Levers are on the Rebalancing page."
+              }
+            },
+            {
+              "id": "k-rem",
+              "kind": "chart",
+              "x": 0,
+              "y": 1,
+              "w": 3,
+              "h": 2,
+              "title": "Remaining in P6 (hrs)",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "k-rem",
+                  "title": "Remaining in P6 (hrs)",
+                  "type": "kpi",
+                  "encodings": {
+                    "y": "remainingP6"
+                  },
+                  "options": {
+                    "kpi": {
+                      "label": "Remaining in P6 (hrs)",
+                      "value": "last",
+                      "sparkline": false,
+                      "numberFormat": "#,##0"
+                    },
+                    "dataSource": {
+                      "model": "rebalance.summary"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "k-margin",
+              "kind": "chart",
+              "x": 3,
+              "y": 1,
+              "w": 3,
+              "h": 2,
+              "title": "Margin applied",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "k-margin",
+                  "title": "Margin applied",
+                  "type": "kpi",
+                  "encodings": {
+                    "y": "marginApplied"
+                  },
+                  "options": {
+                    "kpi": {
+                      "label": "Margin applied",
+                      "value": "last",
+                      "sparkline": false,
+                      "numberFormat": "0.0%"
+                    },
+                    "dataSource": {
+                      "model": "rebalance.summary"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "k-incl",
+              "kind": "chart",
+              "x": 6,
+              "y": 1,
+              "w": 3,
+              "h": 2,
+              "title": "Remaining incl. margin (hrs)",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "k-incl",
+                  "title": "Remaining incl. margin (hrs)",
+                  "type": "kpi",
+                  "encodings": {
+                    "y": "remainingInclMargin"
+                  },
+                  "options": {
+                    "kpi": {
+                      "label": "Remaining incl. margin (hrs)",
+                      "value": "last",
+                      "sparkline": false,
+                      "numberFormat": "#,##0"
+                    },
+                    "dataSource": {
+                      "model": "rebalance.summary"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "k-cap",
+              "kind": "chart",
+              "x": 9,
+              "y": 1,
+              "w": 3,
+              "h": 2,
+              "title": "Capacity in use (hrs/week)",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "k-cap",
+                  "title": "Capacity in use (hrs/week)",
+                  "type": "kpi",
+                  "encodings": {
+                    "y": "capacityInUse"
+                  },
+                  "options": {
+                    "kpi": {
+                      "label": "Capacity in use (hrs/week)",
+                      "value": "last",
+                      "sparkline": false,
+                      "numberFormat": "#,##0"
+                    },
+                    "dataSource": {
+                      "model": "rebalance.summary"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "k-p6",
+              "kind": "chart",
+              "x": 0,
+              "y": 3,
+              "w": 3,
+              "h": 2,
+              "title": "P6 finish",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "k-p6",
+                  "title": "P6 finish",
+                  "type": "kpi",
+                  "encodings": {
+                    "y": "p6Finish"
+                  },
+                  "options": {
+                    "kpi": {
+                      "label": "P6 finish",
+                      "value": "last",
+                      "sparkline": false
+                    },
+                    "dataSource": {
+                      "model": "rebalance.summary"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "k-reb",
+              "kind": "chart",
+              "x": 3,
+              "y": 3,
+              "w": 3,
+              "h": 2,
+              "title": "Rebalanced finish",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "k-reb",
+                  "title": "Rebalanced finish",
+                  "type": "kpi",
+                  "encodings": {
+                    "y": "rebalancedFinish"
+                  },
+                  "options": {
+                    "kpi": {
+                      "label": "Rebalanced finish",
+                      "value": "last",
+                      "sparkline": false
+                    },
+                    "dataSource": {
+                      "model": "rebalance.summary"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "k-peak",
+              "kind": "chart",
+              "x": 6,
+              "y": 3,
+              "w": 3,
+              "h": 2,
+              "title": "Peak backlog (hrs)",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "k-peak",
+                  "title": "Peak backlog (hrs)",
+                  "type": "kpi",
+                  "encodings": {
+                    "y": "peakBacklog"
+                  },
+                  "options": {
+                    "kpi": {
+                      "label": "Peak backlog (hrs)",
+                      "value": "last",
+                      "sparkline": false,
+                      "numberFormat": "#,##0"
+                    },
+                    "dataSource": {
+                      "model": "rebalance.summary"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "k-lag",
+              "kind": "chart",
+              "x": 9,
+              "y": 3,
+              "w": 3,
+              "h": 2,
+              "title": "Longest lag (quarters)",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "k-lag",
+                  "title": "Longest lag (quarters)",
+                  "type": "kpi",
+                  "encodings": {
+                    "y": "longestLag"
+                  },
+                  "options": {
+                    "kpi": {
+                      "label": "Longest lag (quarters)",
+                      "value": "last",
+                      "sparkline": false,
+                      "numberFormat": "0"
+                    },
+                    "dataSource": {
+                      "model": "rebalance.summary"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "chart1",
+              "kind": "chart",
+              "x": 0,
+              "y": 5,
+              "w": 12,
+              "h": 5,
+              "title": "Planned demand, rebalanced plan and available capacity",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-chart1",
+                  "name": "Rebalancing results (workbook chart1)",
+                  "title": {
+                    "text": "600s Production – planned demand, rebalanced plan and available capacity",
+                    "style": {
+                      "font": {
+                        "size": 18.67
+                      }
+                    }
+                  },
+                  "series": [
+                    {
+                      "key": "demand",
+                      "label": "Total Demand Row",
+                      "style": {
+                        "fill": "#156082"
+                      }
+                    },
+                    {
+                      "key": "rebalanced",
+                      "label": "Total rebalanced hours",
+                      "style": {
+                        "fill": "#E97132"
+                      }
+                    },
+                    {
+                      "key": "capacity",
+                      "label": "Available Capacity Row",
+                      "type": "line",
+                      "style": {
+                        "stroke": {
+                          "color": "#196B24",
+                          "width": 3
+                        }
+                      }
+                    }
+                  ],
+                  "legend": {
+                    "position": "bottom"
+                  },
+                  "emptyCells": "gap",
+                  "type": "column",
+                  "encodings": {
+                    "x": "quarter",
+                    "y": [
+                      "demand",
+                      "rebalanced",
+                      "capacity"
+                    ]
+                  },
+                  "options": {
+                    "bar": {
+                      "gapWidth": 80,
+                      "overlap": -10
+                    },
+                    "dataSource": {
+                      "model": "rebalance.quarters"
+                    }
+                  },
+                  "axes": {
+                    "y": {
+                      "numberFormat": "#,##0",
+                      "title": "Hours per quarter"
+                    }
+                  }
+                },
+                "datasetKinds": [
+                  "rebalancing-workbook",
+                  "p6-assignments"
+                ]
+              }
+            },
+            {
+              "id": "chart2",
+              "kind": "chart",
+              "x": 0,
+              "y": 10,
+              "w": 12,
+              "h": 4,
+              "title": "Backlog – hours behind the P6 plan",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-chart2",
+                  "name": "Backlog (workbook chart2)",
+                  "title": {
+                    "text": "Backlog – hours behind the P6 plan at each quarter end",
+                    "style": {
+                      "font": {
+                        "size": 18.67
+                      }
+                    }
+                  },
+                  "type": "line",
+                  "encodings": {
+                    "x": "quarter",
+                    "y": "backlog"
+                  },
+                  "series": [
+                    {
+                      "key": "backlog",
+                      "label": "600s Production",
+                      "style": {
+                        "stroke": {
+                          "color": "#156082",
+                          "width": 3
+                        }
+                      }
+                    }
+                  ],
+                  "axes": {
+                    "y": {
+                      "numberFormat": "#,##0",
+                      "title": "Hours"
+                    }
+                  },
+                  "legend": {
+                    "position": "bottom"
+                  },
+                  "emptyCells": "gap",
+                  "options": {
+                    "dataSource": {
+                      "model": "rebalance.quarters"
+                    }
+                  }
+                },
+                "datasetKinds": [
+                  "rebalancing-workbook",
+                  "p6-assignments"
+                ]
+              }
+            },
+            {
+              "id": "projects",
+              "kind": "chart",
+              "x": 0,
+              "y": 14,
+              "w": 12,
+              "h": 3,
+              "title": "By project",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-projects",
+                  "title": "By project",
+                  "type": "table",
+                  "encodings": {
+                    "tooltip": [
+                      "hull",
+                      "priority",
+                      "requiredInclMargin",
+                      "p6Finish",
+                      "rebalancedFinish",
+                      "changeQuarters",
+                      "notScheduled"
+                    ]
+                  },
+                  "options": {
+                    "table": {
+                      "columns": [
+                        {
+                          "label": "Hull",
+                          "field": "hull"
+                        },
+                        {
+                          "label": "Priority",
+                          "numberFormat": "0",
+                          "field": "priority"
+                        },
+                        {
+                          "label": "Required incl. margin",
+                          "numberFormat": "#,##0",
+                          "field": "requiredInclMargin"
+                        },
+                        {
+                          "label": "P6 finish",
+                          "field": "p6Finish"
+                        },
+                        {
+                          "label": "Rebalanced finish",
+                          "field": "rebalancedFinish"
+                        },
+                        {
+                          "label": "Change (quarters)",
+                          "numberFormat": "0",
+                          "field": "changeQuarters"
+                        },
+                        {
+                          "label": "Not scheduled",
+                          "numberFormat": "#,##0",
+                          "field": "notScheduled"
+                        }
+                      ],
+                      "zebra": true
+                    },
+                    "dataSource": {
+                      "model": "rebalance.projects"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "checks",
+              "kind": "chart",
+              "x": 0,
+              "y": 17,
+              "w": 12,
+              "h": 6,
+              "title": "Data checks",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-checks",
+                  "title": "Data checks",
+                  "type": "table",
+                  "encodings": {
+                    "tooltip": [
+                      "id",
+                      "check",
+                      "value",
+                      "status"
+                    ]
+                  },
+                  "options": {
+                    "table": {
+                      "columns": [
+                        {
+                          "label": "#",
+                          "numberFormat": "0",
+                          "field": "id"
+                        },
+                        {
+                          "label": "Check",
+                          "field": "check"
+                        },
+                        {
+                          "label": "Value",
+                          "field": "value"
+                        },
+                        {
+                          "label": "Status",
+                          "field": "status"
+                        }
+                      ],
+                      "zebra": true
+                    },
+                    "dataSource": {
+                      "model": "rebalance.dataChecks"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -4,7 +4,7 @@
  * runs in-process. Tests inject a stub with `setEngine`.
  */
 import type { FacetCounts, FacetRequest } from '@chartmaker/contracts';
-import { createClient, type MessageEndpoint } from '@chartmaker/data-engine';
+import { createClient, type MessageEndpoint } from '@chartmaker/data-engine/rpc';
 import type { EngineInfo, WorkerEngine } from '../worker/composeEngine';
 
 /** The engine API as the UI sees it. */

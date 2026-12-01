@@ -1,0 +1,205 @@
+{
+  "format": "chartmaker.definition",
+  "formatVersion": 1,
+  "id": "builtin:rb.tradeDetail",
+  "type": "template",
+  "name": "Trade in detail",
+  "description": "Bottlenecks chart4: one trade family quarter by quarter – P6 planned hours incl. margin, hours worked at its capacity, the capacity line and the backlog. The family is the “chart family” lever on the Rebalancing page.",
+  "tags": [
+    "rebalancing",
+    "chart4",
+    "trade"
+  ],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "body": {
+    "templateKind": "builtin",
+    "category": "Rebalancing",
+    "datasetKinds": [
+      "rebalancing-workbook",
+      "p6-assignments"
+    ],
+    "requiredFields": [
+      {
+        "name": "quarter"
+      },
+      {
+        "name": "plannedWithMargin"
+      },
+      {
+        "name": "workedAtCapacity"
+      },
+      {
+        "name": "capacity"
+      }
+    ],
+    "dashboards": [
+      {
+        "key": "default",
+        "name": "Trade in detail",
+        "body": {
+          "layout": {
+            "columns": 12,
+            "rowHeight": 80,
+            "gap": 12,
+            "breakpoints": {
+              "860": 1
+            }
+          },
+          "sharedFilters": [],
+          "filterScope": "global",
+          "crossFilter": false,
+          "items": [
+            {
+              "id": "chart4",
+              "kind": "chart",
+              "x": 0,
+              "y": 0,
+              "w": 12,
+              "h": 5,
+              "title": "Trade in detail",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-chart4",
+                  "name": "Trade in detail (workbook chart4)",
+                  "title": {
+                    "text": "Trade in detail – P6 planned hours, hours worked at capacity, and capacity",
+                    "style": {
+                      "font": {
+                        "size": 18.67
+                      }
+                    }
+                  },
+                  "type": "column",
+                  "encodings": {
+                    "x": "quarter",
+                    "y": [
+                      "plannedWithMargin",
+                      "workedAtCapacity",
+                      "capacity"
+                    ]
+                  },
+                  "series": [
+                    {
+                      "key": "plannedWithMargin",
+                      "label": "P6 planned hours incl. margin",
+                      "style": {
+                        "fill": "#156082"
+                      }
+                    },
+                    {
+                      "key": "workedAtCapacity",
+                      "label": "Hours worked at capacity",
+                      "style": {
+                        "fill": "#E97132"
+                      }
+                    },
+                    {
+                      "key": "capacity",
+                      "label": "Capacity",
+                      "type": "line",
+                      "style": {
+                        "stroke": {
+                          "color": "#196B24",
+                          "width": 3
+                        }
+                      }
+                    }
+                  ],
+                  "options": {
+                    "bar": {
+                      "gapWidth": 80,
+                      "overlap": -10
+                    },
+                    "dataSource": {
+                      "model": "rebalance.tradeDetail"
+                    }
+                  },
+                  "axes": {
+                    "y": {
+                      "numberFormat": "#,##0",
+                      "title": "Hours per quarter"
+                    }
+                  },
+                  "legend": {
+                    "position": "bottom"
+                  }
+                },
+                "datasetKinds": [
+                  "rebalancing-workbook",
+                  "p6-assignments"
+                ]
+              }
+            },
+            {
+              "id": "rows",
+              "kind": "chart",
+              "x": 0,
+              "y": 5,
+              "w": 12,
+              "h": 6,
+              "title": "Quarter by quarter",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-trade",
+                  "title": "Trade in detail",
+                  "type": "table",
+                  "encodings": {
+                    "tooltip": [
+                      "quarter",
+                      "plannedWithMargin",
+                      "workedAtCapacity",
+                      "capacity",
+                      "backlog",
+                      "trade"
+                    ]
+                  },
+                  "options": {
+                    "table": {
+                      "columns": [
+                        {
+                          "label": "Quarter",
+                          "field": "quarter"
+                        },
+                        {
+                          "label": "P6 planned hours incl. margin",
+                          "numberFormat": "#,##0",
+                          "field": "plannedWithMargin"
+                        },
+                        {
+                          "label": "Hours worked at capacity",
+                          "numberFormat": "#,##0",
+                          "field": "workedAtCapacity"
+                        },
+                        {
+                          "label": "Capacity",
+                          "numberFormat": "#,##0",
+                          "field": "capacity"
+                        },
+                        {
+                          "label": "Backlog",
+                          "numberFormat": "#,##0",
+                          "field": "backlog"
+                        },
+                        {
+                          "label": "Trade",
+                          "field": "trade"
+                        }
+                      ],
+                      "zebra": true
+                    },
+                    "dataSource": {
+                      "model": "rebalance.tradeDetail"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

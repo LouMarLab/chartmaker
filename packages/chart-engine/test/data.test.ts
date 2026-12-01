@@ -75,6 +75,19 @@ describe('field resolver', () => {
     expect(t && 'match' in t ? t.match : undefined).toEqual({ crew: '610' });
   });
 
+  it('remaps transform outputs named after their input and family measure options', () => {
+    const spec = base({
+      type: 'gapColumns',
+      encodings: { x: 'isoWeek', y: ['planned', 'actual'] },
+      transforms: [{ type: 'aggregate', groupBy: ['isoWeek'], measures: [{ field: 'actual', op: 'sum', as: 'actual' }] }],
+      options: { gapColumns: { planned: 'planned', actual: 'actual' } },
+    });
+    const re = applyRemap(spec, { actual: 'worked' });
+    expect(re.transforms?.[0]).toMatchObject({ measures: [{ field: 'worked', as: 'worked' }] });
+    expect(re.options?.gapColumns).toEqual({ planned: 'planned', actual: 'worked' });
+    expect(re.encodings.y).toEqual(['planned', 'worked']);
+  });
+
   it('scores name similarity', () => {
     expect(nameSimilarity('planned', 'Planned')).toBe(1);
     expect(nameSimilarity('plan', 'planned')).toBe(0.8);

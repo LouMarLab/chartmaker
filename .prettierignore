@@ -6,3 +6,4 @@ server/
 docs/research/golden/
 *.md
 fixtures/**/*.json
+apps/web/src/templates/builtin/

@@ -11,7 +11,7 @@ import {
   type ScenarioDefinitionBody,
   type ScenarioResult,
 } from '@chartmaker/contracts';
-import { createUndoableDoc } from '../state/undoableDoc';
+import { useScenario } from '../rebalancing/scenarioStore';
 import { DefinitionBar } from '../components/DefinitionBar';
 import { Levers } from '../rebalancing/levers';
 import { compareOn, loadSynthetic, runLocal, runOn, type RebalanceSource } from '../integration/rebalance';
@@ -25,8 +25,7 @@ import { fmt1, fmt2, fmtDelta, fmtInt, fmtPct } from '../lib/format';
 import { toast } from '../state/toastStore';
 import { exportRowsXlsx, makeMeta } from '../integration/exporters';
 
-/** The scenario being edited. */
-export const useScenario = createUndoableDoc<ScenarioDefinitionBody>(() => ({ inputs: defaultScenarioInputs() }));
+export { useScenario };
 
 function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }): ReactElement {
   return (

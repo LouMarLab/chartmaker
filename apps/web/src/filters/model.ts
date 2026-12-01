@@ -12,7 +12,7 @@ import type {
   ValuesClause,
   WeekRangeClause,
 } from '@chartmaker/contracts';
-import { addWeeks, compareWeeks, quarterWeeks } from '../lib/isoWeek';
+import { addWeeks, compareWeeks, quarterWeeks } from '../lib/weeks';
 
 /** A fresh, empty filter state. */
 export function emptyFilterState(): FilterState {

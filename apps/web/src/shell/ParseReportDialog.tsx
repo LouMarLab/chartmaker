@@ -5,7 +5,7 @@ import { Dialog } from '../components/ui';
 import { KIND_LABELS, summariseChecks, useSession } from '../state/sessionStore';
 import { useRouter } from '../router/router';
 import { fmtInt, fmtPct } from '../lib/format';
-import { describeWeek } from '../lib/isoWeek';
+import { describeWeek } from '../lib/weeks';
 
 function ReportBlock({ fileName, report }: { fileName: string; report: ParseReport }): ReactElement {
   const statusClass = report.status === 'ok' ? 'ok' : report.status === 'failed' ? 'high' : 'review';

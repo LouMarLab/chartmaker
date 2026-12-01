@@ -4,7 +4,11 @@
  */
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import type { ChartDefinitionBody, DefinitionRef, FilterClause, KpiSpec, Scalar } from '@chartmaker/contracts';
-import { ChartView, fromChartSpec } from '../integration/charts';
+import { ChartView, fromChartSpec, kpiRegistry } from '../integration/charts';
+import { dataSourceOf } from '../templates/dataSource';
+import { datasetFor } from '../templates/useTemplateData';
+import { createFormatter } from '@chartmaker/chart-engine';
+import { SpecChart } from './SpecChart';
 import { useChartQuery } from '../explore/useChartQuery';
 import { emptySpec, type BuilderSpec } from '../explore/model';
 import { definitions } from '../definitions/definitionsStore';
@@ -35,9 +39,16 @@ export function useChartBody(chart: ChartDefinitionBody | DefinitionRef | undefi
   return body;
 }
 
-/** A chart tile. */
-export function ChartTile({ chart, filters, height = 220, onCrossFilter, instanceId }: { chart: ChartDefinitionBody | DefinitionRef | undefined; filters: FilterClause[]; height?: number; onCrossFilter?: (field: string, value: Scalar) => void; instanceId?: string }): ReactElement {
-  const body = useChartBody(chart);
+/** A chart tile: template charts (with a data source) through `SpecChart`, Explore charts through the builder path. */
+export function ChartTile(props: { chart: ChartDefinitionBody | DefinitionRef | undefined; filters: FilterClause[]; height?: number; onCrossFilter?: (field: string, value: Scalar) => void; instanceId?: string; dense?: boolean }): ReactElement {
+  const body = useChartBody(props.chart);
+  if (body && dataSourceOf(body.spec)) {
+    return <SpecChart body={body} filters={props.filters} height={props.height ?? 220} instanceId={props.instanceId ?? body.spec.id} {...(props.dense ? { dense: true } : {})} {...(props.onCrossFilter ? { onCrossFilter: props.onCrossFilter } : {})} />;
+  }
+  return <BuilderTile {...props} body={body} />;
+}
+
+function BuilderTile({ body, filters, height = 220, onCrossFilter, instanceId }: { body: ChartDefinitionBody | null; filters: FilterClause[]; height?: number; onCrossFilter?: (field: string, value: Scalar) => void; instanceId?: string }): ReactElement {
   const dataset = useActiveDataset();
   const fieldsMap = useSession((s) => s.fields);
   const fields = useMemo(() => (dataset ? (fieldsMap[dataset.id] ?? []) : []), [dataset, fieldsMap]);
@@ -53,12 +64,14 @@ export function ChartTile({ chart, filters, height = 220, onCrossFilter, instanc
   return <ChartView spec={spec} result={result} height={height} showTable={false} {...(instanceId ? { instanceId } : {})} {...(onCrossFilter ? { onCrossFilter } : {})} />;
 }
 
-/** Latest formatted KPI value per tile/item id (report exports). */
-export const kpiRegistry = new Map<string, string>();
+export { kpiRegistry };
 
 /** A KPI tile: one aggregated number. */
 export function KpiTile({ kpi, filters, instanceId }: { kpi: KpiSpec; filters: FilterClause[]; instanceId?: string }): ReactElement {
-  const dataset = useActiveDataset();
+  // The dataset carrying the KPI's table (the active one when it does, else the newest that does).
+  const datasets = useSession((s) => s.datasets);
+  const activeId = useSession((s) => s.activeDatasetId);
+  const dataset = datasetFor(kpi.table, datasets, activeId);
   const [value, setValue] = useState<number | null>(null);
   const key = JSON.stringify([kpi, filters, dataset?.id]);
   useEffect(() => {
@@ -77,7 +90,7 @@ export function KpiTile({ kpi, filters, instanceId }: { kpi: KpiSpec; filters: F
     };
   }, [key]);
   const pct = kpi.format?.includes('%');
-  const text = value === null ? '–' : pct ? `${(value * 100).toFixed(1)}%` : Math.abs(value) < 10 ? fmt2(value) : fmtInt(value);
+  const text = value === null ? '–' : kpi.format ? createFormatter(kpi.format)(value) : pct ? `${(value * 100).toFixed(1)}%` : Math.abs(value) < 10 ? fmt2(value) : fmtInt(value);
   if (instanceId) kpiRegistry.set(instanceId, text);
   return (
     <div className="stack" style={{ gap: 2 }}>

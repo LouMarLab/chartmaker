@@ -9,6 +9,7 @@
  */
 import type {
   CheckRunSummary,
+  FilterClause,
   DatasetBundle,
   EngineApi,
   FilterState,
@@ -22,6 +23,7 @@ import { DataEngine } from '@chartmaker/data-engine';
 import { runAllChecks as libraryRunAllChecks } from '@chartmaker/checks';
 import { compareScenarios, runScenario } from '@chartmaker/rebalance';
 import { roleOf, unitOf, type SourceRole } from './sources';
+import { buildReviewData, type ReviewData } from './reviewData';
 
 export { roleOf, unitOf, type SourceRole };
 
@@ -63,6 +65,8 @@ export type WorkerEngine = EngineApi & {
   engineInfo(): Promise<EngineInfo>;
   /** Selects the active dataset (its upload) per source role for checks and rebalancing. */
   setActiveSources(selection: Partial<Record<SourceRole, Id>>): Promise<void>;
+  /** The live 610–690 Review of the active PvA upload (checks-library review model), or `null` without one. */
+  review(profile?: ThresholdProfileBody, scope?: FilterClause[] | FilterState): Promise<ReviewData | null>;
 };
 
 /** Builds the engine. */
@@ -113,6 +117,9 @@ export function composeEngine(runAllChecks: RunAllChecks = libraryRunAllChecks, 
     engineInfo: async () => ({ standIn: false, dataEngine: true, checks: true, rebalance: true }),
     async setActiveSources(sel) {
       selection = { ...sel };
+    },
+    async review(profile, scope) {
+      return buildReviewData(activeBundles(data.getBundles(), selection).filter((b) => roleOf(b.meta.kind) === 'pva'), profile, scope);
     },
   };
 }

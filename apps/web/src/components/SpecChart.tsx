@@ -1,0 +1,228 @@
+/**
+ * Renders a template chart (a `ChartDefinitionBody` whose spec names a data source): engine charts through
+ * `SceneView`, and the `table` / `kpi` types as accessible HTML (rating, severity and status columns coloured), with an
+ * engine scene of the same table compiled in the background for PDF/PowerPoint exports.
+ */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import type { ChartDefinitionBody, ChartSpec, DataField, DataTable, FilterClause, Scalar, TableColumnSpec } from '@chartmaker/contracts';
+import { DATA_CONFIDENCE_COLOURS, type DataConfidenceRating } from '@chartmaker/contracts';
+import { compileChart, createFormatter } from '@chartmaker/chart-engine';
+import { dataSourceOf, describeSource } from '../templates/dataSource';
+import { useTemplateData } from '../templates/useTemplateData';
+import { SceneView } from './SceneView';
+import { kpiRegistry, sceneRegistry } from '../integration/charts';
+import { useChartScheme } from '../theme/chartScheme';
+import { appChartTheme } from '../theme/chartTheme';
+import { fmtValue } from '../lib/format';
+
+export interface SpecChartProps {
+  body: ChartDefinitionBody;
+  filters: FilterClause[];
+  height: number;
+  instanceId: string;
+  /** Keep the chart's own title (tiles and report items show their own title above). */
+  showTitle?: boolean;
+  /** Dense text for printed report pages. */
+  dense?: boolean;
+  headingLevel?: number;
+  onCrossFilter?(field: string, value: Scalar): void;
+}
+
+const formatters = new Map<string, (v: number) => string>();
+function format(v: unknown, fmt: string | undefined): string {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return v === null || v === undefined ? '–' : String(v);
+  const key = fmt ?? 'General';
+  let f = formatters.get(key);
+  if (!f) {
+    const fn = createFormatter(key);
+    f = (x: number) => fn(x);
+    formatters.set(key, f);
+  }
+  return f(v);
+}
+
+function fieldOf(data: DataTable, name: string): DataField | undefined {
+  return data.fields.find((f) => f.name === name || f.semantic === name);
+}
+
+const RATINGS = new Set(Object.keys(DATA_CONFIDENCE_COLOURS));
+
+/** A coloured cell for ratings, severities and statuses; plain text otherwise. */
+function Cell({ field, value }: { field: string; value: unknown }): ReactElement {
+  const s = typeof value === 'string' ? value : '';
+  if (field === 'rating' && RATINGS.has(s)) {
+    const cls = s === 'Good' ? 'ok' : s === 'Review' ? 'review' : s === 'High review' ? 'high' : s === 'Not comparable' ? 'info' : 'neutral';
+    return <span className={`badge rating ${cls}`} style={{ ['--rating' as string]: DATA_CONFIDENCE_COLOURS[s as DataConfidenceRating].light }}>{s}</span>;
+  }
+  if (field === 'severity' && s) {
+    const lc = s.toLowerCase();
+    const cls = lc === 'high' ? 'high' : lc === 'medium' || lc === 'review' ? 'review' : lc === 'low' || lc === 'info' ? 'info' : 'ok';
+    return <span className={`badge ${cls}`}>{s}</span>;
+  }
+  if (field === 'status' && s) {
+    const cls = /^ok/i.test(s) || s === 'ok' ? 'ok' : /^info/i.test(s) || s === 'finding' ? 'review' : s === 'not-enough-data' ? 'neutral' : 'high';
+    return <span className={`badge ${cls}`}>{s}</span>;
+  }
+  return <>{s}</>;
+}
+
+function columnsOf(spec: ChartSpec, data: DataTable): TableColumnSpec[] {
+  const cols = spec.options?.table?.columns;
+  if (cols?.length) return cols.filter((c) => fieldOf(data, c.field));
+  return data.fields.map((f) => ({ field: f.name, label: f.label ?? f.name, ...(f.format ? { numberFormat: f.format } : {}) }));
+}
+
+/** HTML table for `type: 'table'` specs. */
+export function SpecTable({ spec, data, dense, caption }: { spec: ChartSpec; data: DataTable; dense?: boolean; caption?: string }): ReactElement {
+  const cols = columnsOf(spec, data);
+  const n = data.fields[0] ? (data.columns[data.fields[0].name]?.length ?? 0) : 0;
+  const totals = spec.options?.table?.totals;
+  // Dense (report) tables shrink to fit their fixed item box instead of being cut off.
+  const ref = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(1);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const box = el?.parentElement;
+    if (!dense || !el || !box) return;
+    el.style.zoom = '1';
+    const available = box.getBoundingClientRect().bottom - el.getBoundingClientRect().top - 6;
+    const needed = el.scrollHeight;
+    const s = needed > 0 && available > 0 ? Math.min(1, available / needed) : 1;
+    el.style.zoom = String(s);
+    setFit(s);
+  }, [dense, data, spec]);
+  return (
+    <div ref={ref} className={`table-wrap spec-table${dense ? ' dense' : ''}`} tabIndex={0} data-fit={fit < 1 ? fit.toFixed(2) : undefined} style={dense && fit < 1 ? { zoom: fit } : undefined}>
+      <table className="table">
+        {caption ? <caption className="sr-only">{caption}</caption> : null}
+        <thead>
+          <tr>
+            {cols.map((c) => {
+              const fd = fieldOf(data, c.field);
+              return (
+                <th key={c.field} scope="col" className={fd?.type === 'number' ? 'num' : undefined}>
+                  {c.label ?? fd?.label ?? c.field}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: n }, (_, i) => (
+            <tr key={i}>
+              {cols.map((c, ci) => {
+                const fd = fieldOf(data, c.field);
+                const v = fd ? data.columns[fd.name]?.[i] : null;
+                const num = fd?.type === 'number';
+                const content = num ? format(v, c.numberFormat ?? fd?.format) : <Cell field={fd?.semantic ?? c.field} value={v} />;
+                return ci === 0 ? (
+                  <th key={c.field} scope="row" className={num ? 'num' : undefined}>
+                    {content}
+                  </th>
+                ) : (
+                  <td key={c.field} className={num ? 'num' : (fd?.semantic ?? '') === 'evidence' || (fd?.semantic ?? '') === 'action' || (fd?.semantic ?? '') === 'reading' || (fd?.semantic ?? '') === 'reason' ? 'wrap' : undefined}>
+                    {content}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+        {totals && n > 0 ? (
+          <tfoot>
+            <tr>
+              {cols.map((c, ci) => {
+                const fd = fieldOf(data, c.field);
+                if (ci === 0) return <th key={c.field} scope="row">Total</th>;
+                if (fd?.type !== 'number' || c.total === 'none') return <td key={c.field} />;
+                let s = 0;
+                for (let i = 0; i < n; i++) s += Number(data.columns[fd.name]?.[i] ?? 0) || 0;
+                return (
+                  <td key={c.field} className="num">
+                    {format(s, c.numberFormat ?? fd.format)}
+                  </td>
+                );
+              })}
+            </tr>
+          </tfoot>
+        ) : null}
+      </table>
+    </div>
+  );
+}
+
+/** KPI tile for `type: 'kpi'` specs (the first row of the first y field). */
+export function SpecKpi({ spec, data, instanceId }: { spec: ChartSpec; data: DataTable; instanceId: string }): ReactElement {
+  const y = Array.isArray(spec.encodings.y) ? spec.encodings.y[0] : spec.encodings.y;
+  const fd = y ? fieldOf(data, y) : undefined;
+  const v = fd ? data.columns[fd.name]?.[0] : null;
+  const o = spec.options?.kpi;
+  const text = typeof v === 'number' ? format(v, o?.numberFormat ?? fd?.format) : v === null || v === undefined ? '–' : String(v);
+  useEffect(() => {
+    kpiRegistry.set(instanceId, text);
+  }, [instanceId, text]);
+  const label = o?.label ?? (typeof spec.title === 'string' ? spec.title : spec.title?.text) ?? fd?.label ?? y ?? '';
+  return (
+    <div className="stack kpi-spec" style={{ gap: 2 }}>
+      <span className="small muted">{label}</span>
+      <span className="kpi-value">{text}</span>
+      {spec.subtitle ? <span className="xs muted">{typeof spec.subtitle === 'string' ? spec.subtitle : spec.subtitle.text}</span> : null}
+    </div>
+  );
+}
+
+function emptyMessage(body: ChartDefinitionBody): string {
+  const ds = dataSourceOf(body.spec);
+  if (!ds) return 'Load data to see this chart.';
+  if ('model' in ds && ds.model.startsWith('review')) return 'Load the Planned vs Actual workbook to see the live Review.';
+  if ('table' in ds) {
+    const kinds = body.datasetKinds?.length ? body.datasetKinds : [];
+    return `No rows in ${describeSource(ds)} for the current filters${kinds.length ? ` – this needs a ${kinds.join(' or ')} upload` : ''}.`;
+  }
+  return 'Nothing to show for the current data.';
+}
+
+/** A template chart. */
+export function SpecChart({ body, filters, height, instanceId, showTitle = false, dense, headingLevel, onCrossFilter }: SpecChartProps): ReactElement {
+  const ds = dataSourceOf(body.spec);
+  const all = useMemo(() => [...filters, ...(body.pinnedFilters ?? [])], [filters, body.pinnedFilters]);
+  const { data, error, loading } = useTemplateData(body.spec, ds, all);
+  const scheme = useChartScheme();
+  const spec = useMemo(() => {
+    if (showTitle || !body.spec.title) return body.spec;
+    const { title, ...rest } = body.spec;
+    const text = typeof title === 'string' ? title : title.text;
+    return { ...rest, accessibility: { ...(rest.accessibility ?? {}), title: text } } as ChartSpec;
+  }, [body.spec, showTitle]);
+  const isHtml = spec.type === 'table' || spec.type === 'kpi';
+  // Export scene of HTML-rendered tables (PDF / PowerPoint read the scene registry).
+  useEffect(() => {
+    if (!isHtml || !data || spec.type !== 'table') return;
+    try {
+      const res = compileChart(body.spec, data, { width: 900, height: Math.max(height, 60), theme: appChartTheme('light'), instanceId });
+      sceneRegistry.set(instanceId, res.scene);
+    } catch {
+      // export falls back to a caption
+    }
+    return () => void sceneRegistry.delete(instanceId);
+  }, [isHtml, data, body.spec, height, instanceId, spec.type, scheme]);
+  if (error) return <p className="callout danger small">{error}</p>;
+  const rows = data ? (data.fields[0] ? (data.columns[data.fields[0].name]?.length ?? 0) : 0) : 0;
+  if (!data || rows === 0) {
+    if (loading) return <div className="skeleton" role="status" aria-label="Loading chart" style={{ height: Math.min(height, 160) }} />;
+    return (
+      <div className="empty compact" style={{ minHeight: Math.min(height, 120) }}>
+        <p className="small muted">{emptyMessage(body)}</p>
+      </div>
+    );
+  }
+  if (spec.type === 'table') return <SpecTable spec={spec} data={data} {...(dense ? { dense } : {})} caption={typeof body.spec.title === 'string' ? body.spec.title : body.spec.title?.text ?? 'Table'} />;
+  if (spec.type === 'kpi') return <SpecKpi spec={body.spec} data={data} instanceId={instanceId} />;
+  return <SceneView spec={spec} data={data} height={height} instanceId={instanceId} {...(headingLevel ? { headingLevel } : {})} {...(onCrossFilter ? { onCrossFilter } : {})} />;
+}
+
+/** Plain value for exports/tests. */
+export function firstValue(data: DataTable, field: string): string {
+  const fd = fieldOf(data, field);
+  return fmtValue(fd ? data.columns[fd.name]?.[0] : null);
+}
