@@ -11,9 +11,12 @@
  *   has focus or Ctrl/⌘ is held (otherwise the page scrolls).
  * - **Brush** (M1): dragging across the x axis either sets the global ISO week range (week axes, default) or zooms
  *   to the brushed range (preference in Settings, and always on non-week axes).
+ * - **Data-table view** (R-7.6.9): the engine's accessible description (`scene.meta.description`: a plain-language
+ *   summary and the plotted values as a table) is rendered under every chart – visually hidden but read by screen
+ *   readers, and shown on screen with the "View as table" toggle.
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import type { ChartSpec, DataTable, DatumRef, Scalar, Scene } from '@chartmaker/contracts';
+import type { AccessibleDescription, ChartSpec, DataTable, DatumRef, Scalar, Scene } from '@chartmaker/contracts';
 import { compileChart, mountChart, type ChartView as MountedChart, type CompileResult, type InteractionEvent, type TooltipModel } from '@chartmaker/chart-engine';
 import { prefersReducedMotion } from '../theme/themeStore';
 import { useChartPrefs } from '../state/chartPrefs';
@@ -45,6 +48,54 @@ export interface InteractiveChartProps {
   onMarkClick?(markId: string): void;
   /** Minimum width before the first measurement (default 600). */
   initialWidth?: number;
+  /** Render the accessible data-table view and its "View as table" toggle (default true). */
+  dataTable?: boolean;
+}
+
+/**
+ * The accessible data-table view of a chart: the engine's summary and table. Collapsed it is visually hidden (screen
+ * readers still read it); expanded it is shown under the chart.
+ */
+export function ChartTableView({ id, description, open }: { id: string; description: AccessibleDescription; open: boolean }): ReactElement {
+  const { summary, table } = description;
+  return (
+    <div id={id} className={open ? 'chart-table-view' : 'sr-only'} data-testid="chart-table-view" data-open={open || undefined}>
+      <p className="small">{summary}</p>
+      <div className={open ? 'table-wrap' : undefined} tabIndex={open ? 0 : undefined} style={open ? { maxHeight: 280 } : undefined}>
+        <table className="table">
+          <caption className={open ? 'small muted' : undefined} style={{ captionSide: 'top', textAlign: 'left' }}>
+            {table.caption}
+          </caption>
+          <thead>
+            <tr>
+              {table.columns.map((c, i) => (
+                <th key={i} scope="col" className={i ? 'num' : undefined}>
+                  {c}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {table.rows.map((r, ri) => (
+              <tr key={ri}>
+                {r.map((v, ci) =>
+                  ci === 0 ? (
+                    <th key={ci} scope="row">
+                      {v}
+                    </th>
+                  ) : (
+                    <td key={ci} className="num">
+                      {v}
+                    </td>
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 }
 
 const WEEK = /^\d{4}-W\d{2}$/;
@@ -63,6 +114,9 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
   const latest = useRef(props);
   latest.current = props;
   const tooltipId = useId();
+  const tableViewId = useId();
+  const [tableOpen, setTableOpen] = useState(false);
+  const withTable = props.dataTable !== false;
   const [width, setWidth] = useState(0);
   const [viewport, setViewport] = useState<Viewport | null>(null);
   const [hidden, setHidden] = useState<string[]>([]);
@@ -244,16 +298,23 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
   return (
     <div style={{ margin: 0, minWidth: 0 }}>
       {problems.length ? <p className="callout warning small">{problems.join(' ')}</p> : null}
-      {canZoom ? (
-        <div className="row chart-zoom" role="toolbar" aria-label="Chart zoom" style={{ justifyContent: 'flex-end', gap: 2 }}>
-          {hidden.length ? (
+      {canZoom || (withTable && scene) ? (
+        <div className="row chart-zoom" role="toolbar" aria-label={canZoom ? 'Chart zoom' : 'Chart tools'} style={{ justifyContent: 'flex-end', gap: 2 }}>
+          {withTable && scene ? (
+            <IconButton icon="table" size="sm" label="View as table" aria-expanded={tableOpen} aria-controls={tableViewId} onClick={() => setTableOpen((o) => !o)} />
+          ) : null}
+          {!canZoom ? null : hidden.length ? (
             <button type="button" className="btn sm ghost" onClick={() => setHidden([])}>
               Show all series
             </button>
           ) : null}
-          <IconButton icon="plus" size="sm" label="Zoom in" shortcut="+" onClick={() => mounted.current?.controller.zoomIn()} />
-          <IconButton icon="minus" size="sm" label="Zoom out" shortcut="−" onClick={() => mounted.current?.controller.zoomOut()} />
-          <IconButton icon="zoomReset" size="sm" label="Reset zoom" shortcut="0" disabled={!viewport} onClick={() => mounted.current?.controller.resetZoom()} />
+          {canZoom ? (
+            <>
+              <IconButton icon="plus" size="sm" label="Zoom in" shortcut="+" onClick={() => mounted.current?.controller.zoomIn()} />
+              <IconButton icon="minus" size="sm" label="Zoom out" shortcut="−" onClick={() => mounted.current?.controller.zoomOut()} />
+              <IconButton icon="zoomReset" size="sm" label="Reset zoom" shortcut="0" disabled={!viewport} onClick={() => mounted.current?.controller.resetZoom()} />
+            </>
+          ) : null}
         </div>
       ) : null}
       <div
@@ -317,6 +378,7 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
           </div>
         ) : null}
       </div>
+      {withTable && scene ? <ChartTableView id={tableViewId} description={scene.meta.description} open={tableOpen} /> : null}
       {source ? (
         <SourceDialog
           open
