@@ -1,0 +1,37 @@
+[
+  {
+    "name": "Filter change, 200k rows, 4 charts + facets (harness: worker query + redraw + frame)",
+    "budget": 150,
+    "unit": "ms",
+    "n": 30,
+    "median": 63.9,
+    "p95": 78.5,
+    "min": 44.2,
+    "max": 96.4,
+    "pass": true
+  },
+  {
+    "name": "  of which worker queries + facets",
+    "budget": 150,
+    "unit": "ms",
+    "n": 30,
+    "median": 45.5,
+    "p95": 55.3,
+    "min": 24.4,
+    "max": 75.1,
+    "pass": true,
+    "note": "breakdown"
+  },
+  {
+    "name": "  of which compile + draw + frame",
+    "budget": 150,
+    "unit": "ms",
+    "n": 30,
+    "median": 20.7,
+    "p95": 35,
+    "min": 12.8,
+    "max": 42.5,
+    "pass": true,
+    "note": "breakdown"
+  }
+]

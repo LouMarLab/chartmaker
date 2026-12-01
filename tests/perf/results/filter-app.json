@@ -1,0 +1,13 @@
+[
+  {
+    "name": "Filter change in the app, 203,840 rows (click → chart redrawn + frame; incl. 60 ms debounce)",
+    "budget": 150,
+    "unit": "ms",
+    "n": 20,
+    "median": 87.1,
+    "p95": 112.7,
+    "min": 79.8,
+    "max": 115.2,
+    "pass": true
+  }
+]
