@@ -239,6 +239,24 @@ export function rebalancingResults(opts: RebalancingFieldOptions & { highlightOv
   };
 }
 
+/**
+ * Rebalancing results per hull (R-9.4.4): the chart1 layout – planned demand and rebalanced hours as columns, the
+ * available capacity as a line – as small multiples, one panel per hull (`facet`), quarters on x, shared y scale.
+ * The capacity line is the capacity of the whole 600s pool, so each panel shows how much of it the hull takes.
+ */
+export function rebalancingResultsByHull(opts: RebalancingFieldOptions & { hull?: string; columns?: number } = {}): ChartSpec {
+  const base = rebalancingResults({ ...opts, id: opts.id ?? 'rebalancing-results-by-hull', title: opts.title ?? '600s Production by hull – planned demand, rebalanced plan and available capacity' });
+  const labels = ['Planned demand', 'Rebalanced hours', 'Available capacity (all hulls)'];
+  return {
+    ...base,
+    name: 'Rebalancing results by hull (chart1 per hull)',
+    encodings: { ...base.encodings, facet: opts.hull ?? 'hull' },
+    series: base.series?.map((s, i) => ({ ...s, label: labels[i] ?? s.label })),
+    options: { ...base.options, facet: { columns: opts.columns ?? 3, scales: 'shared' } },
+    axes: { ...base.axes, x: { labels: { rotation: 'auto' } } },
+  };
+}
+
 /** Rebalancing Results chart2: "Backlog – hours behind the P6 plan at each quarter end" (line, accent 1). */
 export function rebalancingBacklog(opts: RebalancingFieldOptions = {}): ChartSpec {
   const backlog = opts.backlog ?? 'backlog';
@@ -451,6 +469,7 @@ export const presetIndex: readonly PresetInfo[] = [
   { id: 'sCodeCumulativeGap', label: 'S-code cumulative gap', description: 'Workbook K4: cumulative lines over green/red stacked gap columns.', reproduces: 'K4 S-code cumulative shaded gap (53)', group: 'Planned vs Actual', fields: ['isoWeek', 'planned', 'actual'], build: (o) => sCodeCumulativeGap(o as SCodeGapOptions) },
   { id: 'tempDashboard', label: 'TEMP Dashboard small multiples', description: 'One PvA panel per team in a grid with shared scales.', reproduces: 'TEMP Dashboard (86 copies of team-sheet charts)', group: 'Dashboards', fields: ['team', 'isoWeek', 'planned', 'actual'], build: (o) => tempDashboard(o as TempDashboardOptions) },
   { id: 'rebalancingResults', label: 'Rebalancing results', description: 'Demand and rebalanced columns with the capacity line.', reproduces: 'Rebalancing chart1 (Results A51)', group: 'Rebalancing', fields: ['quarter', 'demand', 'rebalanced', 'capacity'], build: (o) => rebalancingResults(o as RebalancingFieldOptions) },
+  { id: 'rebalancingResultsByHull', label: 'Rebalancing results by hull', description: 'Chart1 per hull: demand and rebalanced columns with the capacity line, one panel per hull.', group: 'Rebalancing', fields: ['hull', 'quarter', 'demand', 'rebalanced', 'capacity'], build: (o) => rebalancingResultsByHull(o as RebalancingFieldOptions) },
   { id: 'capacityVsDemand', label: 'Capacity vs demand', description: 'Demand columns red above capacity, capacity line, backlog on the secondary axis.', reproduces: 'Rebalancing chart1 + chart2 combined (BX-28/29)', group: 'Rebalancing', fields: ['quarter', 'demand', 'rebalanced', 'capacity', 'backlog'], build: (o) => rebalancingResults({ ...(o as RebalancingFieldOptions), highlightOverCapacity: true }) },
   { id: 'rebalancingBacklog', label: 'Backlog by quarter', description: 'Hours behind the P6 plan at each quarter end.', reproduces: 'Rebalancing chart2 (Results A72)', group: 'Rebalancing', fields: ['quarter', 'backlog'], build: (o) => rebalancingBacklog(o as RebalancingFieldOptions) },
   { id: 'capacityScenarios', label: 'Capacity scenarios', description: 'Backlog under the Recent vs Best 13-week capacity bases, difference shaded.', reproduces: 'Rebalancing Results rows 23–25 (capacity scenarios)', group: 'Rebalancing', fields: ['quarter', 'backlogRecent', 'backlogBest'], build: (o) => capacityScenarios(o as ScenarioOverlayOptions) },
@@ -468,6 +487,7 @@ export const workbookPresets = {
   sCodeCumulativeGap,
   tempDashboard,
   rebalancingResults,
+  rebalancingResultsByHull,
   rebalancingBacklog,
   scenarioOverlay,
   capacityScenarios,

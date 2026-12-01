@@ -4,7 +4,7 @@
   "id": "builtin:rb.results",
   "type": "template",
   "name": "Rebalancing Results",
-  "description": "The Results sheet: summary, planned demand vs rebalanced hours with available capacity by quarter (chart1), backlog behind the P6 plan (chart2), finishes by hull and the data checks.",
+  "description": "The Results sheet: summary, planned demand vs rebalanced hours with available capacity by quarter (chart1) in total and per hull, backlog behind the P6 plan (chart2), finishes by hull and the data checks.",
   "tags": [
     "rebalancing",
     "Results",
@@ -405,10 +405,103 @@
               }
             },
             {
-              "id": "chart2",
+              "id": "chart1-hulls",
               "kind": "chart",
               "x": 0,
               "y": 10,
+              "w": 12,
+              "h": 6,
+              "title": "By hull – planned demand, rebalanced plan and available capacity",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-chart1-hulls",
+                  "name": "Rebalancing results by hull (chart1 per hull)",
+                  "title": {
+                    "text": "600s Production by hull – planned demand, rebalanced plan and available capacity",
+                    "style": {
+                      "font": {
+                        "size": 18.67
+                      }
+                    }
+                  },
+                  "series": [
+                    {
+                      "key": "demand",
+                      "label": "Planned demand",
+                      "style": {
+                        "fill": "#156082"
+                      }
+                    },
+                    {
+                      "key": "rebalanced",
+                      "label": "Rebalanced hours",
+                      "style": {
+                        "fill": "#E97132"
+                      }
+                    },
+                    {
+                      "key": "capacity",
+                      "label": "Available capacity (all hulls)",
+                      "type": "line",
+                      "style": {
+                        "stroke": {
+                          "color": "#196B24",
+                          "width": 3
+                        }
+                      }
+                    }
+                  ],
+                  "legend": {
+                    "position": "bottom"
+                  },
+                  "emptyCells": "gap",
+                  "type": "column",
+                  "encodings": {
+                    "x": "quarter",
+                    "y": [
+                      "demand",
+                      "rebalanced",
+                      "capacity"
+                    ],
+                    "facet": "hull"
+                  },
+                  "options": {
+                    "bar": {
+                      "gapWidth": 80,
+                      "overlap": -10
+                    },
+                    "facet": {
+                      "columns": 3,
+                      "scales": "shared"
+                    },
+                    "dataSource": {
+                      "model": "rebalance.projectQuarters"
+                    }
+                  },
+                  "axes": {
+                    "y": {
+                      "numberFormat": "#,##0",
+                      "title": "Hours per quarter"
+                    },
+                    "x": {
+                      "labels": {
+                        "rotation": "auto"
+                      }
+                    }
+                  }
+                },
+                "datasetKinds": [
+                  "rebalancing-workbook",
+                  "p6-assignments"
+                ]
+              }
+            },
+            {
+              "id": "chart2",
+              "kind": "chart",
+              "x": 0,
+              "y": 16,
               "w": 12,
               "h": 4,
               "title": "Backlog – hours behind the P6 plan",
@@ -468,7 +561,7 @@
               "id": "projects",
               "kind": "chart",
               "x": 0,
-              "y": 14,
+              "y": 20,
               "w": 12,
               "h": 3,
               "title": "By project",
@@ -538,7 +631,7 @@
               "id": "checks",
               "kind": "chart",
               "x": 0,
-              "y": 17,
+              "y": 23,
               "w": 12,
               "h": 6,
               "title": "Data checks",

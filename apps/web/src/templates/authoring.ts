@@ -29,7 +29,7 @@ import type {
   TransformSpec,
 } from '@chartmaker/contracts';
 import { DATA_CONFIDENCE_COLOURS } from '@chartmaker/contracts';
-import { bottlenecks, capacityHistory, capacityScenarios, PVA_COLORS, plannedVsActualShadedGap, pvaBlockWeekly, rebalancingBacklog, rebalancingResults, sCodeCumulativeGap, tradeInDetail } from '@chartmaker/chart-engine';
+import { bottlenecks, capacityHistory, capacityScenarios, PVA_COLORS, plannedVsActualShadedGap, pvaBlockWeekly, rebalancingBacklog, rebalancingResults, rebalancingResultsByHull, sCodeCumulativeGap, tradeInDetail } from '@chartmaker/chart-engine';
 import { MODEL_SCHEMAS } from './modelTables';
 import type { DataSourceSpec, ModelTableId } from './dataSource';
 
@@ -521,7 +521,7 @@ function rbResults(): DefinitionEnvelope<TemplateBody> {
   return rbDashboard(
     'rb.results',
     'Rebalancing Results',
-    'The Results sheet: summary, planned demand vs rebalanced hours with available capacity by quarter (chart1), backlog behind the P6 plan (chart2), finishes by hull and the data checks.',
+    'The Results sheet: summary, planned demand vs rebalanced hours with available capacity by quarter (chart1) in total and per hull, backlog behind the P6 plan (chart2), finishes by hull and the data checks.',
     ['Results', 'chart1', 'chart2'],
     [
       text('basis', 0, 0, 12, 1, 'Basis', NOT_A_SCHEDULE),
@@ -534,9 +534,10 @@ function rbResults(): DefinitionEnvelope<TemplateBody> {
       rbKpi('k-peak', 6, 3, 'peakBacklog', 'Peak backlog (hrs)', '#,##0'),
       rbKpi('k-lag', 9, 3, 'longestLag', 'Longest lag (quarters)', '0'),
       tile('chart1', 0, 5, 12, 5, 'Planned demand, rebalanced plan and available capacity', rbChart(rebalancingResults({ id: 'rb-chart1' }), 'rebalance.quarters')),
-      tile('chart2', 0, 10, 12, 4, 'Backlog – hours behind the P6 plan', rbChart(rebalancingBacklog({ id: 'rb-chart2' }), 'rebalance.quarters')),
-      tile('projects', 0, 14, 12, 3, 'By project', tableChart('rb-projects', 'By project', 'rebalance.projects', ['hull', 'priority', 'requiredInclMargin', 'p6Finish', 'rebalancedFinish', 'changeQuarters', 'notScheduled'])),
-      tile('checks', 0, 17, 12, 6, 'Data checks', tableChart('rb-checks', 'Data checks', 'rebalance.dataChecks', ['id', 'check', 'value', 'status'])),
+      tile('chart1-hulls', 0, 10, 12, 6, 'By hull – planned demand, rebalanced plan and available capacity', rbChart(rebalancingResultsByHull({ id: 'rb-chart1-hulls' }), 'rebalance.projectQuarters')),
+      tile('chart2', 0, 16, 12, 4, 'Backlog – hours behind the P6 plan', rbChart(rebalancingBacklog({ id: 'rb-chart2' }), 'rebalance.quarters')),
+      tile('projects', 0, 20, 12, 3, 'By project', tableChart('rb-projects', 'By project', 'rebalance.projects', ['hull', 'priority', 'requiredInclMargin', 'p6Finish', 'rebalancedFinish', 'changeQuarters', 'notScheduled'])),
+      tile('checks', 0, 23, 12, 6, 'Data checks', tableChart('rb-checks', 'Data checks', 'rebalance.dataChecks', ['id', 'check', 'value', 'status'])),
     ],
     ['quarter', 'demand', 'rebalanced', 'capacity', 'backlog', 'hull', 'p6Finish', 'rebalancedFinish'],
   );
