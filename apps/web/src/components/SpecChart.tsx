@@ -14,6 +14,8 @@ import { kpiRegistry, sceneRegistry } from '../integration/charts';
 import { useChartScheme } from '../theme/chartScheme';
 import { appChartTheme } from '../theme/chartTheme';
 import { fmtValue } from '../lib/format';
+import { useFilterStore } from '../filters/filterStore';
+import { applyMeasureSelectionToSpec, measureSelectionFor } from '../filters/measures';
 
 export interface SpecChartProps {
   body: ChartDefinitionBody;
@@ -186,14 +188,17 @@ function emptyMessage(body: ChartDefinitionBody): string {
 export function SpecChart({ body, filters, height, instanceId, showTitle = false, dense, headingLevel, onCrossFilter }: SpecChartProps): ReactElement {
   const ds = dataSourceOf(body.spec);
   const all = useMemo(() => [...filters, ...(body.pinnedFilters ?? [])], [filters, body.pinnedFilters]);
-  const { data, error, loading } = useTemplateData(body.spec, ds, all);
+  // The filter panel's Measure selection drives weekly Planned vs Actual charts (M3).
+  const measureSel = useFilterStore((s) => measureSelectionFor(s.state, instanceId));
+  const baseSpec = useMemo(() => applyMeasureSelectionToSpec(body.spec, measureSel), [body.spec, measureSel]);
+  const { data, error, loading } = useTemplateData(baseSpec, ds, all);
   const scheme = useChartScheme();
   const spec = useMemo(() => {
-    if (showTitle || !body.spec.title) return body.spec;
-    const { title, ...rest } = body.spec;
+    if (showTitle || !baseSpec.title) return baseSpec;
+    const { title, ...rest } = baseSpec;
     const text = typeof title === 'string' ? title : title.text;
     return { ...rest, accessibility: { ...(rest.accessibility ?? {}), title: text } } as ChartSpec;
-  }, [body.spec, showTitle]);
+  }, [baseSpec, showTitle]);
   const isHtml = spec.type === 'table' || spec.type === 'kpi';
   // Export scene of HTML-rendered tables (PDF / PowerPoint read the scene registry).
   useEffect(() => {

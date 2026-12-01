@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ExplorePage from './ExplorePage';
 import { App } from '../App';
@@ -71,6 +71,17 @@ describe('Explore', () => {
     await waitFor(() => expect(toChartSpec(useBuilder.getState().spec).options?.shadedGap?.aboveColor).toBe('#123456'));
     fireEvent.change(picker, { target: { value: 'series::planned' } });
     expect(useBuilder.getState().selection).toEqual({ element: 'series', seriesKey: 'planned' });
+  });
+
+  it('the Measure filter redraws the shaded gap with the selected measures (M3)', async () => {
+    renderUi(<ExplorePage />);
+    await waitFor(() => expect(useBuilder.getState().spec.chartType).toBe('shadedGap'));
+    await waitFor(() => expect(screen.getByTestId('engine-chart').querySelector('polygon[data-role="band"]')).not.toBeNull());
+    act(() => useFilterStore.getState().setMeasures({ measures: ['actual'], cumulative: true }));
+    expect(await screen.findByTestId('measure-note')).toHaveTextContent('Actual (cumulative)');
+    await waitFor(() => expect(screen.getByTestId('engine-chart').querySelector('polygon[data-role="band"]')).toBeNull());
+    // The saved spec is untouched.
+    expect(useBuilder.getState().spec.wells.y).toEqual(['planned', 'actual']);
   });
 
   it('pins filters to the chart while Explore is open', async () => {

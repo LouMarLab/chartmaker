@@ -28,6 +28,7 @@ import { exportChart, exportChartsPptx, exportRowsXlsx, makeMeta } from '../inte
 import { getEngine } from '../integration/engineClient';
 import { useFilterStore } from '../filters/filterStore';
 import { describeClause, mergedClauses } from '../filters/model';
+import { applyMeasureSelection, describeMeasureSelection, measureSelectionFor } from '../filters/measures';
 import { tableForKind, useActiveDataset, useSession } from '../state/sessionStore';
 import { useRouter } from '../router/router';
 import { useCommandShortcuts } from '../shell/shortcuts';
@@ -343,7 +344,7 @@ function ChartOptions({ spec, fields }: { spec: BuilderSpec; fields: FieldDef[] 
         {measures.map((m) => {
           const on = spec.tooltipFields?.includes(m.name) ?? false;
           return (
-            <label key={m.name} className="check small">
+            <label key={m.name} className="check small" style={{ display: 'flex', minHeight: 26 }}>
               <input
                 type="checkbox"
                 aria-label={`Tooltip field ${m.label}`}
@@ -393,7 +394,10 @@ export default function ExplorePage(): ReactElement {
   const labelOf = (f: string): string => fields.find((x) => x.name === f)?.label ?? f;
   const filters = useMemo(() => mergedClauses(filterState, EXPLORE_CHART_ID), [filterState]);
   const datasetIds = useMemo(() => (dataset ? [dataset.id] : []), [dataset]);
-  const { result, error } = useChartQuery(spec, fields, datasetIds, filters);
+  // The filter panel's Measure selection drives measure-agnostic charts (M3); the saved spec keeps its own fields.
+  const measureSel = measureSelectionFor(filterState, EXPLORE_CHART_ID);
+  const viewSpec = useMemo(() => applyMeasureSelection(spec, measureSel), [spec, measureSel]);
+  const { result, error } = useChartQuery(viewSpec, fields, datasetIds, filters);
   useUnsavedWork('explore', b.dirty);
 
   useEffect(() => {
@@ -646,7 +650,8 @@ export default function ExplorePage(): ReactElement {
           >
             {error ? <p className="callout danger">{error}</p> : null}
             {result?.unresolvedFields?.length ? <p className="callout warning small">Not on this dataset: {result.unresolvedFields.map(labelOf).join(', ')}.</p> : null}
-            <ChartView spec={spec} result={result} fields={fields} onCrossFilter={onCross} onScene={onScene} instanceId={EXPLORE_CHART_ID} onMarkClick={onMarkClick} />
+            {viewSpec !== spec && measureSel ? <p className="xs muted" style={{ margin: '0 0 4px' }} data-testid="measure-note">Measures from the filter panel: {describeMeasureSelection(measureSel)}.</p> : null}
+            <ChartView spec={viewSpec} result={result} fields={fields} onCrossFilter={onCross} onScene={onScene} instanceId={EXPLORE_CHART_ID} onMarkClick={onMarkClick} />
             <p className="xs muted" style={{ margin: '8px 0 0' }}>
               Click an element to format it in the inspector; click a data mark to cross-filter.
               {result ? ` ${result.matchedRows.toLocaleString('en-US')} rows matched.` : ''}
