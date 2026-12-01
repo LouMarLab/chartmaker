@@ -242,3 +242,46 @@ describe('every element renders an inspector', () => {
     expect((log4.mock.calls[1]?.[0] as ChartSpec).options?.sCurve?.dataDate).toBe('2026-04-06');
   });
 });
+
+describe('Chart Styles gallery, colour sets and axis options (R-7.3.5, R-7.3.22)', () => {
+  it('shows the gallery for the whole chart and applies a style in one undoable step', async () => {
+    const log = vi.fn();
+    render(<Host selection={{ element: 'chart' }} log={log} />);
+    const gallery = screen.getByRole('radiogroup', { name: 'Chart styles' });
+    expect(within(gallery).getAllByRole('radio').length).toBeGreaterThanOrEqual(8);
+    await userEvent.click(within(gallery).getByRole('radio', { name: 'Style 8' }));
+    const [next, description] = log.mock.calls.at(-1) as [ChartSpec, string];
+    expect(description).toBe('Chart style → Style 8');
+    expect(next.style?.chartStyle).toBe('style8');
+    expect(next.style?.chartArea?.fill).toEqual({ type: 'solid', color: '#262626' });
+    expect((within(gallery).getByRole('radio', { name: 'Style 8' }) as HTMLInputElement).checked).toBe(true);
+    await userEvent.click(within(gallery).getByRole('radio', { name: 'Style 1' }));
+    expect((log.mock.calls.at(-1)?.[0] as ChartSpec).style?.chartArea).toBeUndefined();
+  });
+
+  it('is not shown for other elements', () => {
+    render(<Inspector spec={spec} selection={{ element: 'chartArea' }} onChange={() => {}} />);
+    expect(screen.queryByRole('radiogroup', { name: 'Chart styles' })).toBeNull();
+  });
+
+  it('groups the palettes: colour-blind safe, Office, Colorful, Monochromatic', () => {
+    render(<PaletteEditor label="Colours" value="colorful2" onChange={() => {}} background="#ffffff" />);
+    const select = screen.getByLabelText('Palette') as HTMLSelectElement;
+    const groups = [...select.querySelectorAll('optgroup')].map((g) => [g.label, g.querySelectorAll('option').length]);
+    expect(groups).toEqual([
+      ['Colour-blind safe', 2],
+      ['Office', 2],
+      ['Colorful', 4],
+      ['Monochromatic', 7],
+    ]);
+    expect(select.value).toBe('colorful2');
+  });
+
+  it('edits the tick-mark interval of a category axis', () => {
+    const log = vi.fn();
+    render(<Host selection={{ element: 'axis', axis: 'x' }} log={log} />);
+    fireEvent.change(screen.getByLabelText('Interval between tick marks'), { target: { value: '3' } });
+    expect((log.mock.calls.at(-1)?.[0] as ChartSpec).axes?.x?.tickMarkInterval).toBe(3);
+    expect(screen.getByLabelText('Label position')).toBeTruthy();
+  });
+});

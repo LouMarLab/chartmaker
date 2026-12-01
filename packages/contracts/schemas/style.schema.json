@@ -46,6 +46,10 @@
         "series": {
           "$ref": "#/definitions/ElementStyle",
           "description": "Defaults for every series."
+        },
+        "chartStyle": {
+          "type": "string",
+          "description": "Id of the Chart Styles gallery preset last applied (`CHART_STYLES` in the chart engine), for the gallery."
         }
       },
       "additionalProperties": false,

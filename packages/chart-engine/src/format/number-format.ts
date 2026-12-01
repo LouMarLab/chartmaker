@@ -2,8 +2,11 @@
  * Excel-style number and date formats (the subset charts need), plus `d3:` passthrough to d3-format.
  *
  * Supported number codes: `General`, `0`, `0.0`, `#,##0`, `#,##0.00`, `0%`, `0.0%`, `0.00E+00`, literal prefixes
- * and suffixes (`"h"`, `$`, `€`, `\x`), trailing thousands scaling commas (`#,##0,"k"`), up to four sections
- * `positive;negative;zero;text`, `[Color]`/`[condition]` brackets (ignored).
+ * and suffixes (`"h"`, `$`, `€`, `\x`), trailing thousands scaling commas (`#,##0,"k"`), fractions (`# ?/?`,
+ * `# ??/??`, `?/?`, fixed denominators `# ?/8`, `0/100`), up to four sections `positive;negative;zero;text`, text
+ * sections with `@` ({@link createTextFormatter}), conditions (`[>=1000]#,##0,"k";[<0]…;0`: a section is used when
+ * its condition holds; the first section without a condition catches the rest; negatives matched by a condition
+ * keep their minus sign) and `[Color]` brackets (ignored).
  * Supported date tokens: `yyyy yy mmmm mmm mm m dddd ddd dd d q` plus ISO extensions `ww` (ISO week, 2 digits),
  * `w` (ISO week) and `GGGG` (ISO week-year). Time tokens are not supported (charts here are day-grained).
  *
@@ -93,8 +96,73 @@ function groupThousands(intPart: string): string {
   return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
+/** Literal text of a fraction format's prefix/suffix (quotes and escapes removed). */
+function literalText(s: string): string {
+  return s
+    .replace(/"([^"]*)"/g, '$1')
+    .replace(/\\(.)/g, '$1')
+    .replace(/_./g, ' ')
+    .replace(/\*./g, '');
+}
+
+/** Best fraction num/den ≈ x with den ≤ maxDen (smallest error, then smallest denominator). */
+export function bestFraction(x: number, maxDen: number): [number, number] {
+  let best: [number, number] = [Math.round(x), 1];
+  let err = Math.abs(x - best[0]);
+  for (let d = 2; d <= maxDen && err > 1e-12; d++) {
+    const n = Math.round(x * d);
+    const e = Math.abs(x - n / d);
+    if (e < err - 1e-12) {
+      best = [n, d];
+      err = e;
+    }
+  }
+  return best;
+}
+
+/** prefix · [integer code + spaces] · numerator code / denominator code or fixed denominator · suffix */
+const FRACTION = /^(.*?)(?:([#0?,]+)( +))?([#0?]+)\/([#0?]+|[1-9]\d*)(.*)$/;
+
+/** Fraction section (`# ?/?`, `# ??/??`, `?/?`, `# ?/8`) or null when the section is not a fraction. */
+function fractionSection(section: string): ((abs: number) => string) | null {
+  const cleaned = section.replace(/\[[^\]]*\]/g, '');
+  if (!/[#0?]\/[#0?1-9]/.test(cleaned.replace(/"[^"]*"/g, ''))) return null;
+  const m = FRACTION.exec(cleaned);
+  if (!m) return null;
+  const pre = m[1] ?? '';
+  const intCode = m[2];
+  const gap = m[3] ?? ' ';
+  const numCode = m[4] ?? '?';
+  const denCode = m[5] ?? '?';
+  const post = m[6] ?? '';
+  const prefix = literalText(pre);
+  const suffix = literalText(post);
+  const fixed = /^\d+$/.test(denCode) ? Number(denCode) : null;
+  const maxDen = fixed ?? 10 ** denCode.length - 1;
+  const grouping = !!intCode?.includes(',');
+  const padNum = numCode.includes('?') ? numCode.length : 0;
+  const padDen = fixed === null && denCode.includes('?') ? denCode.length : 0;
+  return (abs: number) => {
+    let whole = intCode ? Math.floor(abs) : 0;
+    const frac = intCode ? abs - whole : abs;
+    const [num0, den] = fixed !== null ? [Math.round(frac * fixed), fixed] : bestFraction(frac, maxDen);
+    let num = num0;
+    if (intCode && num === den && den > 0) {
+      whole += 1;
+      num = 0;
+    }
+    let wholeText = '';
+    if (intCode && !(whole === 0 && num !== 0 && !intCode.includes('0'))) wholeText = grouping ? groupThousands(String(whole)) : String(whole);
+    if (num === 0) return `${prefix}${wholeText || '0'}${suffix}`.trim();
+    const fracText = `${String(num).padStart(padNum, ' ')}/${String(den).padEnd(padDen, ' ')}`;
+    return `${prefix}${wholeText ? `${wholeText}${gap}` : ''}${fracText}${suffix}`.trim();
+  };
+}
+
 /** Builds a formatter for one numeric section. Returns the absolute-value formatter and whether it has code. */
 function numericSection(section: string): (abs: number) => string {
+  const fraction = fractionSection(section);
+  if (fraction) return fraction;
   const tokens = tokenize(section);
   const codeIndex = tokens.findIndex((t) => !t.literal);
   if (codeIndex < 0) return () => tokens.map((t) => t.text).join('');
@@ -273,7 +341,23 @@ export function createFormatter(code: string | undefined): Formatter {
     return (v) => f(v);
   }
   if (isDateFormat(code)) return dateFormatter(code);
-  const sections = splitSections(code);
+  // Text sections (`@`) never format numbers; a code that is only a text section formats numbers as General.
+  const sections = splitSections(code).filter((sec) => !isTextSection(sec));
+  if (sections.length === 0) return formatGeneral;
+  const conditions = sections.map(sectionCondition);
+  if (conditions.some((c) => c !== null)) {
+    const fmts = sections.map((sec) => numericSection(sec));
+    return (v: number) => {
+      if (!Number.isFinite(v)) return '';
+      for (let i = 0; i < fmts.length; i++) {
+        const c = conditions[i];
+        if (c && !c(v)) continue;
+        const out = (fmts[i] as (abs: number) => string)(Math.abs(v));
+        return v < 0 && /[1-9]/.test(out) ? `-${out}` : out;
+      }
+      return '#';
+    };
+  }
   const pos = numericSection(sections[0] ?? '');
   const neg = sections[1] !== undefined && sections[1] !== '' ? numericSection(sections[1]) : null;
   const zero = sections[2] !== undefined && sections[2] !== '' ? numericSection(sections[2]) : null;
@@ -288,6 +372,60 @@ export function createFormatter(code: string | undefined): Formatter {
     }
     return pos(v);
   };
+}
+
+/** True when a section is a text section (an `@` outside quotes). */
+function isTextSection(section: string): boolean {
+  return section.replace(/"[^"]*"/g, '').replace(/\\./g, '').includes('@');
+}
+
+/** The `[>=n]`-style condition of a section, or null. */
+function sectionCondition(section: string): ((v: number) => boolean) | null {
+  const m = /\[(<=|>=|<>|<|>|=)\s*(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\]/.exec(section.replace(/"[^"]*"/g, ''));
+  if (!m) return null;
+  const n = Number(m[2]);
+  switch (m[1]) {
+    case '<':
+      return (v) => v < n;
+    case '<=':
+      return (v) => v <= n;
+    case '>':
+      return (v) => v > n;
+    case '>=':
+      return (v) => v >= n;
+    case '<>':
+      return (v) => v !== n;
+    default:
+      return (v) => v === n;
+  }
+}
+
+/**
+ * Text formatter of a code's text section (`@`, Excel's fourth section or any section with `@`): `"Team "@` turns
+ * `618` (as text) into `Team 618`. `undefined` when the code has no text section (text is shown as it is).
+ */
+export function createTextFormatter(code: string | undefined): ((text: string) => string) | undefined {
+  if (!code || code.startsWith('d3:')) return undefined;
+  const sec = splitSections(code).find(isTextSection);
+  if (sec === undefined) return undefined;
+  const parts: { at: boolean; text: string }[] = [];
+  const cleaned = sec.replace(/\[[^\]]*\]/g, '');
+  for (let i = 0; i < cleaned.length; i++) {
+    const ch = cleaned[i] as string;
+    if (ch === '"') {
+      const end = cleaned.indexOf('"', i + 1);
+      parts.push({ at: false, text: cleaned.slice(i + 1, end < 0 ? undefined : end) });
+      i = end < 0 ? cleaned.length : end;
+    } else if (ch === '\\') {
+      parts.push({ at: false, text: cleaned[i + 1] ?? '' });
+      i++;
+    } else if (ch === '_') {
+      parts.push({ at: false, text: ' ' });
+      i++;
+    } else if (ch === '*') i++;
+    else parts.push({ at: ch === '@', text: ch });
+  }
+  return (text: string) => parts.map((p) => (p.at ? text : p.text)).join('');
 }
 
 /**

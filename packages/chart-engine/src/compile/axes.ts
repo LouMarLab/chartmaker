@@ -166,6 +166,8 @@ export interface AxisMarkInput {
   plot: Box;
   /** Position of the axis line across the plot (px on the perpendicular axis), from the other scale's baseline. */
   linePosition: number;
+  /** Draw tick marks and labels at the axis line instead of the plot edge (labels "next to axis"). */
+  followLine?: boolean;
   /** Draw the axis line by default (category axes: yes, value axes: no — Excel 2013+). */
   defaultLine: boolean;
   theme: ChartTheme;
@@ -180,8 +182,9 @@ export function axisMarks(input: AxisMarkInput): SceneNode {
   const horizontal = side === 'top' || side === 'bottom';
   const children: SceneNode[] = [];
   const outward = side === 'bottom' || side === 'right' ? 1 : -1;
-  // Edge of the plot on this side.
-  const edge = side === 'bottom' ? plot.y + plot.height : side === 'top' ? plot.y : side === 'left' ? plot.x : plot.x + plot.width;
+  // Edge of the plot on this side (or the axis line, when ticks and labels follow it).
+  const plotEdge = side === 'bottom' ? plot.y + plot.height : side === 'top' ? plot.y : side === 'left' ? plot.x : plot.x + plot.width;
+  const edge = input.followLine ? input.linePosition : plotEdge;
 
   const lineStroke = input.defaultLine || spec.line
     ? paints.stroke(spec.line, { color: theme.colors.axis, width: theme.marks.axisWidth })
@@ -264,7 +267,7 @@ export function axisMarks(input: AxisMarkInput): SceneNode {
   if (measure.title) {
     const f = measure.titleFont;
     const vm = verticalMetrics(f);
-    const outer = edge + outward * measure.size;
+    const outer = plotEdge + outward * measure.size;
     const id = ids.id('axis', scale.axis, 'title');
     const tp = measure.titlePad;
     const textW = measureText(measure.title, f);

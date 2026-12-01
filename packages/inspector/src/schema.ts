@@ -152,8 +152,9 @@ function axisGroups(base: Path): PropertyGroup[] {
         prop(base, 'max', 'Maximum', 'axisValue', { placeholder: 'Auto' }),
         prop(base, 'majorUnit', 'Major unit', 'number', { min: 0, placeholder: 'Auto' }),
         prop(base, 'minorUnit', 'Minor unit', 'number', { min: 0, placeholder: 'Auto' }),
-        prop(base, 'crossesAt', 'Crosses at', 'axisValue', { placeholder: 'Auto', help: 'A value, or "min" / "max"' }),
+        prop(base, 'crossesAt', 'Crosses at', 'axisValue', { placeholder: 'Auto', help: 'Value axis: a value, or "min" / "max". Category axis: the category number the value axis crosses at, or "max" (maximum category)' }),
         prop(base, 'categoryPosition', 'Axis position', 'select', { options: opts(['between', 'Between tick marks'], ['onTicks', 'On tick marks']) }),
+        prop(base, 'tickMarkInterval', 'Interval between tick marks', 'number', { min: 1, step: 1, placeholder: '1', help: 'Category axis: a major tick mark and gridline every n categories' }),
       ],
     },
     {

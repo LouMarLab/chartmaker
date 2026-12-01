@@ -54,7 +54,7 @@ export * from './stats/regression.js';
 export * from './scales/nice.js';
 export * from './scales/axis-scale.js';
 export * from './format/dates.js';
-export { createFormatter, formatGeneral, autoNumberFormat, isDateFormat, DISPLAY_UNITS } from './format/number-format.js';
+export { createFormatter, createTextFormatter, bestFraction, formatGeneral, autoNumberFormat, isDateFormat, DISPLAY_UNITS } from './format/number-format.js';
 export type { Formatter } from './format/number-format.js';
 
 export {
@@ -85,6 +85,8 @@ export type { PathCommand } from './geometry/path.js';
 
 export { createThemePair, getTheme, registerTheme, resolvePalette, darkStep, lightTheme, darkTheme, PALETTES } from './theme/themes.js';
 export type { ThemeOptions, PaletteDef } from './theme/themes.js';
+export { CHART_STYLES, applyChartStyle, chartStyle } from './theme/chart-styles.js';
+export type { ChartStylePreset } from './theme/chart-styles.js';
 export { mergeStyles, PaintRegistry, dashArray, withAlpha } from './scene/style.js';
 export { IdFactory, escapeIdPart } from './scene/ids.js';
 export { EXCEL_PATTERNS, excelPatternTile, isExcelPattern, patternCoverage } from './scene/patterns.js';

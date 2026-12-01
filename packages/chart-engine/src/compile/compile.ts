@@ -374,10 +374,26 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
   }
 
   // Axes.
-  const sideOf = (a: AxisId): Side =>
+  const baseSide = (a: AxisId): Side =>
     categoryDirection === 'horizontal'
       ? ({ x: 'bottom', y: 'left', x2: 'top', y2: 'right' } as const)[a]
       : ({ x: 'left', y: 'bottom', x2: 'right', y2: 'top' } as const)[a];
+  const opposite: Record<Side, Side> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+  // A category axis crossed at a category (Excel "at category number n" / "at maximum category") moves the value axis.
+  const categoryCrossing = (a: AxisId): AxisSpec['crossesAt'] | undefined => {
+    if (a !== 'y' || bound.xKind !== 'category') return undefined;
+    const c = axisSpecs.x.crossesAt;
+    return c === 'max' || typeof c === 'number' ? c : undefined;
+  };
+  // Label position High/Low (EL-39): `high` puts the labels (with the title) at the far side of the plot, `low` at
+  // the near side; a value axis crossed at the maximum category sits on the far side unless its labels are `low`.
+  const sideOf = (a: AxisId): Side => {
+    const s = baseSide(a);
+    const lp = axisSpecs[a].labels?.position;
+    if (lp === 'high') return opposite[s];
+    if (lp === 'low') return s;
+    return categoryCrossing(a) === 'max' ? opposite[s] : s;
+  };
   const extraAxes = plugin?.extraAxes?.(spec) ?? [];
   const hasX2 = visible.some((s) => s.xAxis === 'x2') || extraAxes.includes('x2');
   const hasY2 = visible.some((s) => s.yAxis === 'y2') || extraAxes.includes('y2');
@@ -594,8 +610,19 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
       if (!m || !sc) continue;
       const other = a === 'x' ? scales.y : a === 'y' ? scales.x : a === 'x2' ? (scales.y2 ?? scales.y) : scales.x;
       const sideEdge = m.side === 'bottom' ? plot.y + plot.height : m.side === 'top' ? plot.y : m.side === 'left' ? plot.x : plot.x + plot.width;
-      // Category axis line sits at the value-axis crossing (Excel); value axes at the plot edge.
-      const linePos = (a === 'x' || a === 'x2') && (a === 'x' ? other.kind === 'linear' || other.kind === 'log' : false) ? other.baseline : sideEdge;
+      // Category axis line sits at the value-axis crossing (Excel); value axes at the plot edge, or at the category
+      // they cross at (EL-22).
+      const crossing = categoryCrossing(a);
+      const linePos =
+        (a === 'x' || a === 'x2') && (a === 'x' ? other.kind === 'linear' || other.kind === 'log' : false)
+          ? other.baseline
+          : crossing !== undefined && crossing !== 'max'
+            ? other.baseline
+            : sideEdge;
+      // Ticks and labels follow a moved line when the labels are "next to axis" (explicitly, or by default for a
+      // value axis moved by a category crossing).
+      const lp = axisSpecs[a].labels?.position;
+      const followLine = linePos !== sideEdge && (lp === 'nextTo' || (lp === undefined && crossing !== undefined));
       root.push(
         axisMarks({
           scale: sc,
@@ -603,7 +630,8 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
           measure: m,
           plot,
           linePosition: linePos,
-          defaultLine: a === 'x' || a === 'x2',
+          ...(followLine ? { followLine: true } : {}),
+          defaultLine: a === 'x' || a === 'x2' || crossing !== undefined,
           theme,
           paints,
           ids,

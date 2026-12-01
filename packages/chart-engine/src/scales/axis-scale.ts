@@ -197,9 +197,19 @@ export function buildCategoryScale(input: ScaleInput, keys: string[], opts: Cate
     const num = Number(raw);
     return { value: i, pos: map(i), label: fmt && raw !== '' && Number.isFinite(num) ? fmt(num) : raw };
   });
-  const majorPositions = onTicks
-    ? ticks.map((t) => t.pos)
-    : Array.from({ length: n + 1 }, (_, i) => range[0] + step * i);
+  // Excel "interval between tick marks": a major tick (and gridline) every n categories.
+  const every = Math.max(1, Math.floor(input.spec.tickMarkInterval ?? 1));
+  const majorPositions = (onTicks ? ticks.map((t) => t.pos) : Array.from({ length: n + 1 }, (_, i) => range[0] + step * i)).filter((_, i) => i % every === 0);
+  // Excel "vertical axis crosses at category number n / at maximum category": where the value axis line sits.
+  const c = input.spec.crossesAt;
+  const crossing =
+    c === 'max'
+      ? range[1]
+      : typeof c === 'number' && Number.isFinite(c) && n > 0
+        ? onTicks
+          ? map(Math.min(n, Math.max(1, Math.round(c))) - 1)
+          : range[0] + step * (Math.min(n, Math.max(1, Math.round(c))) - 1)
+        : range[0];
   return {
     axis: input.axis,
     kind: 'category',
@@ -214,7 +224,7 @@ export function buildCategoryScale(input: ScaleInput, keys: string[], opts: Cate
     majorPositions,
     minorPositions: [],
     format: fmt ?? ((v) => String(v)),
-    baseline: range[0],
+    baseline: crossing,
     info: (field) => ({ ...info(input, 'category', keys, range, field), step: Math.abs(step) }),
   };
 }
