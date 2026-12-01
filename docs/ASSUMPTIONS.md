@@ -108,3 +108,7 @@ Each entry: decision, reason, where it matters. Data-driven corrections to the s
    derived rows of groups 74/75 have no Group row and hang directly under category 7.
 39. **One Rebalancing workbook upload = one dataset** (assignments + history + Inputs); a Queries export = two datasets.
    Consumers select bundles by the tables they carry, not by `kind`.
+40. **Default "calm" palette adjusted for WCAG 2.2 SC 1.4.11 (non-text contrast ≥ 3:1).** Four light-mode colours were
+   darkened in HCL keeping hue: #f47230→#ee6d2b, #00b894→#00a784, #f2a600→#ca8400, #ee7fac→#dc6f9c. Dark-mode steps
+   already cleared 3:1 on #191919. Okabe–Ito and the Office palettes are kept as published (their yellows/greys are below
+   3:1 on white); the palette editor warns when they are chosen. Test: chart-engine/test/palette-contrast.test.ts.

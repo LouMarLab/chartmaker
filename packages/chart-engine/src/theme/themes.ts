@@ -23,7 +23,7 @@ export const PALETTES: Record<string, PaletteDef> = {
   calm: {
     id: 'calm',
     name: 'Calm (colour-blind safe)',
-    light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
+    light: ['#257de0', '#ee6d2b', '#00a784', '#ca8400', '#dc6f9c', '#008a17', '#6a4ce2', '#ec4647'],
     dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
   },
   okabeIto: {
