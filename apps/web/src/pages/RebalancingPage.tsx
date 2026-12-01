@@ -3,10 +3,9 @@
  * history, data checks, saved scenarios (save / duplicate / rename / delete) and side-by-side comparison of 2–4
  * scenarios. A capacity check, not a schedule: the model never starts work before its P6 date.
  */
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import {
   defaultScenarioInputs,
-  type RebalanceData,
   type ScenarioComparison,
   type ScenarioDefinitionBody,
   type ScenarioResult,
@@ -14,7 +13,8 @@ import {
 import { useScenario } from '../rebalancing/scenarioStore';
 import { DefinitionBar } from '../components/DefinitionBar';
 import { Levers } from '../rebalancing/levers';
-import { compareOn, loadSynthetic, runLocal, runOn, type RebalanceSource } from '../integration/rebalance';
+import { compareOn, loadSyntheticInputs, runOn, type RebalanceSource } from '../integration/rebalance';
+import { getEngine } from '../integration/engineClient';
 import { SeriesChart } from '../integration/charts';
 import { useSession } from '../state/sessionStore';
 import { unitOf } from '../worker/sources';
@@ -563,68 +563,75 @@ export default function RebalancingPage(): ReactElement {
   const p6 = datasets.find((d) => (d.kind === 'rebalancing-workbook' || d.kind === 'p6-assignments') && (!p6Unit || unitOf(d) === unitOf(p6Unit)));
   const useEngine = !!engineInfo?.dataEngine && engineInfo.rebalance && !!p6;
   const source: RebalanceSource = useEngine && p6 ? { kind: 'engine', datasetId: p6.id } : { kind: 'synthetic' };
-  const [data, setData] = useState<RebalanceData | null>(null);
-  const [engineResult, setEngineResult] = useState<ScenarioResult | null>(null);
+  const [engineResult, setEngineResult] = useState<{ key: string; result: ScenarioResult } | null>(null);
+  const [fromWorkbook, setFromWorkbook] = useState<string | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
   const [tab, setTab] = useState('results');
-  const [lp, setLp] = useState<{ key: string; result: ScenarioResult } | null>(null);
 
-  // Load the synthetic data (and, the first time, its base scenario) on the main thread.
+  // Synthetic data: the first time, start from its base scenario.
   useEffect(() => {
     if (source.kind !== 'synthetic') return;
     let cancel = false;
-    void loadSynthetic().then((s) => {
+    void loadSyntheticInputs().then((base) => {
       if (cancel) return;
-      setData(s.data);
       const st = useScenario.getState();
-      if (!st.saved && !st.dirty) st.load({ inputs: structuredClone(s.inputs) });
+      if (!st.saved && !st.dirty) st.load({ inputs: structuredClone(base) });
     });
     return () => {
       cancel = true;
     };
   }, [source.kind]);
 
-  // Real P6 data: start from the workbook's levers unless the user already edited or opened a scenario.
+  // Uploaded P6 data: start from the uploaded Rebalancing workbook's own Inputs sheet when it has one (m3), else the
+  // workbook defaults – unless the user already edited or opened a scenario.
+  const datasetKey = source.kind === 'engine' ? source.datasetId : '';
   useEffect(() => {
     if (source.kind !== 'engine') return;
     const st = useScenario.getState();
-    if (!st.saved && !st.dirty) st.load({ inputs: defaultScenarioInputs() });
-  }, [source.kind]);
-
-  // Instant recalculation: synchronous run without the LP check on every lever change…
-  const quick = useMemo(() => {
-    if (source.kind !== 'synthetic' || !data) return null;
-    try {
-      return runLocal(inputs, data, false);
-    } catch (e) {
-      return e instanceof Error ? e : new Error(String(e));
-    }
-  }, [inputs, data, source.kind]);
-  // …then the LP-verified run once the levers settle (for "plan is current and optimal").
-  useEffect(() => {
-    if (source.kind !== 'synthetic' || !data) return;
-    const t = setTimeout(() => {
-      try {
-        setLp({ key: JSON.stringify(inputs), result: runLocal(inputs, data, true) });
-      } catch {
-        setLp(null);
-      }
-    }, 350);
-    return () => clearTimeout(t);
-  }, [inputs, data, source.kind]);
-  // Worker path (real P6 data, once integrated).
-  useEffect(() => {
-    if (source.kind !== 'engine') return;
+    if (st.saved || st.dirty) return;
     let cancel = false;
-    void runOn(source, inputs)
-      .then((r) => !cancel && setEngineResult(r))
-      .catch((e: unknown) => toast('error', 'Rebalancing failed', e instanceof Error ? e.message : String(e)));
+    void getEngine()
+      .workbookScenarioInputs(source.datasetId)
+      .catch(() => null)
+      .then((wb) => {
+        if (cancel) return;
+        const now = useScenario.getState();
+        if (now.saved || now.dirty) return;
+        now.load({ inputs: wb ?? defaultScenarioInputs() });
+        setFromWorkbook(wb ? (p6?.name ?? 'the uploaded workbook') : null);
+      });
     return () => {
       cancel = true;
     };
-  }, [inputs, source.kind, source.kind === 'engine' ? source.datasetId : '']);
+  }, [source.kind, datasetKey]);
 
-  const quickResult = quick instanceof Error ? null : quick;
-  const result: ScenarioResult | null = source.kind === 'engine' ? engineResult : lp && lp.key === JSON.stringify(inputs) ? lp.result : quickResult;
+  // Recalculation in the worker (m4): a quick run without the LP check shortly after a lever moves (debounced),
+  // then the LP-verified run once the levers settle ("plan is current and optimal").
+  const inputsKey = JSON.stringify([source, inputs]);
+  useEffect(() => {
+    let cancel = false;
+    const quick = setTimeout(() => {
+      void runOn(source, inputs, false)
+        .then((r) => {
+          if (cancel) return;
+          setRunError(null);
+          setEngineResult((cur) => (cur?.key === inputsKey ? cur : { key: inputsKey, result: r }));
+        })
+        .catch((e: unknown) => !cancel && setRunError(e instanceof Error ? e.message : String(e)));
+    }, 120);
+    const settled = setTimeout(() => {
+      void runOn(source, inputs, true)
+        .then((r) => !cancel && setEngineResult({ key: inputsKey, result: r }))
+        .catch(() => undefined);
+    }, 450);
+    return () => {
+      cancel = true;
+      clearTimeout(quick);
+      clearTimeout(settled);
+    };
+  }, [inputsKey]);
+
+  const result: ScenarioResult | null = engineResult?.result ?? null;
   const apply = (label: string, fn: (i: typeof inputs) => typeof inputs, mergeKey?: string): void => scenario.apply(label, (d) => ({ ...d, inputs: fn(d.inputs) }), mergeKey);
 
   return (
@@ -648,7 +655,22 @@ export default function RebalancingPage(): ReactElement {
         <strong>A capacity check, not a schedule.</strong> The model never starts work before its P6 date and does not re-run P6 logic; treat finish dates as the earliest possible and use the lag as the warning sign.
       </p>
       {source.kind === 'synthetic' ? (
-        <p className="callout warning small">Running on the committed synthetic P6 data (no company data) on this page until the data engine can hand uploaded P6 rows to the model.</p>
+        <p className="callout warning small">No P6 upload: running on the committed synthetic P6 data (no company data). Upload a Rebalancing workbook or the P6 query export to use your data.</p>
+      ) : null}
+      {source.kind === 'engine' && fromWorkbook && !scenario.saved ? (
+        <p className="callout small" data-testid="levers-from-workbook">
+          The levers start from the Inputs sheet of {fromWorkbook}.{' '}
+          <button
+            type="button"
+            className="btn sm"
+            onClick={() => {
+              scenario.apply('Reset levers to defaults', (d) => ({ ...d, inputs: defaultScenarioInputs() }));
+              setFromWorkbook(null);
+            }}
+          >
+            Reset levers to the defaults
+          </button>
+        </p>
       ) : null}
       <div className="rb-layout">
         <section className="card" aria-labelledby="levers-h">
@@ -662,7 +684,7 @@ export default function RebalancingPage(): ReactElement {
           <h2 id="results-h" className="sr-only">
             Results
           </h2>
-          {quick instanceof Error ? <p className="callout danger">{quick.message}</p> : null}
+          {runError ? <p className="callout danger">{runError}</p> : null}
           {!result ? (
             <Skeleton count={6} height={32} />
           ) : (

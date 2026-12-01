@@ -27,6 +27,12 @@ export function loadSynthetic(): Promise<{ data: RebalanceData; inputs: Scenario
   return synthetic;
 }
 
+/** The synthetic fixture's base scenario inputs only (small; the P6 rows stay in the worker). */
+export async function loadSyntheticInputs(): Promise<ScenarioInputs> {
+  const m = await import('../../../../fixtures/rebalance/synthetic-base.inputs.json');
+  return (m as { default: unknown }).default as ScenarioInputs;
+}
+
 /** Runs one scenario synchronously on the main thread (no LP cross-check while dragging). */
 export function runLocal(inputs: ScenarioInputs, data: RebalanceData, lpCheck = true): ScenarioResult {
   return runScenario(inputs, data, { lpCheck });
@@ -37,11 +43,9 @@ export function compareLocal(entries: { name: string; inputs: ScenarioInputs }[]
   return compareScenarios(entries.map((e) => ({ name: e.name, result: runScenario(e.inputs, data, { lpCheck: false }) })));
 }
 
-/** Runs a scenario on the chosen source. */
-export async function runOn(source: RebalanceSource, inputs: ScenarioInputs): Promise<ScenarioResult> {
-  if (source.kind === 'engine') return getEngine().runScenario(inputs, source.datasetId);
-  const { data } = await loadSynthetic();
-  return runLocal(inputs, data);
+/** Runs a scenario on the chosen source, in the worker (m4); `lpCheck` adds the LP cross-check. */
+export async function runOn(source: RebalanceSource, inputs: ScenarioInputs, lpCheck = true): Promise<ScenarioResult> {
+  return getEngine().runScenarioWith(inputs, source.kind === 'engine' ? { datasetId: source.datasetId } : { synthetic: true }, lpCheck);
 }
 
 /** Compares scenarios on the chosen source (names are applied here: the worker API takes inputs only). */
@@ -50,6 +54,6 @@ export async function compareOn(source: RebalanceSource, entries: { name: string
     const c = await getEngine().compareScenarios(entries.map((e) => e.inputs), source.datasetId);
     return { ...c, baseline: entries[0]?.name ?? c.baseline, scenarios: c.scenarios.map((s, i) => ({ ...s, name: entries[i]?.name ?? s.name })) };
   }
-  const { data } = await loadSynthetic();
-  return compareLocal(entries, data);
+  const c = await getEngine().compareSyntheticScenarios(entries.map((e) => e.inputs));
+  return { ...c, baseline: entries[0]?.name ?? c.baseline, scenarios: c.scenarios.map((s, i) => ({ ...s, name: entries[i]?.name ?? s.name })) };
 }

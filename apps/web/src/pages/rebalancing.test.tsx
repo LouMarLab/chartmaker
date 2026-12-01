@@ -65,6 +65,22 @@ describe('rebalancing on uploaded P6 data', () => {
     expect(await screen.findByText(/P6 data date 15-Nov-2026/)).toBeInTheDocument();
     expect(screen.queryByText(/committed synthetic P6 data/)).toBeNull();
   });
+
+  it('starts from the uploaded workbook’s own Inputs sheet, with a reset to the defaults (m3)', async () => {
+    resetApp();
+    // A fresh, unsaved and unedited scenario.
+    useScenario.setState({ saved: null, dirty: false });
+    await loadDemo(['rebalancing-mini.xlsx']);
+    const ds = (await import('../state/sessionStore')).useSession.getState().datasets.find((d) => d.kind === 'rebalancing-workbook')!;
+    const wb = await (await import('../integration/engineClient')).getEngine().workbookScenarioInputs(ds.id);
+    expect(wb).not.toBeNull();
+    renderUi(<RebalancingPage />);
+    expect(await screen.findByTestId('levers-from-workbook')).toHaveTextContent(/Inputs sheet of .*rebalancing-mini\.xlsx/);
+    expect(useScenario.getState().doc.inputs).toEqual(wb);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset levers to the defaults' }));
+    expect(useScenario.getState().doc.inputs).toEqual(defaultScenarioInputs());
+    await waitFor(() => expect(screen.queryByTestId('levers-from-workbook')).toBeNull());
+  });
 });
 
 describe('rebalancing adapter', () => {

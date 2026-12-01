@@ -14,13 +14,14 @@ import type {
   EngineApi,
   FilterState,
   Id,
+  RebalanceData,
   ScenarioComparison,
   ScenarioInputs,
   ScenarioResult,
   ThresholdProfileBody,
 } from '@chartmaker/contracts';
 import { DataEngine } from '@chartmaker/data-engine';
-import { runAllChecks as libraryRunAllChecks } from '@chartmaker/checks';
+import { runAllChecks as libraryRunAllChecks, scenarioFromWorkbookInputs } from '@chartmaker/checks';
 import { compareScenarios, runScenario } from '@chartmaker/rebalance';
 import { roleOf, unitOf, type SourceRole } from './sources';
 import { buildReviewData, type ReviewData } from './reviewData';
@@ -67,7 +68,23 @@ export type WorkerEngine = EngineApi & {
   setActiveSources(selection: Partial<Record<SourceRole, Id>>): Promise<void>;
   /** The live 610–690 Review of the active PvA upload (checks-library review model), or `null` without one. */
   review(profile?: ThresholdProfileBody, scope?: FilterClause[] | FilterState): Promise<ReviewData | null>;
+  /**
+   * Runs a scenario in the worker (m4) on an upload (`datasetId`) or, with `synthetic`, on the committed synthetic
+   * P6 fixture; `lpCheck` adds the LP cross-check (slower, run once the levers settle).
+   */
+  runScenarioWith(inputs: ScenarioInputs, source: { synthetic: true } | { datasetId: Id }, lpCheck: boolean): Promise<ScenarioResult>;
+  /** Compares scenarios on the synthetic fixture in the worker. */
+  compareSyntheticScenarios(inputs: ScenarioInputs[]): Promise<ScenarioComparison>;
+  /** The levers of an uploaded Rebalancing workbook's own `Inputs` sheet, or `null` (m3). */
+  workbookScenarioInputs(datasetId: Id): Promise<ScenarioInputs | null>;
 };
+
+let syntheticData: Promise<RebalanceData> | null = null;
+/** The committed synthetic P6 fixture (no company data), loaded on first use. */
+function synthetic(): Promise<RebalanceData> {
+  syntheticData ??= import('../../../../fixtures/rebalance/synthetic-data.json').then((m) => (m as { default: unknown }).default as RebalanceData);
+  return syntheticData;
+}
 
 /** Builds the engine. */
 export function composeEngine(runAllChecks: RunAllChecks = libraryRunAllChecks, data: DataEngine = new DataEngine()): WorkerEngine {
@@ -115,6 +132,20 @@ export function composeEngine(runAllChecks: RunAllChecks = libraryRunAllChecks, 
       return compareScenarios(inputs.map((i, k) => ({ name: `Scenario ${k + 1}`, result: runScenario(i, d, { lpCheck: false }) })));
     },
     engineInfo: async () => ({ standIn: false, dataEngine: true, checks: true, rebalance: true }),
+    async runScenarioWith(inputs, source, lpCheck) {
+      const d = 'synthetic' in source ? await synthetic() : data.toRebalanceData(rebalanceId(source.datasetId));
+      return runScenario(inputs, d, { lpCheck });
+    },
+    async compareSyntheticScenarios(inputs) {
+      const d = await synthetic();
+      return compareScenarios(inputs.map((i, k) => ({ name: `Scenario ${k + 1}`, result: runScenario(i, d, { lpCheck: false }) })));
+    },
+    async workbookScenarioInputs(datasetId) {
+      const b = data.getBundles().find((x) => x.meta.id === datasetId);
+      const unit = b ? unitOf(b.meta) : null;
+      const withInputs = data.getBundles().find((x) => (x.meta.id === datasetId || (unit !== null && unitOf(x.meta) === unit)) && x.tables.rebalancing_inputs);
+      return withInputs?.tables.rebalancing_inputs ? scenarioFromWorkbookInputs(withInputs.tables.rebalancing_inputs) : null;
+    },
     async setActiveSources(sel) {
       selection = { ...sel };
     },
