@@ -45,7 +45,8 @@ describe('chart findings', () => {
       const n = findingsForChart(useSession.getState().checks!.results.flatMap((r) => r.findings), 'fact_weekly', []).length;
       expect(n).toBeGreaterThan(0);
       renderUi(<ChartFindingsBadge table="fact_weekly" filters={[]} title="Weekly gap" />);
-      const b = screen.getByRole('button', { name: /^Show findings: \d+ check findings? for Weekly gap/ });
+      const b = screen.getByTestId('chart-findings');
+      expect(b).toHaveAccessibleName(/^\d+ findings?\s*for Weekly gap, highest \w+ – show findings$/);
       expect(b).toHaveTextContent(`${n} finding`);
       fireEvent.click(b);
       expect(useRouter.getState().path).toBe('/checks');

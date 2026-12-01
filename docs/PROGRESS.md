@@ -29,6 +29,10 @@
 
 ## In progress (worktree branches)
 - Phase 4: full e2e flow (synthetic + real), no-egress + CSP + audit, visual regression, perf benchmarks, CI, TESTING.md.
+- Review fixes (docs/review/INDEPENDENT_REVIEW.md): tooltips + Show source (B1), zoom/pan/legend/brush that change the
+  view and an overlay layer (M1, M2), Measure filter (M3), team-default profile at start-up (M4), exports from tiles and
+  dashboards + options dialog (M5), ZIP limits + upload watchdog (M9), row-limit notice + LTTB (M10), all minors and
+  nits; element picker for the whole chart (band colours) and non-modal menus (e2e findings).
 
 ## Next
 - Independent review subagent (reads code without notes, checks against SPEC) → fixes.

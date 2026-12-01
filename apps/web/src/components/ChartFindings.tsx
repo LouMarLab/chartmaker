@@ -67,7 +67,6 @@ export function ChartFindingsBadge({ table, filters, title }: { table: Canonical
       type="button"
       className={`badge ${sev} chart-findings`}
       data-testid="chart-findings"
-      aria-label={`Show findings: ${list.length} check finding${list.length === 1 ? '' : 's'} for ${title} (highest ${sev})`}
       title="Show the check findings for this chart"
       onClick={(e) => {
         e.stopPropagation();
@@ -75,6 +74,10 @@ export function ChartFindingsBadge({ table, filters, title }: { table: Canonical
       }}
     >
       {list.length} finding{list.length === 1 ? '' : 's'}
+      <span className="sr-only">
+        {' '}
+        for {title}, highest {sev} – show findings
+      </span>
     </button>
   );
 }
