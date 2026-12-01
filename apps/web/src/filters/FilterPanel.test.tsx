@@ -131,5 +131,16 @@ describe('filter helpers', () => {
     );
     expect(tree[0]).toMatchObject({ label: 'Dept 6100', count: 7, flagged: 'high' });
     expect(tree[0]!.children![0]!.children!.map((n) => n.label)).toEqual(['612 – A', '614 – B']);
+    // Teams are leaves until the data carries sub-teams.
+    expect(tree[0]!.children![0]!.children![0]!.children).toBeUndefined();
+  });
+
+  it('adds a sub-team level under a team when the data has sub-teams (m1)', () => {
+    const tree = buildOrgTree([{ code: '612', name: 'A', family: '61', department: '6100' }], new Map([['612', 5]]), {}, new Map([['612', [{ value: 'Night shift', count: 2 }, { value: 'Day shift', count: 3 }]]]));
+    const team = tree[0]!.children![0]!.children![0]!;
+    expect(team.children!.map((n) => [n.label, n.count, n.path])).toEqual([
+      ['Day shift', 3, ['6100', '61', '612', 'Day shift']],
+      ['Night shift', 2, ['6100', '61', '612', 'Night shift']],
+    ]);
   });
 });
