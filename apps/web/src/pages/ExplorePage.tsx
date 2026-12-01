@@ -309,6 +309,35 @@ function ChartOptions({ spec, fields }: { spec: BuilderSpec; fields: FieldDef[] 
           <option value="year">Year</option>
         </select>
       </div>
+      <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend className="small" style={{ fontWeight: 600 }}>
+          Tooltip fields
+        </legend>
+        <p className="xs muted" style={{ margin: '0 0 4px' }}>
+          Extra measures listed when hovering a mark (Show source is always offered when the rows carry cells).
+        </p>
+        {measures.map((m) => {
+          const on = spec.tooltipFields?.includes(m.name) ?? false;
+          return (
+            <label key={m.name} className="check small">
+              <input
+                type="checkbox"
+                aria-label={`Tooltip field ${m.label}`}
+                checked={on}
+                onChange={() =>
+                  apply(on ? `Remove ${m.label} from tooltip` : `Add ${m.label} to tooltip`, (s) => {
+                    const list = (s.tooltipFields ?? []).filter((f) => f !== m.name);
+                    const next: BuilderSpec = { ...s, tooltipFields: on ? list : [...list, m.name] };
+                    if (!next.tooltipFields?.length) delete next.tooltipFields;
+                    return next;
+                  })
+                }
+              />{' '}
+              {m.label}
+            </label>
+          );
+        })}
+      </fieldset>
     </div>
   );
 }

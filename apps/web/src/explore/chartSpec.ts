@@ -56,6 +56,7 @@ export function overridesFor(b: BuilderSpec, next: ChartSpec): Record<string, un
   if (d) {
     delete d.name;
     delete d.id;
+    delete d.app;
   }
   return d && Object.keys(d).length ? d : undefined;
 }
@@ -123,23 +124,35 @@ export function toChartSpec(b: BuilderSpec, id = 'explore'): ChartSpec {
       },
       legend: { position: 'top' },
       axes: { y: { numberFormat: b.window.kind === 'shareOfTotal' ? '0%' : '#,##0' } },
-      interaction: { tooltip: { shared: true, showSource: true }, crosshair: 'x', legendToggle: true, keyboard: true, crossFilter: { enabled: true } },
+      interaction: { tooltip: { shared: true, showSource: true, ...(b.tooltipFields?.length ? { fields: [...b.tooltipFields] } : {}) }, crosshair: 'x', legendToggle: true, keyboard: true, crossFilter: { enabled: true } },
     };
     if (transforms.length) spec.transforms = transforms;
     if (b.chartType === 'stackedColumn') spec.variant = 'stacked';
-    if (b.chartType === 'combo' && y.length > 1) spec.series = [{ key: y[y.length - 1]!, type: 'line' }];
+    // Column + line: the line (a rate, capacity …) gets its own secondary axis so it is not flattened (m15).
+    if (b.chartType === 'combo' && y.length > 1) spec.series = [{ key: y[y.length - 1]!, type: 'line', yAxis: 'secondary' }];
   }
   if (b.timeBin && b.timeBin !== 'week') spec.axes = { ...(spec.axes ?? {}), x: { ...(spec.axes?.x ?? {}), type: 'category', baseUnit: b.timeBin } };
   if (Object.keys(b.style).length) spec.style = b.style;
-  // App-level metadata the engine ignores: the builder's chart type and source table (for reloading).
-  spec.name = `${b.chartType}|${b.table}`;
+  if (b.chartType === 'shadedGap' && b.tooltipFields?.length) spec.interaction = { ...(spec.interaction ?? {}), tooltip: { ...(spec.interaction?.tooltip ?? {}), fields: [...b.tooltipFields] } };
+  // App-level metadata the engine ignores: the builder's chart type and source table (for reloading, n3).
+  spec.app = { builderType: b.chartType, table: b.table };
   return b.overrides ? deepMerge(spec, b.overrides) : spec;
+}
+
+/**
+ * The builder's chart type and table of a stored spec: `spec.app`, or the legacy `name = "<type>|<table>"` tag of
+ * specs saved before the `app` field existed.
+ */
+export function builderTags(spec: ChartSpec): { type?: string; table?: string } {
+  if (spec.app?.builderType || spec.app?.table) return { ...(spec.app.builderType ? { type: spec.app.builderType } : {}), ...(spec.app.table ? { table: spec.app.table } : {}) };
+  const [type, table] = (spec.name ?? '').split('|');
+  return { ...(type && table !== undefined ? { type } : {}), ...(table ? { table } : {}) };
 }
 
 /** Recovers the builder spec from a stored chart spec. */
 export function fromChartSpec(spec: ChartSpec, table?: CanonicalTableName): BuilderSpec | null {
   if (!spec || typeof spec !== 'object' || !spec.encodings) return null;
-  const [typeTag, tableTag] = (spec.name ?? '').split('|');
+  const { type: typeTag, table: tableTag } = builderTags(spec);
   const base = emptySpec((tableTag as CanonicalTableName | undefined) ?? table ?? 'fact_weekly');
   const e = spec.encodings;
   const ys = e.y === undefined ? [] : Array.isArray(e.y) ? e.y : [e.y];
@@ -174,6 +187,8 @@ export function fromChartSpec(spec: ChartSpec, table?: CanonicalTableName): Buil
     window,
     style: (spec.style ?? {}) as ChartStyleSpec,
   };
+  const tf = spec.interaction?.tooltip?.fields;
+  if (tf?.length) out.tooltipFields = [...tf];
   const bu = spec.axes?.x?.baseUnit;
   if (spec.axes?.x?.type === 'category' && (bu === 'month' || bu === 'quarter' || bu === 'year')) out.timeBin = bu;
   const overrides = overridesFor(out, spec);

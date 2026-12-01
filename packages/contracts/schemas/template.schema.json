@@ -177,6 +177,10 @@
         "specVersion": { "type": "number", "const": 1 },
         "id": { "type": "string" },
         "name": { "type": "string" },
+        "app": {
+          "$ref": "#/definitions/ChartAppMeta",
+          "description": "Host-application metadata (ignored by the engine)."
+        },
         "title": { "anyOf": [{ "$ref": "#/definitions/TitleSpec" }, { "type": "string" }] },
         "subtitle": { "anyOf": [{ "$ref": "#/definitions/TitleSpec" }, { "type": "string" }] },
         "type": { "$ref": "#/definitions/ChartTypeId" },
@@ -231,6 +235,18 @@
       "required": ["specVersion", "id", "type", "encodings"],
       "additionalProperties": false,
       "description": "The chart definition."
+    },
+    "ChartAppMeta": {
+      "type": "object",
+      "properties": {
+        "builderType": {
+          "type": "string",
+          "description": "The app's chart-builder type id (may differ from `type`, e.g. `stackedColumn`, `combo`)."
+        },
+        "table": { "type": "string", "description": "Canonical table the builder queried." }
+      },
+      "additionalProperties": false,
+      "description": "Host-application metadata stored with a spec; the engine ignores it."
     },
     "TitleSpec": {
       "type": "object",

@@ -719,11 +719,21 @@ export interface AccessibilitySpec {
   description?: string;
 }
 
+/** Host-application metadata stored with a spec; the engine ignores it. */
+export interface ChartAppMeta {
+  /** The app's chart-builder type id (may differ from `type`, e.g. `stackedColumn`, `combo`). */
+  builderType?: string;
+  /** Canonical table the builder queried. */
+  table?: string;
+}
+
 /** The chart definition. */
 export interface ChartSpec {
   specVersion: typeof CHART_SPEC_VERSION;
   id: string;
   name?: string;
+  /** Host-application metadata (ignored by the engine). */
+  app?: ChartAppMeta;
   title?: TitleSpec | string;
   subtitle?: TitleSpec | string;
   type: ChartTypeId;

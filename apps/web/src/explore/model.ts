@@ -106,6 +106,8 @@ export interface BuilderSpec {
   timeBin?: TimeBin;
   /** Preset it came from. */
   presetId?: string;
+  /** Extra measures listed in the tooltip (queried at the chart's grain). */
+  tooltipFields?: string[];
   /** Chart style (palette, chart/plot area defaults). */
   style: ChartStyleSpec;
   /**
@@ -174,7 +176,7 @@ export function toQuerySpec(spec: BuilderSpec, fields: readonly FieldDef[], data
     if (spec.timeBin && byName.get(f)?.type === 'week') g.timeBin = spec.timeBin;
     return g;
   });
-  const measureFields = [...spec.wells.y, ...spec.wells.size, ...spec.wells.x, ...spec.wells.color].filter(
+  const measureFields = [...spec.wells.y, ...spec.wells.size, ...spec.wells.x, ...spec.wells.color, ...(spec.tooltipFields ?? [])].filter(
     (f, i, a) => a.indexOf(f) === i && byName.get(f)?.role === 'measure',
   );
   if (spec.window.kind === 'ratio') {
