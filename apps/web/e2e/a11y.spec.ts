@@ -24,6 +24,7 @@ import {
   waitForParseReport,
 } from './support/app';
 import { SYNTHETIC } from './support/paths';
+import { BACKEND_URL, WITH_BACKEND } from './support/servers';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -157,6 +158,58 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(failures.filter((f) => !tolerated.includes(f))).toEqual([]);
   });
 }
+
+test.describe('remap dialog', () => {
+  test.skip(!WITH_BACKEND, 'Creates the renamed-field template through the backend API.');
+  test.use({ baseURL: BACKEND_URL });
+
+  test('axe on the remap dialog (a template whose field the data lacks)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/#/');
+    await uploadFiles(page, [SYNTHETIC.pva]);
+    await waitForParseReport(page);
+    await closeParseReport(page);
+    // Save a template from the app, then store a copy whose "actual" field is renamed (like an older template).
+    await gotoPage(page, 'Explore');
+    await expect(chartSvg(page)).toBeVisible();
+    const name = `remap source ${Date.now().toString(36)}`;
+    await page
+      .getByRole('toolbar', { name: 'Chart actions' })
+      .getByRole('button', { name: 'Save as template' })
+      .click();
+    const dlg = page.getByRole('dialog', { name: 'Save as template' });
+    await dlg.getByRole('textbox', { name: 'Name' }).fill(name);
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await expect(dlg).toHaveCount(0);
+    const list = (await (
+      await page.request.get(
+        `/api/definitions?type=template&q=${encodeURIComponent(name)}&includeBody=true`,
+      )
+    ).json()) as { items: { name: string; body: unknown }[] };
+    const src = list.items.find((i) => i.name === name)!;
+    const renamed = JSON.parse(
+      JSON.stringify(src.body).replace(/"actual"/g, '"worked_hours_v1"'),
+    ) as unknown;
+    const created = await page.request.post('/api/definitions', {
+      data: { type: 'template', name: `${name} (renamed field)`, body: renamed },
+    });
+    expect(created.status()).toBe(201);
+
+    await page.goto('/#/templates');
+    await page.getByRole('button', { name: `Apply ${name} (renamed field)` }).click();
+    const remap = page.getByRole('dialog', { name: /^Map fields for/ });
+    await expect(remap).toBeVisible();
+    await expect(remap).toContainText('worked_hours_v1');
+    await settle(page);
+    const failures: string[] = [];
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      await settle(page);
+      failures.push(...(await serious(page, `remap dialog (${scheme})`)));
+    }
+    expect(failures).toEqual([]);
+  });
+});
 
 /** What has keyboard focus: role, accessible-ish name, whether `:focus-visible` applies and a ring is drawn. */
 async function focused(

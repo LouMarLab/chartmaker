@@ -71,12 +71,22 @@ for (const theme of ['light', 'dark'] as const) {
         const card = builtInCards(page).filter({
           has: page.getByRole('heading', { name, exact: true }),
         });
-        const action = card.getByRole('button', { name: /open|apply|use|preview/i }).first();
+        // Prefer "Apply" (opens the template); older builds only had "Open preview".
+        const apply = card.getByRole('button', { name: /^apply\b/i });
+        const action = (await apply.count())
+          ? apply.first()
+          : card.getByRole('button', { name: /open|use/i }).first();
         if ((await action.count()) === 0) {
           test.info().annotations.push({ type: 'no open action', description: name });
           continue;
         }
         await action.click();
+        // Fields missing in the synthetic demo → the remap dialog; accept its suggestions.
+        const remap = page.getByRole('dialog', { name: /^Map fields for/ });
+        if (await remap.isVisible({ timeout: 1_000 }).catch(() => false)) {
+          test.info().annotations.push({ type: 'remapped', description: name });
+          await remap.getByRole('button', { name: /apply/i }).last().click();
+        }
         await expect(page.getByRole('heading', { level: 1, name: 'Templates' })).toHaveCount(0);
         const charts = await settledCharts(page);
         const n = Math.min(await charts.count(), 8);
