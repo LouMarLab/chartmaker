@@ -2,7 +2,8 @@
 
 This file maps every requirement in `docs/SPEC.md` (§1–§14) to the code that implements it and the test, screenshot
 baseline, benchmark or golden file that proves it, and states every gap plainly (SPEC §13.12). Each row was checked
-against the code and the tests on `main` on 2026-12-01; the builders' notes (PROGRESS, CHART_CATALOGUE, TEMPLATES,
+against the code and the tests on `main` on 2026-12-01 (rows changed by the final gap-closing stream were re-verified
+on its branch the same day); the builders' notes (PROGRESS, CHART_CATALOGUE, TEMPLATES,
 TESTING, the export README, the independent review) were cross-checked rather than copied.
 
 **Status:** ✅ met · 🟡 partial · ❌ not met · ⛔ out of scope by the spec.
@@ -20,23 +21,23 @@ each has a synthetic twin under `fixtures/` that always runs. Visual baselines a
 | Section | Rows | ✅ met | 🟡 partial | ❌ not met | ⛔ out of scope |
 |---|---|---|---|---|---|
 | §1 Who this is for and why | 7 | 7 | 0 | 0 | 0 |
-| §2 Non-negotiable decisions | 36 | 34 | 2 | 0 | 0 |
+| §2 Non-negotiable decisions | 36 | 35 | 1 | 0 | 0 |
 | §3 Sample data | 5 | 5 | 0 | 0 | 0 |
 | §4 Data dictionary | 37 | 36 | 1 | 0 | 0 |
 | §5 Architecture | 17 | 17 | 0 | 0 | 0 |
 | §6 Canonical data model | 9 | 8 | 1 | 0 | 0 |
-| §7 The chart engine | 93 | 86 | 6 | 0 | 1 |
-| §8 Checks and the rule-based reasoning engine | 87 | 85 | 2 | 0 | 0 |
-| §9 Rebalancing model | 35 | 34 | 1 | 0 | 0 |
+| §7 The chart engine | 93 | 91 | 1 | 0 | 1 |
+| §8 Checks and the rule-based reasoning engine | 87 | 87 | 0 | 0 | 0 |
+| §9 Rebalancing model | 35 | 35 | 0 | 0 | 0 |
 | §10 Application UX | 57 | 55 | 2 | 0 | 0 |
 | §11 Backend and auth hook | 21 | 21 | 0 | 0 | 0 |
 | §12 Exports | 15 | 15 | 0 | 0 | 0 |
 | §13 Quality bar and verification | 28 | 27 | 1 | 0 | 0 |
 | §14 How to work | 12 | 12 | 0 | 0 | 0 |
-| **Total** | **459** | **442** | **16** | **0** | **1** |
+| **Total** | **459** | **451** | **7** | **0** | **1** |
 
-442 of 459 requirement rows are met (43 of them cite a documented decision, most of them a deviation where the data
-contradicts the spec text), 16 are partial, none is unmet, and 1 is out of scope by the spec (map charts). Every partial row is listed
+451 of 459 requirement rows are met (44 of them cite a documented decision, most of them a deviation where the data
+contradicts the spec text), 7 are partial, none is unmet, and 1 is out of scope by the spec (map charts). Every partial row is listed
 with its reason and a next step under "Gaps and limitations" at the end.
 
 ## Measured results (main, 2026-12-01)
@@ -44,10 +45,10 @@ with its reason and a next step under "Gaps and limitations" at the end.
 | Suite | Result |
 |---|---|
 | `pnpm typecheck`, `pnpm lint` | green (TypeScript 6.0.3 strict, ESLint incl. chart-library and AI import bans) |
-| Vitest (`pnpm test`, real data via `CHARTMAKER_SAMPLE_DATA`) | 92 files, 1,187 passed, 1 skipped (`packages/export/test/visual-dump.test.ts`, env-gated dump, not a check) |
-| Coverage (`pnpm test:coverage`) | 97.83 % lines over data-engine, checks, rebalance, chart-engine (threshold 90 %, `vitest.config.ts`) |
+| Vitest (`pnpm test`, real data via `CHARTMAKER_SAMPLE_DATA`) | 101 files, 1,285 passed, 1 skipped (`packages/export/test/visual-dump.test.ts`, env-gated dump, not a check) |
+| Coverage (`pnpm test:coverage`) | 97.85 % lines over data-engine, checks, rebalance, chart-engine (threshold 90 %, `vitest.config.ts`) |
 | Playwright e2e (`pnpm e2e`, real data enabled) | 14 passed (flow ×2 synthetic/real, security ×2, smoke ×6, a11y ×4) |
-| Visual regression (`pnpm e2e:visual`) | 9 passed, 464 baselines (synthetic data, light/dark, two sizes) |
+| Visual regression (`pnpm e2e:visual`) | 9 passed, 468 baselines (synthetic data, light/dark, two sizes) |
 | Stability | functional, visual and perf suites run 3× by the test stream without failures |
 | `pnpm perf` | see R-5.13 … R-5.17 |
 | `cd server && dotnet test` | 129 passed |
@@ -100,10 +101,10 @@ with its reason and a next step under "Gaps and limitations" at the end.
 | R-2.6.1 | Guided chart gallery that knows which fields fit | ✅ | `apps/web/src/explore/model.ts` (recommendations), `pages/ExplorePage.tsx` | `apps/web/src/explore/model.test.ts › "puts the shaded-gap preset first for Planned vs Actual data"` | |
 | R-2.6.2 | Always-visible, powerful filter panel | ✅ | `apps/web/src/filters/FilterPanel.tsx`, `App.tsx` (left panel, collapsible) | `apps/web/src/filters/FilterPanel.test.tsx` | see R-10.3.x |
 | R-2.7.1 | Everything already in the workbooks (charts K1–K4, Rebalancing chart1–5) | ✅ | `packages/chart-engine/src/families/presets.ts` (16 presets) | `packages/chart-engine/test/families.test.ts › "K1 matches the workbook pattern…"`, `"K4 gap helpers reproduce the workbook helper rows"`; snapshots `test/__snapshots__/presets/` | manual Excel plot-layout fractions not reproduced (automatic layout) |
-| R-2.7.2 | Full capability of Excel charts, and more | 🟡 | see R-7.2.x, R-7.3.x | `docs/CHART_CATALOGUE.md` §3 totals | 326 of 388 research-D items done; 17 partial, 26 not done (mostly true 3-D, picture fills, text effects) – R-7.2.18 |
+| R-2.7.2 | Full capability of Excel charts, and more | 🟡 | see R-7.2.x, R-7.3.x | `docs/CHART_CATALOGUE.md` §3 totals | 333 of 388 research-D items done; 13 partial, 24 not done (mostly true 3-D, picture fills, text effects) – R-7.2.18 |
 | R-2.7.3 | Custom chart engine from scratch, SVG and Canvas | ✅ | `packages/chart-engine/src/render/svg.ts`, `render/canvas.ts` (ADR-0005) | `packages/chart-engine/test/render.test.ts` | |
 | R-2.7.4 | No charting library; only d3-scale/shape/array/format/time/interpolate/color | ✅ | `packages/chart-engine/package.json`; `eslint.config.js` `no-restricted-imports` | `pnpm lint`; independent review lockfile scan | canvg/html2canvas arrive transitively with jsPDF (rasterisers, not chart libraries) |
-| R-2.7.5 | Sleek design and complete customization of every element | 🟡 | `packages/inspector/` | see R-7.5.x | title/axis-title fill and border are editable but not drawn (R-7.5.3) |
+| R-2.7.5 | Sleek design and complete customization of every element | ✅ | `packages/inspector/`, `packages/chart-engine/src/compile/title-box.ts` | see R-7.5.x; `packages/chart-engine/test/title-box.test.ts` | every element's fill and border is drawn, chart and axis title boxes included (R-7.5.3) |
 | R-2.8.1 | No AI/LLM/ML or external inference anywhere | ✅ | `eslint.config.js` bans openai, @anthropic-ai, langchain, @tensorflow, onnxruntime… | `pnpm lint`; review "no AI/LLM/ML code" | |
 | R-2.8.2 | Every finding explainable by a named rule and its thresholds | ✅ | `packages/checks/src/define.ts` (logic, thresholds, severity rules per check), `insights/index.ts` | `packages/checks/test/engine.test.ts › "definitions are complete…"` | |
 | R-2.9.1 | Checks run automatically on every upload | ✅ | `apps/web/src/state/sessionStore.ts`, `worker/composeEngine.ts` | `upload.test.tsx`; `composeEngine.test.ts › "runs the check library and feeds badges back to the facets"` | |
@@ -205,9 +206,9 @@ with its reason and a next step under "Gaps and limitations" at the end.
 | R-5.10 | TypeScript strict, no unjustified `any`, ESLint + Prettier, zero type errors | ✅ | `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`), `eslint.config.js`, `.prettierrc.json` | `pnpm typecheck`, `pnpm lint` | review found zero `any`/eslint-disable in source |
 | R-5.11 | Allowed libraries only (SheetJS CE or ExcelJS; jsPDF + svg2pdf; PptxGenJS; d3 modules) | ✅ (A-1) | own XLSX reader for reading, ExcelJS for writing, jspdf 4.2.1 + svg2pdf.js 2.9.0, pptxgenjs 4.0.1 | ADR-0002 | SheetJS not used (see Environment notes) |
 | R-5.12 | Every runtime asset bundled and self-hosted; works with no internet | ✅ | `@fontsource-variable/inter` in `apps/web/src/main.tsx`; `packages/export/assets/fonts/` | `security.spec.ts` ("nothing leaves the origin"); `packages/export/test/fonts-bundle.test.ts` | ExcelJS's browser build carries node polyfills (bundled, not fetched; review n6) |
-| R-5.13 | Parse the full PvA workbook and the 18k-row P6 data in < 3 s | ✅ | `packages/data-engine/src/io/xlsx/`, `read-upload.ts` | `pnpm perf`: Node, three real workbooks 2,107 ms; browser PvA + P6 Queries to parse report 2,117 ms; synthetic 203,840 weekly rows 762 ms; `p6.golden.test.ts › "parses all three workbooks within the 3 s budget"` (strict under `pnpm bench`) | the full 101-check run after the real upload takes another 3,463 ms; it is not part of the parse budget and runs chunked and cancellable in the worker (`engine.test.ts › "runs in chunks…"`, `"a cancelled run stops…"`) |
-| R-5.14 | Filter change re-aggregates and redraws visible charts in < 150 ms for 200k rows | ✅ | `packages/data-engine/src/query/execute.ts`, `query/facets.ts`, `apps/web/src/explore/useChartQuery.ts` | `pnpm perf` (`tests/perf/filter.perf.spec.ts`): worker queries + facets 53.7 ms (p95 81.3) + compile/draw 22.5 ms (p95 35.5); Node query 200k rows 13.3 ms, facets 37.2 ms (`packages/data-engine/test/bench.test.ts`) | |
-| R-5.15 | 50k-point line pans and zooms smoothly (Canvas, LTTB) | ✅ | `packages/chart-engine/src/render/canvas.ts`, `transforms/core.ts` (LTTB), `packages/data-engine/src/query/lttb.ts` | `tests/perf/zoom.perf.spec.ts`: 15.4 ms work per event (p95 28.9), frame interval 16.7 ms | |
+| R-5.13 | Parse the full PvA workbook and the 18k-row P6 data in < 3 s | ✅ | `packages/data-engine/src/io/xlsx/`, `read-upload.ts` | `pnpm perf`: Node, three real workbooks 2,210 ms; browser PvA + P6 Queries to parse report 1,920 ms; synthetic 203,840 weekly rows 801 ms; `p6.golden.test.ts › "parses all three workbooks within the 3 s budget"` (strict under `pnpm bench`) | the full 101-check run after the real upload takes another 3.1–3.5 s; it is not part of the parse budget and runs chunked and cancellable in the worker (`engine.test.ts › "runs in chunks…"`, `"a cancelled run stops…"`); the reader now also inventories the workbook's 237 charts (PVA-33) within the budget |
+| R-5.14 | Filter change re-aggregates and redraws visible charts in < 150 ms for 200k rows | ✅ | `packages/data-engine/src/query/execute.ts`, `query/facets.ts`, `apps/web/src/explore/useChartQuery.ts` | `pnpm perf` (`tests/perf/filter.perf.spec.ts`): harness worker queries + facets 53.3 ms (p95 80.4) + compile/draw 21.5 ms (p95 36); in the app (203,840 rows, incl. the 60 ms debounce) 110–113 ms median (p95 126–148) across runs; Node query 200k rows 12.8 ms, facets 37.2 ms (`packages/data-engine/test/bench.test.ts`) | the budget is on the median; the app's p95 is close to it on this container (it was 132–150 with the data-table view switched off as well, so mostly machine noise) |
+| R-5.15 | 50k-point line pans and zooms smoothly (Canvas, LTTB) | ✅ | `packages/chart-engine/src/render/canvas.ts`, `transforms/core.ts` (LTTB), `packages/data-engine/src/query/lttb.ts` | `tests/perf/zoom.perf.spec.ts`: 15.7 ms work per event (p95 30.6), frame interval 16.7 ms | |
 | R-5.16 | UI thread kept free: parsing and querying in the worker | ✅ | `apps/web/src/worker/engine.worker.ts`; overlay-only redraw on pointer moves | `packages/chart-engine/test/theme-dom.test.ts › "redraws only the overlay layer, at most once per frame, on pointer moves (M2)"` | exceptions: PDF export of charts (main thread by design of svg2pdf) |
 | R-5.17 | Architecture changes recorded as ADRs | ✅ | `docs/adr/0001…0005` | – | |
 
@@ -264,7 +265,7 @@ app-level baselines for every registry type: `apps/web/e2e/visual/charts.visual.
 | R-7.2.15 | Waterfall (set as total, connector lines) and funnel | ✅ | `families/waterfall-funnel.ts` | `"running totals with set-as-total points (AL-34)"`, `"draws connectors and Increase/Decrease/Total legend entries"`, `"funnel widths are proportional…"` | |
 | R-7.2.16 | Treemap and sunburst | ✅ | `families/hierarchy.ts` | `"property: squarified tiles conserve area…"`, `"sunburst partition spans are proportional within each parent"` | |
 | R-7.2.17 | Combo: any mix per series, secondary X and Y axes | ✅ | `compile.ts` (per-series type, `x2`/`y2`), `compile/axes.ts` | snapshot `combo-secondary-x`; `charts.test.ts`; builder combo puts the line on `y2` (`explore/model.test.ts › "maps stacked, combo and time grain"`) | |
-| R-7.2.18 | Full Excel parity (research D checklist, `docs/CHART_CATALOGUE.md` §3) | 🟡 | whole engine | catalogue totals: 326 done, 17 partial, 26 not done, 10 app, 9 n/a or out of scope (388) | not done: true 3-D types (CT-07/08/19/25), picture/texture fills (CO-06, FO-08), compound lines (FO-23), inner/perspective shadow presets (FO-41/42), text decorations/effects/direction (FO-63…69, FO-75), preset gradients (FO-03), title from field (EL-03), per-legend-entry fonts (EL-14), category-axis crossing and tick-mark interval (EL-22/25), legend key in labels (EL-67), series plot order (EL-96). Details in "Gaps" |
+| R-7.2.18 | Full Excel parity (research D checklist, `docs/CHART_CATALOGUE.md` §3) | 🟡 | whole engine | catalogue totals: 333 done, 13 partial, 24 not done, 9 app, 9 n/a or out of scope (388) | not done: true 3-D types (CT-07/08/19/25), picture/texture fills (CO-06, FO-08), compound lines (FO-23), inner/perspective shadow presets (FO-41/42), text decorations/effects/direction (FO-63…69, FO-75), preset gradients (FO-03), title from field (EL-03), per-legend-entry fonts (EL-14), legend key in labels (EL-67), series plot order (EL-96). Closed by the final stream: EL-22/25/39 (axis crossing, tick-mark interval, label position), AL-50 (number formats), EL-102/103 and CU-24 (Chart Styles, colour sets). Details in "Gaps" |
 | R-7.2.19 | Map charts | ⛔ | – | `docs/CHART_CATALOGUE.md` §4 | out of scope per SPEC §7.2 |
 
 ### §7.3 Chart elements and options
@@ -275,9 +276,9 @@ app-level baselines for every registry type: `apps/web/e2e/visual/charts.visual.
 | R-7.3.2 | Legends: any position, inside/outside, per-entry hide, order | ✅ | `compile/legend.ts` | `charts.test.ts › "every legend position and the custom legend"`; `layout.test.ts › "arranges entries by order / hidden / labels / reverse"`, `"stacks side legends and places inside / custom legends over the plot"` | per-entry fonts not done (EL-14) |
 | R-7.3.3 | Axis types: linear, log with base, date (day/week/month/quarter), category | ✅ | `packages/chart-engine/src/scales/axis-scale.ts` | `scales.test.ts › "builds log scales…"`, `"builds ISO-week date scales with Monday ticks and W labels"`, `"supports month, quarter, day and year units…"` | |
 | R-7.3.4 | Reverse order; min/max/major/minor units | ✅ | `axis-scale.ts`, `scales/nice.ts` | `charts.test.ts › "axis options: log, reverse, crossesAt, fixed bounds, label rotation, hidden axes"`; `scales.test.ts › "Excel-like nice bounds"` | |
-| R-7.3.5 | Crosses at | 🟡 | `axis-scale.ts` | `scales.test.ts › "places the crossing (baseline)"` | value-axis "crosses at value / maximum" done; category-axis "crosses at category n" and "interval between tick marks" not done (EL-22, EL-25); label position High/Low not drawn (EL-39) |
+| R-7.3.5 | Crosses at | ✅ | `packages/chart-engine/src/scales/axis-scale.ts` (category crossing, `tickMarkInterval`), `compile/compile.ts` (`sideOf`, value-axis line), `compile/axes.ts` (`followLine`) | `scales.test.ts › "places the crossing (baseline)"`; `excel-parity.test.ts › "moves the value axis to category n (between tick marks: the left edge of category n)"`, `"draws a major tick mark and gridline every n categories"`, `"puts the labels High (top / right) or Low (bottom / left) whatever the crossing"`; snapshot `axis-crossing-interval-high.svg`; `inspector.test.tsx › "edits the tick-mark interval of a category axis"` | value axis crosses at a value / min / max; category axis at category n or the maximum category (EL-22); interval between tick marks (EL-25); label position next to axis / high / low / none (EL-39) |
 | R-7.3.6 | Display units with label | ✅ | `axis-scale.ts` | `scales.test.ts › "maps linear values with display units and reverse"` | |
-| R-7.3.7 | Number formats | 🟡 | `packages/chart-engine/src/format/number-format.ts` | `format.test.ts › "Excel number formats"` (`it.each` codes) | fractions, text `@` sections and `[>=n]` conditions missing (AL-50); "linked to source" only for table columns (EL-40) |
+| R-7.3.7 | Number formats | ✅ | `packages/chart-engine/src/format/number-format.ts` | `format.test.ts › "Excel number formats"`; `excel-parity.test.ts › "number formats: fractions, text sections, conditions (AL-50)"` (table-driven) | sections, scaling, percent, scientific, dates, fractions (`# ?/?`, `# ??/??`, fixed denominators), text sections `@` (also applied to table text cells) and `[>=n]` conditions; axis formats are not "linked to source" (EL-40, see Limitations) |
 | R-7.3.8 | Label rotation and interval | ✅ | `layout/tick-labels.ts` | `layout.test.ts › "rotates −45° then −90° then skips labels"`, `"honours stagger, hide, none, fixed rotation and interval"` | |
 | R-7.3.9 | Tick marks (none/inside/outside/cross) | ✅ | `compile/axes.ts` | `charts.test.ts › "axis options…"` | |
 | R-7.3.10 | Gridlines major/minor on both axes | ✅ | `compile/axes.ts` | snapshots; CHART_CATALOGUE EL-50…54 | |
@@ -292,7 +293,7 @@ app-level baselines for every registry type: `apps/web/e2e/visual/charts.visual.
 | R-7.3.19 | Switch row/column | ✅ | `bind.ts` | `data.test.ts › "switches rows and columns"` | |
 | R-7.3.20 | "Select data" with series and category ranges | ✅ | field wells `apps/web/src/explore/builderStore.ts`; `encodings` | `explore.test.tsx › "accepts a field dropped on a well"` | |
 | R-7.3.21 | Sort and chart filters | ✅ | `bind.ts` | `data.test.ts › "sorts and filters categories, hides series"` | top-N "others" in the query layer (`query.test.ts › "keeps the top N groups, with an Other bucket on request"`), not in the engine (BX-94) |
-| R-7.3.22 | Chart styles and colour palettes | 🟡 | `packages/chart-engine/src/theme/themes.ts`, `packages/inspector/src/palette.tsx` | `theme-dom.test.ts › "ships colour-blind-safe palettes…"` | named palettes (calm, Okabe–Ito, Office 2013–2022, Office 2023+) and a palette editor; Excel's Chart Styles gallery and Colorful/Monochromatic palette sets not shipped (EL-102/103, CU-24) |
+| R-7.3.22 | Chart styles and colour palettes | ✅ | `packages/chart-engine/src/theme/themes.ts`, `theme/chart-styles.ts`, `packages/inspector/src/palette.tsx` (`ChartStyleGallery`, grouped palette picker) | `theme-dom.test.ts › "ships colour-blind-safe palettes…"`; `excel-parity.test.ts › "every Chart Style validates, compiles and replaces (not stacks) the previous one"`, `"ships Colorful 1–4 and Monochromatic 1–13 with eight colours each"`, snapshots `chart-style-6.svg`, `chart-style-8.svg`; `inspector.test.tsx › "shows the gallery for the whole chart and applies a style in one undoable step"` | ten named Chart Styles (areas, outlines, gridlines, axis lines, data labels, legend, colour set) applied from the inspector; palettes calm, Okabe–Ito, Office 2013–2022 / 2023+, Colorful 1–4, Monochromatic 1–13 and a palette editor |
 | R-7.3.23 | Plot-area and chart-area fill and border | ✅ | `compile.ts` | `inspector.test.tsx › "every element renders an inspector"` | manual plot-area inner layout not done (EL-106) |
 | R-7.3.24 | Chart templates | ✅ | template definitions, `apps/web/src/pages/TemplatesPage.tsx` | flow e2e step 5–6 | |
 
@@ -327,7 +328,7 @@ app-level baselines for every registry type: `apps/web/e2e/visual/charts.visual.
 |---|---|---|---|---|---|
 | R-7.5.1 | Inspector panel for every element | ✅ | `packages/inspector/src/schema.ts`, `Inspector.tsx`; mounted in `apps/web/src/shell/Inspector.tsx` | `packages/inspector/src/core.test.ts › "every element type has an inspector with at least one property (CU-01)"`; `explore.test.tsx › "mounts the element inspector: clicking a mark selects it…"`, `"selects the whole chart from the element picker and edits the shaded-gap band colour"` | |
 | R-7.5.2 | Fill (solid, linear/radial gradient, pattern); stroke (colour, width, dash, cap, join); markers | ✅ | `packages/inspector/src/editors.tsx` | `inspector.test.tsx › "fill editor: solid → linear gradient with stops → pattern"`, `"stroke editor: arrows, cap/join…"`; `gaps.test.ts › "defines all 54 OOXML presets…"` | rectangular/path gradients not done (FO-04) |
-| R-7.5.3 | Fill and border drawn on every element | 🟡 | `compile.ts` | – | chart/axis title fill and border are editable in the inspector but **not drawn** (EL-05) |
+| R-7.5.3 | Fill and border drawn on every element | ✅ | `compile.ts`, `compile/title-box.ts`, `compile/axes.ts` | `title-box.test.ts` (box geometry and padding, plot area shrinks, SVG snapshot `title-boxes.svg`, Canvas paint calls) | chart, subtitle and axis titles draw their fill, border, corner radius, padding and effect (EL-05); manual title size/position stays open (catalogue EL-05 partial) |
 | R-7.5.4 | Fonts (family from the bundled set, size, weight, colour, style) | ✅ | `editors.tsx` (`FONT_FAMILIES`) | `inspector.test.tsx › "effects, spacing, marker, font and JSON editors produce values"`; flow e2e step 4 | Inter is the bundled, measured family; Arial/Calibri/Aptos/system-ui are offered but measured with Inter metrics |
 | R-7.5.5 | Opacity, corner radius, shadows, padding and margins | ✅ | `editors.tsx`, `packages/inspector/src/style.ts` | `theme-dom.test.ts › "merges styles deeply for font/stroke/marker/shadow"`; `gaps.test.ts › "glow and soft edges become centred shadow defs…"` | |
 | R-7.5.6 | Per-series and per-point overrides | ✅ | `packages/inspector/src/paths.ts`, `selection.ts` | `core.test.ts › "ensures element entries (series, point overrides…)"`; `charts.test.ts › "uses palettes, per-point overrides…"` | |
@@ -350,7 +351,7 @@ app-level baselines for every registry type: `apps/web/e2e/visual/charts.visual.
 | R-7.6.6 | Legend click toggles series | ✅ | `controller.ts` → `hiddenSeries` | `interaction.test.ts › "legend toggle feeds hiddenSeries back to the compiler (M1)"` | |
 | R-7.6.7 | Keyboard navigation of marks | ✅ | `controller.ts`, `a11y/mark-list.ts` | `interaction.test.ts › "keyboard navigation moves focus across points and series"`; `gaps.test.ts › "Canvas accessible mark list (IA-10)"` | |
 | R-7.6.8 | Accessible description: auto text summary | ✅ | `packages/chart-engine/src/a11y/describe.ts`, `render/svg.ts` (`<title>`/`<desc>`), labelled marks | `charts.test.ts › "produces an accessible description and data table"`; `render.test.ts › "labelled marks get a role…"` | |
-| R-7.6.9 | Data-table view for screen readers | 🟡 | `apps/web/src/integration/charts.tsx` ("Data table" disclosure) | `charts.test.ts › "produces an accessible description and data table"` (model only) | Explore charts have a "Data table" disclosure; dashboard tiles and template charts do not, and the engine's `scene.meta.description.table` view model is never rendered by the app |
+| R-7.6.9 | Data-table view for screen readers | ✅ | `apps/web/src/components/InteractiveChart.tsx` (`ChartTableView`) | `InteractiveChart.test.tsx › "renders the engine data-table view under the chart, hidden until "View as table" (R-7.6.9)"`; `chartTableView.test.tsx` (Explore, template dashboard tiles, template report items); axe (`smoke.spec.ts`, `a11y.spec.ts`) runs with the tables present | every engine chart renders `scene.meta.description` (summary + table with caption, column and row headers), visually hidden and shown with "View as table" (`aria-expanded`); it updates a frame after the chart. HTML table and KPI tiles are tables already |
 | R-7.6.10 | Respect `prefers-reduced-motion`; smooth transitions otherwise | ✅ | `dom/mount.ts`, `interaction/transition.ts`, `apps/web/src/theme/tokens.ts` | `theme-dom.test.ts › "mounts Canvas when requested and skips transitions with reduced motion"`; `interaction.test.ts › "interpolates matching marks and fades in new ones"` | |
 
 ## §8 Checks and the rule-based reasoning engine
@@ -364,7 +365,7 @@ app-level baselines for every registry type: `apps/web/e2e/visual/charts.visual.
 | R-8.1.3 | Badges on charts | ✅ (A-46) | `apps/web/src/components/ChartFindings.tsx` | `ChartFindings.test.tsx › "scopes findings by the chart table and its team filters"`, `"shows the count and opens the register filtered to the chart"` | |
 | R-8.1.4 | Badges on filter values (red dot for a High finding) | ✅ | `apps/web/src/filters/FacetList.tsx`, `checks/src/run.ts` (`badgesOf`) | `FilterPanel.test.tsx › "shows faceted counts and red/amber dots…"`; `engine.test.ts › "badgesOf keeps the highest severity…"` | |
 | R-8.1.5 | Each check: id, name, datasets, description, logic, editable thresholds with defaults, severity, output rows with source references | ✅ | `packages/checks/src/define.ts`, `packages/contracts/src/checks/check.ts` | `engine.test.ts › "definitions are complete: group, logic, severity rules, preset, thresholds within their bounds"` | |
-| R-8.1.6 | "Show me" opens a pre-filtered chart that demonstrates the finding | 🟡 | `apps/web/src/checks/showMe.ts`, `apps/web/src/integration/charts.tsx` (`CHART_PRESETS`, `presetSpec`) | `engine.test.ts` (every check names a preset); no test opens the preset | every finding has a Show me action that pins its filter and opens Explore, but **17 of the 27 preset ids the checks name are not defined** in `CHART_PRESETS` (e.g. `hist.weekly.line`, `p6.gantt`, `pva.pairs.register`, `rb.results.columns`, `x.diff.table`), so `presetSpec` silently falls back to the weekly shaded gap. This affects 49 of 101 checks: all H (14) and X (6) checks, RB-02 and RB-06…12, P6-06/07/08/11/18/21/26/27/28, PVA-06/10/16/18–22/26/27/35/37 |
+| R-8.1.6 | "Show me" opens a pre-filtered chart that demonstrates the finding | ✅ | `apps/web/src/checks/showMePresets.ts` (27 presets), `checks/ShowMePanel.tsx`, `checks/showMe.ts`, `pages/ExplorePage.tsx` | `showMePresets.test.ts › "names a preset for every check (the catalogue uses 26 ids, 27 with the rebalancing results)"`, `"query rows from the table they name with no missing field, compile without errors and resolve the findings’ filters"`; `showMe.test.tsx › "opens the preset of a P6 assignment finding on Explore"`, `"opens the preset of a P6 history finding on Explore"`, `"shows a notice for an unknown preset id instead of drawing another chart"` | every preset id named by a check, finding or insight resolves to a chart on the table that shows it – fact_weekly / fact_psr / fact_assignment / fact_history, the Review register, the rebalancing result, the check run (`quality.findings`) or a two-source comparison by team (X checks) – with the finding's filter and check applied; an unknown id shows a notice (no silent fallback) |
 | R-8.1.7 | Threshold profiles saved as definitions on the backend | ✅ | `apps/web/src/pages/SettingsPage.tsx` (`checkProfile`) | `startup.test.ts › "a profile chosen in Settings overrides the team default for the session"` | |
 | R-8.1.8 | A profile can be set as the team default (and is applied) | ✅ | `apps/web/src/state/startup.ts`; `server/src/Chartmaker.Api/DefinitionEndpoints.cs` set-default | `startup.test.ts › "applies the team-default profile to the automatic check run and labels it (M4)"`; `ListAndVisibilityTests.cs › SetDefaultMarksOneTeamDefaultPerType` | |
 | R-8.1.9 | Insights panel: deterministic templates; shows rule, numbers, thresholds, next step (Bottlenecks fix/confirm/prevent texts) | ✅ (A-21) | `packages/checks/src/insights/index.ts`, `insights/bottlenecks.ts`, `apps/web/src/pages/InsightsPage.tsx` | `insights.test.ts › "renders the spec §8.1 example for 618 from the data (64 %, not 65 %)"`, `"P6 and history rules with Bottlenecks next steps"` | the data gives 64 %, not 65 % |
@@ -402,7 +403,7 @@ app-level baselines for every registry type: `apps/web/e2e/visual/charts.visual.
 | R-8.2.24 | PVA-24 sub-team blocks sum to the team's ALL TABLES rows | ✅ | `structure.ts:304` | `pva-structure.test.ts › "PVA-15 totals reconciliation / PVA-24 sub-team vs team"` | |
 | R-8.2.25 | PVA-25 name drift (Info) | ✅ | `psr/index.ts:531` | `psr.test.ts › "PVA-25: several PSR descriptions per code…"`, `"PVA-25 falls back to the team master name history"` | |
 | R-8.2.26 | PVA-26 teams present in one hull/source only (Info) | ✅ | `coverage.ts:111` | `"PVA-26 lists production codes in one source only…"` | |
-| R-8.2.27 | Further PvA/PSR checks found in Phase 0 (PVA-27…38) | 🟡 (A-29) | `structure.ts`, `coverage.ts`, `psr/index.ts` | `pva-structure.test.ts` (PVA-27/28/29/30–33/37/38), `psr.test.ts` (PVA-34/35/36) | 11 of 12 work; **PVA-33 (chart reference audit) always returns "not enough data"**: the parser emits no `chart-*` warnings because it does not inventory chart XML |
+| R-8.2.27 | Further PvA/PSR checks found in Phase 0 (PVA-27…38) | ✅ (A-29, A-48) | `structure.ts`, `coverage.ts`, `psr/index.ts`, `pva/charts.ts`; chart inventory `packages/data-engine/src/io/xlsx/charts.ts` | `pva-structure.test.ts` (PVA-27/28/29/30–32/37/38), `pva-charts.test.ts` (PVA-33, every issue kind), `psr.test.ts` (PVA-34/35/36); golden `pva-charts.golden.test.ts` (237 charts equal to `pva-chart-inventory.csv`) and `golden.pva.test.ts` (PVA-33: chart175/176 in the 630 band, 36 unnamed-series, 30 trapped-label charts) | all 12 work; PVA-33 audits the reader's chart inventory (series references vs blocks, titles, sheets, dashboard bands, unnamed series, trapped labels) |
 
 ### §8.3 P6 assignment checks (`packages/checks/src/p6/assignments.ts`)
 
@@ -507,7 +508,7 @@ curve variants and "not-started only"; `packages/rebalance/test/golden.test.ts`)
 | R-9.4.1 | Live levers with instant recalculation in the worker | ✅ | `apps/web/src/pages/RebalancingPage.tsx` (debounced quick run, LP when settled), `integration/rebalance.ts` | `rebalancing.test.tsx › "recalculates instantly when a lever moves…"`, `"changing the margin method changes the margin applied"` | |
 | R-9.4.2 | Scenario list: save, duplicate, rename | ✅ | `apps/web/src/components/DefinitionBar.tsx`, `rebalancing/scenarioStore.ts` | `commandStack.test.ts › "undoable document stores"` | |
 | R-9.4.3 | Side-by-side comparison of 2–4 scenarios: finishes, lag, peak backlog, people gap, overlaid charts, diff table | ✅ | `packages/rebalance/src/compare.ts`, `RebalancingPage.tsx` (`CompareTab`) | `compare.test.ts › "compares 2–4 scenarios against the first"`, `"rejects fewer than 2 or more than 4 scenarios"`; `rebalancing.test.tsx` | charts are overlaid (backlog lines, scheduled columns), not small multiples |
-| R-9.4.4 | Results chart: planned vs rebalanced columns with capacity line, by quarter, **per hull and total** | 🟡 | `RebalancingPage.tsx` (`ResultsTab`), template `builtin:rb.results` | `rebalancing.test.tsx › "switches result tabs…"`; visual baselines | the total chart exists (workbook chart1); per hull there is a table (required hours, finishes, change, not scheduled) but **no per-hull quarterly chart** |
+| R-9.4.4 | Results chart: planned vs rebalanced columns with capacity line, by quarter, **per hull and total** | ✅ | `RebalancingPage.tsx` (`ResultsTab`, `HullResults`), template `builtin:rb.results` (tiles `chart1`, `chart1-hulls`), preset `rebalancingResultsByHull`, model table `rebalance.projectQuarters` | `builtin.test.ts › "builds the per-hull quarterly Results table and chart (R-9.4.4)"`; `rebalancing.test.tsx › "switches result tabs (bottlenecks, capacity scenarios, data checks)"` (one panel per hull); visual baselines `rebalancing-results-2-*` | the total chart (workbook chart1) and the same chart per hull as small multiples (shared scale; the capacity line is the pool's) |
 | R-9.4.5 | Capacity scenarios chart | ✅ | template `builtin:rb.scenarios` (overlay chart); page tab shows the table | `builtin.test.ts › "derives the capacity-scenario backlog exactly as the plan does"` | on the Rebalancing page the tab is a table; the chart is in the template |
 | R-9.4.6 | Bottlenecks bar (recent, proven, rate needed per family) | ✅ | `RebalancingPage.tsx` (`BottlenecksTab`), preset `bottlenecks` | preset snapshot `preset-bottlenecks` | |
 | R-9.4.7 | Trade in detail (quarterly demand, worked at capacity, capacity, backlog) | ✅ | `BottlenecksTab`, preset `tradeInDetail` | preset snapshot `preset-trade-in-detail`; template `builtin:rb.tradeDetail` | |
@@ -704,17 +705,9 @@ Every 🟡 and ❌ row, with the reason and a suggested next step. There are no 
 
 | Row | Gap | Reason | Suggested next step |
 |---|---|---|---|
-| R-2.7.2, R-7.2.18 | Excel parity checklist not complete: 17 partial, 26 not done of 388 items | scope choice; the not-done items are true 3-D chart types, picture/texture fills, compound lines, inner/perspective shadows, text decorations/effects/direction, preset gradients, title from a field, per-legend-entry fonts, series plot order, legend key in data labels | prioritise the P1 items in `docs/CHART_CATALOGUE.md` (pie on a secondary axis CO-23, series order EL-96, title from field EL-03); keep true 3-D as the documented depth-style fallback |
-| R-2.7.5, R-7.5.3 | Chart and axis title fill/border are editable in the inspector but not drawn (EL-05) | renderer does not emit a box behind title text | draw a background rect (fill/stroke/radius) under title text in `compile.ts`; add a snapshot |
-| R-7.3.5 | Category-axis "crosses at category n" and "interval between tick marks" missing; label position High/Low not drawn (EL-22, EL-25, EL-39) | not implemented in `compile/axes.ts` | add `crossesAtCategory` and `tickMarkInterval` to the axis spec and compiler |
-| R-7.3.7 | Number-format engine lacks fractions, text `@` sections and `[>=n]` conditions; "linked to source" only for tables (AL-50, EL-40) | not implemented | extend `format/number-format.ts` with the missing sections; table-driven tests against Excel output |
-| R-7.3.22 | Excel Chart Styles gallery and Colorful/Monochromatic palette sets not shipped (EL-102/103, CU-24) | scope choice; named palettes and a palette editor exist | ship the Colorful 1–4 and Monochromatic sets as named palettes; offer workbook presets as "styles" |
-| R-7.6.9 | Data-table view for screen readers only on Explore charts | the engine builds `scene.meta.description.table` but dashboard tiles and template charts never render it | render the view model as a visually hidden (or disclosable) table in `InteractiveChart.tsx` for every chart |
-| R-8.1.6 | "Show me" opens the default weekly shaded gap for 49 of 101 checks | 17 of the 27 preset ids named by the checks (`hist.*`, `p6.gantt`, `p6.firstWeek.histogram`, `p6.rateNeeded.bars`, `p6.slippage.histogram`, `psr.*`, `pva.control`, `pva.coverage.heatmap`, `pva.pairs.register`, `rb.capacity.history`, `rb.results.columns`, `x.compare.dumbbell`, `x.diff.table`) are missing from `CHART_PRESETS`; `presetSpec` falls back silently | add the missing presets to `apps/web/src/integration/charts.tsx` (several map onto existing engine families: gantt, control chart, dumbbell, histogram, table) and a unit test that every `showMeChartPresetId` resolves |
-| R-8.2.27 | PVA-33 (chart reference audit) always "not enough data" | the parser does not inventory `xl/charts/*.xml`, so no `chart-*` warnings exist | port the research chart inventory (`tools/research/A`, `golden/pva-charts.json`) into the data-engine reader and emit the warnings |
+| R-2.7.2, R-7.2.18 | Excel parity checklist not complete: 13 partial, 24 not done of 388 items | scope choice; the not-done items are true 3-D chart types, picture/texture fills, compound lines, inner/perspective shadows, text decorations/effects/direction, preset gradients, title from a field, per-legend-entry fonts, series plot order, legend key in data labels | prioritise the P1 items in `docs/CHART_CATALOGUE.md` (pie on a secondary axis CO-23, series order EL-96, title from field EL-03, manual title layout EL-05); keep true 3-D as the documented depth-style fallback |
 | R-6.2, R-10.3.2 | Sub-team level never appears with the real files (review m1, partial) | no file has a split finer than the 3-digit team; `subTeam` stays empty | none needed until a source carries sub-teams; the tree level is data-driven and tested |
 | R-4.2.17, R-10.7.5 | Productivity Report Section I shows earned vs worked hours, not physical output | no upload carries blocks, tonnes or m² (A-41) | add an optional upload/sheet for physical output and bind Section I to it |
-| R-9.4.4 | No per-hull quarterly Results chart (only the total chart and a per-hull table) | the page and template follow workbook chart1 (total) | add a facet-by-hull variant of `rebalancingResults` fed by `plan.byProject` quarters (model table `rebalance.projectQuarters`) |
 | R-13.11.3 | Review n6 partial: ExcelJS's browser build bundles node polyfills (elliptic, crypto-browserify) | upstream ExcelJS packaging | try ExcelJS's `dist/exceljs.bare` build or alias the polyfills away in Vite; it is lazy-loaded only for Excel export |
 
 **Limitations of rows marked ✅** (stated so nobody is surprised):
@@ -728,8 +721,9 @@ Every 🟡 and ❌ row, with the reason and a suggested next step. There are no 
   (noted in the slide notes); no Office chart objects ("Edit data"); Inter is not embedded, so PowerPoint substitutes
   a font on machines without it. Report-page tables summarise overflowing rows as "… n more rows".
 - XLSX: pivots are exported as values (no PivotTable objects); sheet names are sanitised to 31 characters.
-- The full check run (101 checks) after the real upload takes 3,463 ms in the worker; it is chunked and cancellable,
-  and queries are answered meanwhile, but findings and badges appear about 3.5 s after the parse report.
+- The full check run (101 checks) after the real upload takes 3.1–3.5 s in the worker; it is chunked and
+  cancellable, and queries are answered meanwhile, but findings and badges appear about that long after the parse
+  report.
 - Check scope ("Top findings for the current filters") ignores `flagged` and `rating` clauses by design.
 - Cross-filtering by clicking a mark is unit-tested but not exercised by an e2e test.
 - Visual baselines use synthetic data only; the real-data template rendering is a manual aid
@@ -738,7 +732,9 @@ Every 🟡 and ❌ row, with the reason and a suggested next step. There are no 
   data on runners); they pass locally with `CHARTMAKER_SAMPLE_DATA`.
 - The IndexedDB fallback definitions store (used only when no backend answers) validates with Ajv runtime
   compilation, which needs `unsafe-eval` if a strict CSP were applied without the backend (A-28).
-- `docs/TESTING.md` "Known gaps" still lists the shaded-gap band colour and the `aria-hidden-focus` menu finding;
-  both were fixed (`explore.test.tsx › "selects the whole chart from the element picker and edits the shaded-gap
-  band colour"`, flow e2e step 4; `KNOWN` in `a11y.spec.ts` is empty). The jsPDF console warning about the `times`
-  font label during PDF export remains (harmless).
+- The jsPDF console warning about the `times` font label during report PDF export remains (harmless; Inter is
+  embedded).
+- Axis number formats are not "linked to source": an axis without its own format uses the automatic format, not the
+  field's format hint (EL-40; tables do use the hint).
+- "Show me" for the X checks compares the two sources by team (`x.compare.dumbbell`) or lists the check's findings
+  (`x.diff.table`); it does not draw a row-level diff of the two uploads.

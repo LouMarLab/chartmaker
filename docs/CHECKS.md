@@ -40,6 +40,9 @@ cause texts in §8.
   table with "Show source"), `p6.growth.bar`, `p6.gantt`, `p6.firstWeek.histogram`, `p6.float.histogram`,
   `p6.slippage.histogram`, `p6.table`, `p6.rateNeeded.bars`, `hist.weekly.line`, `hist.byProject.stacked`,
   `hist.duplicates.table`, `rb.capacity.history`, `rb.results.columns`, `x.compare.dumbbell`, `x.diff.table`.
+  Every id is defined in `apps/web/src/checks/showMePresets.ts` (table, fields, chart type; the finding's filter and
+  check are applied); `showMePresets.test.ts` proves each resolves on the synthetic fixtures, and an unknown id shows
+  a notice instead of another chart.
 
 ---
 
