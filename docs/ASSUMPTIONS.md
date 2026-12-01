@@ -112,3 +112,12 @@ Each entry: decision, reason, where it matters. Data-driven corrections to the s
    darkened in HCL keeping hue: #f47230→#ee6d2b, #00b894→#00a784, #f2a600→#ca8400, #ee7fac→#dc6f9c. Dark-mode steps
    already cleared 3:1 on #191919. Okabe–Ito and the Office palettes are kept as published (their yellows/greys are below
    3:1 on white); the palette editor warns when they are chosen. Test: chart-engine/test/palette-contrast.test.ts.
+41. **Productivity Report Section I areas** (the workbook sheet has labels only): Section Block Assembly = teams 641, 643
+   (Section Assembly G0 / Welding G0); Shop Outfitting = PSR group 66 (661–669); Grand Block Assembly = 642, 644–648 (GB
+   assembly and welding); Shop Painting = 671 Paint Hall. "Output" is earned hours (Planned = Period Progress) because
+   no upload carries physical output. Section II's ratio axis is capped at 3 (a display choice) so the W14/W36 spike
+   postings do not flatten the other weeks.
+42. **TEMP Dashboard layout errors are fixed, data quirks kept** (docs/TEMPLATES.md §6): all S-code cells filled, 630
+   band shows 630, the empty "Cumu" row shows all sheets; no S036 column, as in the workbook.
+43. **Template charts name their data source in `ChartSpec.options.dataSource`** (an app plugin key the engine ignores;
+   `ChartOptions` allows extra keys), so built-in templates fit the existing contracts without schema changes.
