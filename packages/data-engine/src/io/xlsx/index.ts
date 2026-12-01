@@ -8,7 +8,8 @@ export type { WorkbookReader, SheetInfo, SheetState, DefinedName, TableInfo } fr
 export { SheetData, parseSheetXml, parseSharedStrings } from './sheet';
 export type { Cell, CellType, SheetParseOptions } from './sheet';
 export { StyleTable, isDateFormatCode } from './styles';
-export { ZipArchive, ZipFormatError } from './zip';
+export { ZipArchive, ZipFormatError, ZipLimitError, DEFAULT_ZIP_LIMITS } from './zip';
+export type { ZipLimits } from './zip';
 export { colToLetters, lettersToCol, cellRef, parseCellRef, parseRange, rangeRef } from './refs';
 export type { RangeBounds } from './refs';
 export { decodeEntities, decodeText, attr, attrLocal, elements, stringItemText } from './xml';

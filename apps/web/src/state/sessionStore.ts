@@ -17,7 +17,7 @@ import type {
   ThresholdProfileBody,
   UploadFile,
 } from '@chartmaker/contracts';
-import { getEngine, type EngineInfo } from '../integration/engineClient';
+import { EngineTimeoutError, getEngine, type EngineInfo } from '../integration/engineClient';
 import { roleOf, unitOf, type SourceRole } from '../worker/sources';
 import { toast, useToasts } from './toastStore';
 import { useUnsaved } from './unsavedWork';
@@ -155,6 +155,11 @@ export const useSession = create<SessionState>((set, get) => {
       return result;
     } catch (e) {
       set({ loading: false });
+      if (e instanceof EngineTimeoutError) {
+        // The worker was replaced: nothing is loaded any more.
+        set({ datasets: [], activeDatasetId: null, fields: {}, teams: [], projects: [], checks: null, activeSources: {}, lastLoad: null });
+        useUnsaved.getState().setDataLoaded(false);
+      }
       toast('error', 'Upload failed', e instanceof Error ? e.message : String(e));
       return null;
     }

@@ -107,6 +107,19 @@ export function readUpload(
   return readUploadDetailed(bytes, fileName, opts).map((p) => p.bundle);
 }
 
+/**
+ * A clear rejection reason for common non-workbook uploads (CSV/text, legacy .xls, PDF), or `null`. Decided by
+ * extension and magic bytes; the caller only uses it when the file is not a ZIP.
+ */
+export function describeNonWorkbook(bytes: Uint8Array, fileName: string): string | null {
+  const ext = /\.([a-z0-9]+)$/i.exec(fileName)?.[1]?.toLowerCase() ?? '';
+  const b = (i: number): number => bytes[i] ?? -1;
+  if (b(0) === 0xd0 && b(1) === 0xcf && b(2) === 0x11 && b(3) === 0xe0) return 'Legacy Excel 97–2003 (.xls) files are not supported: open the file in Excel and save it as .xlsx.';
+  if (b(0) === 0x25 && b(1) === 0x50 && b(2) === 0x44 && b(3) === 0x46) return 'PDF files are not supported: upload the .xlsx workbook or P6 export.';
+  if (ext === 'csv' || ext === 'tsv' || ext === 'txt') return `${ext.toUpperCase()} files are not supported: export the query or sheet as an Excel workbook (.xlsx) and upload that.`;
+  return null;
+}
+
 /** {@link readUpload} plus engine-side extras. */
 export function readUploadDetailed(
   bytes: Uint8Array,
@@ -114,6 +127,10 @@ export function readUploadDetailed(
   opts: ReadUploadOptions,
 ): ParsedDataset[] {
   let wb: WorkbookReader;
+  // Say what the file is when it is clearly not a workbook (n4): every .xlsx starts with the ZIP magic "PK".
+  const notZip = bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b;
+  const kind = describeNonWorkbook(bytes, fileName);
+  if (notZip && kind) throw new UnrecognisedFileError(kind, failedReport(fileName, kind));
   try {
     wb = openWorkbook(bytes);
   } catch (e) {
