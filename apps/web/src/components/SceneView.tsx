@@ -6,7 +6,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { ChartSpec, DataTable, Scalar, Scene } from '@chartmaker/contracts';
 import { compileChart, mountChart, type ChartView as MountedChart } from '@chartmaker/chart-engine';
-import { prefersReducedMotion, useThemeStore } from '../theme/themeStore';
+import { prefersReducedMotion } from '../theme/themeStore';
+import { useChartScheme } from '../theme/chartScheme';
 import { adaptSpecColours, appChartTheme } from '../theme/chartTheme';
 import { sceneRegistry } from '../integration/charts';
 
@@ -29,7 +30,7 @@ export function SceneView({ spec, data, height, instanceId, headingLevel, onCros
   const cross = useRef(onCrossFilter);
   cross.current = onCrossFilter;
   const [width, setWidth] = useState(0);
-  const scheme = useThemeStore((s) => s.scheme);
+  const scheme = useChartScheme();
   useEffect(() => {
     const el = host.current;
     if (!el) return;

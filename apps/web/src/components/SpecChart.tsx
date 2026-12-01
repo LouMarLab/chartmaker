@@ -11,7 +11,7 @@ import { dataSourceOf, describeSource } from '../templates/dataSource';
 import { useTemplateData } from '../templates/useTemplateData';
 import { SceneView } from './SceneView';
 import { kpiRegistry, sceneRegistry } from '../integration/charts';
-import { useThemeStore } from '../theme/themeStore';
+import { useChartScheme } from '../theme/chartScheme';
 import { appChartTheme } from '../theme/chartTheme';
 import { fmtValue } from '../lib/format';
 
@@ -173,7 +173,7 @@ export function SpecChart({ body, filters, height, instanceId, showTitle = false
   const ds = dataSourceOf(body.spec);
   const all = useMemo(() => [...filters, ...(body.pinnedFilters ?? [])], [filters, body.pinnedFilters]);
   const { data, error, loading } = useTemplateData(body.spec, ds, all);
-  const scheme = useThemeStore((s) => s.scheme);
+  const scheme = useChartScheme();
   const spec = useMemo(() => {
     if (showTitle || !body.spec.title) return body.spec;
     const { title, ...rest } = body.spec;

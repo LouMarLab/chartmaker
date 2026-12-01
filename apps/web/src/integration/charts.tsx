@@ -12,7 +12,9 @@ import type { FieldDef, QueryResult, Scalar, Scene } from '@chartmaker/contracts
 import { compileChart, mountChart, type ChartView as MountedChart } from '@chartmaker/chart-engine';
 import { emptySpec, type BuilderSpec, type ChartTypeId } from '../explore/model';
 import { engineDraws, toChartSpec, toDataTable } from '../explore/chartSpec';
-import { useThemeStore, prefersReducedMotion } from '../theme/themeStore';
+import { prefersReducedMotion } from '../theme/themeStore';
+import { useChartScheme } from '../theme/chartScheme';
+import { appChartTheme } from '../theme/chartTheme';
 import { effectivePalette, readPalette } from '../theme/palette';
 import { fmtInt, fmtValue } from '../lib/format';
 
@@ -263,7 +265,7 @@ function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = tr
   const crossRef = useRef(onCrossFilter);
   crossRef.current = onCrossFilter;
   const [width, setWidth] = useState(800);
-  const scheme = useThemeStore((s) => s.scheme);
+  const scheme = useChartScheme();
   useEffect(() => {
     const el = host.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -280,7 +282,7 @@ function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = tr
     const overrides = readPalette();
     if (overrides[scheme].some(Boolean)) chartSpec.style = { ...(chartSpec.style ?? {}), palette: effectivePalette(scheme, overrides) };
     try {
-      return compileChart(chartSpec, toDataTable(result), { width, height, theme: scheme, ...(instanceId ? { instanceId } : {}) });
+      return compileChart(chartSpec, toDataTable(result), { width, height, theme: appChartTheme(scheme), ...(instanceId ? { instanceId } : {}) });
     } catch (e) {
       return e instanceof Error ? e : new Error(String(e));
     }

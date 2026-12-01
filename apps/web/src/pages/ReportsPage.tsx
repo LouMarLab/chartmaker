@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useState, type CSSProperties, type ReactElement } from 'react';
 import type { ChartDefinitionBody, PageOrientation, PageSize, ReportItem, ReportItemKind, ReportLayoutBody } from '@chartmaker/contracts';
-import { createUndoableDoc } from '../state/undoableDoc';
+import { useReport, useTemplateOrigin } from '../templates/openStore';
 import { newReport, paginate, PAGE_SIZES_MM, renderTokens, type TokenContext } from '../reports/model';
 import { effectiveFooter, gridBox, pageGeometry, PT_PER_MM } from '@chartmaker/export';
 import { DefinitionBar } from '../components/DefinitionBar';
@@ -26,8 +26,11 @@ import { listDefinitions, useDefinitions } from '../definitions/definitionsStore
 import type { DefinitionRecord } from '../definitions/types';
 import { LIGHT } from '../theme/tokens';
 import { uid, plural } from '../lib/format';
+import { RichText } from '../components/RichText';
+import { ChartSchemeContext } from '../theme/chartScheme';
+import { TemplateBanner } from '../templates/TemplateBanner';
 
-export const useReport = createUndoableDoc<ReportLayoutBody>(newReport);
+export { useReport };
 
 /** Light-theme CSS variables so the printed page looks the same in either app theme. */
 const LIGHT_VARS: CSSProperties = Object.fromEntries(
@@ -52,13 +55,13 @@ function ItemContent({ item, ctx, heightPx, filters }: { item: ReportItem; ctx: 
       return (
         <>
           {item.title ? <div style={{ fontWeight: 600, fontSize: 11 }}>{item.title}</div> : null}
-          <ChartTile instanceId={item.id} chart={item.chart} filters={filters} height={Math.max(80, heightPx - 40)} />
+          <ChartTile instanceId={item.id} chart={item.chart} filters={filters} height={Math.max(80, heightPx - 24)} dense />
         </>
       );
     case 'kpi':
       return item.kpi ? <KpiTile kpi={item.kpi} filters={filters} instanceId={item.id} /> : <span />;
     case 'text':
-      return <div style={{ whiteSpace: 'pre-wrap', fontSize: 11 }}>{renderTokens(item.text?.text ?? '', ctx)}</div>;
+      return <RichText text={renderTokens(item.text?.text ?? '', ctx)} className="report-text" />;
     case 'sectionTitle':
       return <div style={{ fontSize: 16, fontWeight: 650 }}>{renderTokens(item.text?.text ?? item.title ?? '', ctx)}</div>;
     case 'insights':
@@ -108,6 +111,7 @@ export default function ReportsPage(): ReactElement {
   const page = body.pages[Math.min(pageIdx, body.pages.length - 1)]!;
   const sel = page.items.find((i) => i.id === selected);
   const table = tableForKind(dataset?.kind);
+  const origin = useTemplateOrigin((s) => s.report);
 
   const addItem = (kind: ReportItemKind, extra: Partial<ReportItem> = {}): void => {
     const id = uid('item');
@@ -150,8 +154,9 @@ export default function ReportsPage(): ReactElement {
           <h1>Reports</h1>
           <p>Lay out charts, KPIs, text and findings on printable pages. The preview is what prints and exports.</p>
         </div>
-        <DefinitionBar type="report" noun="report" store={useReport} newDoc={newReport} toBody={(x) => x} fromBody={(b: ReportLayoutBody) => b} defaultName="Report" />
+        <DefinitionBar type="report" noun="report" store={useReport} newDoc={newReport} toBody={(x) => x} fromBody={(b: ReportLayoutBody) => b} defaultName={origin?.name ?? 'Report'} />
       </div>
+      {origin && !rep.saved ? <TemplateBanner origin={origin} onDismiss={() => useTemplateOrigin.getState().set('report', null)} /> : null}
       <div className="row no-print" role="toolbar" aria-label="Report items">
         <Menu
           label="Add chart"
@@ -223,6 +228,7 @@ export default function ReportsPage(): ReactElement {
         <input id="zoom" type="range" min={1.2} max={3.5} step={0.1} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} />
         <span className="xs muted">{plural(pages.length, 'page')} in the output</span>
       </div>
+      <ChartSchemeContext.Provider value="light">
       <div className="report-pages" aria-label="Report preview" role="region">
         {pages.map((p, pi) => {
           const orientation: PageOrientation = p.orientation ?? body.page.orientation;
@@ -276,6 +282,7 @@ export default function ReportsPage(): ReactElement {
           );
         })}
       </div>
+      </ChartSchemeContext.Provider>
 
       <InspectorContent title={sel ? `Item: ${ITEM_LABELS[sel.kind] ?? sel.kind}` : 'Page setup'}>
         {sel ? (

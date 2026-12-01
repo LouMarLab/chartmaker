@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement } from 'react';
 import type { ChartDefinitionBody, DashboardBody, DashboardItem, DefinitionRef, Scalar } from '@chartmaker/contracts';
-import { createUndoableDoc } from '../state/undoableDoc';
+import { useDashboard, useTemplateOrigin } from '../templates/openStore';
 import { addTile, moveTile, newDashboard, removeTile, resizeTile } from '../dashboards/layout';
 import { DefinitionBar } from '../components/DefinitionBar';
 import { ChartTile, InsightsTile, KpiTile } from '../components/ChartTile';
@@ -20,9 +20,10 @@ import { listDefinitions, useDefinitions } from '../definitions/definitionsStore
 import type { DefinitionRecord } from '../definitions/types';
 import { tableForKind, useActiveDataset } from '../state/sessionStore';
 import { uid } from '../lib/format';
+import { RichText } from '../components/RichText';
+import { TemplateBanner } from '../templates/TemplateBanner';
 
-/** The dashboard being edited. */
-export const useDashboard = createUndoableDoc<DashboardBody>(newDashboard);
+export { useDashboard };
 
 function Tile({ item, d, selected, onSelect, filters }: { item: DashboardItem; d: DashboardBody; selected: boolean; onSelect(): void; filters: ReturnType<typeof mergedClauses> }): ReactElement {
   const apply = useDashboard((s) => s.apply);
@@ -102,7 +103,7 @@ function Tile({ item, d, selected, onSelect, filters }: { item: DashboardItem; d
       <div className="dash-tile-body">
         {item.kind === 'chart' ? <ChartTile instanceId={item.id} chart={item.chart} filters={item.ignoreSharedFilters ? [] : filters} height={Math.max(120, item.h * d.layout.rowHeight - 70)} {...(onCross ? { onCrossFilter: onCross } : {})} /> : null}
         {item.kind === 'kpi' && item.kpi ? <KpiTile kpi={item.kpi} filters={item.ignoreSharedFilters ? [] : filters} /> : null}
-        {item.kind === 'text' ? <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{item.text?.text}</p> : null}
+        {item.kind === 'text' ? <RichText text={item.text?.text ?? ''} className="small" /> : null}
         {item.kind === 'insights' ? <InsightsTile max={item.insights?.max ?? 5} /> : null}
       </div>
       <button
@@ -145,6 +146,7 @@ export default function DashboardsPage(): ReactElement {
     setSelected(id);
   };
   const sel = d.items.find((i) => i.id === selected);
+  const origin = useTemplateOrigin((s) => s.dashboard);
 
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -153,8 +155,9 @@ export default function DashboardsPage(): ReactElement {
           <h1>Dashboards</h1>
           <p>Arrange charts, KPIs, text and findings on a grid. Drag a tile by its title bar, resize from the corner, or use the arrow keys.</p>
         </div>
-        <DefinitionBar type="dashboard" noun="dashboard" store={useDashboard} newDoc={newDashboard} toBody={(x) => x} fromBody={(b: DashboardBody) => b} defaultName="Dashboard" />
+        <DefinitionBar type="dashboard" noun="dashboard" store={useDashboard} newDoc={newDashboard} toBody={(x) => x} fromBody={(b: DashboardBody) => b} defaultName={origin?.name ?? 'Dashboard'} />
       </div>
+      {origin && !dash.saved ? <TemplateBanner origin={origin} onDismiss={() => useTemplateOrigin.getState().set('dashboard', null)} /> : null}
       <div className="row" role="toolbar" aria-label="Add tiles">
         <Menu
           label="Add chart tile"
