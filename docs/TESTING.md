@@ -87,7 +87,8 @@ live in temp dirs that are deleted; no real value is written to the repository.
   filters, inspector on the title and on a series, export menu, save-as-template / save-chart / save-filter-set
   dialogs, keyboard shortcuts sheet, Data → mappings, Templates with a saved template, Reports with a chart, and the
   remap dialog (a template with a renamed field stored through the backend API, applied to the PvA data) – light
-  and dark: **zero serious/critical**, except one tolerated, annotated app finding (below).
+  and dark: **zero serious/critical** (the tolerated-findings list `KNOWN` is empty). Every engine chart carries the
+  accessible data-table view (summary + table, "View as table"), so axe also checks those tables (R-7.6.9).
 * Keyboard-only main flow: Tab to "Upload" + Enter opens the file chooser, Tab to "Done", the Explore link, the tree
   (arrows + Space) for a team, the "13 wk" preset, the gallery ("Line", then Shift+Tab back to the shaded gap),
   Ctrl+S, type the name, Tab to Save, Enter → "Chart saved". Every target asserts `:focus-visible` with a drawn ring.
@@ -100,7 +101,7 @@ live in temp dirs that are deleted; no real value is written to the repository.
   (presets at workbook size and 60 %) → 348 baselines.
 * `templates.visual.spec.ts`: loads the synthetic demo in the app, then presses "Apply" on every card under
   "Built-in · …" on Templates (accepting the remap dialog's suggestions if one opens) and compares every chart the
-  template draws (up to 8) – light and dark × 1440 × 900 and 1100 × 800 → 116 baselines for the 13 built-in templates
+  template draws (up to 8) – light and dark × 1440 × 900 and 1100 × 800 → 120 baselines for the 13 built-in templates
   (12 draw charts; "Bottlenecks" is table-only and is annotated). Cards without an apply action or without charts are
   annotated, not failed. When templates change, run `pnpm e2e:visual:update` and review the new PNGs.
 * Determinism: Chromium, deviceScaleFactor 1, fixed viewport, bundled Inter variable font awaited, reduced motion,
@@ -137,13 +138,10 @@ toasts are hidden in screenshots; charts are screenshotted after their size has 
 
 ## Known gaps and findings (for apps/web/src)
 
-* **Band colour of the shaded gap is not reachable in the UI**: `options.shadedGap.aboveColor/belowColor` are only
-  shown when the inspector selection is the whole chart (`{ element: 'chart' }`), which Explore never selects (the
-  "Chart area" button selects `chartArea`; clicking a band selects nothing). The flow styles the title and a series
-  instead and records an annotation. Hook needed: a "Chart (type options)" selection in Explore.
-* **axe `aria-hidden-focus` (serious) while a menu is open**: Radix `DropdownMenu` in modal mode hides the app shell
-  with `aria-hidden` while the skip link / shell keep focusable descendants. Tolerated and annotated in
-  `a11y.spec.ts` (`KNOWN`); fix in `components/ui.tsx` (`modal={false}` or `inert`), then delete the entry.
 * jsPDF logs a console warning during report PDF export ("Unable to look up font label for font 'times', '600normal'")
   – harmless (Inter is embedded) but noisy.
 * The visual gallery repeats the core chart list of `packages/chart-engine/test/charts.test.ts` (not exported there).
+* Fixed since the first test pass (kept here for the record): the shaded-gap band colour is reachable from Explore's
+  element picker ("Chart (type options)", `explore.test.tsx › "selects the whole chart from the element picker and
+  edits the shaded-gap band colour"`, flow e2e step 4); the axe `aria-hidden-focus` finding of modal menus is gone
+  (menus are non-modal, `KNOWN` in `a11y.spec.ts` is empty).

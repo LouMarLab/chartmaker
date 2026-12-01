@@ -107,7 +107,7 @@ the per-team dashboard.
 ### 7. Rebalancing Results (`builtin:rb.results`)
 *Reproduces:* the Results sheet (research C §6, §8 chart1–2): "capacity check, not a schedule" note, summary KPIs,
 chart1 planned demand / rebalanced hours (columns gap 80) with the available capacity line (Office 2023 accents),
-chart2 backlog, finishes by project and the 12 data checks. *Verified (Rebalancing workbook):* remaining 2,163,851 h;
+the same chart per hull (small multiples, model table `rebalance.projectQuarters`, R-9.4.4), chart2 backlog, finishes by project and the 12 data checks. *Verified (Rebalancing workbook):* remaining 2,163,851 h;
 finishes S.040 Q1 2027, S.041 Q3 2027, S.042 Q1 2028; peak backlog 208,200; longest lag 1.
 
 ### 8. Capacity scenarios (`builtin:rb.scenarios`)

@@ -32,7 +32,8 @@ function shade(color: string, f: number): string {
 
 /**
  * Excel "Change Colors" sets (R-7.3.22, catalogue EL-102/103): Colorful 1–4 (accent orderings, then 60 % shades) and
- * Monochromatic 1–7 (one accent – or grey – from dark to light). Built from the Office theme accents, like Excel's.
+ * Monochromatic 1–13 (1–7: one accent – or grey – from dark to light; 8–13: accents 1–6 from light to dark). Built
+ * from the Office theme accents, like Excel's.
  */
 function excelSets(): Record<string, PaletteDef> {
   const out: Record<string, PaletteDef> = {};
@@ -47,9 +48,10 @@ function excelSets(): Record<string, PaletteDef> {
     const light = [...base, ...base.map((c) => shade(c, -0.4)), ...base.map((c) => shade(c, 0.4))].slice(0, 8);
     out[`colorful${i + 1}`] = { id: `colorful${i + 1}`, name, light, group: 'colorful' };
   });
-  [...ACCENTS, '#7F7F7F'].forEach((accent, i) => {
-    const steps = [-0.5, -0.3, -0.15, 0, 0.2, 0.4, 0.55, 0.7];
-    out[`monochromatic${i + 1}`] = { id: `monochromatic${i + 1}`, name: `Monochromatic ${i + 1}`, light: steps.map((f) => (f === 0 ? accent : shade(accent, f))), group: 'monochromatic' };
+  const steps = [-0.5, -0.3, -0.15, 0, 0.2, 0.4, 0.55, 0.7];
+  const ramps = [...ACCENTS, '#7F7F7F'].map((accent) => steps.map((f) => (f === 0 ? accent : shade(accent, f))));
+  [...ramps, ...ramps.slice(0, 6).map((r) => [...r].reverse())].forEach((light, i) => {
+    out[`monochromatic${i + 1}`] = { id: `monochromatic${i + 1}`, name: `Monochromatic ${i + 1}`, light, group: 'monochromatic' };
   });
   return out;
 }

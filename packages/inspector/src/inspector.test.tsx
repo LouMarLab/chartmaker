@@ -272,7 +272,7 @@ describe('Chart Styles gallery, colour sets and axis options (R-7.3.5, R-7.3.22)
       ['Colour-blind safe', 2],
       ['Office', 2],
       ['Colorful', 4],
-      ['Monochromatic', 7],
+      ['Monochromatic', 13],
     ]);
     expect(select.value).toBe('colorful2');
   });

@@ -168,11 +168,12 @@ describe('category axis crossing, tick-mark interval and label position (EL-22, 
 });
 
 describe('colour sets and Chart Styles (EL-102/103, CU-24)', () => {
-  it('ships Colorful 1–4 and Monochromatic 1–7 with eight colours each', () => {
+  it('ships Colorful 1–4 and Monochromatic 1–13 with eight colours each', () => {
     const colorful = Object.values(PALETTES).filter((p) => p.group === 'colorful');
     const mono = Object.values(PALETTES).filter((p) => p.group === 'monochromatic');
     expect(colorful.map((p) => p.name)).toEqual(['Colorful 1', 'Colorful 2', 'Colorful 3', 'Colorful 4']);
-    expect(mono).toHaveLength(7);
+    expect(mono).toHaveLength(13);
+    expect(PALETTES['monochromatic8']?.light).toEqual([...(PALETTES['monochromatic1']?.light ?? [])].reverse());
     for (const p of [...colorful, ...mono]) {
       expect(p.light).toHaveLength(8);
       expect(new Set(p.light).size).toBe(8);
