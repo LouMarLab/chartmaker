@@ -191,7 +191,7 @@ export function SpecChart({ body, filters, height, instanceId, showTitle = false
   // The filter panel's Measure selection drives weekly Planned vs Actual charts (M3).
   const measureSel = useFilterStore((s) => measureSelectionFor(s.state, instanceId));
   const baseSpec = useMemo(() => applyMeasureSelectionToSpec(body.spec, measureSel), [body.spec, measureSel]);
-  const { data, error, loading } = useTemplateData(baseSpec, ds, all);
+  const { data, error, loading, notice } = useTemplateData(baseSpec, ds, all);
   const scheme = useChartScheme();
   const spec = useMemo(() => {
     if (showTitle || !baseSpec.title) return baseSpec;
@@ -233,7 +233,17 @@ export function SpecChart({ body, filters, height, instanceId, showTitle = false
       </>
     );
   if (spec.type === 'kpi') return <SpecKpi spec={body.spec} data={data} instanceId={instanceId} />;
-  return <SceneView spec={spec} data={data} height={height} instanceId={instanceId} {...(headingLevel ? { headingLevel } : {})} {...(onCrossFilter ? { onCrossFilter } : {})} />;
+  const view = <SceneView spec={spec} data={data} height={height} instanceId={instanceId} {...(headingLevel ? { headingLevel } : {})} {...(onCrossFilter ? { onCrossFilter } : {})} />;
+  return notice ? (
+    <>
+      <p className="badge review small" role="status" data-testid="row-limit" style={{ display: 'inline-block', whiteSpace: 'normal', marginBottom: 4 }}>
+        {notice}
+      </p>
+      {view}
+    </>
+  ) : (
+    view
+  );
 }
 
 /** Plain value for exports/tests. */

@@ -194,10 +194,29 @@ export function toQuerySpec(spec: BuilderSpec, fields: readonly FieldDef[], data
   const firstMeasure = measures[0];
   if (spec.chartType === 'bar' && firstMeasure) q.sort = [{ field: firstMeasure.as, direction: 'desc' }];
   else if (dims[0]) q.sort = [{ field: dims[0], direction: 'asc' }];
-  q.limit = 5000;
+  q.limit = QUERY_ROW_LIMIT;
+  // Line-like charts with one row per x keep their shape on long series: LTTB in the worker, below the limit (M10).
+  const x = dims[0];
+  // Not with chart-side windows (cumulative, rolling, share): they need every row.
+  if (x && firstMeasure && LINE_LIKE.has(spec.chartType) && dims.length === 1 && spec.window.kind === 'none') q.downsample = { x, y: firstMeasure.as, threshold: DOWNSAMPLE_THRESHOLD };
   // Tooltips offer "Show source": the worker returns the cells behind every aggregated row (B1).
   q.includeSourceRefs = true;
   return q;
+}
+
+/** Rows a chart query returns at most (aggregated groups). */
+export const QUERY_ROW_LIMIT = 5000;
+/** Line-like charts are LTTB-downsampled to this many points. */
+export const DOWNSAMPLE_THRESHOLD = 3000;
+const LINE_LIKE = new Set(['line', 'area', 'shadedGap', 'sCurve']);
+
+/** The "showing first N of M rows" notice for a truncated or downsampled result (M10), or null. */
+export function rowLimitNotice(r: { truncated?: boolean; rowCount: number; totalRows?: number; downsampledFrom?: number } | null | undefined): string | null {
+  if (!r) return null;
+  const n = (v: number): string => v.toLocaleString('en-US');
+  if (r.truncated) return `Showing the first ${n(r.rowCount)}${r.totalRows ? ` of ${n(r.totalRows)}` : ''} rows – aggregate to a coarser grain (fewer fields in X, Series or Colour) or filter to see everything.`;
+  if (r.downsampledFrom) return `${n(r.downsampledFrom)} points drawn as ${n(r.rowCount)} (shape-preserving downsampling) – filter or zoom in for every point.`;
+  return null;
 }
 
 /** Output column of a builder window (`planned (cumulative)` style names are not used: windows replace values). */

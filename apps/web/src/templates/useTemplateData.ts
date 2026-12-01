@@ -9,6 +9,7 @@ import { collectFieldUses } from '@chartmaker/chart-engine';
 import { getEngine } from '../integration/engineClient';
 import { runOn, type RebalanceSource } from '../integration/rebalance';
 import { toDataTable } from '../explore/chartSpec';
+import { QUERY_ROW_LIMIT, rowLimitNotice } from '../explore/model';
 import { useSession } from '../state/sessionStore';
 import { useScenario } from '../rebalancing/scenarioStore';
 import { unitOf } from '../worker/sources';
@@ -21,6 +22,8 @@ export interface Loaded<T> {
   data: T | null;
   error: string | null;
   loading: boolean;
+  /** "Showing first N of M rows" when the query limit cut rows (M10). */
+  notice?: string | null;
 }
 
 /** Picks the dataset a canonical-table source reads: the active dataset when it carries the table, else the newest that does. */
@@ -48,7 +51,7 @@ export function querySpecFor(spec: ChartSpec, table: CanonicalTableName, fields:
     else if (def.defaultAgg === 'ratio' && def.ratioOf) measures.push({ as: r, agg: 'ratio', numerator: { agg: 'sum', field: def.ratioOf[0] }, denominator: { agg: 'sum', field: def.ratioOf[1] } });
     else measures.push({ as: r, agg: def.defaultAgg === 'avg' ? 'avg' : def.defaultAgg === 'max' ? 'max' : def.defaultAgg === 'min' ? 'min' : 'sum', field: r });
   }
-  return { datasetIds: [datasetId], table, filters, groupBy: dims.map((field) => ({ field })), measures, ...(dims[0] ? { sort: dims.map((field) => ({ field, direction: 'asc' as const })) } : {}), limit: 5000, ...(spec.interaction?.tooltip?.showSource !== false ? { includeSourceRefs: true } : {}) };
+  return { datasetIds: [datasetId], table, filters, groupBy: dims.map((field) => ({ field })), measures, ...(dims[0] ? { sort: dims.map((field) => ({ field, direction: 'asc' as const })) } : {}), limit: QUERY_ROW_LIMIT, ...(spec.interaction?.tooltip?.showSource !== false ? { includeSourceRefs: true } : {}) };
 }
 
 // ── Shared model caches ─────────────────────────────────────────────────────────────────────
@@ -135,8 +138,8 @@ export function useTemplateData(spec: ChartSpec | null, ds: DataSourceSpec | nul
   useEffect(() => {
     if (!ds || !spec || family === 'quality') return;
     let cancel = false;
-    const done = (data: DataTable | null, error: string | null = null): void => {
-      if (!cancel) setState({ data, error, loading: false });
+    const done = (data: DataTable | null, error: string | null = null, notice: string | null = null): void => {
+      if (!cancel) setState({ data, error, loading: false, notice });
     };
     setState((s) => ({ ...s, loading: true }));
     if ('table' in ds) {
@@ -144,7 +147,7 @@ export function useTemplateData(spec: ChartSpec | null, ds: DataSourceSpec | nul
       if (!fields) return;
       getEngine()
         .query(querySpecFor(spec, ds.table, fields, dataset.id, filters))
-        .then((r) => done(toDataTable(r)))
+        .then((r) => done(toDataTable(r), null, rowLimitNotice(r)))
         .catch((e: unknown) => done(null, e instanceof Error ? e.message : String(e)));
     } else if (family === 'review') {
       if (!datasets.some((d) => d.kind === 'pva-workbook')) return done(null, null);

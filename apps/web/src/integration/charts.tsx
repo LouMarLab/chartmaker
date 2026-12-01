@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useId, useMemo, type ReactElement } from 'react';
 import type { FieldDef, QueryResult, Scalar, Scene } from '@chartmaker/contracts';
-import { emptySpec, type BuilderSpec, type ChartTypeId } from '../explore/model';
+import { emptySpec, rowLimitNotice, type BuilderSpec, type ChartTypeId } from '../explore/model';
 import { engineDraws, toChartSpec, toDataTable } from '../explore/chartSpec';
 import { InteractiveChart } from '../components/InteractiveChart';
 import { useChartScheme } from '../theme/chartScheme';
@@ -286,8 +286,14 @@ function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = tr
       </div>
     );
   }
+  const notice = rowLimitNotice(result);
   return (
     <div style={{ margin: 0 }}>
+      {notice ? (
+        <p className="badge review small" role="status" data-testid="row-limit" style={{ display: 'inline-block', whiteSpace: 'normal', marginBottom: 4 }}>
+          {notice}
+        </p>
+      ) : null}
       <InteractiveChart
         spec={chartSpec}
         data={table}

@@ -21,6 +21,7 @@ import type {
   WindowSpec,
 } from '@chartmaker/contracts';
 import { excelSerialToUtcMs } from '../calendar/excel-serial';
+import { lttb } from './lttb';
 import {
   addWeeks,
   monthKeyOfUtcMs,
@@ -968,6 +969,7 @@ export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: Query
     let t = rawTable(spec, sources, sels, env, unresolved);
     t = sortTable(t, spec.sort);
     let truncated = false;
+    const before = t.n;
     if (spec.limit !== undefined && t.n > spec.limit) {
       t = selectRows(
         t,
@@ -975,7 +977,7 @@ export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: Query
       );
       truncated = true;
     }
-    return toResult(t, sources, matchedRows, truncated, [...unresolved], warnings);
+    return withTotal(toResult(t, sources, matchedRows, truncated, [...unresolved], warnings), truncated ? before : undefined);
   }
 
   const total = matchedRows;
@@ -1209,12 +1211,47 @@ export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: Query
 
   if (spec.pivot) table = pivotTable(table, spec.pivot);
   table = sortTable(table, spec.sort);
+  let downsampledFrom: number | undefined;
+  if (spec.downsample && table.n > Math.max(3, spec.downsample.threshold)) {
+    const before = table.n;
+    table = downsampleTable(table, spec.downsample);
+    if (table.n < before) downsampledFrom = before;
+  }
+  let limitedFrom: number | undefined;
   if (spec.limit !== undefined && table.n > spec.limit) {
+    limitedFrom = table.n;
     table = selectRows(
       table,
       Array.from({ length: spec.limit }, (_, i) => i),
     );
     truncated = true;
   }
-  return toResult(table, sources, matchedRows, truncated, [...unresolved], warnings);
+  const res = withTotal(toResult(table, sources, matchedRows, truncated, [...unresolved], warnings), limitedFrom);
+  if (downsampledFrom !== undefined) res.downsampledFrom = downsampledFrom;
+  return res;
+}
+
+/** Keeps the LTTB-selected rows of a sorted table (x = numeric column, else the row index). */
+function downsampleTable(table: Table, d: NonNullable<QuerySpec['downsample']>): Table {
+  const xi = table.fields.findIndex((f) => f.name === d.x);
+  const yi = table.fields.findIndex((f) => f.name === d.y);
+  const yc = table.cols[yi];
+  if (yi < 0 || !yc) return table;
+  const xc = xi >= 0 ? table.cols[xi] : undefined;
+  const xs = new Float64Array(table.n);
+  const ys = new Float64Array(table.n);
+  for (let i = 0; i < table.n; i++) {
+    const xv = xc ? cell(xc, i) : null;
+    xs[i] = typeof xv === 'number' ? xv : i;
+    const yv = cell(yc, i);
+    ys[i] = typeof yv === 'number' ? yv : NaN;
+  }
+  const keep = lttb(xs, ys, d.threshold).indices;
+  return selectRows(table, Array.from(keep));
+}
+
+/** Records the row count before `limit` (shown as "first N of M rows"). */
+function withTotal(r: QueryResult, total: number | undefined): QueryResult {
+  if (total !== undefined) r.totalRows = total;
+  return r;
 }

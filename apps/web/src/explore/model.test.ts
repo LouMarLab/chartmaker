@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FIELD_CATALOGUE, type FieldDef } from '@chartmaker/contracts';
 import { compileChart, renderSvgString } from '@chartmaker/chart-engine';
-import { addToWell, CHART_TYPES, emptySpec, moveInWell, recommendChartTypes, removeFromWell, toQuerySpec, type BuilderSpec } from './model';
+import { addToWell, CHART_TYPES, emptySpec, moveInWell, recommendChartTypes, removeFromWell, rowLimitNotice, toQuerySpec, type BuilderSpec } from './model';
 import { builderTags, deepDiff, deepMerge, engineDraws, fromChartSpec, overridesFor, toChartSpec, toDataTable } from './chartSpec';
 import { presetSpec, CHART_PRESETS, extractSeries, seriesToResult } from '../integration/charts';
 
@@ -62,6 +62,20 @@ describe('gallery recommendations', () => {
     expect(recommendChartTypes(two, p6, 'p6-assignments')[0]!.chartType).toBe('scatter');
     const heat = { ...emptySpec('fact_assignment'), wells: { ...emptySpec().wells, x: ['team'], series: ['status'], y: ['remaining'] } };
     expect(recommendChartTypes(heat, p6, 'p6-assignments').map((r) => r.chartType)).toContain('heatmap');
+  });
+});
+
+describe('query row limits (M10)', () => {
+  it('downsamples line-like charts without windows and words the notices', () => {
+    const line = { ...presetSpec('pva.shadedGap.weekly') };
+    expect(toQuerySpec(line, weeklyFields, ['d'], []).downsample).toEqual({ x: 'isoWeek', y: 'planned', threshold: 3000 });
+    expect(toQuerySpec(presetSpec('pva.shadedGap.cumulative'), weeklyFields, ['d'], []).downsample).toBeUndefined();
+    expect(toQuerySpec({ ...line, chartType: 'column' }, weeklyFields, ['d'], []).downsample).toBeUndefined();
+    expect(toQuerySpec(line, weeklyFields, ['d'], []).limit).toBe(5000);
+    expect(rowLimitNotice(null)).toBeNull();
+    expect(rowLimitNotice({ rowCount: 10 })).toBeNull();
+    expect(rowLimitNotice({ rowCount: 5000, truncated: true, totalRows: 12345 })).toBe('Showing the first 5,000 of 12,345 rows – aggregate to a coarser grain (fewer fields in X, Series or Colour) or filter to see everything.');
+    expect(rowLimitNotice({ rowCount: 3000, downsampledFrom: 40000 })).toMatch(/^40,000 points drawn as 3,000/);
   });
 });
 
