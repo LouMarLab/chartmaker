@@ -40,6 +40,7 @@ import { toast } from '../state/toastStore';
 import { useUnsavedWork } from '../state/unsavedWork';
 import { DefinitionsError } from '../definitions/types';
 import { useExportPrefs, type ExportOptions } from '../exports/exportPrefs';
+import { ChartFindingsBadge } from '../components/ChartFindings';
 import { loadScenario, rebalanceSourceOf } from '../templates/useTemplateData';
 
 const DND_TYPE = 'application/x-chartmaker-field';
@@ -664,6 +665,7 @@ export default function ExplorePage(): ReactElement {
             {result?.unresolvedFields?.length ? <p className="callout warning small">Not on this dataset: {result.unresolvedFields.map(labelOf).join(', ')}.</p> : null}
             {viewSpec !== spec && measureSel ? <p className="xs muted" style={{ margin: '0 0 4px' }} data-testid="measure-note">Measures from the filter panel: {describeMeasureSelection(measureSel)}.</p> : null}
             <ChartView spec={viewSpec} result={result} fields={fields} onCrossFilter={onCross} onScene={onScene} instanceId={EXPLORE_CHART_ID} onMarkClick={onMarkClick} />
+            <ChartFindingsBadge table={spec.table} filters={filters} title={spec.title} />
             <p className="xs muted" style={{ margin: '8px 0 0' }}>
               Click an element to format it in the inspector; click a data mark to cross-filter.
               {result ? ` ${result.matchedRows.toLocaleString('en-US')} rows matched.` : ''}

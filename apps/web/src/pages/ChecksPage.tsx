@@ -2,7 +2,8 @@
  * Check register: every finding of the automatic check run, with severity, counts, evidence (the numbers behind the
  * message and the thresholds used), source references, and "Show me" (opens Explore with the preset and filter).
  */
-import { Fragment, useMemo, useState, type ReactElement } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useRouter } from '../router/router';
 import { SEVERITY_ORDER, type CheckGroup, type CheckSeverity, type Finding, type ThresholdProfileBody } from '@chartmaker/contracts';
 import { profileLabel, useSession } from '../state/sessionStore';
 import { showMe } from '../checks/showMe';
@@ -64,8 +65,14 @@ export default function ChecksPage(): ReactElement {
   const profile = useSession((s) => s.profile);
   const profileSource = useSession((s) => s.profileSource);
   const [severities, setSeverities] = useState<Set<CheckSeverity>>(new Set(['high', 'review', 'info']));
-  const [group, setGroup] = useState<CheckGroup | 'all'>('all');
-  const [search, setSearch] = useState('');
+  // Deep link from a chart's "Show findings" badge: ?group=PVA&q=612.
+  const params = useRouter((s) => s.params);
+  const [group, setGroup] = useState<CheckGroup | 'all'>(GROUPS.some((g) => g.id === params.group) ? (params.group as CheckGroup) : 'all');
+  const [search, setSearch] = useState(params.q ?? '');
+  useEffect(() => {
+    if (params.group && GROUPS.some((g) => g.id === params.group)) setGroup(params.group as CheckGroup);
+    if (params.q !== undefined) setSearch(params.q);
+  }, [params.group, params.q]);
   const [checkId, setCheckId] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
   const [sourceOf, setSourceOf] = useState<Finding | null>(null);
