@@ -41,6 +41,8 @@ const REVIEW_SHEETS = ['610', '620', '630', '640', '650', '660', '670', '680', '
 const SPIKE_WEEKS = [14, 36];
 const BAND_UNDER = 0.85;
 const BAND_OVER = 1.15;
+/** Display cap of the weekly productivity axis (a presentation choice, not data: 2 × the PVA-01 On-plan centre + headroom). */
+const RATIO_AXIS_MAX = 3;
 
 const PVA_KINDS: DatasetKind[] = ['pva-workbook'];
 const P6_KINDS: DatasetKind[] = ['rebalancing-workbook', 'p6-assignments'];
@@ -58,25 +60,41 @@ function chart(spec: ChartSpec, ds: DataSourceSpec, kinds: DatasetKind[], extra:
   return { spec: bind(spec, ds), datasetKinds: kinds, ...extra };
 }
 
-/** Repeats a preset per value of `field` (engine small multiples) – aggregate and cumulative transforms gain the facet. */
-function facetBy(spec: ChartSpec, field: string, columns: number, scales: 'shared' | 'independent' = 'shared'): ChartSpec {
+/**
+ * Repeats a preset per value of `field` (engine small multiples) – aggregate and cumulative transforms gain the facet.
+ * Scales are independent by default, like the workbook's separate charts (a small block stays readable next to a
+ * large one); fonts and tick density are reduced for the smaller panels.
+ */
+function facetBy(spec: ChartSpec, field: string, columns: number, scales: 'shared' | 'independent' = 'independent'): ChartSpec {
   const transforms: TransformSpec[] = (spec.transforms ?? []).map((t) => {
     if (t.type === 'aggregate') return { ...t, groupBy: [field, ...t.groupBy] };
     if (t.type === 'cumulative' || t.type === 'rolling') return { ...t, groupBy: [field, ...(t.groupBy ?? [])] };
     if (t.type === 'sort') return { ...t, by: [field, ...(Array.isArray(t.by) ? t.by : [t.by])] };
     return t;
   });
-  return { ...spec, encodings: { ...spec.encodings, facet: field }, transforms, options: { ...(spec.options ?? {}), facet: { columns, scales } } };
+  const small = { font: { size: 9 } };
+  const axes: ChartSpec['axes'] = {
+    ...spec.axes,
+    x: { ...(spec.axes?.x ?? {}), labels: { ...(spec.axes?.x?.labels ?? {}), rotation: -45, interval: 'auto', overlap: 'hide', style: small } },
+    y: { ...(spec.axes?.y ?? {}), labels: { ...(spec.axes?.y?.labels ?? {}), style: small }, ...(spec.axes?.y?.title ? { title: { text: typeof spec.axes.y.title === 'string' ? spec.axes.y.title : spec.axes.y.title.text, style: small } } : {}) },
+  };
+  const options = { ...(spec.options ?? {}), facet: { columns, scales } } as NonNullable<ChartSpec['options']>;
+  if (options.gapColumns) options.gapColumns = { ...options.gapColumns, markers: false };
+  return { ...spec, encodings: { ...spec.encodings, facet: field }, transforms, axes, legend: { ...(spec.legend ?? {}), style: small }, options };
 }
 
 /** Compact variant for small tiles (TEMP grid): smaller fonts, sparser labels, no legend. */
 function compact(spec: ChartSpec): ChartSpec {
+  const options = { ...(spec.options ?? {}) } as NonNullable<ChartSpec['options']>;
+  if (options.gapColumns) options.gapColumns = { ...options.gapColumns, markers: false };
   return {
     ...spec,
+    options,
+    series: spec.series?.map((s) => ({ ...s, markers: false, style: { ...(s.style ?? {}), marker: { shape: 'none' } } })),
     legend: { visible: false },
     axes: {
       ...spec.axes,
-      x: { ...(spec.axes?.x ?? {}), labels: { ...(spec.axes?.x?.labels ?? {}), rotation: 0, interval: 13, style: { font: { size: 9 } } } },
+      x: { ...(spec.axes?.x ?? {}), labels: { ...(spec.axes?.x?.labels ?? {}), rotation: 0, interval: 'auto', overlap: 'hide', style: { font: { size: 9 } } } },
       y: { ...(spec.axes?.y ?? {}), title: { text: '', visible: false }, displayUnits: 'thousands', showDisplayUnitsLabel: false, numberFormat: '#,##0"k"', labels: { style: { font: { size: 9 } } } },
     },
   };
@@ -272,7 +290,8 @@ function review(): DefinitionEnvelope<TemplateBody> {
   const metricCols = ['planned', 'worked', 'ratio', 'gap', 'recentRatio', 'zeroPlannedShare', 'spikeShare', 'negativePairs'];
   const sheets = tableChart('rv-sheets', '01 Sheet comparison', 'review.sheets', ['teamSheet', 'workstreams', ...metricCols, 'activeTeams', 'recentPlanned', 'recentWorked'], { totals: false });
   const hulls = tableChart('rv-hulls', '02 S-code comparison', 'review.hulls', ['hull', ...metricCols, 'activePairs', 'recentPlanned', 'recentWorked', 'slotRange']);
-  const wsCols = ['teamSheet', 'workstream', 'planned', 'worked', 'ratio', 'gap', 'zeroPlannedShare', 'spikeShare', 'negativePairs', 'activePairs', 'recentPlanned', 'recentWorked', 'rating', 'reason'];
+  // The rating reason (workbook column N) is long; it is the PVA-11 finding text on the Checks page.
+  const wsCols = ['teamSheet', 'workstream', 'planned', 'worked', 'ratio', 'gap', 'zeroPlannedShare', 'spikeShare', 'negativePairs', 'activePairs', 'recentPlanned', 'recentWorked', 'rating'];
   const ws = (id: string, sheets: string[]): ChartDefinitionBody => ({ ...tableChart(id, '04 All workstreams', 'review.workstreams', wsCols), pinnedFilters: [values(`${id}:sheets`, 'teamSheet', sheets)] });
   const reg = (id: string, sheets: string[]): ChartDefinitionBody => ({ ...tableChart(id, 'Negative-pair register', 'review.register', ['teamSheet', 'workstream', 'hull', 'weekLabel', 'planned', 'worked', 'cells', 'classification']), pinnedFilters: [values(`${id}:sheets`, 'teamSheet', sheets)] });
   const ratings: ChartSpec = {
@@ -345,14 +364,14 @@ function review(): DefinitionEnvelope<TemplateBody> {
         id: 'weekly',
         name: 'Weekly totals and audit',
         items: [
-          ri('wk-title', 'sectionTitle', 0, 0, 12, 1, { text: { text: 'Weekly totals and numeric-slot audit', variant: 'heading' } }),
-          ri('wk-chart', 'chart', 0, 1, 12, 8, { title: 'Weekly totals', chart: { spec: bind(weeklyChart, { model: 'review.weekly' }) } }),
-          ri('wk-table', 'chart', 0, 9, 7, 11, { title: 'Weekly totals by slot', chart: tableChart('rv-weekly-table', 'Weekly totals', 'review.weekly', ['weekLabel', 'planned', 'worked', 'ratio', 'gap'], { totals: true }) }),
-          ri('au-slots', 'chart', 7, 9, 2, 2, { title: 'Pair slots audited', chart: kpiChart('au-slots', 'review.headline', 'pairSlots', 'Pair slots audited', '#,##0') }),
-          ri('au-one', 'chart', 9, 9, 3, 2, { title: 'One-sided blanks', chart: kpiChart('au-one', 'review.headline', 'oneSidedBlanks', 'One-sided blanks', '0') }),
-          ri('au-gaps', 'chart', 7, 11, 2, 2, { title: 'Internal gaps', chart: kpiChart('au-gaps', 'review.headline', 'internalGaps', 'Internal gaps', '0') }),
-          ri('au-nn', 'chart', 9, 11, 3, 2, { title: 'Non-numeric entries', chart: kpiChart('au-nn', 'review.headline', 'nonNumeric', 'Non-numeric entries', '0') }),
-          ri('au-text', 'text', 7, 13, 5, 7, { text: { text: audit } }),
+          ri('wk-title', 'sectionTitle', 4, 0, 8, 1, { text: { text: 'Weekly totals and numeric-slot audit', variant: 'heading' } }),
+          ri('wk-table', 'chart', 0, 0, 4, 20, { title: 'Weekly totals by slot', chart: tableChart('rv-weekly-table', 'Weekly totals', 'review.weekly', ['weekLabel', 'planned', 'worked', 'ratio', 'gap'], { totals: true }) }),
+          ri('wk-chart', 'chart', 4, 1, 8, 9, { title: 'Weekly totals', chart: { spec: bind(weeklyChart, { model: 'review.weekly' }) } }),
+          ri('au-slots', 'chart', 4, 10, 2, 2, { title: 'Pair slots audited', chart: kpiChart('au-slots', 'review.headline', 'pairSlots', 'Pair slots audited', '#,##0') }),
+          ri('au-one', 'chart', 6, 10, 2, 2, { title: 'One-sided blanks', chart: kpiChart('au-one', 'review.headline', 'oneSidedBlanks', 'One-sided blanks', '0') }),
+          ri('au-gaps', 'chart', 8, 10, 2, 2, { title: 'Internal gaps', chart: kpiChart('au-gaps', 'review.headline', 'internalGaps', 'Internal gaps', '0') }),
+          ri('au-nn', 'chart', 10, 10, 2, 2, { title: 'Non-numeric entries', chart: kpiChart('au-nn', 'review.headline', 'nonNumeric', 'Non-numeric entries', '0') }),
+          ri('au-text', 'text', 4, 12, 8, 8, { text: { text: audit } }),
         ],
       },
       { id: 'reg-1', name: 'Negative pairs 610–640', items: [ri('reg1-title', 'sectionTitle', 0, 0, 12, 1, { text: { text: 'Negative-pair register – sheets 610 to 640 (validate reversal / correction; not automatically an error)', variant: 'heading' } }), ri('reg1', 'chart', 0, 1, 12, 19, { title: 'Negative pairs 610–640', chart: reg('rv-reg1', REVIEW_SHEETS.slice(0, 4)) })] },
@@ -391,8 +410,8 @@ function productivity(): DefinitionEnvelope<TemplateBody> {
         { key: 'actual', label: 'Worked (Actual) hrs', type: 'line', style: { stroke: { color: PVA_COLORS.actual, width: 2 } } },
       ],
       options: { bar: { gapWidth: 50 } },
-      axes: { x: { labels: { interval: 6 } }, y: { numberFormat: '#,##0', title: 'Hours per week' } },
-      legend: { position: 'bottom' },
+      axes: { x: { labels: { interval: 'auto', overlap: 'hide', rotation: 0, style: { font: { size: 9 } } } }, y: { numberFormat: '#,##0', title: 'Hours per week', labels: { style: { font: { size: 9 } } } } },
+      legend: { position: 'top', style: { font: { size: 9 } } },
       emptyCells: 'gap',
     };
     return ri(`out-${i}`, 'chart', 0, 1 + i * 5, 6, 5, { title: `${s.title} (teams ${s.teams.join(', ')})`, chart: chart(spec, W, PVA_KINDS, { pinnedFilters: [values(`out-${i}:team`, 'team', s.teams)] }) });
@@ -406,7 +425,8 @@ function productivity(): DefinitionEnvelope<TemplateBody> {
     series: [{ key: 'ratio', label: 'Planned ÷ Worked', style: { stroke: { color: PVA_COLORS.planned, width: 2 } }, markers: true }],
     referenceBands: [{ id: 'on-plan', axis: 'y', from: BAND_UNDER, to: BAND_OVER, label: { text: 'On plan (0.85–1.15)', position: 'start' }, style: { fill: '#A9D18E', opacity: 0.25 }, layer: 'below' }],
     referenceLines: [{ id: 'one', axis: 'y', value: 1, style: { stroke: { color: '#7F7F7F', width: 1, dash: 'dash' } }, layer: 'below' }],
-    axes: { x: { labels: { interval: 6 } }, y: { numberFormat: '0.00', title: 'Planned ÷ Worked', min: 0 } },
+    subtitle: { text: `Axis capped at ${RATIO_AXIS_MAX}: spike-week postings (W${SPIKE_WEEKS.join(', W')}) run off the top`, style: { font: { size: 9 } } },
+    axes: { x: { labels: { interval: 'auto', overlap: 'hide', rotation: 0, style: { font: { size: 9 } } } }, y: { numberFormat: '0.0', title: 'Planned ÷ Worked', min: 0, max: RATIO_AXIS_MAX, labels: { style: { font: { size: 9 } } } } },
     legend: { visible: false },
     emptyCells: 'gap',
   });
@@ -622,7 +642,7 @@ function quality(): DefinitionEnvelope<TemplateBody> {
           { value: 3, color: '#c62828', label: 'High' },
         ],
         cellLabels: false,
-        cellGap: 2,
+        cellGap: 1,
       },
     },
     axes: { x: { title: 'Team sheet (P6 teams by family)' } },
@@ -645,11 +665,11 @@ function quality(): DefinitionEnvelope<TemplateBody> {
     filterScope: 'global',
     crossFilter: false,
     items: [
-      tile('heat', 0, 0, 8, 7, 'Check severity heatmap', chart(heat, { model: 'quality.severity' }, ALL_KINDS)),
-      tile('ratings', 8, 0, 4, 4, 'Confidence ratings', chart(ratings, { model: 'quality.ratings' }, ['pva-workbook'])),
-      { id: 'insights', kind: 'insights', x: 8, y: 4, w: 4, h: 3, title: 'Top findings', insights: { max: 5 } },
-      tile('register', 0, 7, 12, 7, 'Check register summary', tableChart('dq-register', 'Check register summary', 'quality.checks', ['checkId', 'status', 'severity', 'findings', 'high', 'review', 'info', 'hours', 'summary'])),
-      tile('parse', 0, 14, 12, 3, 'Parse report facts', tableChart('dq-parse', 'Parse report facts', 'quality.datasets', ['dataset', 'kind', 'fileName', 'sheets', 'rows', 'weeks', 'dataDate', 'warnings', 'status'])),
+      tile('heat', 0, 0, 8, 10, 'Check severity heatmap', chart(heat, { model: 'quality.severity' }, ALL_KINDS)),
+      tile('ratings', 8, 0, 4, 5, 'Confidence ratings', chart(ratings, { model: 'quality.ratings' }, ['pva-workbook'])),
+      { id: 'insights', kind: 'insights', x: 8, y: 5, w: 4, h: 5, title: 'Top findings', insights: { max: 5 } },
+      tile('register', 0, 10, 12, 7, 'Check register summary', tableChart('dq-register', 'Check register summary', 'quality.checks', ['checkId', 'status', 'severity', 'findings', 'high', 'review', 'info', 'hours', 'summary'])),
+      tile('parse', 0, 17, 12, 5, 'Parse report facts', tableChart('dq-parse', 'Parse report facts', 'quality.datasets', ['dataset', 'kind', 'fileName', 'sheets', 'rows', 'weeks', 'dataDate', 'warnings', 'status'])),
     ],
   };
   return envelope('quality.dashboard', 'Data quality dashboard', 'Check findings at a glance: a check × team-sheet severity heatmap, the PVA-11 confidence ratings, the top findings, the check register summary and the parse report facts of every loaded dataset.', ['quality', 'checks', 'heatmap'], {

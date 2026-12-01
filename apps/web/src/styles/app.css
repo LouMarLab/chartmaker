@@ -399,10 +399,11 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--font-sm);
 .spec-table .table td.wrap { min-width: 220px; white-space: pre-line; }
 .spec-table .table tbody th { font-weight: 500; color: var(--c-text); font-size: inherit; position: static; background: transparent; }
 .spec-table .table tfoot td, .spec-table .table tfoot th { font-weight: 650; border-top: 2px solid var(--c-border-strong); background: var(--c-surface-2); position: static; color: var(--c-text); font-size: inherit; }
-.spec-table.dense { border: 0; font-size: 9px; }
-.spec-table.dense .table th, .spec-table.dense .table td { padding: 2px 4px; }
+.spec-table.dense { border: 0; font-size: 7.5px; line-height: 1.2; overflow: hidden; }
+.spec-table.dense .table th, .spec-table.dense .table td { padding: 0 3px; white-space: nowrap; line-height: 1.25; }
+.spec-table.dense .table thead th { white-space: normal; vertical-align: bottom; font-size: 8px; }
 .spec-table.dense .table td.wrap { min-width: 160px; }
-.spec-table.dense .badge { font-size: 8px; padding: 0 4px; }
+.spec-table.dense .badge { font-size: 7px; padding: 0 3px; line-height: 1.2; border-radius: 3px; }
 .template-card { display: flex; flex-direction: column; gap: var(--space-2); margin-top: 0; min-height: 200px; }
 .template-card h3 { font-size: var(--font-md); }
 .template-card p { margin: 0; }
@@ -417,7 +418,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--font-sm);
 .report-page .rp-item { position: absolute; border: 1px dashed #c9d1da; border-radius: 4px; overflow: hidden; padding: 4px; font-size: 10px; background: #fff; }
 .report-page .rp-item[data-selected='true'] { border: 2px solid #0b6683; }
 .report-page .report-text { font-size: 10px; line-height: 1.35; }
-.report-page .kpi-spec .kpi-value { font-size: 20px; }
+.report-page .rp-header span, .report-page .rp-footer span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
+.report-page .kpi-spec .kpi-value { font-size: 16px; }
+.report-page .kpi-spec { gap: 0 !important; }
 .report-page .kpi-spec .small { font-size: 9px; }
 .report-page .table-wrap { max-height: none; }
 .report-page .rp-grid { position: absolute; pointer-events: none; background-image: linear-gradient(to right, rgba(11,102,131,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(11,102,131,0.08) 1px, transparent 1px); }

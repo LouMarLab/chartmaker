@@ -54,7 +54,7 @@ function ItemContent({ item, ctx, heightPx, filters }: { item: ReportItem; ctx: 
     case 'chart':
       return (
         <>
-          {item.title ? <div style={{ fontWeight: 600, fontSize: 11 }}>{item.title}</div> : null}
+          {item.title && !(item.chart && 'spec' in item.chart && item.chart.spec.type === 'kpi') ? <div style={{ fontWeight: 600, fontSize: 11 }}>{item.title}</div> : null}
           <ChartTile instanceId={item.id} chart={item.chart} filters={filters} height={Math.max(80, heightPx - 24)} dense />
         </>
       );
@@ -112,6 +112,9 @@ export default function ReportsPage(): ReactElement {
   const sel = page.items.find((i) => i.id === selected);
   const table = tableForKind(dataset?.kind);
   const origin = useTemplateOrigin((s) => s.report);
+  // Report week of the PvA/PSR data even when another upload is active.
+  const allDatasets = useSession((s) => s.datasets);
+  const weekDataset = dataset?.reportWeekRange ? dataset : [...allDatasets].reverse().find((d) => d.reportWeekRange);
 
   const addItem = (kind: ReportItemKind, extra: Partial<ReportItem> = {}): void => {
     const id = uid('item');
@@ -133,11 +136,11 @@ export default function ReportsPage(): ReactElement {
       kpiValues: kpiRegistry,
       insights: (checks?.insights ?? []).map((i) => i.text),
       checksText: `${plural(findings.filter((f) => f.severity === 'high').length, 'high finding')}, ${plural(findings.filter((f) => f.severity === 'review').length, 'review finding')}.`,
-      token: (page, pagesN) => ({ dataDate: dataset?.dataDate, reportWeek: dataset?.reportWeekRange?.last, page, pages: pagesN, datasetName: dataset?.name, filters: filtersText, appVersion: APP_VERSION }),
+      token: (page, pagesN) => ({ dataDate: dataset?.dataDate, reportWeek: weekDataset?.reportWeekRange?.last, page, pages: pagesN, datasetName: dataset?.name, filters: filtersText, appVersion: APP_VERSION }),
     };
     const title = rep.saved?.name ?? 'Report';
     const report = toReportExport(body, content, title);
-    const meta = makeMeta({ datasetName: dataset?.name, dataDate: dataset?.dataDate, filters: filters.map((c) => describeClause(c)), title, reportWeek: dataset?.reportWeekRange ? `Report ${dataset.reportWeekRange.last}` : undefined });
+    const meta = makeMeta({ datasetName: dataset?.name, dataDate: dataset?.dataDate, filters: filters.map((c) => describeClause(c)), title, reportWeek: weekDataset?.reportWeekRange ? `Report ${weekDataset.reportWeekRange.last}` : undefined });
     try {
       if (format === 'pdf') await exportReportPdf(report, meta);
       else await exportReportPptx(report, meta);
@@ -235,7 +238,7 @@ export default function ReportsPage(): ReactElement {
           // Same page geometry as the PDF exporter (pt), scaled to screen pixels.
           const g = pageGeometry({ ...body, pages }, pi, orientation);
           const k = zoom / PT_PER_MM;
-          const ctx: TokenContext = { dataDate: dataset?.dataDate, reportWeek: dataset?.reportWeekRange?.last, page: pi + 1, pages: pages.length, datasetName: dataset?.name, filters: filtersText, appVersion: APP_VERSION };
+          const ctx: TokenContext = { dataDate: dataset?.dataDate, reportWeek: weekDataset?.reportWeekRange?.last, page: pi + 1, pages: pages.length, datasetName: dataset?.name, filters: filtersText, appVersion: APP_VERSION };
           const band = (b: { x: number; y: number; width: number; height: number }): CSSProperties => ({ left: b.x * k, top: b.y * k, width: b.width * k, height: b.height * k, alignItems: 'center' });
           return (
             <div key={p.id} className="report-page" style={{ width: g.width * k, height: g.height * k, ...LIGHT_VARS }} aria-label={`Page ${pi + 1} of ${pages.length}`} role="group">

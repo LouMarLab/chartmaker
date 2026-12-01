@@ -57,7 +57,7 @@
               "x": 0,
               "y": 0,
               "w": 8,
-              "h": 7,
+              "h": 10,
               "title": "Check severity heatmap",
               "chart": {
                 "spec": {
@@ -94,7 +94,7 @@
                         }
                       ],
                       "cellLabels": false,
-                      "cellGap": 2
+                      "cellGap": 1
                     },
                     "dataSource": {
                       "model": "quality.severity"
@@ -124,7 +124,7 @@
               "x": 8,
               "y": 0,
               "w": 4,
-              "h": 4,
+              "h": 5,
               "title": "Confidence ratings",
               "chart": {
                 "spec": {
@@ -223,9 +223,9 @@
               "id": "insights",
               "kind": "insights",
               "x": 8,
-              "y": 4,
+              "y": 5,
               "w": 4,
-              "h": 3,
+              "h": 5,
               "title": "Top findings",
               "insights": {
                 "max": 5
@@ -235,7 +235,7 @@
               "id": "register",
               "kind": "chart",
               "x": 0,
-              "y": 7,
+              "y": 10,
               "w": 12,
               "h": 7,
               "title": "Check register summary",
@@ -316,9 +316,9 @@
               "id": "parse",
               "kind": "chart",
               "x": 0,
-              "y": 14,
+              "y": 17,
               "w": 12,
-              "h": 3,
+              "h": 5,
               "title": "Parse report facts",
               "chart": {
                 "spec": {

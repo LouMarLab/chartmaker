@@ -739,12 +739,13 @@
                     "x": {
                       "labels": {
                         "rotation": -45,
-                        "interval": 6,
+                        "interval": "auto",
                         "style": {
                           "font": {
-                            "size": 9.33
+                            "size": 9
                           }
-                        }
+                        },
+                        "overlap": "hide"
                       },
                       "majorTickMark": "none"
                     },
@@ -754,7 +755,7 @@
                         "text": "Hours per week",
                         "style": {
                           "font": {
-                            "size": 10.67
+                            "size": 9
                           }
                         }
                       },
@@ -769,7 +770,7 @@
                       "labels": {
                         "style": {
                           "font": {
-                            "size": 10.67
+                            "size": 9
                           }
                         }
                       }
@@ -779,7 +780,7 @@
                     "position": "bottom",
                     "style": {
                       "font": {
-                        "size": 10.67
+                        "size": 9
                       }
                     }
                   },
@@ -819,7 +820,7 @@
                   "options": {
                     "facet": {
                       "columns": 3,
-                      "scales": "shared"
+                      "scales": "independent"
                     },
                     "dataSource": {
                       "table": "fact_weekly"
@@ -952,11 +953,12 @@
                       "actual": "actual",
                       "plannedAheadColor": "#70AD47",
                       "actualAheadColor": "#E53935",
-                      "gapWidth": 70
+                      "gapWidth": 70,
+                      "markers": false
                     },
                     "facet": {
                       "columns": 3,
-                      "scales": "shared"
+                      "scales": "independent"
                     },
                     "dataSource": {
                       "table": "fact_weekly"
@@ -965,26 +967,34 @@
                   "axes": {
                     "x": {
                       "labels": {
-                        "rotation": 45,
-                        "interval": 2,
+                        "rotation": -45,
+                        "interval": "auto",
                         "style": {
                           "font": {
-                            "size": 14.67
+                            "size": 9
                           }
-                        }
+                        },
+                        "overlap": "hide"
                       },
                       "majorTickMark": "none"
                     },
                     "y": {
                       "numberFormat": "#,##0",
-                      "title": "Cumulative hours",
+                      "title": {
+                        "text": "Cumulative hours",
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        }
+                      },
                       "line": {
                         "visible": false
                       },
                       "labels": {
                         "style": {
                           "font": {
-                            "size": 14.67
+                            "size": 9
                           }
                         }
                       }
@@ -994,7 +1004,7 @@
                     "position": "bottom",
                     "style": {
                       "font": {
-                        "size": 14.67
+                        "size": 9
                       }
                     }
                   },
@@ -1456,12 +1466,13 @@
                     "x": {
                       "labels": {
                         "rotation": -45,
-                        "interval": 8,
+                        "interval": "auto",
                         "style": {
                           "font": {
-                            "size": 9.33
+                            "size": 9
                           }
-                        }
+                        },
+                        "overlap": "hide"
                       },
                       "majorTickMark": "none"
                     },
@@ -1471,7 +1482,7 @@
                         "text": "Hours per week",
                         "style": {
                           "font": {
-                            "size": 10.67
+                            "size": 9
                           }
                         }
                       },
@@ -1486,7 +1497,7 @@
                       "labels": {
                         "style": {
                           "font": {
-                            "size": 10.67
+                            "size": 9
                           }
                         }
                       }
@@ -1496,7 +1507,7 @@
                     "position": "bottom",
                     "style": {
                       "font": {
-                        "size": 10.67
+                        "size": 9
                       }
                     }
                   },
@@ -1518,7 +1529,7 @@
                   "options": {
                     "facet": {
                       "columns": 4,
-                      "scales": "shared"
+                      "scales": "independent"
                     },
                     "dataSource": {
                       "table": "fact_weekly"

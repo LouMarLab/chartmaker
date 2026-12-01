@@ -177,13 +177,7 @@
                           "width": 2.31
                         },
                         "marker": {
-                          "shape": "none",
-                          "size": 5.33,
-                          "fill": "#1F4E79",
-                          "stroke": {
-                            "color": "#1F4E79",
-                            "width": 1
-                          }
+                          "shape": "none"
                         }
                       }
                     },
@@ -197,13 +191,7 @@
                           "width": 2.31
                         },
                         "marker": {
-                          "shape": "none",
-                          "size": 6.67,
-                          "fill": "#C00000",
-                          "stroke": {
-                            "color": "#C00000",
-                            "width": 1
-                          }
+                          "shape": "none"
                         }
                       }
                     }
@@ -212,12 +200,13 @@
                     "x": {
                       "labels": {
                         "rotation": 0,
-                        "interval": 13,
+                        "interval": "auto",
                         "style": {
                           "font": {
                             "size": 9
                           }
-                        }
+                        },
+                        "overlap": "hide"
                       },
                       "majorTickMark": "none"
                     },
@@ -378,15 +367,10 @@
                           "width": 3
                         },
                         "marker": {
-                          "shape": "circle",
-                          "size": 6.67,
-                          "fill": "#4472C4",
-                          "stroke": {
-                            "color": "#4472C4",
-                            "width": 1
-                          }
+                          "shape": "none"
                         }
-                      }
+                      },
+                      "markers": false
                     },
                     {
                       "key": "actual",
@@ -397,15 +381,10 @@
                           "width": 3
                         },
                         "marker": {
-                          "shape": "circle",
-                          "size": 6.67,
-                          "fill": "#ED7D31",
-                          "stroke": {
-                            "color": "#ED7D31",
-                            "width": 1
-                          }
+                          "shape": "none"
                         }
-                      }
+                      },
+                      "markers": false
                     }
                   ],
                   "options": {
@@ -414,7 +393,8 @@
                       "actual": "actual",
                       "plannedAheadColor": "#70AD47",
                       "actualAheadColor": "#E53935",
-                      "gapWidth": 70
+                      "gapWidth": 70,
+                      "markers": false
                     },
                     "dataSource": {
                       "table": "fact_weekly"
@@ -424,12 +404,13 @@
                     "x": {
                       "labels": {
                         "rotation": 0,
-                        "interval": 13,
+                        "interval": "auto",
                         "style": {
                           "font": {
                             "size": 9
                           }
-                        }
+                        },
+                        "overlap": "hide"
                       },
                       "majorTickMark": "none"
                     },
@@ -573,15 +554,10 @@
                           "width": 3
                         },
                         "marker": {
-                          "shape": "circle",
-                          "size": 6.67,
-                          "fill": "#4472C4",
-                          "stroke": {
-                            "color": "#4472C4",
-                            "width": 1
-                          }
+                          "shape": "none"
                         }
-                      }
+                      },
+                      "markers": false
                     },
                     {
                       "key": "actual",
@@ -592,15 +568,10 @@
                           "width": 3
                         },
                         "marker": {
-                          "shape": "circle",
-                          "size": 6.67,
-                          "fill": "#ED7D31",
-                          "stroke": {
-                            "color": "#ED7D31",
-                            "width": 1
-                          }
+                          "shape": "none"
                         }
-                      }
+                      },
+                      "markers": false
                     }
                   ],
                   "options": {
@@ -609,7 +580,8 @@
                       "actual": "actual",
                       "plannedAheadColor": "#70AD47",
                       "actualAheadColor": "#E53935",
-                      "gapWidth": 70
+                      "gapWidth": 70,
+                      "markers": false
                     },
                     "dataSource": {
                       "table": "fact_weekly"
@@ -619,12 +591,13 @@
                     "x": {
                       "labels": {
                         "rotation": 0,
-                        "interval": 13,
+                        "interval": "auto",
                         "style": {
                           "font": {
                             "size": 9
                           }
-                        }
+                        },
+                        "overlap": "hide"
                       },
                       "majorTickMark": "none"
                     },
@@ -768,15 +741,10 @@
                           "width": 3
                         },
                         "marker": {
-                          "shape": "circle",
-                          "size": 6.67,
-                          "fill": "#4472C4",
-                          "stroke": {
-                            "color": "#4472C4",
-                            "width": 1
-                          }
+                          "shape": "none"
                         }
-                      }
+                      },
+                      "markers": false
                     },
                     {
                       "key": "actual",
@@ -787,15 +755,10 @@
                           "width": 3
                         },
                         "marker": {
-                          "shape": "circle",
-                          "size": 6.67,
-                          "fill": "#ED7D31",
-                          "stroke": {
-                            "color": "#ED7D31",
-                            "width": 1
-                          }
+                          "shape": "none"
                         }
-                      }
+                      },
+                      "markers": false
                     }
                   ],
                   "options": {
@@ -804,7 +767,8 @@
                       "actual": "actual",
                       "plannedAheadColor": "#70AD47",
                       "actualAheadColor": "#E53935",
-                      "gapWidth": 70
+                      "gapWidth": 70,
+                      "markers": false
                     },
                     "dataSource": {
                       "table": "fact_weekly"
@@ -814,12 +778,13 @@
                     "x": {
                       "labels": {
                         "rotation": 0,
-                        "interval": 13,
+                        "interval": "auto",
                         "style": {
                           "font": {
                             "size": 9
                           }
-                        }
+                        },
+                        "overlap": "hide"
                       },
                       "majorTickMark": "none"
                     },
@@ -963,15 +928,10 @@
                           "width": 3
                         },
                         "marker": {
-                          "shape": "circle",
-                          "size": 6.67,
-                          "fill": "#4472C4",
-                          "stroke": {
-                            "color": "#4472C4",
-                            "width": 1
-                          }
+                          "shape": "none"
                         }
-                      }
+                      },
+                      "markers": false
                     },
                     {
                       "key": "actual",
@@ -982,15 +942,10 @@
                           "width": 3
                         },
                         "marker": {
-                          "shape": "circle",
-                          "size": 6.67,
-                          "fill": "#ED7D31",
-                          "stroke": {
-                            "color": "#ED7D31",
-                            "width": 1
-                          }
+                          "shape": "none"
                         }
-                      }
+                      },
+                      "markers": false
                     }
                   ],
                   "options": {
@@ -999,7 +954,8 @@
                       "actual": "actual",
                       "plannedAheadColor": "#70AD47",
                       "actualAheadColor": "#E53935",
-                      "gapWidth": 70
+                      "gapWidth": 70,
+                      "markers": false
                     },
                     "dataSource": {
                       "table": "fact_weekly"
@@ -1009,12 +965,13 @@
                     "x": {
                       "labels": {
                         "rotation": 0,
-                        "interval": 13,
+                        "interval": "auto",
                         "style": {
                           "font": {
                             "size": 9
                           }
-                        }
+                        },
+                        "overlap": "hide"
                       },
                       "majorTickMark": "none"
                     },

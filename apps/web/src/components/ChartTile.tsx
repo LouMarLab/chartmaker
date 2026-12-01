@@ -6,6 +6,8 @@ import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import type { ChartDefinitionBody, DefinitionRef, FilterClause, KpiSpec, Scalar } from '@chartmaker/contracts';
 import { ChartView, fromChartSpec, kpiRegistry } from '../integration/charts';
 import { dataSourceOf } from '../templates/dataSource';
+import { datasetFor } from '../templates/useTemplateData';
+import { createFormatter } from '@chartmaker/chart-engine';
 import { SpecChart } from './SpecChart';
 import { useChartQuery } from '../explore/useChartQuery';
 import { emptySpec, type BuilderSpec } from '../explore/model';
@@ -66,7 +68,10 @@ export { kpiRegistry };
 
 /** A KPI tile: one aggregated number. */
 export function KpiTile({ kpi, filters, instanceId }: { kpi: KpiSpec; filters: FilterClause[]; instanceId?: string }): ReactElement {
-  const dataset = useActiveDataset();
+  // The dataset carrying the KPI's table (the active one when it does, else the newest that does).
+  const datasets = useSession((s) => s.datasets);
+  const activeId = useSession((s) => s.activeDatasetId);
+  const dataset = datasetFor(kpi.table, datasets, activeId);
   const [value, setValue] = useState<number | null>(null);
   const key = JSON.stringify([kpi, filters, dataset?.id]);
   useEffect(() => {
@@ -85,7 +90,7 @@ export function KpiTile({ kpi, filters, instanceId }: { kpi: KpiSpec; filters: F
     };
   }, [key]);
   const pct = kpi.format?.includes('%');
-  const text = value === null ? '–' : pct ? `${(value * 100).toFixed(1)}%` : Math.abs(value) < 10 ? fmt2(value) : fmtInt(value);
+  const text = value === null ? '–' : kpi.format ? createFormatter(kpi.format)(value) : pct ? `${(value * 100).toFixed(1)}%` : Math.abs(value) < 10 ? fmt2(value) : fmtInt(value);
   if (instanceId) kpiRegistry.set(instanceId, text);
   return (
     <div className="stack" style={{ gap: 2 }}>

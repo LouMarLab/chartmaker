@@ -169,16 +169,35 @@
                     "axes": {
                       "x": {
                         "labels": {
-                          "interval": 6
+                          "interval": "auto",
+                          "overlap": "hide",
+                          "rotation": 0,
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
                         }
                       },
                       "y": {
                         "numberFormat": "#,##0",
-                        "title": "Hours per week"
+                        "title": "Hours per week",
+                        "labels": {
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
+                        }
                       }
                     },
                     "legend": {
-                      "position": "bottom"
+                      "position": "top",
+                      "style": {
+                        "font": {
+                          "size": 9
+                        }
+                      }
                     },
                     "emptyCells": "gap"
                   },
@@ -251,16 +270,35 @@
                     "axes": {
                       "x": {
                         "labels": {
-                          "interval": 6
+                          "interval": "auto",
+                          "overlap": "hide",
+                          "rotation": 0,
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
                         }
                       },
                       "y": {
                         "numberFormat": "#,##0",
-                        "title": "Hours per week"
+                        "title": "Hours per week",
+                        "labels": {
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
+                        }
                       }
                     },
                     "legend": {
-                      "position": "bottom"
+                      "position": "top",
+                      "style": {
+                        "font": {
+                          "size": 9
+                        }
+                      }
                     },
                     "emptyCells": "gap"
                   },
@@ -339,16 +377,35 @@
                     "axes": {
                       "x": {
                         "labels": {
-                          "interval": 6
+                          "interval": "auto",
+                          "overlap": "hide",
+                          "rotation": 0,
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
                         }
                       },
                       "y": {
                         "numberFormat": "#,##0",
-                        "title": "Hours per week"
+                        "title": "Hours per week",
+                        "labels": {
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
+                        }
                       }
                     },
                     "legend": {
-                      "position": "bottom"
+                      "position": "top",
+                      "style": {
+                        "font": {
+                          "size": 9
+                        }
+                      }
                     },
                     "emptyCells": "gap"
                   },
@@ -425,16 +482,35 @@
                     "axes": {
                       "x": {
                         "labels": {
-                          "interval": 6
+                          "interval": "auto",
+                          "overlap": "hide",
+                          "rotation": 0,
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
                         }
                       },
                       "y": {
                         "numberFormat": "#,##0",
-                        "title": "Hours per week"
+                        "title": "Hours per week",
+                        "labels": {
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
+                        }
                       }
                     },
                     "legend": {
-                      "position": "bottom"
+                      "position": "top",
+                      "style": {
+                        "font": {
+                          "size": 9
+                        }
+                      }
                     },
                     "emptyCells": "gap"
                   },
@@ -517,16 +593,39 @@
                         "layer": "below"
                       }
                     ],
+                    "subtitle": {
+                      "text": "Axis capped at 3: spike-week postings (W14, W36) run off the top",
+                      "style": {
+                        "font": {
+                          "size": 9
+                        }
+                      }
+                    },
                     "axes": {
                       "x": {
                         "labels": {
-                          "interval": 6
+                          "interval": "auto",
+                          "overlap": "hide",
+                          "rotation": 0,
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
                         }
                       },
                       "y": {
-                        "numberFormat": "0.00",
+                        "numberFormat": "0.0",
                         "title": "Planned ÷ Worked",
-                        "min": 0
+                        "min": 0,
+                        "max": 3,
+                        "labels": {
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
+                        }
                       }
                     },
                     "legend": {
@@ -626,16 +725,39 @@
                         "layer": "below"
                       }
                     ],
+                    "subtitle": {
+                      "text": "Axis capped at 3: spike-week postings (W14, W36) run off the top",
+                      "style": {
+                        "font": {
+                          "size": 9
+                        }
+                      }
+                    },
                     "axes": {
                       "x": {
                         "labels": {
-                          "interval": 6
+                          "interval": "auto",
+                          "overlap": "hide",
+                          "rotation": 0,
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
                         }
                       },
                       "y": {
-                        "numberFormat": "0.00",
+                        "numberFormat": "0.0",
                         "title": "Planned ÷ Worked",
-                        "min": 0
+                        "min": 0,
+                        "max": 3,
+                        "labels": {
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
+                        }
                       }
                     },
                     "legend": {
@@ -727,16 +849,39 @@
                         "layer": "below"
                       }
                     ],
+                    "subtitle": {
+                      "text": "Axis capped at 3: spike-week postings (W14, W36) run off the top",
+                      "style": {
+                        "font": {
+                          "size": 9
+                        }
+                      }
+                    },
                     "axes": {
                       "x": {
                         "labels": {
-                          "interval": 6
+                          "interval": "auto",
+                          "overlap": "hide",
+                          "rotation": 0,
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
                         }
                       },
                       "y": {
-                        "numberFormat": "0.00",
+                        "numberFormat": "0.0",
                         "title": "Planned ÷ Worked",
-                        "min": 0
+                        "min": 0,
+                        "max": 3,
+                        "labels": {
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
+                        }
                       }
                     },
                     "legend": {
@@ -828,16 +973,39 @@
                         "layer": "below"
                       }
                     ],
+                    "subtitle": {
+                      "text": "Axis capped at 3: spike-week postings (W14, W36) run off the top",
+                      "style": {
+                        "font": {
+                          "size": 9
+                        }
+                      }
+                    },
                     "axes": {
                       "x": {
                         "labels": {
-                          "interval": 6
+                          "interval": "auto",
+                          "overlap": "hide",
+                          "rotation": 0,
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
                         }
                       },
                       "y": {
-                        "numberFormat": "0.00",
+                        "numberFormat": "0.0",
                         "title": "Planned ÷ Worked",
-                        "min": 0
+                        "min": 0,
+                        "max": 3,
+                        "labels": {
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
+                        }
                       }
                     },
                     "legend": {
@@ -929,16 +1097,39 @@
                         "layer": "below"
                       }
                     ],
+                    "subtitle": {
+                      "text": "Axis capped at 3: spike-week postings (W14, W36) run off the top",
+                      "style": {
+                        "font": {
+                          "size": 9
+                        }
+                      }
+                    },
                     "axes": {
                       "x": {
                         "labels": {
-                          "interval": 6
+                          "interval": "auto",
+                          "overlap": "hide",
+                          "rotation": 0,
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
                         }
                       },
                       "y": {
-                        "numberFormat": "0.00",
+                        "numberFormat": "0.0",
                         "title": "Planned ÷ Worked",
-                        "min": 0
+                        "min": 0,
+                        "max": 3,
+                        "labels": {
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
+                        }
                       }
                     },
                     "legend": {
@@ -1048,16 +1239,39 @@
                         "layer": "below"
                       }
                     ],
+                    "subtitle": {
+                      "text": "Axis capped at 3: spike-week postings (W14, W36) run off the top",
+                      "style": {
+                        "font": {
+                          "size": 9
+                        }
+                      }
+                    },
                     "axes": {
                       "x": {
                         "labels": {
-                          "interval": 6
+                          "interval": "auto",
+                          "overlap": "hide",
+                          "rotation": 0,
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
                         }
                       },
                       "y": {
-                        "numberFormat": "0.00",
+                        "numberFormat": "0.0",
                         "title": "Planned ÷ Worked",
-                        "min": 0
+                        "min": 0,
+                        "max": 3,
+                        "labels": {
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
+                        }
                       }
                     },
                     "legend": {
@@ -1149,16 +1363,39 @@
                         "layer": "below"
                       }
                     ],
+                    "subtitle": {
+                      "text": "Axis capped at 3: spike-week postings (W14, W36) run off the top",
+                      "style": {
+                        "font": {
+                          "size": 9
+                        }
+                      }
+                    },
                     "axes": {
                       "x": {
                         "labels": {
-                          "interval": 6
+                          "interval": "auto",
+                          "overlap": "hide",
+                          "rotation": 0,
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
                         }
                       },
                       "y": {
-                        "numberFormat": "0.00",
+                        "numberFormat": "0.0",
                         "title": "Planned ÷ Worked",
-                        "min": 0
+                        "min": 0,
+                        "max": 3,
+                        "labels": {
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
+                        }
                       }
                     },
                     "legend": {
@@ -1250,16 +1487,39 @@
                         "layer": "below"
                       }
                     ],
+                    "subtitle": {
+                      "text": "Axis capped at 3: spike-week postings (W14, W36) run off the top",
+                      "style": {
+                        "font": {
+                          "size": 9
+                        }
+                      }
+                    },
                     "axes": {
                       "x": {
                         "labels": {
-                          "interval": 6
+                          "interval": "auto",
+                          "overlap": "hide",
+                          "rotation": 0,
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
                         }
                       },
                       "y": {
-                        "numberFormat": "0.00",
+                        "numberFormat": "0.0",
                         "title": "Planned ÷ Worked",
-                        "min": 0
+                        "min": 0,
+                        "max": 3,
+                        "labels": {
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
+                        }
                       }
                     },
                     "legend": {
@@ -1351,16 +1611,39 @@
                         "layer": "below"
                       }
                     ],
+                    "subtitle": {
+                      "text": "Axis capped at 3: spike-week postings (W14, W36) run off the top",
+                      "style": {
+                        "font": {
+                          "size": 9
+                        }
+                      }
+                    },
                     "axes": {
                       "x": {
                         "labels": {
-                          "interval": 6
+                          "interval": "auto",
+                          "overlap": "hide",
+                          "rotation": 0,
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
                         }
                       },
                       "y": {
-                        "numberFormat": "0.00",
+                        "numberFormat": "0.0",
                         "title": "Planned ÷ Worked",
-                        "min": 0
+                        "min": 0,
+                        "max": 3,
+                        "labels": {
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
+                        }
                       }
                     },
                     "legend": {
@@ -1452,16 +1735,39 @@
                         "layer": "below"
                       }
                     ],
+                    "subtitle": {
+                      "text": "Axis capped at 3: spike-week postings (W14, W36) run off the top",
+                      "style": {
+                        "font": {
+                          "size": 9
+                        }
+                      }
+                    },
                     "axes": {
                       "x": {
                         "labels": {
-                          "interval": 6
+                          "interval": "auto",
+                          "overlap": "hide",
+                          "rotation": 0,
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
                         }
                       },
                       "y": {
-                        "numberFormat": "0.00",
+                        "numberFormat": "0.0",
                         "title": "Planned ÷ Worked",
-                        "min": 0
+                        "min": 0,
+                        "max": 3,
+                        "labels": {
+                          "style": {
+                            "font": {
+                              "size": 9
+                            }
+                          }
+                        }
                       }
                     },
                     "legend": {

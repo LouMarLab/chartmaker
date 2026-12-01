@@ -650,8 +650,7 @@
                         "activePairs",
                         "recentPlanned",
                         "recentWorked",
-                        "rating",
-                        "reason"
+                        "rating"
                       ]
                     },
                     "options": {
@@ -718,10 +717,6 @@
                           {
                             "label": "Data confidence",
                             "field": "rating"
-                          },
-                          {
-                            "label": "Why",
-                            "field": "reason"
                           }
                         ],
                         "zebra": true
@@ -793,8 +788,7 @@
                         "activePairs",
                         "recentPlanned",
                         "recentWorked",
-                        "rating",
-                        "reason"
+                        "rating"
                       ]
                     },
                     "options": {
@@ -861,10 +855,6 @@
                           {
                             "label": "Data confidence",
                             "field": "rating"
-                          },
-                          {
-                            "label": "Why",
-                            "field": "reason"
                           }
                         ],
                         "zebra": true
@@ -900,9 +890,9 @@
               {
                 "id": "wk-title",
                 "kind": "sectionTitle",
-                "x": 0,
+                "x": 4,
                 "y": 0,
-                "w": 12,
+                "w": 8,
                 "h": 1,
                 "text": {
                   "text": "Weekly totals and numeric-slot audit",
@@ -910,12 +900,73 @@
                 }
               },
               {
-                "id": "wk-chart",
+                "id": "wk-table",
                 "kind": "chart",
                 "x": 0,
+                "y": 0,
+                "w": 4,
+                "h": 20,
+                "title": "Weekly totals by slot",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "rv-weekly-table",
+                    "title": "Weekly totals",
+                    "type": "table",
+                    "encodings": {
+                      "tooltip": [
+                        "weekLabel",
+                        "planned",
+                        "worked",
+                        "ratio",
+                        "gap"
+                      ]
+                    },
+                    "options": {
+                      "table": {
+                        "columns": [
+                          {
+                            "label": "Week",
+                            "field": "weekLabel"
+                          },
+                          {
+                            "label": "Planned",
+                            "numberFormat": "#,##0",
+                            "field": "planned"
+                          },
+                          {
+                            "label": "Worked",
+                            "numberFormat": "#,##0",
+                            "field": "worked"
+                          },
+                          {
+                            "label": "Planned ÷ Worked",
+                            "numberFormat": "0.0000",
+                            "field": "ratio"
+                          },
+                          {
+                            "label": "Worked − Planned",
+                            "numberFormat": "#,##0",
+                            "field": "gap"
+                          }
+                        ],
+                        "zebra": true,
+                        "totals": true
+                      },
+                      "dataSource": {
+                        "model": "review.weekly"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "wk-chart",
+                "kind": "chart",
+                "x": 4,
                 "y": 1,
-                "w": 12,
-                "h": 8,
+                "w": 8,
+                "h": 9,
                 "title": "Weekly totals",
                 "chart": {
                   "spec": {
@@ -1009,71 +1060,10 @@
                 }
               },
               {
-                "id": "wk-table",
-                "kind": "chart",
-                "x": 0,
-                "y": 9,
-                "w": 7,
-                "h": 11,
-                "title": "Weekly totals by slot",
-                "chart": {
-                  "spec": {
-                    "specVersion": 1,
-                    "id": "rv-weekly-table",
-                    "title": "Weekly totals",
-                    "type": "table",
-                    "encodings": {
-                      "tooltip": [
-                        "weekLabel",
-                        "planned",
-                        "worked",
-                        "ratio",
-                        "gap"
-                      ]
-                    },
-                    "options": {
-                      "table": {
-                        "columns": [
-                          {
-                            "label": "Week",
-                            "field": "weekLabel"
-                          },
-                          {
-                            "label": "Planned",
-                            "numberFormat": "#,##0",
-                            "field": "planned"
-                          },
-                          {
-                            "label": "Worked",
-                            "numberFormat": "#,##0",
-                            "field": "worked"
-                          },
-                          {
-                            "label": "Planned ÷ Worked",
-                            "numberFormat": "0.0000",
-                            "field": "ratio"
-                          },
-                          {
-                            "label": "Worked − Planned",
-                            "numberFormat": "#,##0",
-                            "field": "gap"
-                          }
-                        ],
-                        "zebra": true,
-                        "totals": true
-                      },
-                      "dataSource": {
-                        "model": "review.weekly"
-                      }
-                    }
-                  }
-                }
-              },
-              {
                 "id": "au-slots",
                 "kind": "chart",
-                "x": 7,
-                "y": 9,
+                "x": 4,
+                "y": 10,
                 "w": 2,
                 "h": 2,
                 "title": "Pair slots audited",
@@ -1103,9 +1093,9 @@
               {
                 "id": "au-one",
                 "kind": "chart",
-                "x": 9,
-                "y": 9,
-                "w": 3,
+                "x": 6,
+                "y": 10,
+                "w": 2,
                 "h": 2,
                 "title": "One-sided blanks",
                 "chart": {
@@ -1134,8 +1124,8 @@
               {
                 "id": "au-gaps",
                 "kind": "chart",
-                "x": 7,
-                "y": 11,
+                "x": 8,
+                "y": 10,
                 "w": 2,
                 "h": 2,
                 "title": "Internal gaps",
@@ -1165,9 +1155,9 @@
               {
                 "id": "au-nn",
                 "kind": "chart",
-                "x": 9,
-                "y": 11,
-                "w": 3,
+                "x": 10,
+                "y": 10,
+                "w": 2,
                 "h": 2,
                 "title": "Non-numeric entries",
                 "chart": {
@@ -1196,10 +1186,10 @@
               {
                 "id": "au-text",
                 "kind": "text",
-                "x": 7,
-                "y": 13,
-                "w": 5,
-                "h": 7,
+                "x": 4,
+                "y": 12,
+                "w": 8,
+                "h": 8,
                 "text": {
                   "text": "**05 Weekly evidence and source audit**\nEach workstream has five S-code rows of 52 week slots (Planned above Actual). The audit counts slots where exactly one of the pair is blank between the first and last reported week (one-sided blank), slots where both are blank inside that range (internal gap) and slots holding text or an error value (non-numeric). Slots are column positions, as in the workbook (Settings → Checks → slot mode switches to report weeks)."
                 }
