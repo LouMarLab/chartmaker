@@ -85,9 +85,13 @@ export const CHART_PRESETS: readonly ChartPreset[] = [
   preset('quality.register', 'Finding register', 'Generic table.', { chartType: 'table', wells: { x: ['team'], y: ['planned', 'actual'] } }),
 ];
 
-/** Builds a preset's spec (unknown ids fall back to the weekly shaded gap). */
+/**
+ * Builds a builder preset's spec. Unknown ids throw: "Show me" ids resolve through `checks/showMePresets.ts`, which
+ * shows an explicit notice for an unknown id instead of silently drawing another chart (R-8.1.6).
+ */
 export function presetSpec(id: string): BuilderSpec {
-  const p = CHART_PRESETS.find((x) => x.id === id) ?? CHART_PRESETS[0]!;
+  const p = CHART_PRESETS.find((x) => x.id === id);
+  if (!p) throw new Error(`Unknown chart preset "${id}"`);
   return p.build();
 }
 

@@ -96,7 +96,7 @@ export default function InsightsPage(): ReactElement {
                 {Object.keys(i.thresholds).length ? ` · thresholds ${Object.entries(i.thresholds).map(([k, v]) => `${k} = ${Array.isArray(v) ? v.join('/') : fmtValue(v)}`).join(', ')}` : ''}
               </p>
               {i.showMe ? (
-                <button type="button" className="btn sm" onClick={() => showMe(i.showMe!)}>
+                <button type="button" className="btn sm" onClick={() => showMe(i.showMe!, i.sourceCheckIds[0])}>
                   Show me
                 </button>
               ) : null}
