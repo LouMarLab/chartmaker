@@ -4,6 +4,18 @@
  */
 import type { ReactElement } from 'react';
 import { useShell } from '../shell/shortcuts';
+import { ChecksReference, ShortcutsReference, TemplatesReference } from './HelpExtras';
+
+const TOC: { id: string; label: string }[] = [
+  { id: 'start', label: 'Getting started' },
+  { id: 'weeks', label: 'Weeks (ISO, Monday to Sunday)' },
+  { id: 'checks', label: 'Checks and insights (every check and its thresholds)' },
+  { id: 'rebalancing', label: 'Manhour rebalancing – directions' },
+  { id: 'templates', label: 'Templates' },
+  { id: 'exports', label: 'Exports, notes and limitations' },
+  { id: 'keys', label: 'Keyboard shortcuts' },
+  { id: 'privacy', label: 'Your data' },
+];
 
 const CAUSES: { cause: string; recognise: string; confirm: string; fix: string }[] = [
   {
@@ -58,31 +70,13 @@ export default function HelpPage(): ReactElement {
       <h1>Help</h1>
       <nav aria-label="On this page" className="card" style={{ marginTop: 16 }}>
         <ul style={{ margin: 0, paddingLeft: 18 }}>
-          <li>
-            <a href="#/help" onClick={(e) => (e.preventDefault(), document.getElementById('start')?.scrollIntoView())}>
-              Getting started
-            </a>
-          </li>
-          <li>
-            <a href="#/help" onClick={(e) => (e.preventDefault(), document.getElementById('weeks')?.scrollIntoView())}>
-              Weeks (ISO, Monday to Sunday)
-            </a>
-          </li>
-          <li>
-            <a href="#/help" onClick={(e) => (e.preventDefault(), document.getElementById('checks')?.scrollIntoView())}>
-              Checks and insights
-            </a>
-          </li>
-          <li>
-            <a href="#/help" onClick={(e) => (e.preventDefault(), document.getElementById('rebalancing')?.scrollIntoView())}>
-              Manhour rebalancing
-            </a>
-          </li>
-          <li>
-            <a href="#/help" onClick={(e) => (e.preventDefault(), document.getElementById('privacy')?.scrollIntoView())}>
-              Your data
-            </a>
-          </li>
+          {TOC.map((t) => (
+            <li key={t.id}>
+              <a href="#/help" onClick={(e) => (e.preventDefault(), document.getElementById(t.id)?.scrollIntoView())}>
+                {t.label}
+              </a>
+            </li>
+          ))}
         </ul>
       </nav>
 
@@ -160,7 +154,11 @@ export default function HelpPage(): ReactElement {
         <dd>The top findings for the current filters, written as sentences from fixed templates, each with a next step.</dd>
       </dl>
 
-      <h2 id="rebalancing">Manhour rebalancing</h2>
+      <h3>Every check and its thresholds</h3>
+      <ChecksReference />
+
+      <h2 id="rebalancing">Manhour rebalancing – directions</h2>
+      <p className="small muted">Rewritten for the app from the Directions sheet of the Manhour Rebalancing workbook.</p>
       <h3>What it does</h3>
       <p>
         It takes the remaining 600s P6 hours for the modelled hulls, adds a margin, and compares them quarter by quarter with the hours the shop can actually deliver.
@@ -288,6 +286,36 @@ export default function HelpPage(): ReactElement {
         <li>Hours “not scheduled within 12 quarters” – capacity is too low to finish inside the 3-year window; review the capacity levers.</li>
         <li>Read the Data checks tab first: “OK” and “Info” are fine; anything else says what to fix in the P6 data.</li>
       </ul>
+
+      <h2 id="templates">Templates</h2>
+      <p>
+        Templates are saved definitions – dashboards, reports and charts bound to <strong>semantic field names</strong> (team, isoWeek, planned, actual …), never to
+        cells. Applying one on the Templates page opens it on the active data; if a field is missing, a dialog suggests the closest fields by type and name. The
+        template carries no data, so after the next upload it simply redraws. The built-in set reproduces the workbooks’ own sheets and charts:
+      </p>
+      <TemplatesReference />
+
+      <h2 id="exports">Exports, notes and limitations</h2>
+      <ul>
+        <li>
+          <strong>Images</strong> – PNG at 1×, 2× or 3× and SVG (fonts embedded or outlined) for any chart, drawn from the same scene as the screen.
+        </li>
+        <li>
+          <strong>PDF and PowerPoint</strong> – from the report builder; the preview is what prints (page size, margins, headers and footers with data date, report week,
+          page numbers and filters). Tables that shrink to fit on the page export as vector tables.
+        </li>
+        <li>
+          <strong>Excel</strong> – the filtered data as a tidy table, optionally with the check register (with source cells) and the rebalancing scenario tables.
+        </li>
+        <li>Every export records the dataset, data date, filters and app version.</li>
+        <li>
+          Limitations: physical output (blocks, tonnes, m²) is not in any upload, so the Productivity Report shows earned against worked hours; the Review’s slot audit
+          follows the workbook’s column positions unless the slot mode is changed; rebalancing finish dates are a capacity check, not a schedule.
+        </li>
+      </ul>
+
+      <h2 id="keys">Keyboard shortcuts</h2>
+      <ShortcutsReference />
 
       <h2 id="privacy">Your data</h2>
       <p>
