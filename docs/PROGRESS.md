@@ -16,6 +16,12 @@
 - Stream 4 checks: 101 checks, ratings, profiles, insights; real-data golden 24/24.
 - Totals on main: 817 tests, 97.5 % lines over data-engine/checks/rebalance/chart-engine.
 
+- Phase 3 templates & polish: 13 built-in templates as definitions (docs/TEMPLATES.md), template charts with data
+  sources (canonical tables or model tables: live Review from the checks library, rebalancing result, check run),
+  Templates page with preview, parameters and remap dialog; Review headline verified on the real workbook; a11y roles
+  and heading levels moved into the chart-engine SVG renderer; week helpers on the data-engine calendar; initial JS
+  161 → 121 KB gzipped; Help (every check with thresholds, templates, exports, shortcuts).
+
 ## In progress (worktree branches)
 - Stream 6 web app (apps/web) with integration adapters.
 - Stream 3 remaining chart types + packages/inspector + CHART_CATALOGUE.md.
