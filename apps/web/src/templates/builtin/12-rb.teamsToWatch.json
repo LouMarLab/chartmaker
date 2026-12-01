@@ -1,0 +1,219 @@
+{
+  "format": "chartmaker.definition",
+  "formatVersion": 1,
+  "id": "builtin:rb.teamsToWatch",
+  "type": "template",
+  "name": "Teams to watch",
+  "description": "Bottlenecks rows 39–50: the same reading for the teams listed on Inputs – a family can look fine while one team inside it is short.",
+  "tags": [
+    "rebalancing",
+    "teams to watch"
+  ],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "body": {
+    "templateKind": "builtin",
+    "category": "Rebalancing",
+    "datasetKinds": [
+      "rebalancing-workbook",
+      "p6-assignments"
+    ],
+    "requiredFields": [
+      {
+        "name": "team"
+      },
+      {
+        "name": "recent26"
+      },
+      {
+        "name": "best13"
+      },
+      {
+        "name": "rateNeeded"
+      },
+      {
+        "name": "reading"
+      }
+    ],
+    "dashboards": [
+      {
+        "key": "default",
+        "name": "Teams to watch",
+        "body": {
+          "layout": {
+            "columns": 12,
+            "rowHeight": 80,
+            "gap": 12,
+            "breakpoints": {
+              "860": 1
+            }
+          },
+          "sharedFilters": [],
+          "filterScope": "global",
+          "crossFilter": false,
+          "items": [
+            {
+              "id": "table",
+              "kind": "chart",
+              "x": 0,
+              "y": 0,
+              "w": 12,
+              "h": 8,
+              "title": "Teams to watch",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-ttw",
+                  "title": "Teams to watch",
+                  "type": "table",
+                  "encodings": {
+                    "tooltip": [
+                      "team",
+                      "familyName",
+                      "recent26",
+                      "best13",
+                      "remainingInclMargin",
+                      "firstWeekHours",
+                      "rateNeeded",
+                      "reading",
+                      "measured"
+                    ]
+                  },
+                  "options": {
+                    "table": {
+                      "columns": [
+                        {
+                          "label": "Team",
+                          "field": "team"
+                        },
+                        {
+                          "label": "Family",
+                          "field": "familyName"
+                        },
+                        {
+                          "label": "Recent 26 wk",
+                          "numberFormat": "#,##0",
+                          "field": "recent26"
+                        },
+                        {
+                          "label": "Best 13 wk",
+                          "numberFormat": "#,##0",
+                          "field": "best13"
+                        },
+                        {
+                          "label": "Remaining incl. margin",
+                          "numberFormat": "#,##0",
+                          "field": "remainingInclMargin"
+                        },
+                        {
+                          "label": "First-week hours",
+                          "numberFormat": "#,##0",
+                          "field": "firstWeekHours"
+                        },
+                        {
+                          "label": "Rate needed",
+                          "numberFormat": "#,##0",
+                          "field": "rateNeeded"
+                        },
+                        {
+                          "label": "Reading",
+                          "field": "reading"
+                        },
+                        {
+                          "label": "Measured",
+                          "field": "measured"
+                        }
+                      ],
+                      "zebra": true
+                    },
+                    "dataSource": {
+                      "model": "rebalance.teamsToWatch"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "chart",
+              "kind": "chart",
+              "x": 0,
+              "y": 8,
+              "w": 12,
+              "h": 5,
+              "title": "Recent rate, proven capacity and rate needed",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-ttw-chart",
+                  "name": "Top bottlenecks (workbook chart3)",
+                  "title": {
+                    "text": "Teams to watch – recent rate, proven capacity and rate needed",
+                    "style": {
+                      "font": {
+                        "size": 18.67
+                      }
+                    }
+                  },
+                  "type": "column",
+                  "encodings": {
+                    "x": "team",
+                    "y": [
+                      "recent26",
+                      "best13",
+                      "rateNeeded"
+                    ]
+                  },
+                  "series": [
+                    {
+                      "key": "recent26",
+                      "label": "Recent 26-week average (hrs/week)",
+                      "style": {
+                        "fill": "#156082"
+                      }
+                    },
+                    {
+                      "key": "best13",
+                      "label": "Best 13-week average (hrs/week)",
+                      "style": {
+                        "fill": "#E97132"
+                      }
+                    },
+                    {
+                      "key": "rateNeeded",
+                      "label": "Average rate needed (hrs/week)",
+                      "style": {
+                        "fill": "#196B24"
+                      }
+                    }
+                  ],
+                  "options": {
+                    "bar": {
+                      "gapWidth": 100,
+                      "overlap": -10
+                    },
+                    "dataSource": {
+                      "model": "rebalance.teamsToWatch"
+                    }
+                  },
+                  "axes": {
+                    "y": {
+                      "numberFormat": "#,##0",
+                      "title": "Hours per week"
+                    }
+                  },
+                  "legend": {
+                    "position": "bottom"
+                  }
+                },
+                "datasetKinds": [
+                  "rebalancing-workbook",
+                  "p6-assignments"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

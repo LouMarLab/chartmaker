@@ -70,6 +70,8 @@ export interface DatumRef {
 export interface MarkAria {
   label?: string;
   role?: string;
+  /** Heading level (1–6) when `role` is `heading` (rendered as `aria-level`). */
+  level?: number;
   hidden?: boolean;
   /** Part of the keyboard navigation order. */
   focusable?: boolean;

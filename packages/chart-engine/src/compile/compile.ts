@@ -76,6 +76,11 @@ export interface CompileOptions {
    * axis domains so panels share scales.
    */
   facetPanel?: { axes?: ChartSpec['axes'] };
+  /**
+   * Heading level of the chart title (`aria-level`, default 3: page `h1`, section `h2`, chart `h3`). Lower it when
+   * the chart sits under deeper headings.
+   */
+  headingLevel?: number;
 }
 
 /** Compile result. */
@@ -312,7 +317,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
     const x = align === 'start' ? inner.x : align === 'end' ? inner.x + inner.width : inner.x + inner.width / 2;
     fixedMarks.push(
       textMark(ids.id(which), which, block.lines, x, inner.y + block.baseline, font, color, align === 'start' ? 'start' : align === 'end' ? 'end' : 'middle', {
-        aria: { role: 'heading', label: text },
+        aria: which === 'title' ? { role: 'heading', level: options.headingLevel ?? 3, label: text } : { label: text },
       }),
     );
     if (!tSpec.overlay) {

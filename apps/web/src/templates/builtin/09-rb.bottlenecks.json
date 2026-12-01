@@ -1,0 +1,228 @@
+{
+  "format": "chartmaker.definition",
+  "formatVersion": 1,
+  "id": "builtin:rb.bottlenecks",
+  "type": "template",
+  "name": "Bottlenecks",
+  "description": "The Bottlenecks sheet: each trade family tested on its own measured capacity – rank, severity, lag, primary cause, evidence and what to do – and chart3 (recent rate, proven capacity and rate needed).",
+  "tags": [
+    "rebalancing",
+    "Bottlenecks",
+    "chart3"
+  ],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "body": {
+    "templateKind": "builtin",
+    "category": "Rebalancing",
+    "datasetKinds": [
+      "rebalancing-workbook",
+      "p6-assignments"
+    ],
+    "requiredFields": [
+      {
+        "name": "familyName"
+      },
+      {
+        "name": "severity"
+      },
+      {
+        "name": "cause"
+      },
+      {
+        "name": "evidence"
+      },
+      {
+        "name": "action"
+      },
+      {
+        "name": "recentRate"
+      },
+      {
+        "name": "provenCapacity"
+      },
+      {
+        "name": "rateNeeded"
+      }
+    ],
+    "dashboards": [
+      {
+        "key": "default",
+        "name": "Bottlenecks",
+        "body": {
+          "layout": {
+            "columns": 12,
+            "rowHeight": 80,
+            "gap": 12,
+            "breakpoints": {
+              "860": 1
+            }
+          },
+          "sharedFilters": [],
+          "filterScope": "global",
+          "crossFilter": false,
+          "items": [
+            {
+              "id": "top",
+              "kind": "chart",
+              "x": 0,
+              "y": 0,
+              "w": 12,
+              "h": 8,
+              "title": "Top bottlenecks – cause, evidence and fix",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-top",
+                  "title": "Top bottlenecks",
+                  "type": "table",
+                  "encodings": {
+                    "tooltip": [
+                      "rank",
+                      "familyName",
+                      "severity",
+                      "lag",
+                      "cause",
+                      "evidence",
+                      "action"
+                    ]
+                  },
+                  "options": {
+                    "table": {
+                      "columns": [
+                        {
+                          "label": "Rank",
+                          "numberFormat": "0",
+                          "field": "rank"
+                        },
+                        {
+                          "label": "Trade family",
+                          "field": "familyName"
+                        },
+                        {
+                          "label": "Severity",
+                          "field": "severity"
+                        },
+                        {
+                          "label": "Lag (quarters)",
+                          "numberFormat": "0",
+                          "field": "lag"
+                        },
+                        {
+                          "label": "Primary cause",
+                          "field": "cause"
+                        },
+                        {
+                          "label": "Evidence",
+                          "field": "evidence"
+                        },
+                        {
+                          "label": "What to do",
+                          "field": "action"
+                        }
+                      ],
+                      "zebra": true
+                    },
+                    "dataSource": {
+                      "model": "rebalance.bottlenecks"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "chart3",
+              "kind": "chart",
+              "x": 0,
+              "y": 8,
+              "w": 8,
+              "h": 5,
+              "title": "Recent rate, proven capacity and rate needed",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-chart3",
+                  "name": "Top bottlenecks (workbook chart3)",
+                  "title": {
+                    "text": "Top bottlenecks – recent rate, proven capacity and rate needed",
+                    "style": {
+                      "font": {
+                        "size": 18.67
+                      }
+                    }
+                  },
+                  "type": "column",
+                  "encodings": {
+                    "x": "familyName",
+                    "y": [
+                      "recentRate",
+                      "provenCapacity",
+                      "rateNeeded"
+                    ]
+                  },
+                  "series": [
+                    {
+                      "key": "recentRate",
+                      "label": "Recent 26-week average (hrs/week)",
+                      "style": {
+                        "fill": "#156082"
+                      }
+                    },
+                    {
+                      "key": "provenCapacity",
+                      "label": "Proven capacity (hrs/week)",
+                      "style": {
+                        "fill": "#E97132"
+                      }
+                    },
+                    {
+                      "key": "rateNeeded",
+                      "label": "Rate needed to hold P6 (hrs/week)",
+                      "style": {
+                        "fill": "#196B24"
+                      }
+                    }
+                  ],
+                  "options": {
+                    "bar": {
+                      "gapWidth": 100,
+                      "overlap": -10
+                    },
+                    "dataSource": {
+                      "model": "rebalance.bottleneckChart"
+                    }
+                  },
+                  "axes": {
+                    "y": {
+                      "numberFormat": "#,##0",
+                      "title": "Hours per week"
+                    }
+                  },
+                  "legend": {
+                    "position": "bottom"
+                  }
+                },
+                "datasetKinds": [
+                  "rebalancing-workbook",
+                  "p6-assignments"
+                ]
+              }
+            },
+            {
+              "id": "causes",
+              "kind": "text",
+              "x": 8,
+              "y": 8,
+              "w": 4,
+              "h": 5,
+              "title": "Causes",
+              "text": {
+                "text": "**Causes – how each is recognised** (Bottlenecks sheet, section 4)\n• Not enough capacity – the weekly rate needed to hold the P6 finish is higher than the best rate the trade has sustained for 13 weeks.\n• Overdue work dated on the data date – at least half of the trade’s peak backlog is hours that P6 dates in the first week.\n• Peak overload (timing) – the total fits within capacity, but some quarters ask for more than the trade can deliver.\n• Also contributing: hours growing 15% or more beyond budget; crew below 60% of its proven rate; 30% or more of recent hours on other hulls; 30% or more of hours with no float."
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

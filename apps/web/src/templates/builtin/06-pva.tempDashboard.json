@@ -1,0 +1,1049 @@
+{
+  "format": "chartmaker.definition",
+  "formatVersion": 1,
+  "id": "builtin:pva.tempDashboard",
+  "type": "template",
+  "name": "TEMP Dashboard grid",
+  "description": "The TEMP Dashboard as small multiples: columns Overall / S037 / S040 / S041 / S042, rows Cumulative (all sheets) and 610 … 690. Every cell is filled from the data (the workbook only filled the 610 and 620 S-code cells and showed the 640 charts in the 630 band).",
+  "tags": [
+    "pva",
+    "small multiples",
+    "TEMP Dashboard"
+  ],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "body": {
+    "templateKind": "builtin",
+    "category": "Planned vs Actual",
+    "datasetKinds": [
+      "pva-workbook"
+    ],
+    "requiredFields": [
+      {
+        "name": "teamSheet",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "hull",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "isoWeek",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "planned",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "actual",
+        "tables": [
+          "fact_weekly"
+        ]
+      }
+    ],
+    "dashboards": [
+      {
+        "key": "default",
+        "name": "TEMP Dashboard",
+        "body": {
+          "layout": {
+            "columns": 10,
+            "rowHeight": 64,
+            "gap": 8,
+            "breakpoints": {
+              "860": 2
+            }
+          },
+          "sharedFilters": [
+            {
+              "id": "tpl:sheets",
+              "kind": "values",
+              "field": "teamSheet",
+              "mode": "include",
+              "values": [
+                "610",
+                "620",
+                "630",
+                "640",
+                "650",
+                "660",
+                "670",
+                "680",
+                "690"
+              ]
+            }
+          ],
+          "filterScope": "global",
+          "crossFilter": false,
+          "repeatBy": {
+            "field": "teamSheet",
+            "values": [
+              "*",
+              "610",
+              "620",
+              "630",
+              "640",
+              "650",
+              "660",
+              "670",
+              "680",
+              "690"
+            ],
+            "direction": "rows"
+          },
+          "items": [
+            {
+              "id": "overall",
+              "kind": "chart",
+              "x": 0,
+              "y": 0,
+              "w": 2,
+              "h": 3,
+              "title": "{{repeat}} · Overall",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "temp-overall",
+                  "name": "Planned vs Actual – cumulative (workbook K3)",
+                  "title": {
+                    "text": "{{repeat}} – all tables, cumulative",
+                    "style": {
+                      "font": {
+                        "size": 12,
+                        "weight": "bold"
+                      }
+                    }
+                  },
+                  "type": "line",
+                  "encodings": {
+                    "x": "isoWeek",
+                    "y": [
+                      "planned",
+                      "actual"
+                    ]
+                  },
+                  "transforms": [
+                    {
+                      "type": "aggregate",
+                      "groupBy": [
+                        "isoWeek"
+                      ],
+                      "measures": [
+                        {
+                          "field": "planned",
+                          "op": "sum",
+                          "as": "planned"
+                        },
+                        {
+                          "field": "actual",
+                          "op": "sum",
+                          "as": "actual"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "sort",
+                      "by": "isoWeek",
+                      "order": "ascending"
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "planned",
+                      "orderBy": "isoWeek"
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "actual",
+                      "orderBy": "isoWeek"
+                    }
+                  ],
+                  "series": [
+                    {
+                      "key": "planned",
+                      "label": "Planned (earned hrs)",
+                      "markers": false,
+                      "style": {
+                        "stroke": {
+                          "color": "#1F4E79",
+                          "width": 2.31
+                        },
+                        "marker": {
+                          "shape": "none"
+                        }
+                      }
+                    },
+                    {
+                      "key": "actual",
+                      "label": "Actual (hrs worked)",
+                      "markers": false,
+                      "style": {
+                        "stroke": {
+                          "color": "#C00000",
+                          "width": 2.31
+                        },
+                        "marker": {
+                          "shape": "none"
+                        }
+                      }
+                    }
+                  ],
+                  "axes": {
+                    "x": {
+                      "labels": {
+                        "rotation": 0,
+                        "interval": "auto",
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        },
+                        "overlap": "hide"
+                      },
+                      "majorTickMark": "none"
+                    },
+                    "y": {
+                      "numberFormat": "#,##0\"k\"",
+                      "title": {
+                        "text": "",
+                        "visible": false
+                      },
+                      "gridlines": {
+                        "major": {
+                          "style": {
+                            "color": "#D9D9D9",
+                            "width": 0.67
+                          }
+                        }
+                      },
+                      "labels": {
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        }
+                      },
+                      "displayUnits": "thousands",
+                      "showDisplayUnitsLabel": false
+                    }
+                  },
+                  "legend": {
+                    "visible": false
+                  },
+                  "emptyCells": "gap",
+                  "lines": {
+                    "upDownBars": {
+                      "visible": true,
+                      "gapWidth": 0,
+                      "up": {
+                        "fill": "#F4B183",
+                        "stroke": {
+                          "visible": false
+                        }
+                      },
+                      "down": {
+                        "fill": "#A9D18E",
+                        "stroke": {
+                          "visible": false
+                        }
+                      }
+                    }
+                  },
+                  "style": {
+                    "chartArea": {
+                      "cornerRadius": 6
+                    }
+                  },
+                  "interaction": {
+                    "tooltip": {
+                      "shared": true,
+                      "showSource": true
+                    },
+                    "crosshair": "x",
+                    "legendToggle": true,
+                    "keyboard": true
+                  },
+                  "options": {
+                    "dataSource": {
+                      "table": "fact_weekly"
+                    }
+                  }
+                },
+                "datasetKinds": [
+                  "pva-workbook"
+                ],
+                "pinnedFilters": [
+                  {
+                    "id": "tpl:repeat",
+                    "kind": "values",
+                    "field": "teamSheet",
+                    "mode": "include",
+                    "values": [
+                      "{{repeat}}"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "hull-S037",
+              "kind": "chart",
+              "x": 2,
+              "y": 0,
+              "w": 2,
+              "h": 3,
+              "title": "{{repeat}} · S037",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "temp-S037",
+                  "name": "S-code cumulative gap (workbook K4)",
+                  "title": {
+                    "text": "{{repeat}} – S037 cumulative",
+                    "style": {
+                      "font": {
+                        "size": 18.67
+                      }
+                    }
+                  },
+                  "type": "gapColumns",
+                  "encodings": {
+                    "x": "isoWeek",
+                    "y": [
+                      "planned",
+                      "actual"
+                    ]
+                  },
+                  "transforms": [
+                    {
+                      "type": "aggregate",
+                      "groupBy": [
+                        "isoWeek"
+                      ],
+                      "measures": [
+                        {
+                          "field": "planned",
+                          "op": "sum",
+                          "as": "planned"
+                        },
+                        {
+                          "field": "actual",
+                          "op": "sum",
+                          "as": "actual"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "sort",
+                      "by": "isoWeek",
+                      "order": "ascending"
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "planned",
+                      "orderBy": "isoWeek"
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "actual",
+                      "orderBy": "isoWeek"
+                    }
+                  ],
+                  "series": [
+                    {
+                      "key": "planned",
+                      "label": "Planned (earned hrs)",
+                      "style": {
+                        "stroke": {
+                          "color": "#4472C4",
+                          "width": 3
+                        },
+                        "marker": {
+                          "shape": "none"
+                        }
+                      },
+                      "markers": false
+                    },
+                    {
+                      "key": "actual",
+                      "label": "Actual (hrs worked)",
+                      "style": {
+                        "stroke": {
+                          "color": "#ED7D31",
+                          "width": 3
+                        },
+                        "marker": {
+                          "shape": "none"
+                        }
+                      },
+                      "markers": false
+                    }
+                  ],
+                  "options": {
+                    "gapColumns": {
+                      "planned": "planned",
+                      "actual": "actual",
+                      "plannedAheadColor": "#70AD47",
+                      "actualAheadColor": "#E53935",
+                      "gapWidth": 70,
+                      "markers": false
+                    },
+                    "dataSource": {
+                      "table": "fact_weekly"
+                    }
+                  },
+                  "axes": {
+                    "x": {
+                      "labels": {
+                        "rotation": 0,
+                        "interval": "auto",
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        },
+                        "overlap": "hide"
+                      },
+                      "majorTickMark": "none"
+                    },
+                    "y": {
+                      "numberFormat": "#,##0\"k\"",
+                      "title": {
+                        "text": "",
+                        "visible": false
+                      },
+                      "line": {
+                        "visible": false
+                      },
+                      "labels": {
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        }
+                      },
+                      "displayUnits": "thousands",
+                      "showDisplayUnitsLabel": false
+                    }
+                  },
+                  "legend": {
+                    "visible": false
+                  },
+                  "emptyCells": "gap",
+                  "style": {
+                    "chartArea": {
+                      "stroke": {
+                        "color": "#D9D9D9",
+                        "width": 1
+                      }
+                    }
+                  },
+                  "interaction": {
+                    "tooltip": {
+                      "shared": true,
+                      "showSource": true
+                    },
+                    "crosshair": "x",
+                    "keyboard": true
+                  }
+                },
+                "datasetKinds": [
+                  "pva-workbook"
+                ],
+                "pinnedFilters": [
+                  {
+                    "id": "tpl:repeat",
+                    "kind": "values",
+                    "field": "teamSheet",
+                    "mode": "include",
+                    "values": [
+                      "{{repeat}}"
+                    ]
+                  },
+                  {
+                    "id": "temp:S037",
+                    "kind": "values",
+                    "field": "hull",
+                    "mode": "include",
+                    "values": [
+                      "S037"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "hull-S040",
+              "kind": "chart",
+              "x": 4,
+              "y": 0,
+              "w": 2,
+              "h": 3,
+              "title": "{{repeat}} · S040",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "temp-S040",
+                  "name": "S-code cumulative gap (workbook K4)",
+                  "title": {
+                    "text": "{{repeat}} – S040 cumulative",
+                    "style": {
+                      "font": {
+                        "size": 18.67
+                      }
+                    }
+                  },
+                  "type": "gapColumns",
+                  "encodings": {
+                    "x": "isoWeek",
+                    "y": [
+                      "planned",
+                      "actual"
+                    ]
+                  },
+                  "transforms": [
+                    {
+                      "type": "aggregate",
+                      "groupBy": [
+                        "isoWeek"
+                      ],
+                      "measures": [
+                        {
+                          "field": "planned",
+                          "op": "sum",
+                          "as": "planned"
+                        },
+                        {
+                          "field": "actual",
+                          "op": "sum",
+                          "as": "actual"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "sort",
+                      "by": "isoWeek",
+                      "order": "ascending"
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "planned",
+                      "orderBy": "isoWeek"
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "actual",
+                      "orderBy": "isoWeek"
+                    }
+                  ],
+                  "series": [
+                    {
+                      "key": "planned",
+                      "label": "Planned (earned hrs)",
+                      "style": {
+                        "stroke": {
+                          "color": "#4472C4",
+                          "width": 3
+                        },
+                        "marker": {
+                          "shape": "none"
+                        }
+                      },
+                      "markers": false
+                    },
+                    {
+                      "key": "actual",
+                      "label": "Actual (hrs worked)",
+                      "style": {
+                        "stroke": {
+                          "color": "#ED7D31",
+                          "width": 3
+                        },
+                        "marker": {
+                          "shape": "none"
+                        }
+                      },
+                      "markers": false
+                    }
+                  ],
+                  "options": {
+                    "gapColumns": {
+                      "planned": "planned",
+                      "actual": "actual",
+                      "plannedAheadColor": "#70AD47",
+                      "actualAheadColor": "#E53935",
+                      "gapWidth": 70,
+                      "markers": false
+                    },
+                    "dataSource": {
+                      "table": "fact_weekly"
+                    }
+                  },
+                  "axes": {
+                    "x": {
+                      "labels": {
+                        "rotation": 0,
+                        "interval": "auto",
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        },
+                        "overlap": "hide"
+                      },
+                      "majorTickMark": "none"
+                    },
+                    "y": {
+                      "numberFormat": "#,##0\"k\"",
+                      "title": {
+                        "text": "",
+                        "visible": false
+                      },
+                      "line": {
+                        "visible": false
+                      },
+                      "labels": {
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        }
+                      },
+                      "displayUnits": "thousands",
+                      "showDisplayUnitsLabel": false
+                    }
+                  },
+                  "legend": {
+                    "visible": false
+                  },
+                  "emptyCells": "gap",
+                  "style": {
+                    "chartArea": {
+                      "stroke": {
+                        "color": "#D9D9D9",
+                        "width": 1
+                      }
+                    }
+                  },
+                  "interaction": {
+                    "tooltip": {
+                      "shared": true,
+                      "showSource": true
+                    },
+                    "crosshair": "x",
+                    "keyboard": true
+                  }
+                },
+                "datasetKinds": [
+                  "pva-workbook"
+                ],
+                "pinnedFilters": [
+                  {
+                    "id": "tpl:repeat",
+                    "kind": "values",
+                    "field": "teamSheet",
+                    "mode": "include",
+                    "values": [
+                      "{{repeat}}"
+                    ]
+                  },
+                  {
+                    "id": "temp:S040",
+                    "kind": "values",
+                    "field": "hull",
+                    "mode": "include",
+                    "values": [
+                      "S040"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "hull-S041",
+              "kind": "chart",
+              "x": 6,
+              "y": 0,
+              "w": 2,
+              "h": 3,
+              "title": "{{repeat}} · S041",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "temp-S041",
+                  "name": "S-code cumulative gap (workbook K4)",
+                  "title": {
+                    "text": "{{repeat}} – S041 cumulative",
+                    "style": {
+                      "font": {
+                        "size": 18.67
+                      }
+                    }
+                  },
+                  "type": "gapColumns",
+                  "encodings": {
+                    "x": "isoWeek",
+                    "y": [
+                      "planned",
+                      "actual"
+                    ]
+                  },
+                  "transforms": [
+                    {
+                      "type": "aggregate",
+                      "groupBy": [
+                        "isoWeek"
+                      ],
+                      "measures": [
+                        {
+                          "field": "planned",
+                          "op": "sum",
+                          "as": "planned"
+                        },
+                        {
+                          "field": "actual",
+                          "op": "sum",
+                          "as": "actual"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "sort",
+                      "by": "isoWeek",
+                      "order": "ascending"
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "planned",
+                      "orderBy": "isoWeek"
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "actual",
+                      "orderBy": "isoWeek"
+                    }
+                  ],
+                  "series": [
+                    {
+                      "key": "planned",
+                      "label": "Planned (earned hrs)",
+                      "style": {
+                        "stroke": {
+                          "color": "#4472C4",
+                          "width": 3
+                        },
+                        "marker": {
+                          "shape": "none"
+                        }
+                      },
+                      "markers": false
+                    },
+                    {
+                      "key": "actual",
+                      "label": "Actual (hrs worked)",
+                      "style": {
+                        "stroke": {
+                          "color": "#ED7D31",
+                          "width": 3
+                        },
+                        "marker": {
+                          "shape": "none"
+                        }
+                      },
+                      "markers": false
+                    }
+                  ],
+                  "options": {
+                    "gapColumns": {
+                      "planned": "planned",
+                      "actual": "actual",
+                      "plannedAheadColor": "#70AD47",
+                      "actualAheadColor": "#E53935",
+                      "gapWidth": 70,
+                      "markers": false
+                    },
+                    "dataSource": {
+                      "table": "fact_weekly"
+                    }
+                  },
+                  "axes": {
+                    "x": {
+                      "labels": {
+                        "rotation": 0,
+                        "interval": "auto",
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        },
+                        "overlap": "hide"
+                      },
+                      "majorTickMark": "none"
+                    },
+                    "y": {
+                      "numberFormat": "#,##0\"k\"",
+                      "title": {
+                        "text": "",
+                        "visible": false
+                      },
+                      "line": {
+                        "visible": false
+                      },
+                      "labels": {
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        }
+                      },
+                      "displayUnits": "thousands",
+                      "showDisplayUnitsLabel": false
+                    }
+                  },
+                  "legend": {
+                    "visible": false
+                  },
+                  "emptyCells": "gap",
+                  "style": {
+                    "chartArea": {
+                      "stroke": {
+                        "color": "#D9D9D9",
+                        "width": 1
+                      }
+                    }
+                  },
+                  "interaction": {
+                    "tooltip": {
+                      "shared": true,
+                      "showSource": true
+                    },
+                    "crosshair": "x",
+                    "keyboard": true
+                  }
+                },
+                "datasetKinds": [
+                  "pva-workbook"
+                ],
+                "pinnedFilters": [
+                  {
+                    "id": "tpl:repeat",
+                    "kind": "values",
+                    "field": "teamSheet",
+                    "mode": "include",
+                    "values": [
+                      "{{repeat}}"
+                    ]
+                  },
+                  {
+                    "id": "temp:S041",
+                    "kind": "values",
+                    "field": "hull",
+                    "mode": "include",
+                    "values": [
+                      "S041"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "hull-S042",
+              "kind": "chart",
+              "x": 8,
+              "y": 0,
+              "w": 2,
+              "h": 3,
+              "title": "{{repeat}} · S042",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "temp-S042",
+                  "name": "S-code cumulative gap (workbook K4)",
+                  "title": {
+                    "text": "{{repeat}} – S042 cumulative",
+                    "style": {
+                      "font": {
+                        "size": 18.67
+                      }
+                    }
+                  },
+                  "type": "gapColumns",
+                  "encodings": {
+                    "x": "isoWeek",
+                    "y": [
+                      "planned",
+                      "actual"
+                    ]
+                  },
+                  "transforms": [
+                    {
+                      "type": "aggregate",
+                      "groupBy": [
+                        "isoWeek"
+                      ],
+                      "measures": [
+                        {
+                          "field": "planned",
+                          "op": "sum",
+                          "as": "planned"
+                        },
+                        {
+                          "field": "actual",
+                          "op": "sum",
+                          "as": "actual"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "sort",
+                      "by": "isoWeek",
+                      "order": "ascending"
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "planned",
+                      "orderBy": "isoWeek"
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "actual",
+                      "orderBy": "isoWeek"
+                    }
+                  ],
+                  "series": [
+                    {
+                      "key": "planned",
+                      "label": "Planned (earned hrs)",
+                      "style": {
+                        "stroke": {
+                          "color": "#4472C4",
+                          "width": 3
+                        },
+                        "marker": {
+                          "shape": "none"
+                        }
+                      },
+                      "markers": false
+                    },
+                    {
+                      "key": "actual",
+                      "label": "Actual (hrs worked)",
+                      "style": {
+                        "stroke": {
+                          "color": "#ED7D31",
+                          "width": 3
+                        },
+                        "marker": {
+                          "shape": "none"
+                        }
+                      },
+                      "markers": false
+                    }
+                  ],
+                  "options": {
+                    "gapColumns": {
+                      "planned": "planned",
+                      "actual": "actual",
+                      "plannedAheadColor": "#70AD47",
+                      "actualAheadColor": "#E53935",
+                      "gapWidth": 70,
+                      "markers": false
+                    },
+                    "dataSource": {
+                      "table": "fact_weekly"
+                    }
+                  },
+                  "axes": {
+                    "x": {
+                      "labels": {
+                        "rotation": 0,
+                        "interval": "auto",
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        },
+                        "overlap": "hide"
+                      },
+                      "majorTickMark": "none"
+                    },
+                    "y": {
+                      "numberFormat": "#,##0\"k\"",
+                      "title": {
+                        "text": "",
+                        "visible": false
+                      },
+                      "line": {
+                        "visible": false
+                      },
+                      "labels": {
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        }
+                      },
+                      "displayUnits": "thousands",
+                      "showDisplayUnitsLabel": false
+                    }
+                  },
+                  "legend": {
+                    "visible": false
+                  },
+                  "emptyCells": "gap",
+                  "style": {
+                    "chartArea": {
+                      "stroke": {
+                        "color": "#D9D9D9",
+                        "width": 1
+                      }
+                    }
+                  },
+                  "interaction": {
+                    "tooltip": {
+                      "shared": true,
+                      "showSource": true
+                    },
+                    "crosshair": "x",
+                    "keyboard": true
+                  }
+                },
+                "datasetKinds": [
+                  "pva-workbook"
+                ],
+                "pinnedFilters": [
+                  {
+                    "id": "tpl:repeat",
+                    "kind": "values",
+                    "field": "teamSheet",
+                    "mode": "include",
+                    "values": [
+                      "{{repeat}}"
+                    ]
+                  },
+                  {
+                    "id": "temp:S042",
+                    "kind": "values",
+                    "field": "hull",
+                    "mode": "include",
+                    "values": [
+                      "S042"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,303 @@
+{
+  "format": "chartmaker.definition",
+  "formatVersion": 1,
+  "id": "builtin:rb.scenarios",
+  "type": "template",
+  "name": "Capacity scenarios",
+  "description": "Results rows 21–25: the same plan worked out at the capacity in use, the Recent 26-week and the Best 13-week capacity – finishes, longest lag and peak backlog – with the backlog of the two measured bases overlaid and the difference shaded.",
+  "tags": [
+    "rebalancing",
+    "scenarios",
+    "scenario overlay"
+  ],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "body": {
+    "templateKind": "builtin",
+    "category": "Rebalancing",
+    "datasetKinds": [
+      "rebalancing-workbook",
+      "p6-assignments"
+    ],
+    "requiredFields": [
+      {
+        "name": "quarter"
+      },
+      {
+        "name": "backlogRecent"
+      },
+      {
+        "name": "backlogBest"
+      },
+      {
+        "name": "scenario"
+      },
+      {
+        "name": "finishes"
+      }
+    ],
+    "dashboards": [
+      {
+        "key": "default",
+        "name": "Capacity scenarios",
+        "body": {
+          "layout": {
+            "columns": 12,
+            "rowHeight": 80,
+            "gap": 12,
+            "breakpoints": {
+              "860": 1
+            }
+          },
+          "sharedFilters": [],
+          "filterScope": "global",
+          "crossFilter": false,
+          "items": [
+            {
+              "id": "basis",
+              "kind": "text",
+              "x": 0,
+              "y": 0,
+              "w": 12,
+              "h": 1,
+              "title": "Basis",
+              "text": {
+                "text": "A capacity check, not a schedule: the model never starts work before its P6 date and does not re-run P6 logic. Finish quarters are the earliest possible at the measured capacity; use the lag as the warning sign. Levers are on the Rebalancing page."
+              }
+            },
+            {
+              "id": "table",
+              "kind": "chart",
+              "x": 0,
+              "y": 1,
+              "w": 12,
+              "h": 3,
+              "title": "Capacity scenarios",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-scen",
+                  "title": "Capacity scenarios",
+                  "type": "table",
+                  "encodings": {
+                    "tooltip": [
+                      "scenario",
+                      "capacity",
+                      "finishes",
+                      "longestLag",
+                      "peakBacklog",
+                      "notScheduled"
+                    ]
+                  },
+                  "options": {
+                    "table": {
+                      "columns": [
+                        {
+                          "label": "Scenario",
+                          "field": "scenario"
+                        },
+                        {
+                          "label": "Capacity (hrs/week)",
+                          "numberFormat": "#,##0",
+                          "field": "capacity"
+                        },
+                        {
+                          "label": "Finish by hull",
+                          "field": "finishes"
+                        },
+                        {
+                          "label": "Longest lag (quarters)",
+                          "numberFormat": "0",
+                          "field": "longestLag"
+                        },
+                        {
+                          "label": "Peak backlog",
+                          "numberFormat": "#,##0",
+                          "field": "peakBacklog"
+                        },
+                        {
+                          "label": "Not scheduled",
+                          "numberFormat": "#,##0",
+                          "field": "notScheduled"
+                        }
+                      ],
+                      "zebra": true
+                    },
+                    "dataSource": {
+                      "model": "rebalance.scenarios"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "overlay",
+              "kind": "chart",
+              "x": 0,
+              "y": 4,
+              "w": 12,
+              "h": 5,
+              "title": "Backlog by quarter – Recent vs Best capacity",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-overlay",
+                  "name": "Scenario overlay",
+                  "title": "Capacity scenarios – backlog by quarter",
+                  "type": "shadedGap",
+                  "encodings": {
+                    "x": "quarter",
+                    "y": [
+                      "backlogRecent",
+                      "backlogBest"
+                    ]
+                  },
+                  "series": [
+                    {
+                      "key": "backlogRecent",
+                      "label": "Recent 26-week capacity",
+                      "style": {
+                        "stroke": {
+                          "color": "#156082",
+                          "width": 2.5
+                        }
+                      }
+                    },
+                    {
+                      "key": "backlogBest",
+                      "label": "Best 13-week capacity",
+                      "style": {
+                        "stroke": {
+                          "color": "#E97132",
+                          "width": 2.5,
+                          "dash": "dash"
+                        }
+                      }
+                    }
+                  ],
+                  "options": {
+                    "shadedGap": {
+                      "a": "backlogRecent",
+                      "b": "backlogBest",
+                      "aboveLabel": "Recent 26-week capacity higher",
+                      "belowLabel": "Best 13-week capacity higher",
+                      "bandOpacity": 0.2,
+                      "markers": true
+                    },
+                    "dataSource": {
+                      "model": "rebalance.quarters"
+                    }
+                  },
+                  "axes": {
+                    "y": {
+                      "numberFormat": "#,##0"
+                    }
+                  },
+                  "legend": {
+                    "position": "bottom"
+                  },
+                  "interaction": {
+                    "tooltip": {
+                      "shared": true
+                    },
+                    "crosshair": "x",
+                    "legendToggle": true,
+                    "keyboard": true
+                  }
+                },
+                "datasetKinds": [
+                  "rebalancing-workbook",
+                  "p6-assignments"
+                ]
+              }
+            },
+            {
+              "id": "quarters",
+              "kind": "chart",
+              "x": 0,
+              "y": 9,
+              "w": 12,
+              "h": 6,
+              "title": "Quarter by quarter",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-quarters",
+                  "title": "Quarter by quarter",
+                  "type": "table",
+                  "encodings": {
+                    "tooltip": [
+                      "quarter",
+                      "workingWeeks",
+                      "capacity",
+                      "demand",
+                      "rebalanced",
+                      "backlog",
+                      "lag",
+                      "backlogRecent",
+                      "backlogBest"
+                    ]
+                  },
+                  "options": {
+                    "table": {
+                      "columns": [
+                        {
+                          "label": "Quarter",
+                          "field": "quarter"
+                        },
+                        {
+                          "label": "Working weeks",
+                          "numberFormat": "0.0",
+                          "field": "workingWeeks"
+                        },
+                        {
+                          "label": "Available capacity",
+                          "numberFormat": "#,##0",
+                          "field": "capacity"
+                        },
+                        {
+                          "label": "Planned demand",
+                          "numberFormat": "#,##0",
+                          "field": "demand"
+                        },
+                        {
+                          "label": "Rebalanced hours",
+                          "numberFormat": "#,##0",
+                          "field": "rebalanced"
+                        },
+                        {
+                          "label": "Backlog",
+                          "numberFormat": "#,##0",
+                          "field": "backlog"
+                        },
+                        {
+                          "label": "Lag (quarters)",
+                          "numberFormat": "0",
+                          "field": "lag"
+                        },
+                        {
+                          "label": "Backlog at Recent 26-week capacity",
+                          "numberFormat": "#,##0",
+                          "field": "backlogRecent"
+                        },
+                        {
+                          "label": "Backlog at Best 13-week capacity",
+                          "numberFormat": "#,##0",
+                          "field": "backlogBest"
+                        }
+                      ],
+                      "zebra": true
+                    },
+                    "dataSource": {
+                      "model": "rebalance.quarters"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

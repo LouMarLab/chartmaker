@@ -20,10 +20,14 @@
 - Stream 6 web app: all pages, filter panel, builder, inspector mounted, dashboards, reports, checks, insights,
   rebalancing, worker wired (data-engine + checks + rebalance), exports; 77 unit + 6 e2e (axe on 11 pages).
 - Default palette raised to 3:1 non-text contrast; strict parse budget isolated in `pnpm bench`.
-- Totals on main: 1,108 tests; 6 e2e; build green.
+- Phase 3 templates & polish: 13 built-in templates as definitions (docs/TEMPLATES.md), template charts with data
+  sources (canonical tables or model tables: live Review from the checks library, rebalancing result, check run),
+  Templates page with preview, parameters and remap dialog; Review headline verified on the real workbook; a11y roles
+  and heading levels moved into the chart-engine SVG renderer; week helpers on the data-engine calendar; initial JS
+  161 → 121 KB gzipped; Help (every check with thresholds, templates, exports, shortcuts).
+- Totals on main: 1,133 tests; 6 e2e; build green.
 
 ## In progress (worktree branches)
-- Phase 3: built-in templates as definitions + remap dialog + polish (a11y into engine, isoWeek dedupe, code split, Help).
 - Phase 4: full e2e flow (synthetic + real), no-egress + CSP + audit, visual regression, perf benchmarks, CI, TESTING.md.
 
 ## Next

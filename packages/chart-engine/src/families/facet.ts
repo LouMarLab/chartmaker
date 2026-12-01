@@ -122,11 +122,11 @@ export function compileFacets(spec: ChartSpec, data: DataTable, options: Compile
     defs.push(...res.scene.defs);
     markCount += res.scene.meta.markCount;
     for (const d of res.diagnostics) if (!diagnostics.some((e) => e.code === d.code && e.message === d.message)) diagnostics.push(d);
-    panels.push({ kind: 'group', id: `c-${spec.id}-panel-${i}`.replace(/[^A-Za-z0-9-]/g, '_'), role: 'facet-panel', transform: { translate: [round(x), round(y)] }, aria: { label: `${cellKey(v)} panel` }, children: res.scene.root.children });
+    panels.push({ kind: 'group', id: `c-${options.instanceId ?? spec.id}-panel-${i}`.replace(/[^A-Za-z0-9-]/g, '_'), role: 'facet-panel', transform: { translate: [round(x), round(y)] }, aria: { label: `${cellKey(v)} panel` }, children: res.scene.root.children });
   });
   const root: GroupMark = {
     ...whole.scene.root,
-    children: [...whole.scene.root.children.filter((n) => n.role === 'chart-area'), ...header, { kind: 'group', id: `c-${spec.id}-panels`.replace(/[^A-Za-z0-9-]/g, '_'), role: 'facet-grid', children: panels }],
+    children: [...whole.scene.root.children.filter((n) => n.role === 'chart-area'), ...header, { kind: 'group', id: `c-${options.instanceId ?? spec.id}-panels`.replace(/[^A-Za-z0-9-]/g, '_'), role: 'facet-grid', children: panels }],
   };
   const fixedCount = countMarks(root.children) - countMarks(panels);
   const scene: Scene = {

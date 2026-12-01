@@ -1,0 +1,541 @@
+{
+  "format": "chartmaker.definition",
+  "formatVersion": 1,
+  "id": "builtin:pva.projectCumulative",
+  "type": "template",
+  "name": "Project Cumulative S-curves (shaded gap)",
+  "description": "The “6x0 Project Cumulative Data” sheets: cumulative Planned vs Actual per S-code with the gap shaded green where Planned leads and red where Actual leads – natively, with exact crossovers and no helper rows – plus the workbook’s stacked-column gap version.",
+  "tags": [
+    "pva",
+    "cumulative",
+    "shaded gap",
+    "K4"
+  ],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "body": {
+    "templateKind": "builtin",
+    "category": "Planned vs Actual",
+    "datasetKinds": [
+      "pva-workbook"
+    ],
+    "requiredFields": [
+      {
+        "name": "teamSheet",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "hull",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "isoWeek",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "planned",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "actual",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "gap",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "ratio",
+        "tables": [
+          "fact_weekly"
+        ]
+      }
+    ],
+    "parameters": [
+      {
+        "name": "teamSheet",
+        "label": "Team sheet",
+        "field": "teamSheet",
+        "default": "610"
+      }
+    ],
+    "dashboards": [
+      {
+        "key": "default",
+        "name": "Project cumulative – {{teamSheet}}",
+        "body": {
+          "layout": {
+            "columns": 12,
+            "rowHeight": 80,
+            "gap": 12,
+            "breakpoints": {
+              "860": 1
+            }
+          },
+          "sharedFilters": [
+            {
+              "id": "tpl:teamSheet",
+              "kind": "values",
+              "field": "teamSheet",
+              "mode": "include",
+              "values": [
+                "{{teamSheet}}"
+              ]
+            }
+          ],
+          "filterScope": "global",
+          "crossFilter": true,
+          "items": [
+            {
+              "id": "native",
+              "kind": "chart",
+              "x": 0,
+              "y": 0,
+              "w": 12,
+              "h": 8,
+              "title": "Shaded-gap S-curves (native)",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "pc-native",
+                  "name": "Planned vs Actual (shaded gap)",
+                  "title": "Cumulative Planned vs Actual by S-code (shaded gap)",
+                  "type": "shadedGap",
+                  "encodings": {
+                    "x": "isoWeek",
+                    "y": [
+                      "planned",
+                      "actual"
+                    ],
+                    "facet": "hull"
+                  },
+                  "transforms": [
+                    {
+                      "type": "aggregate",
+                      "groupBy": [
+                        "hull",
+                        "isoWeek"
+                      ],
+                      "measures": [
+                        {
+                          "field": "planned",
+                          "op": "sum",
+                          "as": "planned"
+                        },
+                        {
+                          "field": "actual",
+                          "op": "sum",
+                          "as": "actual"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "sort",
+                      "by": [
+                        "hull",
+                        "isoWeek"
+                      ],
+                      "order": "ascending"
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "planned",
+                      "orderBy": "isoWeek",
+                      "groupBy": [
+                        "hull"
+                      ]
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "actual",
+                      "orderBy": "isoWeek",
+                      "groupBy": [
+                        "hull"
+                      ]
+                    }
+                  ],
+                  "series": [
+                    {
+                      "key": "planned",
+                      "label": "Planned (earned hrs)",
+                      "style": {
+                        "stroke": {
+                          "color": "#4472C4",
+                          "width": 3
+                        }
+                      }
+                    },
+                    {
+                      "key": "actual",
+                      "label": "Actual (hrs worked)",
+                      "style": {
+                        "stroke": {
+                          "color": "#ED7D31",
+                          "width": 3
+                        }
+                      }
+                    }
+                  ],
+                  "axes": {
+                    "x": {
+                      "type": "date",
+                      "baseUnit": "week",
+                      "labels": {
+                        "rotation": -45,
+                        "interval": "auto",
+                        "overlap": "hide",
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        }
+                      }
+                    },
+                    "y": {
+                      "numberFormat": "#,##0",
+                      "title": {
+                        "text": "Hours",
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        }
+                      },
+                      "min": 0,
+                      "labels": {
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "legend": {
+                    "position": "top",
+                    "style": {
+                      "font": {
+                        "size": 9
+                      }
+                    }
+                  },
+                  "emptyCells": "gap",
+                  "options": {
+                    "shadedGap": {
+                      "a": "planned",
+                      "b": "actual",
+                      "aboveLabel": "Planned > Actual",
+                      "belowLabel": "Actual > Planned",
+                      "curve": "linear",
+                      "lastPointLabel": false,
+                      "aboveColor": "#70AD47",
+                      "belowColor": "#E53935"
+                    },
+                    "facet": {
+                      "columns": 3,
+                      "scales": "independent"
+                    },
+                    "dataSource": {
+                      "table": "fact_weekly"
+                    }
+                  },
+                  "interaction": {
+                    "tooltip": {
+                      "shared": true,
+                      "showSource": true
+                    },
+                    "crosshair": "x",
+                    "brush": {
+                      "enabled": true,
+                      "axis": "x"
+                    },
+                    "legendToggle": true,
+                    "keyboard": true
+                  }
+                },
+                "datasetKinds": [
+                  "pva-workbook"
+                ]
+              }
+            },
+            {
+              "id": "k4",
+              "kind": "chart",
+              "x": 0,
+              "y": 8,
+              "w": 12,
+              "h": 8,
+              "title": "Stacked-column gap (as in the workbook)",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "pc-k4",
+                  "name": "S-code cumulative gap (workbook K4)",
+                  "title": {
+                    "text": "Cumulative Planned vs Actual by S-code (workbook stacked-column gap)",
+                    "style": {
+                      "font": {
+                        "size": 18.67
+                      }
+                    }
+                  },
+                  "type": "gapColumns",
+                  "encodings": {
+                    "x": "isoWeek",
+                    "y": [
+                      "planned",
+                      "actual"
+                    ],
+                    "facet": "hull"
+                  },
+                  "transforms": [
+                    {
+                      "type": "aggregate",
+                      "groupBy": [
+                        "hull",
+                        "isoWeek"
+                      ],
+                      "measures": [
+                        {
+                          "field": "planned",
+                          "op": "sum",
+                          "as": "planned"
+                        },
+                        {
+                          "field": "actual",
+                          "op": "sum",
+                          "as": "actual"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "sort",
+                      "by": [
+                        "hull",
+                        "isoWeek"
+                      ],
+                      "order": "ascending"
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "planned",
+                      "orderBy": "isoWeek",
+                      "groupBy": [
+                        "hull"
+                      ]
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "actual",
+                      "orderBy": "isoWeek",
+                      "groupBy": [
+                        "hull"
+                      ]
+                    }
+                  ],
+                  "series": [
+                    {
+                      "key": "planned",
+                      "label": "Planned (earned hrs)",
+                      "style": {
+                        "stroke": {
+                          "color": "#4472C4",
+                          "width": 3
+                        },
+                        "marker": {
+                          "shape": "circle",
+                          "size": 6.67,
+                          "fill": "#4472C4",
+                          "stroke": {
+                            "color": "#4472C4",
+                            "width": 1
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "key": "actual",
+                      "label": "Actual (hrs worked)",
+                      "style": {
+                        "stroke": {
+                          "color": "#ED7D31",
+                          "width": 3
+                        },
+                        "marker": {
+                          "shape": "circle",
+                          "size": 6.67,
+                          "fill": "#ED7D31",
+                          "stroke": {
+                            "color": "#ED7D31",
+                            "width": 1
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "options": {
+                    "gapColumns": {
+                      "planned": "planned",
+                      "actual": "actual",
+                      "plannedAheadColor": "#70AD47",
+                      "actualAheadColor": "#E53935",
+                      "gapWidth": 70,
+                      "markers": false
+                    },
+                    "facet": {
+                      "columns": 3,
+                      "scales": "independent"
+                    },
+                    "dataSource": {
+                      "table": "fact_weekly"
+                    }
+                  },
+                  "axes": {
+                    "x": {
+                      "labels": {
+                        "rotation": -45,
+                        "interval": "auto",
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        },
+                        "overlap": "hide"
+                      },
+                      "majorTickMark": "none"
+                    },
+                    "y": {
+                      "numberFormat": "#,##0",
+                      "title": {
+                        "text": "Cumulative hours",
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        }
+                      },
+                      "line": {
+                        "visible": false
+                      },
+                      "labels": {
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "legend": {
+                    "position": "bottom",
+                    "style": {
+                      "font": {
+                        "size": 9
+                      }
+                    }
+                  },
+                  "emptyCells": "gap",
+                  "style": {
+                    "chartArea": {
+                      "stroke": {
+                        "color": "#D9D9D9",
+                        "width": 1
+                      }
+                    }
+                  },
+                  "interaction": {
+                    "tooltip": {
+                      "shared": true,
+                      "showSource": true
+                    },
+                    "crosshair": "x",
+                    "keyboard": true
+                  }
+                },
+                "datasetKinds": [
+                  "pva-workbook"
+                ]
+              }
+            },
+            {
+              "id": "table",
+              "kind": "chart",
+              "x": 0,
+              "y": 16,
+              "w": 12,
+              "h": 4,
+              "title": "Cumulative hours by S-code",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "pc-table",
+                  "title": "Cumulative hours by S-code",
+                  "type": "table",
+                  "encodings": {
+                    "tooltip": [
+                      "hull",
+                      "planned",
+                      "actual",
+                      "gap",
+                      "ratio"
+                    ]
+                  },
+                  "options": {
+                    "table": {
+                      "columns": [
+                        {
+                          "field": "hull",
+                          "label": "S-code"
+                        },
+                        {
+                          "field": "planned",
+                          "label": "Cumulative planned",
+                          "numberFormat": "#,##0"
+                        },
+                        {
+                          "field": "actual",
+                          "label": "Cumulative actual",
+                          "numberFormat": "#,##0"
+                        },
+                        {
+                          "field": "gap",
+                          "label": "Actual − Planned",
+                          "numberFormat": "#,##0"
+                        },
+                        {
+                          "field": "ratio",
+                          "label": "Planned ÷ Actual",
+                          "numberFormat": "0.0000",
+                          "total": "none"
+                        }
+                      ],
+                      "totals": true
+                    },
+                    "dataSource": {
+                      "table": "fact_weekly"
+                    }
+                  }
+                },
+                "datasetKinds": [
+                  "pva-workbook"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

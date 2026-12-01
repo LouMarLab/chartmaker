@@ -1,0 +1,561 @@
+{
+  "format": "chartmaker.definition",
+  "formatVersion": 1,
+  "id": "builtin:pva.allTables",
+  "type": "template",
+  "name": "ALL TABLES totals",
+  "description": "The “<team> – ALL TABLES” block of every team sheet: total and cumulative Planned and Actual by week (recomputed from the sub-team blocks, as the workbook’s own formulas do), one panel per sheet, plus the totals table.",
+  "tags": [
+    "pva",
+    "ALL TABLES",
+    "K2",
+    "K3"
+  ],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "body": {
+    "templateKind": "builtin",
+    "category": "Planned vs Actual",
+    "datasetKinds": [
+      "pva-workbook"
+    ],
+    "requiredFields": [
+      {
+        "name": "teamSheet",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "isoWeek",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "planned",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "actual",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "gap",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "ratio",
+        "tables": [
+          "fact_weekly"
+        ]
+      }
+    ],
+    "dashboards": [
+      {
+        "key": "default",
+        "name": "ALL TABLES totals",
+        "body": {
+          "layout": {
+            "columns": 12,
+            "rowHeight": 80,
+            "gap": 12,
+            "breakpoints": {
+              "860": 1
+            }
+          },
+          "sharedFilters": [],
+          "filterScope": "global",
+          "crossFilter": true,
+          "items": [
+            {
+              "id": "totals",
+              "kind": "chart",
+              "x": 0,
+              "y": 0,
+              "w": 12,
+              "h": 5,
+              "title": "Totals by team sheet",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "all-tables-totals",
+                  "title": "ALL TABLES totals by team sheet",
+                  "type": "table",
+                  "encodings": {
+                    "tooltip": [
+                      "teamSheet",
+                      "planned",
+                      "actual",
+                      "gap",
+                      "ratio"
+                    ]
+                  },
+                  "options": {
+                    "table": {
+                      "columns": [
+                        {
+                          "field": "teamSheet",
+                          "label": "Team sheet"
+                        },
+                        {
+                          "field": "planned",
+                          "label": "Total planned (hrs)",
+                          "numberFormat": "#,##0"
+                        },
+                        {
+                          "field": "actual",
+                          "label": "Total actual (hrs)",
+                          "numberFormat": "#,##0"
+                        },
+                        {
+                          "field": "gap",
+                          "label": "Variance: actual – planned",
+                          "numberFormat": "#,##0"
+                        },
+                        {
+                          "field": "ratio",
+                          "label": "Planned ÷ Actual",
+                          "numberFormat": "0.0000",
+                          "total": "none"
+                        }
+                      ],
+                      "totals": true,
+                      "zebra": true
+                    },
+                    "dataSource": {
+                      "table": "fact_weekly"
+                    }
+                  }
+                },
+                "datasetKinds": [
+                  "pva-workbook"
+                ]
+              }
+            },
+            {
+              "id": "k2",
+              "kind": "chart",
+              "x": 0,
+              "y": 5,
+              "w": 12,
+              "h": 9,
+              "title": "Weekly totals (K2)",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "all-k2",
+                  "name": "Planned vs Actual – weekly (workbook K1/K2)",
+                  "title": {
+                    "text": "ALL TABLES – weekly Planned vs Actual  (shaded gap: orange = actual > plan, green = actual < plan)",
+                    "style": {
+                      "font": {
+                        "size": 12,
+                        "weight": "bold"
+                      }
+                    }
+                  },
+                  "type": "line",
+                  "encodings": {
+                    "x": "isoWeek",
+                    "y": [
+                      "planned",
+                      "actual"
+                    ],
+                    "facet": "teamSheet"
+                  },
+                  "transforms": [
+                    {
+                      "type": "aggregate",
+                      "groupBy": [
+                        "teamSheet",
+                        "isoWeek"
+                      ],
+                      "measures": [
+                        {
+                          "field": "planned",
+                          "op": "sum",
+                          "as": "planned"
+                        },
+                        {
+                          "field": "actual",
+                          "op": "sum",
+                          "as": "actual"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "sort",
+                      "by": [
+                        "teamSheet",
+                        "isoWeek"
+                      ],
+                      "order": "ascending"
+                    }
+                  ],
+                  "series": [
+                    {
+                      "key": "planned",
+                      "label": "Planned (earned hrs)",
+                      "markers": true,
+                      "style": {
+                        "stroke": {
+                          "color": "#1F4E79",
+                          "width": 2.31
+                        },
+                        "marker": {
+                          "shape": "circle",
+                          "size": 5.33,
+                          "fill": "#1F4E79",
+                          "stroke": {
+                            "color": "#1F4E79",
+                            "width": 1
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "key": "actual",
+                      "label": "Actual (hrs worked)",
+                      "markers": true,
+                      "style": {
+                        "stroke": {
+                          "color": "#C00000",
+                          "width": 2.31
+                        },
+                        "marker": {
+                          "shape": "diamond",
+                          "size": 6.67,
+                          "fill": "#C00000",
+                          "stroke": {
+                            "color": "#C00000",
+                            "width": 1
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "axes": {
+                    "x": {
+                      "labels": {
+                        "rotation": -45,
+                        "interval": "auto",
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        },
+                        "overlap": "hide"
+                      },
+                      "majorTickMark": "none"
+                    },
+                    "y": {
+                      "numberFormat": "#,##0",
+                      "title": {
+                        "text": "Hours per week",
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        }
+                      },
+                      "gridlines": {
+                        "major": {
+                          "style": {
+                            "color": "#D9D9D9",
+                            "width": 0.67
+                          }
+                        }
+                      },
+                      "labels": {
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "legend": {
+                    "position": "bottom",
+                    "style": {
+                      "font": {
+                        "size": 9
+                      }
+                    }
+                  },
+                  "emptyCells": "gap",
+                  "lines": {
+                    "upDownBars": {
+                      "visible": true,
+                      "gapWidth": 60,
+                      "up": {
+                        "fill": "#F4B183",
+                        "stroke": {
+                          "visible": false
+                        }
+                      },
+                      "down": {
+                        "fill": "#A9D18E",
+                        "stroke": {
+                          "visible": false
+                        }
+                      }
+                    }
+                  },
+                  "style": {
+                    "chartArea": {
+                      "cornerRadius": 6
+                    }
+                  },
+                  "interaction": {
+                    "tooltip": {
+                      "shared": true,
+                      "showSource": true
+                    },
+                    "crosshair": "x",
+                    "legendToggle": true,
+                    "keyboard": true
+                  },
+                  "options": {
+                    "facet": {
+                      "columns": 4,
+                      "scales": "independent"
+                    },
+                    "dataSource": {
+                      "table": "fact_weekly"
+                    }
+                  }
+                },
+                "datasetKinds": [
+                  "pva-workbook"
+                ]
+              }
+            },
+            {
+              "id": "k3",
+              "kind": "chart",
+              "x": 0,
+              "y": 14,
+              "w": 12,
+              "h": 9,
+              "title": "Cumulative totals (K3)",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "all-k3",
+                  "name": "Planned vs Actual – cumulative (workbook K3)",
+                  "title": {
+                    "text": "ALL TABLES – cumulative  (shaded gap: orange = actual > plan, green = actual < plan)",
+                    "style": {
+                      "font": {
+                        "size": 12,
+                        "weight": "bold"
+                      }
+                    }
+                  },
+                  "type": "line",
+                  "encodings": {
+                    "x": "isoWeek",
+                    "y": [
+                      "planned",
+                      "actual"
+                    ],
+                    "facet": "teamSheet"
+                  },
+                  "transforms": [
+                    {
+                      "type": "aggregate",
+                      "groupBy": [
+                        "teamSheet",
+                        "isoWeek"
+                      ],
+                      "measures": [
+                        {
+                          "field": "planned",
+                          "op": "sum",
+                          "as": "planned"
+                        },
+                        {
+                          "field": "actual",
+                          "op": "sum",
+                          "as": "actual"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "sort",
+                      "by": [
+                        "teamSheet",
+                        "isoWeek"
+                      ],
+                      "order": "ascending"
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "planned",
+                      "orderBy": "isoWeek",
+                      "groupBy": [
+                        "teamSheet"
+                      ]
+                    },
+                    {
+                      "type": "cumulative",
+                      "field": "actual",
+                      "orderBy": "isoWeek",
+                      "groupBy": [
+                        "teamSheet"
+                      ]
+                    }
+                  ],
+                  "series": [
+                    {
+                      "key": "planned",
+                      "label": "Planned (earned hrs)",
+                      "markers": false,
+                      "style": {
+                        "stroke": {
+                          "color": "#1F4E79",
+                          "width": 2.31
+                        },
+                        "marker": {
+                          "shape": "none",
+                          "size": 5.33,
+                          "fill": "#1F4E79",
+                          "stroke": {
+                            "color": "#1F4E79",
+                            "width": 1
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "key": "actual",
+                      "label": "Actual (hrs worked)",
+                      "markers": false,
+                      "style": {
+                        "stroke": {
+                          "color": "#C00000",
+                          "width": 2.31
+                        },
+                        "marker": {
+                          "shape": "none",
+                          "size": 6.67,
+                          "fill": "#C00000",
+                          "stroke": {
+                            "color": "#C00000",
+                            "width": 1
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "axes": {
+                    "x": {
+                      "labels": {
+                        "rotation": -45,
+                        "interval": "auto",
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        },
+                        "overlap": "hide"
+                      },
+                      "majorTickMark": "none"
+                    },
+                    "y": {
+                      "numberFormat": "#,##0",
+                      "title": {
+                        "text": "Hours (cumulative)",
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        }
+                      },
+                      "gridlines": {
+                        "major": {
+                          "style": {
+                            "color": "#D9D9D9",
+                            "width": 0.67
+                          }
+                        }
+                      },
+                      "labels": {
+                        "style": {
+                          "font": {
+                            "size": 9
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "legend": {
+                    "position": "bottom",
+                    "style": {
+                      "font": {
+                        "size": 9
+                      }
+                    }
+                  },
+                  "emptyCells": "gap",
+                  "lines": {
+                    "upDownBars": {
+                      "visible": true,
+                      "gapWidth": 0,
+                      "up": {
+                        "fill": "#F4B183",
+                        "stroke": {
+                          "visible": false
+                        }
+                      },
+                      "down": {
+                        "fill": "#A9D18E",
+                        "stroke": {
+                          "visible": false
+                        }
+                      }
+                    }
+                  },
+                  "style": {
+                    "chartArea": {
+                      "cornerRadius": 6
+                    }
+                  },
+                  "interaction": {
+                    "tooltip": {
+                      "shared": true,
+                      "showSource": true
+                    },
+                    "crosshair": "x",
+                    "legendToggle": true,
+                    "keyboard": true
+                  },
+                  "options": {
+                    "facet": {
+                      "columns": 4,
+                      "scales": "independent"
+                    },
+                    "dataSource": {
+                      "table": "fact_weekly"
+                    }
+                  }
+                },
+                "datasetKinds": [
+                  "pva-workbook"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
