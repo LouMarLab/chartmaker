@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chartmaker visual harness</title>
+    <style>
+      html, body { margin: 0; padding: 0; }
+      body { padding: 8px; }
+      #charts { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+      figure { margin: 0; overflow: hidden; }
+      figure svg { display: block; }
+      *, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }
+    </style>
+  </head>
+  <body>
+    <main id="charts" aria-label="Chart gallery"></main>
+    <script type="module" src="/src/visual.ts"></script>
+  </body>
+</html>
