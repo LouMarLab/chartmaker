@@ -73,14 +73,25 @@ function transformAttr(t: SceneTransform | undefined): string | undefined {
   return parts.join(' ') || undefined;
 }
 
-function common(m: MarkBase): [string, string | number | undefined][] {
+/**
+ * ARIA role of a mark: the explicit one, else `group` for labelled groups and `img` for other labelled marks
+ * (`aria-label` is not allowed on generic SVG elements without a role).
+ */
+export function markRole(m: MarkBase & { kind?: string }): string | undefined {
+  if (m.aria?.role) return m.aria.role;
+  if (m.aria?.hidden || !m.aria?.label) return undefined;
+  return m.kind === 'group' ? 'group' : 'img';
+}
+
+function common(m: MarkBase & { kind?: string }): [string, string | number | undefined][] {
   return [
     ['id', m.id],
     ['data-role', m.role],
     ['opacity', m.opacity !== undefined && m.opacity < 1 ? m.opacity : undefined],
     ['clip-path', m.clipPath ? `url(#${m.clipPath})` : undefined],
     ['filter', m.shadow ? `url(#${m.shadow})` : undefined],
-    ['role', m.aria?.role],
+    ['role', markRole(m)],
+    ['aria-level', m.aria?.role === 'heading' ? Math.min(6, Math.max(1, Math.round(m.aria.level ?? 3))) : undefined],
     ['aria-label', m.aria?.hidden ? undefined : m.aria?.label],
     ['aria-hidden', m.aria?.hidden ? 'true' : undefined],
   ];

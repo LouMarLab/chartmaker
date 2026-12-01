@@ -195,3 +195,17 @@ describe('path geometry', () => {
     expect(markerShape('star', 1)).toBe('star');
   });
 });
+
+describe('SVG accessibility attributes', () => {
+  it('labelled marks get a role (group for groups, img otherwise) and the title an aria-level', () => {
+    const spec = { ...presets.plannedVsActualShadedGap(), title: 'PvA' };
+    const svg = renderSvgString(compileChart(spec, weeklyPva(), { width: 400, height: 240 }).scene);
+    // No labelled SVG element without a role (aria-label is prohibited on generic elements).
+    const labelled = [...svg.matchAll(/<(\w+)([^>]*?)aria-label="/g)];
+    expect(labelled.length).toBeGreaterThan(0);
+    for (const m of labelled) expect(m[2]).toMatch(/role="(group|img|heading|button|option|list)"/);
+    expect(svg).toMatch(/role="heading" aria-level="3" aria-label="PvA"/);
+    const deeper = renderSvgString(compileChart(spec, weeklyPva(), { width: 400, height: 240, headingLevel: 4 }).scene);
+    expect(deeper).toMatch(/role="heading" aria-level="4"/);
+  });
+});
