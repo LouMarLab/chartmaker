@@ -51,6 +51,7 @@ import { getTheme, resolvePalette } from '../theme/themes.js';
 import type { AxisMeasure, Side } from './axes.js';
 import { axisMarks, gridlineMarks, measureAxis, titleText } from './axes.js';
 import { dataLabelMarks } from './data-labels.js';
+import { titleBoxMark, titlePadding } from './title-box.js';
 import { arrangeLegendItems, layoutLegend, legendMarks, placeInsideLegend } from './legend.js';
 
 /** Compile options. */
@@ -312,16 +313,22 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
       weight: which === 'title' ? theme.fonts.titleWeight : theme.fonts.weight,
       color: which === 'title' ? theme.colors.text : theme.colors.textMuted,
     });
-    const block = measureBlock(text, font, inner.width, 2);
+    // Boxed titles (fill or border, R-7.5.3): padding is reserved around the text and a rect drawn behind it.
+    const tPad = titlePadding(tSpec.style);
+    const block = measureBlock(text, font, Math.max(1, inner.width - tPad.left - tPad.right), 2);
     const align = tSpec.align ?? 'start';
-    const x = align === 'start' ? inner.x : align === 'end' ? inner.x + inner.width : inner.x + inner.width / 2;
+    const boxW = block.width + tPad.left + tPad.right;
+    const boxX = align === 'start' ? inner.x : align === 'end' ? inner.x + inner.width - boxW : inner.x + (inner.width - boxW) / 2;
+    const x = align === 'start' ? boxX + tPad.left : align === 'end' ? boxX + boxW - tPad.right : boxX + tPad.left + block.width / 2;
+    const bg = titleBoxMark(ids.id(which, 'box'), which, { x: boxX, y: inner.y, width: boxW, height: block.height + tPad.top + tPad.bottom }, tSpec.style, paints, theme.colors.border);
+    if (bg) fixedMarks.push(bg);
     fixedMarks.push(
-      textMark(ids.id(which), which, block.lines, x, inner.y + block.baseline, font, color, align === 'start' ? 'start' : align === 'end' ? 'end' : 'middle', {
+      textMark(ids.id(which), which, block.lines, x, inner.y + tPad.top + block.baseline, font, color, align === 'start' ? 'start' : align === 'end' ? 'end' : 'middle', {
         aria: which === 'title' ? { role: 'heading', level: options.headingLevel ?? 3, label: text } : { label: text },
       }),
     );
     if (!tSpec.overlay) {
-      const used = block.height + (which === 'title' ? 4 : 0);
+      const used = block.height + tPad.top + tPad.bottom + (which === 'title' ? 4 : 0);
       inner = { ...inner, y: inner.y + used, height: Math.max(1, inner.height - used) };
     }
   }

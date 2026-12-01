@@ -10,9 +10,10 @@ import type { AxisSpec, ChartTheme, GridlineSpec, SceneFont, SceneNode, TitleSpe
 import type { AxisScale } from '../scales/axis-scale.js';
 import type { IdFactory } from '../scene/ids.js';
 import { textMark, round } from '../scene/marks.js';
-import type { PaintRegistry } from '../scene/style.js';
+import type { Insets, PaintRegistry } from '../scene/style.js';
+import { titleBoxMark, titlePadding } from './title-box.js';
 import { resolveFont } from '../scene/style.js';
-import { LINE_HEIGHT, verticalMetrics } from '../text/measure.js';
+import { LINE_HEIGHT, measureText, verticalMetrics } from '../text/measure.js';
 import type { TickLabelLayout } from '../layout/tick-labels.js';
 import { layoutTickLabels } from '../layout/tick-labels.js';
 import type { Box } from '../layout/label-placement.js';
@@ -32,6 +33,9 @@ export interface AxisMeasure {
   labelColor: string;
   titleFont: SceneFont;
   titleColor: string;
+  /** Title style (box fill/border/corner radius) and its padding. */
+  titleStyle?: TitleSpec['style'];
+  titlePad: Insets;
   tickLength: number;
   labelOffset: number;
   showLabels: boolean;
@@ -81,7 +85,9 @@ export function measureAxis(
   const labelOffset = spec.labels?.offset ?? 6;
   const baseTitle = titleText(spec.title);
   const title = baseTitle && scale.unitsLabel ? `${baseTitle} (${scale.unitsLabel})` : (baseTitle ?? scale.unitsLabel);
-  const titleSize = title ? tit.font.size * LINE_HEIGHT + 6 : 0;
+  const tStyle = titleStyle(spec.title);
+  const titlePad = titlePadding(tStyle);
+  const titleSize = title ? tit.font.size * LINE_HEIGHT + 6 + titlePad.top + titlePad.bottom : 0;
   const size = tickLength + (showLabels ? labelOffset + labels.depth : 0) + titleSize;
   return {
     side,
@@ -92,6 +98,8 @@ export function measureAxis(
     labelColor: lab.color,
     titleFont: tit.font,
     titleColor: tit.color,
+    ...(tStyle ? { titleStyle: tStyle } : {}),
+    titlePad,
     tickLength,
     labelOffset,
     showLabels,
@@ -258,16 +266,24 @@ export function axisMarks(input: AxisMarkInput): SceneNode {
     const vm = verticalMetrics(f);
     const outer = edge + outward * measure.size;
     const id = ids.id('axis', scale.axis, 'title');
+    const tp = measure.titlePad;
+    const textW = measureText(measure.title, f);
     if (horizontal) {
-      const y = side === 'bottom' ? outer - vm.descent - 1 : outer + vm.ascent + 1;
-      children.push(textMark(id, 'axis-title', measure.title, plot.x + plot.width / 2, y, f, measure.titleColor, 'middle'));
+      const y = side === 'bottom' ? outer - vm.descent - 1 - tp.bottom : outer + vm.ascent + 1 + tp.top;
+      const cx = plot.x + plot.width / 2;
+      const bg = titleBoxMark(`${id}-box`, 'axis-title', { x: cx - textW / 2 - tp.left, y: y - vm.ascent - tp.top, width: textW + tp.left + tp.right, height: vm.ascent + vm.descent + tp.top + tp.bottom }, measure.titleStyle, paints, theme.colors.border);
+      if (bg) children.push(bg);
+      children.push(textMark(id, 'axis-title', measure.title, cx, y, f, measure.titleColor, 'middle'));
     } else {
-      const x = side === 'left' ? outer + vm.ascent + 1 : outer - vm.ascent - 1;
+      // Rotated text: the glyphs' ascent points away from the plot on the left (−90°) and towards it on the right (90°).
+      const x = side === 'left' ? outer + vm.ascent + 1 + tp.top : outer - vm.ascent - 1 - tp.top;
       const rotate = side === 'left' ? -90 : 90;
-      const cx = side === 'left' ? x : x;
-      children.push(
-        textMark(id, 'axis-title', measure.title, cx, plot.y + plot.height / 2, f, measure.titleColor, 'middle', { rotate }),
-      );
+      const cy = plot.y + plot.height / 2;
+      const across = side === 'left' ? { from: x - vm.ascent - tp.top, to: x + vm.descent + tp.bottom } : { from: x - vm.descent - tp.bottom, to: x + vm.ascent + tp.top };
+      const along = side === 'left' ? { from: cy - textW / 2 - tp.right, to: cy + textW / 2 + tp.left } : { from: cy - textW / 2 - tp.left, to: cy + textW / 2 + tp.right };
+      const bg = titleBoxMark(`${id}-box`, 'axis-title', { x: across.from, y: along.from, width: across.to - across.from, height: along.to - along.from }, measure.titleStyle, paints, theme.colors.border);
+      if (bg) children.push(bg);
+      children.push(textMark(id, 'axis-title', measure.title, x, cy, f, measure.titleColor, 'middle', { rotate }));
     }
   }
 
