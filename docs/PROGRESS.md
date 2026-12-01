@@ -16,17 +16,22 @@
 - Stream 4 checks: 101 checks, ratings, profiles, insights; real-data golden 24/24.
 - Totals on main: 817 tests, 97.5 % lines over data-engine/checks/rebalance/chart-engine.
 
+- Stream 3 chart types + inspector: 34 families, 16 workbook presets, packages/inspector, CHART_CATALOGUE.md.
+- Stream 6 web app: all pages, filter panel, builder, inspector mounted, dashboards, reports, checks, insights,
+  rebalancing, worker wired (data-engine + checks + rebalance), exports; 77 unit + 6 e2e (axe on 11 pages).
+- Default palette raised to 3:1 non-text contrast; strict parse budget isolated in `pnpm bench`.
+- Totals on main: 1,108 tests; 6 e2e; build green.
+
 ## In progress (worktree branches)
-- Stream 6 web app (apps/web) with integration adapters.
-- Stream 3 remaining chart types + packages/inspector + CHART_CATALOGUE.md.
+- Phase 3: built-in templates as definitions + remap dialog + polish (a11y into engine, isoWeek dedupe, code split, Help).
+- Phase 4: full e2e flow (synthetic + real), no-egress + CSP + audit, visual regression, perf benchmarks, CI, TESTING.md.
 
 ## Next
-- Phase 3 integration: wire worker (data-engine + checks + rebalance), chart-engine + inspector + export into apps/web;
-  built-in templates as definitions; Help pages; themes.
-- Phase 4: e2e, visual regression, axe, perf benchmarks, no-data-egress test, independent review, VERIFICATION.md, README.
+- Independent review subagent (reads code without notes, checks against SPEC) → fixes.
+- VERIFICATION.md (every requirement → code + test/screenshot, gaps stated) and README.md.
 
 ## Known follow-ups for integration
-- Checks sum counts across datasets of one kind: the worker must pass only the active dataset per source.
+- (done) Worker passes checks only the active dataset per source.
 - Scope filtering in checks ignores `flagged`/`rating` clauses.
 - PVA-33 (chart inventory) returns not-enough-data until the parser inventories charts.
 
