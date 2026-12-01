@@ -162,23 +162,40 @@ export async function cspViolations(page: Page): Promise<string[]> {
   );
 }
 
-/** Picks the first team with rows: department → family → team, with the keyboard. Returns its tree label. */
+/** A filter-tree item: its own label and facet count (from its row, not its expanded children). */
+export interface TreeEntry {
+  label: string;
+  count: number;
+}
+
+/** Label + count of every rendered tree item at `level` inside `scope` (the tree or an expanded item). */
+export async function treeEntries(scope: Locator, level: number): Promise<TreeEntry[]> {
+  return scope.locator(`[role="treeitem"][aria-level="${level}"]`).evaluateAll((els) =>
+    els.map((e) => {
+      const row = e.querySelector(':scope > .tree-row');
+      const label = (row?.querySelector('.facet-label')?.textContent ?? '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const count = Number(
+        (row?.querySelector('.facet-count')?.textContent ?? '0').replace(/[^\d]/g, '') || 0,
+      );
+      return { label, count };
+    }),
+  );
+}
+
+/**
+ * Picks the first team with rows – department → family → team – with the keyboard (focus, ArrowRight to expand,
+ * Space to include). Returns the team's label, e.g. `612 – General Services`.
+ */
 export async function pickFirstTeam(page: Page): Promise<string> {
   const tree = page.getByRole('tree', { name: 'Organisation' });
-  const count = (name: string): number =>
-    Number(/(\d[\d,]*)$/.exec(name.trim())?.[1]?.replace(/,/g, '') ?? 0);
-  let scope = tree;
+  let scope: Locator = tree;
   for (const level of [1, 2, 3]) {
-    const items = scope.locator(`[role="treeitem"][aria-level="${level}"]`);
-    const names = await items.evaluateAll((els) =>
-      els.map((e) => e.getAttribute('aria-label') ?? e.textContent ?? ''),
-    );
-    const idx = names.findIndex((n) => count(n) > 0);
-    expect(
-      idx,
-      `a level-${level} tree item with rows (${names.join(' | ')})`,
-    ).toBeGreaterThanOrEqual(0);
-    const item = items.nth(idx);
+    const entries = await treeEntries(scope, level);
+    const idx = entries.findIndex((e) => e.count > 0);
+    expect(idx, `a level-${level} tree item with rows`).toBeGreaterThanOrEqual(0);
+    const item = scope.locator(`[role="treeitem"][aria-level="${level}"]`).nth(idx);
     await item.focus();
     if (level < 3) {
       await page.keyboard.press('ArrowRight');
@@ -186,7 +203,7 @@ export async function pickFirstTeam(page: Page): Promise<string> {
       scope = item;
     } else {
       await page.keyboard.press('Space');
-      return names[idx]!;
+      return entries[idx]!.label;
     }
   }
   throw new Error('unreachable');
