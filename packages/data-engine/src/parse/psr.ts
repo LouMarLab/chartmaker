@@ -17,7 +17,7 @@ import { colToLetters } from '../io/xlsx/refs';
 import { parseDateText, serialToIsoDate } from '../calendar/excel-serial';
 import { parseReportWeekLabel, ReportCalendar } from '../calendar/report-calendar';
 import { canonicalProject } from '../normalise/project';
-import { classifySlot, emptyKindCounts, norm, type ParseContext, usedRange } from './context';
+import { classifySlot, emptyKindCounts, norm, type ParseContext, usedRange, lookup } from './context';
 
 /** Long-table headers (normalised) → FactPsr property. */
 const PSR_COLUMNS = {
@@ -332,7 +332,7 @@ export function parsePsrSheet(
     if (!any) continue;
     const reportIndex = cellNumber(sheet, r, C.week);
     const levelText = cellText(sheet, r, C.level);
-    const level = LEVELS[norm(levelText)];
+    const level = lookup(LEVELS, norm(levelText));
     if (reportIndex === null || !Number.isInteger(reportIndex) || !level) {
       skipped++;
       ctx.warn(

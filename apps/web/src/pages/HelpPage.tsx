@@ -132,7 +132,36 @@ export default function HelpPage(): ReactElement {
         <li>Presets in the filter panel (year to date, last 4/13/26/52 weeks) end at the latest week with data.</li>
       </ul>
 
+      <h2 id="charts">Working with charts</h2>
+      <ul>
+        <li>
+          <strong>Measures filter</strong> – the Planned / Actual / Gap / Ratio and Cumulative boxes in the filter panel drive every chart that plots only weekly
+          Planned vs Actual measures (the shaded gap, weekly lines and columns, the cumulative S-curves). Those charts draw the ticked measures, in that order, and
+          running totals when Cumulative is ticked. With only one of Planned and Actual ticked, a shaded-gap chart is drawn as lines. Charts of other data (P6 hours,
+          checks, rebalancing, KPI tiles and tables) ignore the selection, and nothing changes while no measure is ticked. Saved charts keep their own fields.
+        </li>
+        <li>
+          <strong>Tooltips and Show source</strong> – hover a mark, or focus the chart and use the arrow keys, to see its values and the configured tooltip fields
+          (Explore: Chart options → Tooltip fields). <em>Show source</em> (or the <kbd>S</kbd> key) lists the workbook cells (file, sheet!cell) behind the mark.
+        </li>
+        <li>
+          <strong>Zoom, pan and brush</strong> – use the Zoom in / Zoom out / Reset zoom buttons, the <kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd> keys, or the mouse wheel while
+          the chart has focus or Ctrl/⌘ is held (otherwise the wheel scrolls the page). Drag across a zoomed chart to pan. Drag (or Shift+drag) across a week axis to
+          set the week range filter, or to zoom – choose in Settings → Charts. Click a legend entry to hide or show a series.
+        </li>
+        <li>
+          <strong>Large results</strong> – charts query aggregated rows. When a query would return more than 5,000 groups, the chart shows the first 5,000 and says so;
+          aggregate to a coarser grain or filter to see everything.
+        </li>
+      </ul>
+
       <h2 id="checks">Checks and insights</h2>
+      <p>
+        <strong>Threshold profile</strong> – the automatic check runs use the profile marked <em>team default</em> (loaded at start-up), else the built-in workbook
+        defaults. A profile picked in Settings, or the PVA-12 switch on the Checks page, applies for the rest of the session; the Checks page shows which profile is
+        in use. <strong>PVA-12 recent window</strong>: the workbook’s own Review compares the year to date with fixed column slots (report weeks 40–43). The default
+        keeps that workbook-compatible window; one click on <em>Last 4 reported weeks</em> makes the window follow the latest reported weeks of each upload.
+      </p>
       <p>
         The check library is built in: Planned vs Actual / PSR checks (PVA), P6 assignment checks (P6), P6 history checks (H), the rebalancing data checks (RB) and
         cross-dataset checks (X). There is no AI anywhere: every finding comes from a <strong>named rule</strong> and its <strong>thresholds</strong>, and the register

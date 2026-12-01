@@ -22,6 +22,19 @@ import { tableForKind, useActiveDataset } from '../state/sessionStore';
 import { uid } from '../lib/format';
 import { RichText } from '../components/RichText';
 import { TemplateBanner } from '../templates/TemplateBanner';
+import { BoardExportMenu, ChartExportMenu, dashboardToReport } from '../exports/ChartExportMenu';
+import { ChartFindingsBadge } from '../components/ChartFindings';
+import { dataSourceOf } from '../templates/dataSource';
+import { builderTags } from '../explore/chartSpec';
+import type { CanonicalTableName } from '@chartmaker/contracts';
+
+/** The canonical table a chart tile reads (template data source, else the builder's table, else weekly PvA). */
+function tileTable(item: DashboardItem): CanonicalTableName {
+  const spec = item.chart && 'spec' in item.chart ? item.chart.spec : undefined;
+  const ds = spec ? dataSourceOf(spec) : null;
+  if (ds && 'table' in ds) return ds.table;
+  return ((spec ? builderTags(spec).table : undefined) as CanonicalTableName | undefined) ?? 'fact_weekly';
+}
 
 export { useDashboard };
 
@@ -98,11 +111,13 @@ function Tile({ item, d, selected, onSelect, filters }: { item: DashboardItem; d
       <div className="dash-tile-head" onPointerDown={start('move')} onPointerMove={onMove} onPointerUp={onUp}>
         <Icon name="drag" size="sm" />
         <h3>{item.title ?? item.kind}</h3>
+        {item.kind === 'chart' ? <ChartFindingsBadge table={tileTable(item)} filters={item.ignoreSharedFilters ? [] : filters} title={item.title ?? 'Chart'} /> : null}
+        {item.kind === 'chart' ? <ChartExportMenu instanceId={item.id} title={item.title ?? 'Chart'} /> : null}
         <IconButton icon="x" size="sm" label={`Remove ${item.title ?? 'tile'}`} onClick={() => apply('Remove tile', (doc) => removeTile(doc, item.id))} />
       </div>
       <div className="dash-tile-body" {...(item.kind === 'insights' || item.kind === 'text' ? { tabIndex: 0, role: 'region', 'aria-label': item.title ?? item.kind } : {})}>
         {item.kind === 'chart' ? <ChartTile instanceId={item.id} chart={item.chart} filters={item.ignoreSharedFilters ? [] : filters} height={Math.max(120, item.h * d.layout.rowHeight - 70)} {...(onCross ? { onCrossFilter: onCross } : {})} /> : null}
-        {item.kind === 'kpi' && item.kpi ? <KpiTile kpi={item.kpi} filters={item.ignoreSharedFilters ? [] : filters} /> : null}
+        {item.kind === 'kpi' && item.kpi ? <KpiTile kpi={item.kpi} filters={item.ignoreSharedFilters ? [] : filters} instanceId={item.id} /> : null}
         {item.kind === 'text' ? <RichText text={item.text?.text ?? ''} className="small" /> : null}
         {item.kind === 'insights' ? <InsightsTile max={item.insights?.max ?? 5} /> : null}
       </div>
@@ -188,6 +203,15 @@ export default function DashboardsPage(): ReactElement {
         <button type="button" className="btn" onClick={() => add({ kind: 'insights', w: 6, h: 3, title: 'Top findings', insights: { max: 5 } })}>
           <Icon name="lightbulb" size="sm" /> Findings
         </button>
+        <span className="header-spacer" />
+        {d.items.length ? (
+          <BoardExportMenu
+            label="Export dashboard"
+            title={dash.saved?.name ?? origin?.name ?? 'Dashboard'}
+            layout={() => dashboardToReport(useDashboard.getState().doc)}
+            charts={() => useDashboard.getState().doc.items.filter((i) => i.kind === 'chart').map((i) => ({ id: i.id, title: i.title ?? 'Chart' }))}
+          />
+        ) : null}
       </div>
       {d.items.length === 0 ? (
         <EmptyState

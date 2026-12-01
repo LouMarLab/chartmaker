@@ -121,3 +121,14 @@ Each entry: decision, reason, where it matters. Data-driven corrections to the s
    band shows 630, the empty "Cumu" row shows all sheets; no S036 column, as in the workbook.
 43. **Template charts name their data source in `ChartSpec.options.dataSource`** (an app plugin key the engine ignores;
    `ChartOptions` allows extra keys), so built-in templates fit the existing contracts without schema changes.
+44. **Organisation tree sub-team level is data-driven** (review m1): the filter tree is department → family → team →
+   sub-team, with sub-teams taken from the `subTeam` field. None of the current files has a split finer than the
+   three-digit team code (the PvA block *is* the team), so every team is a leaf today; the level appears as soon as a
+   source fills `subTeam`.
+45. **PVA-12 keeps the workbook-compatible recent window by default** (review m6): fixed report slots 40–43 as in the
+   workbook Review; the Checks page offers "Last 4 reported weeks" (`recentMode = last-n-reported`, n = 4) as a
+   one-click session override, documented in Help.
+46. **Chart findings badge scope** (review m2): a chart counts the findings of the check groups that read its table
+   (weekly/PSR → PVA, assignments → P6/RB/X, history → H), narrowed to the teams its filters select.
+47. **Measure filter rule** (review M3): it drives charts that plot only weekly Planned/Actual/Gap/Ratio measures; other
+   charts ignore it; saved specs keep their fields (Help → Working with charts).

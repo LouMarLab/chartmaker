@@ -8,7 +8,7 @@
  * - `{ model: 'review.workstreams' }` – a model output table built in the app from the checks library's live Review,
  *   the rebalancing model result or the check run (see `modelTables.ts`).
  *
- * Specs without a data source are Explore-builder specs (`spec.name = "<type>|<table>"`) and keep the builder path.
+ * Specs without a data source are Explore-builder specs (`spec.app = { builderType, table }`) and keep the builder path.
  */
 import type { CanonicalTableName, ChartSpec, DatasetKind } from '@chartmaker/contracts';
 

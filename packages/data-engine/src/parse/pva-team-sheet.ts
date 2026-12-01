@@ -12,14 +12,7 @@ import { cellRef, colToLetters } from '../io/xlsx/refs';
 import type { ReportCalendar } from '../calendar/report-calendar';
 import { canonicalProject } from '../normalise/project';
 import { splitBlockTitle } from '../normalise/team';
-import {
-  classifySlot,
-  emptyKindCounts,
-  norm,
-  type ParseContext,
-  type SlotValue,
-  usedRange,
-} from './context';
+import { classifySlot, emptyKindCounts, norm, type ParseContext, type SlotValue, usedRange, lookup } from './context';
 
 /** First column of the week values (D). */
 export const FIRST_WEEK_COL = 4;
@@ -389,7 +382,7 @@ export function parseTeamSheet(
     const reportedRows: ReportedRow[] = [];
     for (const r of lb.bodyRows) {
       const label = (sheet.text(r, 2) ?? '').trim();
-      if (!MEASURE_OF_LABEL[norm(label)]) continue;
+      if (!lookup(MEASURE_OF_LABEL, norm(label))) continue;
       const rr = reportedRow(sheet, ctx, r, label, lb.labels, sheetPositionToReport);
       reportedRows.push(rr.row);
     }
@@ -528,7 +521,7 @@ function reportedRow(
   return {
     row: {
       label,
-      measure: MEASURE_OF_LABEL[norm(label)] ?? 'planned',
+      measure: lookup(MEASURE_OF_LABEL, norm(label)) ?? 'planned',
       valuesByReport,
       kindsByReport,
       sourceRef: ctx.ref(

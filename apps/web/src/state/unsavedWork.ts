@@ -31,12 +31,31 @@ export function hasUnsavedWork(s: Pick<UnsavedState, 'dirty' | 'dataLoaded'> = u
   return s.dataLoaded || Object.values(s.dirty).some(Boolean);
 }
 
-/** Marks `key` dirty while `dirty` is true (and clean on unmount). */
+/**
+ * Marks `key` dirty while `dirty` is true. The flag is NOT cleared on unmount: the document stores keep their edits
+ * when the page is left (m9); `initUnsavedTracking` keeps the flags in step with the stores app-wide.
+ */
 export function useUnsavedWork(key: string, dirty: boolean): void {
   useEffect(() => {
     useUnsaved.getState().setDirty(key, dirty);
   }, [key, dirty]);
-  useEffect(() => () => useUnsaved.getState().setDirty(key, false), [key]);
+}
+
+interface DirtyStore {
+  getState(): { dirty: boolean };
+  subscribe(fn: (s: { dirty: boolean }) => void): () => void;
+}
+
+/**
+ * Keeps `useUnsaved` in step with document stores' `dirty` flags (m9). Each store module registers itself when it
+ * is first loaded, so the flags follow the stores, not the mounted page. Returns an unsubscribe function.
+ */
+export function trackDirty(stores: Record<string, DirtyStore>): () => void {
+  const unsubs = Object.entries(stores).map(([key, store]) => {
+    useUnsaved.getState().setDirty(key, store.getState().dirty);
+    return store.subscribe((s) => useUnsaved.getState().setDirty(key, s.dirty));
+  });
+  return () => unsubs.forEach((u) => u());
 }
 
 /** Installs the `beforeunload` guard. */

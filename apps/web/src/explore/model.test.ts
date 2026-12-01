@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { FIELD_CATALOGUE, type FieldDef } from '@chartmaker/contracts';
 import { compileChart, renderSvgString } from '@chartmaker/chart-engine';
-import { addToWell, CHART_TYPES, emptySpec, moveInWell, recommendChartTypes, removeFromWell, toQuerySpec, type BuilderSpec } from './model';
-import { deepDiff, deepMerge, engineDraws, fromChartSpec, overridesFor, toChartSpec, toDataTable } from './chartSpec';
-import { presetSpec, CHART_PRESETS, extractSeries, seriesToResult } from '../integration/charts';
+import { addToWell, CHART_TYPES, emptySpec, moveInWell, recommendChartTypes, removeFromWell, rowLimitNotice, toQuerySpec, type BuilderSpec } from './model';
+import { builderTags, deepDiff, deepMerge, engineDraws, fromChartSpec, overridesFor, toChartSpec, toDataTable } from './chartSpec';
+import { presetSpec, CHART_PRESETS, extractSeries, seriesSpec, seriesToResult } from '../integration/charts';
 
 const weeklyFields: FieldDef[] = FIELD_CATALOGUE.filter((f) => f.tables.includes('fact_weekly'));
 
@@ -65,6 +65,20 @@ describe('gallery recommendations', () => {
   });
 });
 
+describe('query row limits (M10)', () => {
+  it('downsamples line-like charts without windows and words the notices', () => {
+    const line = { ...presetSpec('pva.shadedGap.weekly') };
+    expect(toQuerySpec(line, weeklyFields, ['d'], []).downsample).toEqual({ x: 'isoWeek', y: 'planned', threshold: 3000 });
+    expect(toQuerySpec(presetSpec('pva.shadedGap.cumulative'), weeklyFields, ['d'], []).downsample).toBeUndefined();
+    expect(toQuerySpec({ ...line, chartType: 'column' }, weeklyFields, ['d'], []).downsample).toBeUndefined();
+    expect(toQuerySpec(line, weeklyFields, ['d'], []).limit).toBe(5000);
+    expect(rowLimitNotice(null)).toBeNull();
+    expect(rowLimitNotice({ rowCount: 10 })).toBeNull();
+    expect(rowLimitNotice({ rowCount: 5000, truncated: true, totalRows: 12345 })).toBe('Showing the first 5,000 of 12,345 rows – aggregate to a coarser grain (fewer fields in X, Series or Colour) or filter to see everything.');
+    expect(rowLimitNotice({ rowCount: 3000, downsampledFrom: 40000 })).toMatch(/^40,000 points drawn as 3,000/);
+  });
+});
+
 describe('builder ⇄ ChartSpec', () => {
   it('round-trips every preset through the stored chart spec', () => {
     for (const p of CHART_PRESETS) {
@@ -101,10 +115,40 @@ describe('builder ⇄ ChartSpec', () => {
     const b = { ...presetSpec('pva.zeroPlanned'), chartType: 'combo' as const, wells: { ...emptySpec().wells, x: ['isoWeek'], y: ['planned', 'actual'] }, timeBin: 'month' as const };
     const s = toChartSpec(b);
     expect(s.type).toBe('column');
-    expect(s.series).toEqual([{ key: 'actual', type: 'line' }]);
+    // m15: the line of a column + line combo sits on the secondary axis.
+    expect(s.series).toEqual([{ key: 'actual', type: 'line', yAxis: 'secondary' }]);
     expect(s.axes?.x).toMatchObject({ type: 'category', baseUnit: 'month' });
     expect(fromChartSpec(s)).toMatchObject({ chartType: 'combo', timeBin: 'month' });
+    expect(fromChartSpec(s)?.overrides).toBeUndefined();
     expect(toChartSpec({ ...b, chartType: 'stackedColumn' }).variant).toBe('stacked');
+    // Same-axis combos (ad-hoc hour series, combos saved before m15) keep one axis and round-trip.
+    const same = toChartSpec({ ...b, comboSameAxis: true });
+    expect(same.series).toEqual([{ key: 'actual', type: 'line' }]);
+    expect(fromChartSpec(same)).toMatchObject({ comboSameAxis: true });
+    expect(fromChartSpec(same)?.overrides).toBeUndefined();
+    expect(seriesSpec('combo', 'T', 'Quarter', 3).comboSameAxis).toBe(true);
+  });
+
+  it('keeps app metadata in spec.app, not in name, and still reads legacy name tags (n3)', () => {
+    const b = { ...emptySpec('fact_assignment'), chartType: 'stackedColumn' as const, wells: { ...emptySpec().wells, x: ['team'], y: ['remaining'] } };
+    const s = toChartSpec(b);
+    expect(s.app).toEqual({ builderType: 'stackedColumn', table: 'fact_assignment' });
+    expect(s.name).toBeUndefined();
+    expect(fromChartSpec(s)).toMatchObject({ chartType: 'stackedColumn', table: 'fact_assignment' });
+    const { app: _a, ...legacy } = s;
+    expect(fromChartSpec({ ...legacy, name: 'stackedColumn|fact_assignment' })).toMatchObject({ chartType: 'stackedColumn', table: 'fact_assignment' });
+    expect(builderTags({ ...legacy, name: 'A plain name' })).toEqual({});
+  });
+
+  it('round-trips tooltip fields and queries them as measures (B1)', () => {
+    const b = { ...presetSpec('pva.zeroPlanned'), tooltipFields: ['planned'] };
+    const s = toChartSpec(b);
+    expect(s.interaction?.tooltip).toMatchObject({ fields: ['planned'], showSource: true });
+    expect(fromChartSpec(s)).toMatchObject({ tooltipFields: ['planned'] });
+    expect(fromChartSpec(s)?.overrides).toBeUndefined();
+    const q = toQuerySpec(b, weeklyFields, ['d1'], []);
+    expect(q.measures.map((m) => m.as)).toEqual(['actual', 'planned']);
+    expect(q.includeSourceRefs).toBe(true);
   });
 });
 

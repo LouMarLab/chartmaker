@@ -4,10 +4,10 @@
  * copy/paste style, format painter, save as chart or template, and exports.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactElement } from 'react';
-import type { ChartDefinitionBody, FieldDef, Scalar, Scene, TemplateBody, TimeBin } from '@chartmaker/contracts';
+import type { ChartDefinitionBody, ChartSpec, FieldDef, Scalar, Scene, TemplateBody, TimeBin } from '@chartmaker/contracts';
 import { useShallow } from 'zustand/react/shallow';
 import { useBuilder, EXPLORE_CHART_ID } from '../explore/builderStore';
-import { Inspector, selectionFromMark, selectionLabel } from '@chartmaker/inspector';
+import { Inspector, selectionFromMark, selectionLabel, type ElementSelection } from '@chartmaker/inspector';
 import { overridesFor } from '../explore/chartSpec';
 import { useThemeStore } from '../theme/themeStore';
 import {
@@ -28,6 +28,7 @@ import { exportChart, exportChartsPptx, exportRowsXlsx, makeMeta } from '../inte
 import { getEngine } from '../integration/engineClient';
 import { useFilterStore } from '../filters/filterStore';
 import { describeClause, mergedClauses } from '../filters/model';
+import { applyMeasureSelection, describeMeasureSelection, measureSelectionFor } from '../filters/measures';
 import { tableForKind, useActiveDataset, useSession } from '../state/sessionStore';
 import { useRouter } from '../router/router';
 import { useCommandShortcuts } from '../shell/shortcuts';
@@ -38,8 +39,35 @@ import { definitions, useDefinitions } from '../definitions/definitionsStore';
 import { toast } from '../state/toastStore';
 import { useUnsavedWork } from '../state/unsavedWork';
 import { DefinitionsError } from '../definitions/types';
+import { useExportPrefs, type ExportOptions } from '../exports/exportPrefs';
+import { ChartFindingsBadge } from '../components/ChartFindings';
+import { loadScenario, rebalanceSourceOf } from '../templates/useTemplateData';
 
 const DND_TYPE = 'application/x-chartmaker-field';
+
+/** Stable key of an element selection (picker value). */
+function elementKey(sel: ElementSelection): string {
+  return [sel.element, sel.axis ?? '', sel.seriesKey ?? ''].join(':');
+}
+
+/** Elements offered by the inspector's element picker for a spec. */
+export function elementOptions(spec: ChartSpec): { key: string; label: string; selection: ElementSelection }[] {
+  const ys = spec.encodings.y === undefined ? [] : Array.isArray(spec.encodings.y) ? spec.encodings.y : [spec.encodings.y];
+  const keys = [...new Set([...(spec.series ?? []).map((s) => s.key), ...ys])];
+  const sels: ElementSelection[] = [
+    { element: 'chart' },
+    { element: 'chartArea' },
+    { element: 'plotArea' },
+    { element: 'title' },
+    { element: 'legend' },
+    { element: 'axis', axis: 'x' },
+    { element: 'axis', axis: 'y' },
+    { element: 'gridlines', axis: 'y' },
+    { element: 'dataLabels' },
+    ...keys.map((k): ElementSelection => ({ element: 'series', seriesKey: k })),
+  ];
+  return sels.map((s) => ({ key: elementKey(s), label: s.element === 'chart' ? 'Chart (type and chart options)' : selectionLabel(s), selection: s }));
+}
 
 function FieldPill({ f, onAdd }: { f: FieldDef; onAdd(well: WellId): void }): ReactElement {
   return (
@@ -309,6 +337,46 @@ function ChartOptions({ spec, fields }: { spec: BuilderSpec; fields: FieldDef[] 
           <option value="year">Year</option>
         </select>
       </div>
+      {spec.chartType === 'combo' ? (
+        <label className="check small" style={{ minHeight: 26 }}>
+          <input type="checkbox" checked={!spec.comboSameAxis} onChange={(e) => apply('Line axis', (s) => {
+            const next: BuilderSpec = { ...s };
+            if (e.target.checked) delete next.comboSameAxis;
+            else next.comboSameAxis = true;
+            return next;
+          })} />{' '}
+          Line on a secondary axis
+        </label>
+      ) : null}
+      <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend className="small" style={{ fontWeight: 600 }}>
+          Tooltip fields
+        </legend>
+        <p className="xs muted" style={{ margin: '0 0 4px' }}>
+          Extra measures listed when hovering a mark (Show source is always offered when the rows carry cells).
+        </p>
+        {measures.map((m) => {
+          const on = spec.tooltipFields?.includes(m.name) ?? false;
+          return (
+            <label key={m.name} className="check small" style={{ display: 'flex', minHeight: 26 }}>
+              <input
+                type="checkbox"
+                aria-label={`Tooltip field ${m.label}`}
+                checked={on}
+                onChange={() =>
+                  apply(on ? `Remove ${m.label} from tooltip` : `Add ${m.label} to tooltip`, (s) => {
+                    const list = (s.tooltipFields ?? []).filter((f) => f !== m.name);
+                    const next: BuilderSpec = { ...s, tooltipFields: on ? list : [...list, m.name] };
+                    if (!next.tooltipFields?.length) delete next.tooltipFields;
+                    return next;
+                  })
+                }
+              />{' '}
+              {m.label}
+            </label>
+          );
+        })}
+      </fieldset>
     </div>
   );
 }
@@ -340,7 +408,10 @@ export default function ExplorePage(): ReactElement {
   const labelOf = (f: string): string => fields.find((x) => x.name === f)?.label ?? f;
   const filters = useMemo(() => mergedClauses(filterState, EXPLORE_CHART_ID), [filterState]);
   const datasetIds = useMemo(() => (dataset ? [dataset.id] : []), [dataset]);
-  const { result, error } = useChartQuery(spec, fields, datasetIds, filters);
+  // The filter panel's Measure selection drives measure-agnostic charts (M3); the saved spec keeps its own fields.
+  const measureSel = measureSelectionFor(filterState, EXPLORE_CHART_ID);
+  const viewSpec = useMemo(() => applyMeasureSelection(spec, measureSel), [spec, measureSel]);
+  const { result, error } = useChartQuery(viewSpec, fields, datasetIds, filters);
   useUnsavedWork('explore', b.dirty);
 
   useEffect(() => {
@@ -400,6 +471,7 @@ export default function ExplorePage(): ReactElement {
   const onCross = (field: string, value: Scalar): void =>
     crossFilter({ id: `cross:${field}`, kind: 'values', field, mode: 'include', values: [value], label: `${labelOf(field)} = ${String(value)}` });
 
+  const xo = (): ExportOptions => useExportPrefs.getState().options;
   const exportMeta = (): ReturnType<typeof makeMeta> =>
     makeMeta({ datasetName: dataset?.name, dataDate: dataset?.dataDate, filters: filters.map((c) => describeClause(c, labelOf)), title: spec.title });
   const withScene = (fn: (scene: Scene) => Promise<void>) => () => {
@@ -464,20 +536,29 @@ export default function ExplorePage(): ReactElement {
               </button>
             }
             items={[
-              { label: 'PNG (1×)', onSelect: withScene((sc) => exportChart(sc, 'png', exportMeta(), 1)) },
-              { label: 'PNG (2×)', onSelect: withScene((sc) => exportChart(sc, 'png', exportMeta(), 2)) },
-              { label: 'PNG (3×)', onSelect: withScene((sc) => exportChart(sc, 'png', exportMeta(), 3)) },
+              { label: 'PNG (1×)', onSelect: withScene((sc) => exportChart(sc, 'png', exportMeta(), 1, xo().pngBackground)) },
+              { label: 'PNG (2×)', onSelect: withScene((sc) => exportChart(sc, 'png', exportMeta(), 2, xo().pngBackground)) },
+              { label: 'PNG (3×)', onSelect: withScene((sc) => exportChart(sc, 'png', exportMeta(), 3, xo().pngBackground)) },
               { label: 'SVG (fonts embedded)', onSelect: withScene((sc) => exportChart(sc, 'svg', exportMeta())) },
               { label: 'SVG (text outlined, for Office)', onSelect: withScene((sc) => exportChart(sc, 'svg-outlined', exportMeta())) },
-              { label: 'PowerPoint slide', onSelect: withScene((sc) => exportChartsPptx([{ title: spec.title, scene: sc }], exportMeta())) },
+              { label: 'PowerPoint slide', onSelect: withScene((sc) => exportChartsPptx([{ title: spec.title, scene: sc }], exportMeta(), xo().pptxMode)) },
               {
                 label: 'Filtered data + check register (Excel)',
                 onSelect: () =>
-                  void getEngine()
-                    .exportRows({ datasetIds, table, filters, groupBy: [], measures: [] })
-                    .then((rows) => exportRowsXlsx(rows, exportMeta(), { checks: useSession.getState().checks?.results ?? [] }))
-                    .catch((e: unknown) => toast('error', 'Export failed', e instanceof Error ? e.message : String(e))),
+                  void (async () => {
+                    const o = xo();
+                    const rows = await getEngine().exportRows({ datasetIds, table, filters, groupBy: [], measures: [] });
+                    const s = useSession.getState();
+                    const scenario = o.xlsxScenario ? await loadScenario(rebalanceSourceOf(s.engineInfo, s.datasets, s.activeSources.p6).source).catch(() => undefined) : undefined;
+                    await exportRowsXlsx(rows, exportMeta(), {
+                      ...(o.xlsxChecks ? { checks: s.checks?.results ?? [] } : {}),
+                      ...(o.xlsxPivot && result ? { pivots: [result] } : {}),
+                      ...(scenario ? { scenario } : {}),
+                    });
+                  })().catch((e: unknown) => toast('error', 'Export failed', e instanceof Error ? e.message : String(e))),
               },
+              'separator',
+              { label: 'Export options…', onSelect: () => useExportPrefs.getState().setDialogOpen(true) },
             ]}
           />
           <button type="button" className="btn" onClick={() => setSaveOpen('template')}>
@@ -593,7 +674,9 @@ export default function ExplorePage(): ReactElement {
           >
             {error ? <p className="callout danger">{error}</p> : null}
             {result?.unresolvedFields?.length ? <p className="callout warning small">Not on this dataset: {result.unresolvedFields.map(labelOf).join(', ')}.</p> : null}
-            <ChartView spec={spec} result={result} fields={fields} onCrossFilter={onCross} onScene={onScene} instanceId={EXPLORE_CHART_ID} onMarkClick={onMarkClick} />
+            {viewSpec !== spec && measureSel ? <p className="xs muted" style={{ margin: '0 0 4px' }} data-testid="measure-note">Measures from the filter panel: {describeMeasureSelection(measureSel)}.</p> : null}
+            <ChartView spec={viewSpec} result={result} fields={fields} onCrossFilter={onCross} onScene={onScene} instanceId={EXPLORE_CHART_ID} onMarkClick={onMarkClick} />
+            <ChartFindingsBadge table={spec.table} filters={filters} title={spec.title} />
             <p className="xs muted" style={{ margin: '8px 0 0' }}>
               Click an element to format it in the inspector; click a data mark to cross-filter.
               {result ? ` ${result.matchedRows.toLocaleString('en-US')} rows matched.` : ''}
@@ -616,6 +699,24 @@ export default function ExplorePage(): ReactElement {
               </button>
             ) : null}
           </div>
+          {/* Element picker: every formattable element, including the whole chart (chart-type / family options such
+              as the shaded-gap band colours) that has no mark of its own to click. */}
+          <select
+            className="select sm"
+            aria-label="Element to format"
+            value={elementKey(b.selection)}
+            onChange={(e) => {
+              const opt = elementOptions(chartSpec).find((o) => o.key === e.target.value);
+              if (opt) b.setSelection(opt.selection);
+            }}
+          >
+            {!elementOptions(chartSpec).some((o) => o.key === elementKey(b.selection)) ? <option value={elementKey(b.selection)}>{selectionLabel(b.selection)}</option> : null}
+            {elementOptions(chartSpec).map((o) => (
+              <option key={o.key} value={o.key}>
+                {o.label}
+              </option>
+            ))}
+          </select>
           <div id="element-inspector-mount" data-chart-id={EXPLORE_CHART_ID}>
             <Inspector
               spec={chartSpec}

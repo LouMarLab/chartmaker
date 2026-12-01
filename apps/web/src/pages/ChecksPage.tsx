@@ -2,15 +2,18 @@
  * Check register: every finding of the automatic check run, with severity, counts, evidence (the numbers behind the
  * message and the thresholds used), source references, and "Show me" (opens Explore with the preset and filter).
  */
-import { Fragment, useMemo, useState, type ReactElement } from 'react';
-import { SEVERITY_ORDER, type CheckGroup, type CheckSeverity, type Finding } from '@chartmaker/contracts';
-import { useSession } from '../state/sessionStore';
+import { Fragment, useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useRouter } from '../router/router';
+import { SEVERITY_ORDER, type CheckGroup, type CheckSeverity, type Finding, type ThresholdProfileBody } from '@chartmaker/contracts';
+import { profileLabel, useSession } from '../state/sessionStore';
 import { showMe } from '../checks/showMe';
 import { CHECK_DEFINITIONS } from '@chartmaker/checks';
-import { EmptyState, SeverityBadge, Skeleton } from '../components/ui';
+import { EmptyState, Segmented, SeverityBadge, Skeleton } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { fmtInt, fmtValue, plural } from '../lib/format';
 import { InspectorContent } from '../shell/Inspector';
+import { SourceDialog } from '../components/SourceDialog';
+import { toDatumSourceRef } from '../explore/chartSpec';
 
 const GROUPS: { id: CheckGroup; label: string }[] = [
   { id: 'PVA', label: 'Planned vs Actual / PSR' },
@@ -35,18 +38,44 @@ export function filterFindings(findings: readonly Finding[], opts: { severities:
     .sort((a, b) => SEVERITY_ORDER.indexOf(b.severity) - SEVERITY_ORDER.indexOf(a.severity) || (b.hours ?? 0) - (a.hours ?? 0));
 }
 
+/** PVA-12's recent-window mode in a profile body (default: the workbook's fixed slots). */
+export function recentMode(body: ThresholdProfileBody | undefined): string {
+  const v = body?.values['PVA-12']?.['recentMode'];
+  return typeof v === 'string' ? v : 'fixed-slots';
+}
+
+/**
+ * The session profile with PVA-12's recent window set (m6): `last-n-reported` (n = 4) follows the latest reported
+ * weeks of each upload; `fixed-slots` keeps the workbook-compatible W40–43 columns. Other thresholds are kept.
+ */
+export function withRecentMode(profile: { id?: string; name: string; body: ThresholdProfileBody } | null, mode: string): { name: string; body: ThresholdProfileBody } {
+  const base: ThresholdProfileBody = profile?.body ?? { values: {}, isTeamDefault: false };
+  const pva12 = { ...(base.values['PVA-12'] ?? {}), recentMode: mode, ...(mode === 'last-n-reported' ? { recentN: base.values['PVA-12']?.['recentN'] ?? 4 } : {}) };
+  const name = `${(profile?.name ?? 'Workbook defaults').replace(/ · (last 4 reported|workbook slots)$/, '')} · ${mode === 'last-n-reported' ? 'last 4 reported' : 'workbook slots'}`;
+  return { name, body: { ...base, isTeamDefault: false, values: { ...base.values, 'PVA-12': pva12 } } };
+}
+
 /** The Checks page. */
 export default function ChecksPage(): ReactElement {
   const checks = useSession((s) => s.checks);
   const checking = useSession((s) => s.checking);
   const datasets = useSession((s) => s.datasets);
   const runChecks = useSession((s) => s.runChecks);
+  const setProfile = useSession((s) => s.setProfile);
   const profile = useSession((s) => s.profile);
+  const profileSource = useSession((s) => s.profileSource);
   const [severities, setSeverities] = useState<Set<CheckSeverity>>(new Set(['high', 'review', 'info']));
-  const [group, setGroup] = useState<CheckGroup | 'all'>('all');
-  const [search, setSearch] = useState('');
+  // Deep link from a chart's "Show findings" badge: ?group=PVA&q=612.
+  const params = useRouter((s) => s.params);
+  const [group, setGroup] = useState<CheckGroup | 'all'>(GROUPS.some((g) => g.id === params.group) ? (params.group as CheckGroup) : 'all');
+  const [search, setSearch] = useState(params.q ?? '');
+  useEffect(() => {
+    if (params.group && GROUPS.some((g) => g.id === params.group)) setGroup(params.group as CheckGroup);
+    if (params.q !== undefined) setSearch(params.q);
+  }, [params.group, params.q]);
   const [checkId, setCheckId] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [sourceOf, setSourceOf] = useState<Finding | null>(null);
   const all = useMemo(() => checks?.results.flatMap((r) => r.findings) ?? [], [checks]);
   const shown = useMemo(() => filterFindings(all, { severities, group, search, ...(checkId ? { checkId } : {}) }), [all, severities, group, search, checkId]);
   const count = (s: CheckSeverity): number => all.filter((f) => f.severity === s).length;
@@ -58,11 +87,28 @@ export default function ChecksPage(): ReactElement {
           <h1>Checks</h1>
           <p>Every upload is checked automatically by the built-in rule library. Each finding names its rule, the thresholds used and the source cells.</p>
         </div>
-        <span className="small muted">Profile: {profile?.name ?? 'Defaults'}</span>
+        <span className="small muted" data-testid="active-profile">
+          Thresholds: {profileLabel(profile, profileSource)} · <a href="#/settings">change</a>
+        </span>
         <button type="button" className="btn" onClick={() => void runChecks()} disabled={checking || datasets.length === 0}>
           <Icon name="refresh" size="sm" /> Re-run checks
         </button>
       </div>
+      {datasets.some((d) => d.kind === 'pva-workbook') ? (
+        <div className="row small">
+          <Segmented
+            label="PVA-12 recent window"
+            hideLabel={false}
+            value={recentMode(profile?.body) === 'last-n-reported' ? 'last-n-reported' : 'fixed-slots'}
+            options={[
+              { value: 'fixed-slots', label: 'Workbook slots (W40–43)' },
+              { value: 'last-n-reported', label: 'Last 4 reported weeks' },
+            ]}
+            onChange={(v) => void setProfile(withRecentMode(profile, v))}
+          />
+          <span className="xs muted">The workbook's own Review uses fixed column slots; “last 4 reported” moves with each new upload.</span>
+        </div>
+      ) : null}
       {datasets.length === 0 ? (
         <EmptyState icon="check" title="No data checked yet" action={<a href="#/">Upload on Home</a>}>
           Checks run as soon as a workbook is loaded.
@@ -166,6 +212,9 @@ export default function ChecksPage(): ReactElement {
                             <button type="button" className="btn sm" aria-expanded={expanded === f.id} onClick={() => setExpanded(expanded === f.id ? null : f.id)}>
                               Evidence
                             </button>{' '}
+                            <button type="button" className="btn sm" disabled={f.sourceRefs.length === 0} title={f.sourceRefs.length === 0 ? 'Aggregate finding – no single source cell' : undefined} onClick={() => setSourceOf(f)}>
+                              Show source
+                            </button>{' '}
                             <button type="button" className="btn sm primary" onClick={() => showMe(f.showMe)}>
                               Show me
                             </button>
@@ -221,6 +270,9 @@ export default function ChecksPage(): ReactElement {
           </section>
         </>
       )}
+      {sourceOf ? (
+        <SourceDialog open onOpenChange={(o) => !o && setSourceOf(null)} subject={`${sourceOf.checkId} · ${sourceOf.entity.label ?? sourceOf.entity.key}`} cells={sourceOf.sourceRefs.map(toDatumSourceRef)} />
+      ) : null}
       <InspectorContent title="Check results">
         <ul className="stack" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 6 }}>
           {checks?.results.map((r) => (

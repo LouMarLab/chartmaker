@@ -3,6 +3,7 @@
  * Used when the backend is unreachable (e.g. `vite dev` without the .NET server). Definitions only – the app never
  * writes uploaded rows to browser storage either.
  */
+import { assertValidDefinition } from './validateClient';
 import type { DefinitionBundle, DefinitionEnvelope } from '@chartmaker/contracts';
 import {
   DefinitionsError,
@@ -171,6 +172,8 @@ export class IdbDefinitionsClient implements DefinitionsClient {
 
   async create<T>(input: DefinitionInput<T>): Promise<DefinitionRecord<T>> {
     if (!input.name?.trim()) throw new DefinitionsError('A name is required.', 422, 'envelope', [{ path: '$.name', message: 'Required' }]);
+    // Same gates as the backend: schemas, size limit and the row-data guard (m11).
+    await assertValidDefinition(input as DefinitionInput<T> & { [k: string]: unknown });
     const t = this.now();
     const rec: DefinitionRecord<T> = {
       id: newId(),
@@ -196,6 +199,7 @@ export class IdbDefinitionsClient implements DefinitionsClient {
     const cur = await this.mustRead(id);
     if (cur.version !== version) throw new DefinitionsError(`Version conflict: stored version is ${cur.version}.`, 412);
     if (input.type !== cur.type) throw new DefinitionsError('The type of a definition cannot change.', 422, 'envelope');
+    await assertValidDefinition(input as DefinitionInput<T> & { [k: string]: unknown });
     const rec: DefinitionRecord<T> = {
       ...(cur as DefinitionRecord<T>),
       name: input.name,
@@ -290,6 +294,8 @@ export class IdbDefinitionsClient implements DefinitionsClient {
         bad.map((b) => ({ path: `$[${b.index}]`, message: 'type, name and body are required' })),
       );
     }
+    // Validate every item before writing any (an import is all or nothing).
+    for (const [i, e] of list.entries()) await assertValidDefinition({ type: e.type, name: e.name, body: e.body, ...(e.tags ? { tags: e.tags } : {}) }, i);
     const out: DefinitionRecord[] = [];
     for (const e of list) {
       const input: DefinitionInput = { type: e.type, name: e.name, tags: e.tags ?? [], schemaVersion: e.schemaVersion ?? 1, body: e.body };

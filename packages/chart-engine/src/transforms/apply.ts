@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 import type { AggregateOp, CellValue, ChartDiagnostic, TransformSpec } from '@chartmaker/contracts';
-import { WorkTable, cellKey, compareCells, isMissing, toDateMs, toNumber } from '../data/table.js';
+import { WorkTable, cellKey, compareCells, isMissing, mergeSourceRefs, toDateMs, toNumber } from '../data/table.js';
 import { median } from '../stats/regression.js';
 import { binValues, cumulativeSum, lttb, rollingWindow, stackMatrix } from './core.js';
 
@@ -191,7 +191,7 @@ export function applyTransform(table: WorkTable, t: TransformSpec, diagnostics: 
         const vals = m.field ? (table.numbers(m.field) ?? []) : new Array<number>(table.rowCount).fill(1);
         cols.set(m.as, groups.map((g) => aggregate(g.map((i) => vals[i] ?? null), m.op)));
       }
-      const refs = table.sourceRefs ? groups.map((g) => table.sourceRefs?.[g[0] as number] ?? null) : undefined;
+      const refs = table.sourceRefs ? groups.map((g) => mergeSourceRefs(g.map((i) => table.sourceRefs?.[i])) ?? null) : undefined;
       return new WorkTable([...groupFields, ...t.measures.map((m) => ({ name: m.as, type: 'number' as const }))], cols, refs);
     }
     case 'stack': {

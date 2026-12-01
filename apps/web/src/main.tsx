@@ -11,6 +11,7 @@ import { initFilterUrlSync } from './filters/filterStore';
 import { useDefinitions } from './definitions/definitionsStore';
 import { useSession } from './state/sessionStore';
 import { initBeforeUnload } from './state/unsavedWork';
+import { initStartupDefinitions } from './state/startup';
 import { App } from './App';
 
 const style = document.createElement('style');
@@ -23,6 +24,7 @@ applyPalette();
 initRouter();
 initFilterUrlSync();
 initBeforeUnload();
+initStartupDefinitions();
 void useDefinitions.getState().connect();
 void useSession.getState().init();
 

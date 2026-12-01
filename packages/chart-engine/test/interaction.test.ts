@@ -165,6 +165,49 @@ describe('interaction controller', () => {
     expect(dc.state.viewport?.x?.[0]).toBeGreaterThanOrEqual(date.meta.scales[0]?.domain[0] as number);
   });
 
+  it('wheel reports whether it zoomed; zoom recompiles to a narrower category window (M1)', () => {
+    const s = scene();
+    const c = new InteractionController(s, { spec: {} });
+    const p = s.meta.plotArea;
+    expect(c.wheel(p.x - 20, p.y + 10, -200)).toBe(false);
+    expect(c.wheel(p.x + p.width / 2, p.y + 10, 0)).toBe(false);
+    expect(c.wheel(p.x + p.width / 2, p.y + 10, -200)).toBe(true);
+    const vp = c.state.viewport;
+    expect(vp?.x).toBeDefined();
+    // The host passes the viewport back to the compiler: fewer categories fit the plot.
+    const zoomed = compileChart(lineSpec, weeklyPva(), { width: 600, height: 360, ...(vp ? { viewport: vp } : {}) }).scene;
+    c.setScene(zoomed);
+    const step = (sc: Scene): number => sc.meta.scales.find((x) => x.axis === 'x')?.step ?? 0;
+    expect(step(zoomed)).toBeGreaterThan(step(s));
+    // Zooming back out past the full domain resets and reports a change once.
+    expect(c.zoomOut()).toBe(true);
+    for (let i = 0; i < 6; i++) c.zoomOut();
+    expect(c.state.viewport).toBeNull();
+    expect(c.zoomOut()).toBe(false);
+    // Brush → zoom: the pixel range becomes the viewport.
+    expect(c.zoomToPixels(p.x + 10, p.x + 12)).toBe(false);
+    expect(c.zoomToPixels(p.x + p.width * 0.2, p.x + p.width * 0.6)).toBe(true);
+    expect(c.state.viewport?.x?.[1]).toBeGreaterThan(c.state.viewport?.x?.[0] ?? 99);
+    const locked = new InteractionController(s, { spec: { zoom: { enabled: false } } });
+    expect(locked.zoomEnabled).toBe(false);
+    expect(locked.zoomToPixels(p.x, p.x + 100)).toBe(false);
+    expect(locked.wheel(p.x + 50, p.y + 10, -100)).toBe(false);
+  });
+
+  it('legend toggle feeds hiddenSeries back to the compiler (M1)', () => {
+    const s = scene();
+    const c = new InteractionController(s, { spec: {} });
+    const ev = collect(c);
+    c.toggleSeries('actual');
+    const last = ev.at(-1);
+    expect(last).toMatchObject({ type: 'legendToggle', hiddenSeries: ['actual'] });
+    const hidden = compileChart(lineSpec, weeklyPva(), { width: 600, height: 360, hiddenSeries: c.state.hiddenSeries }).scene;
+    const markers = (sc: Scene, key: string): number => buildHitIndex(sc).marks.filter((m) => m.role === 'marker' && m.datum.seriesKey === key).length;
+    expect(markers(s, 'actual')).toBeGreaterThan(0);
+    expect(markers(hidden, 'actual')).toBe(0);
+    expect(markers(hidden, 'planned')).toBe(markers(s, 'planned'));
+  });
+
   it('brush emits a category range; rubber-band zoom sets the viewport', () => {
     const s = scene();
     const c = new InteractionController(s, { spec: lineSpec.interaction ?? {} });

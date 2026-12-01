@@ -17,7 +17,7 @@ import {
   isDepartmentCode,
   isSixHundreds,
 } from '../normalise/team';
-import { norm, type ParseContext, usedRange } from './context';
+import { norm, type ParseContext, usedRange, lookup } from './context';
 
 /** Query A header (28 columns, A…AB) → FactAssignment property, in file order. */
 export const ASSIGNMENT_HEADERS = [
@@ -313,7 +313,7 @@ export function parseAssignmentsSheet(
       });
     }
     const statusText = txt(sheet, r, C.status) ?? '';
-    const status = STATUS[norm(statusText)];
+    const status = lookup(STATUS, norm(statusText));
     if (!status) {
       ctx.warn('unknown-status', 'warning', `Unknown status "${statusText}" (kept as text)`, {
         key: statusText,

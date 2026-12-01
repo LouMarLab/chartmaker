@@ -39,6 +39,13 @@ describe('rebalancing page', () => {
     await screen.findByText('Capacity in use', { selector: '.kpi-label' });
     await user.click(screen.getByRole('tab', { name: 'Capacity scenarios' }));
     expect(await screen.findByText('Best 13-week average', { selector: 'td' })).toBeInTheDocument();
+    // m13: trade-family and team capacity-window charts (Capacity history tab).
+    await user.click(screen.getByRole('tab', { name: 'Capacity history' }));
+    expect(await screen.findByText(/^Trade-family capacity windows/, { selector: 'figcaption' })).toBeInTheDocument();
+    const teamPick = screen.getByRole('combobox', { name: 'Team capacity windows' });
+    expect(screen.getByText(/^Team .* capacity windows$/, { selector: 'figcaption' })).toBeInTheDocument();
+    expect(screen.getByText(/^Best window ends/)).toBeInTheDocument();
+    expect(teamPick).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Bottlenecks' }));
     expect(await screen.findByRole('heading', { name: 'Teams to watch' })).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Data checks' }));
@@ -64,6 +71,22 @@ describe('rebalancing on uploaded P6 data', () => {
     renderUi(<RebalancingPage />);
     expect(await screen.findByText(/P6 data date 15-Nov-2026/)).toBeInTheDocument();
     expect(screen.queryByText(/committed synthetic P6 data/)).toBeNull();
+  });
+
+  it('starts from the uploaded workbook’s own Inputs sheet, with a reset to the defaults (m3)', async () => {
+    resetApp();
+    // A fresh, unsaved and unedited scenario.
+    useScenario.setState({ saved: null, dirty: false });
+    await loadDemo(['rebalancing-mini.xlsx']);
+    const ds = (await import('../state/sessionStore')).useSession.getState().datasets.find((d) => d.kind === 'rebalancing-workbook')!;
+    const wb = await (await import('../integration/engineClient')).getEngine().workbookScenarioInputs(ds.id);
+    expect(wb).not.toBeNull();
+    renderUi(<RebalancingPage />);
+    expect(await screen.findByTestId('levers-from-workbook')).toHaveTextContent(/Inputs sheet of .*rebalancing-mini\.xlsx/);
+    expect(useScenario.getState().doc.inputs).toEqual(wb);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset levers to the defaults' }));
+    expect(useScenario.getState().doc.inputs).toEqual(defaultScenarioInputs());
+    await waitFor(() => expect(screen.queryByTestId('levers-from-workbook')).toBeNull());
   });
 });
 

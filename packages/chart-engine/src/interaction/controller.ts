@@ -97,6 +97,8 @@ export class InteractionController {
   private readonly opts: InteractionOptions;
   private st: InteractionState;
   private drag: { x: number; y: number; mode: 'pan' | 'brush' | 'zoom'; viewport: InteractionState['viewport'] } | null = null;
+  /** Full x domain captured when the first zoom starts (the zoomed scene's scale only knows the viewport). */
+  private fullX: [number, number] | null = null;
 
   constructor(scene: Scene, opts: InteractionOptions = {}) {
     this.scene = scene;
@@ -341,54 +343,95 @@ export class InteractionController {
   }
 
   private setViewport(v: InteractionState['viewport']): void {
-    this.st.viewport = v;
-    this.emit({ type: 'zoom', viewport: v });
+    const next = v && (v.x || v.y) ? v : null;
+    if (!next) this.fullX = null;
+    if (JSON.stringify(next) === JSON.stringify(this.st.viewport)) return;
+    this.st.viewport = next;
+    this.emit({ type: 'zoom', viewport: next });
   }
 
-  private zoomAround(px: number, factor: number): void {
-    if (this.spec.zoom?.enabled === false) return;
+  /** True when zooming is allowed by the spec. */
+  get zoomEnabled(): boolean {
+    return this.spec.zoom?.enabled !== false && this.xScale() !== undefined;
+  }
+
+  /** Zooms around pixel `px` by `factor` (< 1 zooms in). Returns true when the view changed. */
+  private zoomAround(px: number, factor: number): boolean {
+    if (!this.zoomEnabled) return false;
     const xs = this.xScale();
-    if (!xs) return;
+    if (!xs) return false;
     const full = this.fullDomain(xs);
     const cur = this.st.viewport?.x ?? full;
     const p = invert(xs, px);
     let lo = p - (p - cur[0]) * factor;
     let hi = p + (cur[1] - p) * factor;
     if (hi - lo >= full[1] - full[0]) {
+      const had = this.st.viewport !== null;
       this.resetZoom();
-      return;
+      return had;
     }
     if (lo < full[0]) [lo, hi] = [full[0], full[0] + (hi - lo)];
     if (hi > full[1]) [lo, hi] = [full[1] - (hi - lo), full[1]];
     this.setViewport({ ...this.st.viewport, x: [lo, hi] });
+    return true;
   }
 
   private fullDomain(xs: SceneScaleInfo): [number, number] {
-    if (xs.type === 'category') return [0, Math.max(0, xs.domain.length - 1)];
-    const d = xs.domain as number[];
-    return [d[0] as number, d[d.length - 1] as number];
+    if (this.fullX) return this.fullX;
+    let full: [number, number];
+    if (xs.type === 'category') full = [0, Math.max(0, xs.domain.length - 1)];
+    else {
+      const d = xs.domain as number[];
+      full = [d[0] as number, d[d.length - 1] as number];
+    }
+    this.fullX = full;
+    return full;
   }
 
-  /** Mouse wheel at (x, y): zoom in (deltaY < 0) or out around the pointer. */
-  wheel(x: number, y: number, deltaY: number): void {
-    if (this.spec.zoom?.wheel === false || !this.inPlot(x, y)) return;
-    this.zoomAround(x, Math.pow(1.2, deltaY / 100));
+  /**
+   * Mouse wheel at (x, y): zoom in (deltaY < 0) or out around the pointer. Returns true when the view changed (the
+   * host then prevents the page from scrolling; otherwise the wheel scrolls the page as usual).
+   */
+  wheel(x: number, y: number, deltaY: number): boolean {
+    if (this.spec.zoom?.wheel === false || !this.inPlot(x, y)) return false;
+    return this.zoomAround(x, Math.pow(1.2, deltaY / 100));
   }
 
   /** Toolbar zoom in / out around the plot centre. */
-  zoomIn(): void {
+  zoomIn(): boolean {
     const p = this.scene.meta.plotArea;
-    this.zoomAround(p.x + p.width / 2, 1 / 1.5);
+    return this.zoomAround(p.x + p.width / 2, 1 / 1.5);
   }
 
-  zoomOut(): void {
+  /** Toolbar zoom out around the plot centre. */
+  zoomOut(): boolean {
     const p = this.scene.meta.plotArea;
-    this.zoomAround(p.x + p.width / 2, 1.5);
+    return this.zoomAround(p.x + p.width / 2, 1.5);
+  }
+
+  /** Zooms the x axis to the pixel range [a, b] of the current scene (brush → zoom). */
+  zoomToPixels(a: number, b: number): boolean {
+    if (!this.zoomEnabled || Math.abs(b - a) < 3) return false;
+    const xs = this.xScale();
+    if (!xs) return false;
+    this.fullDomain(xs);
+    const v0 = invert(xs, Math.min(a, b));
+    const v1 = invert(xs, Math.max(a, b));
+    const lo = xs.type === 'category' ? Math.round(v0) : v0;
+    const hi = xs.type === 'category' ? Math.max(lo + 1, Math.round(v1)) : v1;
+    this.st.brush = null;
+    this.setViewport({ ...this.st.viewport, x: [lo, hi] });
+    return true;
   }
 
   /** Resets zoom/pan. */
   resetZoom(): void {
     this.setViewport(null);
+  }
+
+  /** Clears the brush rectangle. */
+  clearBrush(): void {
+    this.st.brush = null;
   }
 
   /** Keyboard-navigable marks in order (series order, then index). */

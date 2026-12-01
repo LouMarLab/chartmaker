@@ -157,6 +157,12 @@ export interface QuerySpec {
   sort?: QuerySortSpec[];
   /** Row limit. */
   limit?: number;
+  /**
+   * Largest-Triangle-Three-Buckets downsampling of the sorted result to at most `threshold` rows before `limit`
+   * (line charts over many points keep their shape instead of being cut). `x` must be numeric or ordered rows
+   * (the row index is used when it is not numeric); `y` is a numeric output column.
+   */
+  downsample?: { x: string; y: string; threshold: number };
   /** Top-N. */
   topN?: TopNSpec;
   /** Also return the source-reference index ("Show source"). */
@@ -221,6 +227,10 @@ export interface QueryResult {
   matchedRows: number;
   /** `true` when `limit`/`topN` removed rows. */
   truncated?: boolean;
+  /** Rows before `limit` was applied (set when the limit cut rows). */
+  totalRows?: number;
+  /** Rows before LTTB downsampling (set when `downsample` reduced the rows). */
+  downsampledFrom?: number;
   /** Source references per result row, when requested. */
   sourceRefs?: SourceRefIndex;
   /** Fields that could not be resolved on this table (ignored). */

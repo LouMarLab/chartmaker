@@ -16,6 +16,8 @@ import { useActiveDataset, useSession } from '../state/sessionStore';
 import { getEngine } from '../integration/engineClient';
 import { fmtInt, fmt2 } from '../lib/format';
 import { SeverityBadge } from './ui';
+import { useFilterStore } from '../filters/filterStore';
+import { applyMeasureSelection, measureSelectionFor } from '../filters/measures';
 
 /** Resolves a chart reference to its body. */
 export function useChartBody(chart: ChartDefinitionBody | DefinitionRef | undefined): ChartDefinitionBody | null {
@@ -52,10 +54,11 @@ function BuilderTile({ body, filters, height = 220, onCrossFilter, instanceId }:
   const dataset = useActiveDataset();
   const fieldsMap = useSession((s) => s.fields);
   const fields = useMemo(() => (dataset ? (fieldsMap[dataset.id] ?? []) : []), [dataset, fieldsMap]);
+  const measureSel = useFilterStore((s) => measureSelectionFor(s.state, instanceId));
   const spec: BuilderSpec = useMemo(() => {
     const s = body ? fromChartSpec(body.spec) : null;
-    return s ?? emptySpec();
-  }, [body]);
+    return applyMeasureSelection(s ?? emptySpec(), measureSel);
+  }, [body, measureSel]);
   const all = useMemo(() => [...filters, ...(body?.pinnedFilters ?? [])], [filters, body]);
   const ids = useMemo(() => (dataset ? [dataset.id] : []), [dataset]);
   const { result } = useChartQuery(spec, fields, ids, all);

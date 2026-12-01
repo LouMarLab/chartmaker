@@ -10,7 +10,7 @@
  */
 export type { CheckContext, CheckImplementation, RebalanceRun, ThresholdMap } from './types';
 export { CHECKS, CHECK_DEFINITIONS, getCheck } from './registry';
-export { runAllChecks, runCheck, createContext, ratingsOf, badgesOf, type RunOptions } from './run';
+export { runAllChecks, runAllChecksAsync, CheckRunCancelled, runCheck, createContext, ratingsOf, badgesOf, type RunOptions, type AsyncRunOptions } from './run';
 export {
   defaultThresholds,
   resolveThresholds,

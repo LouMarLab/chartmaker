@@ -4,6 +4,7 @@
  * the static model schemas for model sources), collects the missing fields with ranked suggestions (type match and
  * name similarity) and applies the user's remap to charts, pinned/shared filters and KPI measures.
  */
+import { builderTags } from '../explore/chartSpec';
 import type { CanonicalTableName, ChartDefinitionBody, DataField, DashboardItem, FieldDef, FilterClause, FieldType, KpiSpec, MeasureSpec } from '@chartmaker/contracts';
 import { applyRemap, resolveFields, suggestFields, type FieldSuggestion } from '@chartmaker/chart-engine';
 import { dataSourceOf, type DataSourceSpec } from './dataSource';
@@ -20,7 +21,7 @@ export function dataFieldsOf(defs: readonly FieldDef[], table: CanonicalTableNam
 export function sourceOfChart(body: ChartDefinitionBody): DataSourceSpec {
   const ds = dataSourceOf(body.spec);
   if (ds) return ds;
-  const tag = (body.spec.name ?? '').split('|')[1] as CanonicalTableName | undefined;
+  const tag = builderTags(body.spec).table as CanonicalTableName | undefined;
   return { table: tag || 'fact_weekly' };
 }
 

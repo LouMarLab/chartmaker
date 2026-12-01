@@ -114,7 +114,7 @@ interface FakeNode {
 }
 
 /** Minimal fake DOM sufficient for mountChart. */
-function fakeDom(): { container: HTMLElement; host: () => FakeNode; raf: (t: number) => void } {
+function fakeDom(): { container: HTMLElement; host: () => FakeNode; raf: (t: number) => void; pending: () => number; focus: (el: unknown) => void } {
   const rafs: ((t: number) => void)[] = [];
   class FakeEl {
     style: Record<string, string> = {};
@@ -150,6 +150,9 @@ function fakeDom(): { container: HTMLElement; host: () => FakeNode; raf: (t: num
     getBoundingClientRect(): { left: number; top: number } {
       return { left: 0, top: 0 };
     }
+    contains(other: unknown): boolean {
+      return other === this || this.children.some((c) => c.contains(other));
+    }
     getContext(): unknown {
       return new Proxy({}, { get: () => () => ({ addColorStop: () => undefined }), set: () => true });
     }
@@ -161,7 +164,7 @@ function fakeDom(): { container: HTMLElement; host: () => FakeNode; raf: (t: num
     cancelAnimationFrame: () => undefined,
     performance: { now: () => 0 },
   };
-  const doc = { defaultView: win, createElement: (t: string) => new FakeEl(t) };
+  const doc: { defaultView: typeof win; activeElement: unknown; createElement: (t: string) => FakeEl } = { defaultView: win, activeElement: null, createElement: (t: string) => new FakeEl(t) };
   const container = new FakeEl('div');
   return {
     container: container as unknown as HTMLElement,
@@ -169,6 +172,10 @@ function fakeDom(): { container: HTMLElement; host: () => FakeNode; raf: (t: num
     raf: (t: number) => {
       const fns = rafs.splice(0);
       fns.forEach((f) => f(t));
+    },
+    pending: () => rafs.length,
+    focus: (el: unknown) => {
+      doc.activeElement = el;
     },
   };
 }
@@ -180,7 +187,7 @@ describe('DOM glue (fake DOM)', () => {
     const onEvent = vi.fn();
     const view = mountChart(dom.container, scene, { onEvent, interaction: { spec: { crosshair: 'x' } } });
     const host = dom.host();
-    expect(host.innerHTML.startsWith('<svg')).toBe(true);
+    expect(host.children[0]?.innerHTML.startsWith('<svg')).toBe(true);
     const p = scene.meta.plotArea;
     const ev = { clientX: p.x + 40, clientY: p.y + 40, shiftKey: false, ctrlKey: false, metaKey: false, deltaY: -100, key: 'ArrowRight', preventDefault: vi.fn() } as unknown as Event;
     for (const t of ['pointermove', 'pointerdown', 'pointerup', 'click', 'wheel', 'keydown', 'pointerleave']) host.listeners.get(t)?.(ev);
@@ -197,10 +204,58 @@ describe('DOM glue (fake DOM)', () => {
     const dom = fakeDom();
     const scene = compileChart(presets.plannedVsActualShadedGap(), weeklyPva(), { width: 300, height: 200 }).scene;
     const view = mountChart(dom.container, scene, { renderer: 'canvas', reducedMotion: true, pixelRatio: 2 });
-    const canvas = dom.host().children[0];
+    const canvas = dom.host().children[0]?.children[0];
     expect(canvas?.tag).toBe('canvas');
     expect(canvas?.width).toBe(600);
     view.update(scene);
     view.destroy();
+  });
+
+  it('redraws only the overlay layer, at most once per frame, on pointer moves (M2)', () => {
+    const dom = fakeDom();
+    const scene = compileChart(presets.plannedVsActualShadedGap(), weeklyPva(), { width: 400, height: 250 }).scene;
+    mountChart(dom.container, scene, { reducedMotion: true, interaction: { spec: { crosshair: 'x' } } });
+    const host = dom.host();
+    const base = host.children[0];
+    const overlay = host.children[1];
+    const baseHtml = base?.innerHTML;
+    const p = scene.meta.plotArea;
+    for (let i = 0; i < 20; i++) host.listeners.get('pointermove')?.({ clientX: p.x + 10 + i * 5, clientY: p.y + 30 } as unknown as Event);
+    // 20 moves → one pending frame; the base scene was not re-rendered.
+    expect(dom.pending()).toBe(1);
+    expect(base?.innerHTML).toBe(baseHtml);
+    dom.raf(16);
+    expect(overlay?.innerHTML).toContain('aria-hidden="true"');
+    expect(overlay?.innerHTML).toContain('<line');
+    expect(base?.innerHTML).toBe(baseHtml);
+  });
+
+  it('the wheel zooms only with focus or Ctrl/⌘ and only then blocks page scroll (M1)', () => {
+    const dom = fakeDom();
+    const scene = compileChart(presets.plannedVsActualShadedGap(), weeklyPva(), { width: 400, height: 250 }).scene;
+    const onEvent = vi.fn();
+    const view = mountChart(dom.container, scene, { reducedMotion: true, onEvent });
+    const host = dom.host();
+    const p = scene.meta.plotArea;
+    const wheel = (mods: { ctrlKey?: boolean; x?: number }): ReturnType<typeof vi.fn> => {
+      const preventDefault = vi.fn();
+      host.listeners.get('wheel')?.({ clientX: mods.x ?? p.x + p.width / 2, clientY: p.y + 20, deltaY: -150, ctrlKey: mods.ctrlKey ?? false, metaKey: false, preventDefault } as unknown as Event);
+      return preventDefault;
+    };
+    expect(wheel({})).not.toHaveBeenCalled();
+    expect(onEvent).not.toHaveBeenCalled();
+    expect(wheel({ ctrlKey: true })).toHaveBeenCalled();
+    expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'zoom' }));
+    dom.focus(host);
+    expect(wheel({})).toHaveBeenCalled();
+    // Outside the plot nothing zooms, so the page keeps scrolling.
+    expect(wheel({ x: 1 })).not.toHaveBeenCalled();
+    expect(view.element).toBe(host);
+    const never = fakeDom();
+    mountChart(never.container, scene, { reducedMotion: true, wheelZoom: 'never' });
+    never.focus(never.host());
+    const pd = vi.fn();
+    never.host().listeners.get('wheel')?.({ clientX: p.x + 50, clientY: p.y + 20, deltaY: -150, ctrlKey: true, metaKey: false, preventDefault: pd } as unknown as Event);
+    expect(pd).not.toHaveBeenCalled();
   });
 });

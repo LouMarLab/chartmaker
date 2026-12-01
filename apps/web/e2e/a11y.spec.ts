@@ -45,17 +45,9 @@ async function serious(page: Page, state: string): Promise<string[]> {
  * Known app findings, tolerated (not required) so the suite stays a regression gate while they are open. Each is
  * reported as a test annotation and listed in docs/TESTING.md. Remove an entry once apps/web/src fixes it.
  *
- * - Radix `DropdownMenu` in modal mode sets `aria-hidden` on the rest of the app while a menu is open; the skip link
- *   and the app shell keep focusable descendants → axe `aria-hidden-focus`. Fix in `components/ui.tsx` `Menu`:
- *   `modal={false}` on `DropdownMenu.Root` (or make the hidden content `inert`).
+ * (Empty: the Radix DropdownMenu `aria-hidden-focus` finding was fixed with `modal={false}` in `components/ui.tsx`.)
  */
-const KNOWN: { state: RegExp; rule: string; why: string }[] = [
-  {
-    state: /^export menu$/,
-    rule: 'aria-hidden-focus',
-    why: 'Radix modal DropdownMenu hides the app shell with aria-hidden while focusable children remain',
-  },
-];
+const KNOWN: { state: RegExp; rule: string; why: string }[] = [];
 
 /** Lets transitions settle (reduced motion is emulated, this is a safety margin for portals). */
 const settle = (page: Page): Promise<void> => page.waitForTimeout(250);

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactElement, type Reac
 import { useShallow } from 'zustand/react/shallow';
 import {
   DATA_CONFIDENCE_RATINGS,
+  type CanonicalTableName,
   type DataConfidenceRating,
   type FilterClause,
   type FilterSetDefinition,
@@ -25,7 +26,7 @@ import { TreeView, treeKey, type TreeMark, type TreeNode } from './TreeView';
 import { WeekRange } from './WeekRange';
 import { useFacets } from './useFacets';
 import { tableForKind, useActiveDataset, useSession } from '../state/sessionStore';
-import { facetsFor } from '../integration/engineClient';
+import { facetsFor, getEngine } from '../integration/engineClient';
 import { Icon } from '../components/Icon';
 import { Dialog, IconButton, Segmented } from '../components/ui';
 import { definitions, listDefinitions, useDefinitions } from '../definitions/definitionsStore';
@@ -103,6 +104,7 @@ export function FilterPanel({ search }: { search: string }): ReactElement {
     [has],
   );
   const { facets } = useFacets(dataset?.id ?? null, table, facetFields, merged, Object.keys(badges ?? {}).length);
+  const subTeams = useSubTeams(dataset?.id ?? null, table, has('subTeam'), merged);
 
   if (!dataset) {
     return (
@@ -140,7 +142,7 @@ export function FilterPanel({ search }: { search: string }): ReactElement {
 
   // Organisation tree from the team master + team facet counts.
   const teamCounts = new Map((facets.team?.values ?? []).map((v) => [String(v.value), v.count]));
-  const orgTree = buildOrgTree(teams, teamCounts, badges ?? {});
+  const orgTree = buildOrgTree(teams, teamCounts, badges ?? {}, subTeams);
   const orgClause = clauses.find((c) => c.id === clauseId.orgTree) as TreeClause | undefined;
   const orgMarks = new Map<string, TreeMark>((orgClause?.selections ?? []).map((s) => [treeKey(s.path), s.mode ?? 'include']));
   const cycleTree = (id: string, tree: 'org' | 'wbs', path: string[]): void => {
@@ -332,8 +334,17 @@ export function FilterPanel({ search }: { search: string }): ReactElement {
   );
 }
 
-/** Builds department → family → team (→ sub-team) nodes. */
-export function buildOrgTree(teams: { code: string; name: string; family: string | null; familyName?: string; department: string | null }[], counts: Map<string, number>, badges: Record<string, 'info' | 'review' | 'high'>): TreeNode[] {
+/**
+ * Builds department → family → team → sub-team nodes (m1). Sub-teams come from the data's `subTeam` field
+ * (team → sub-team values with row counts); a team without sub-teams is a leaf. None of the current source files has
+ * a split finer than the team code, so today every team is a leaf (see docs/ASSUMPTIONS.md).
+ */
+export function buildOrgTree(
+  teams: { code: string; name: string; family: string | null; familyName?: string; department: string | null }[],
+  counts: Map<string, number>,
+  badges: Record<string, 'info' | 'review' | 'high'>,
+  subTeams: Map<string, { value: string; count: number }[]> = new Map(),
+): TreeNode[] {
   const depts = new Map<string, Map<string, TreeNode[]>>();
   for (const t of teams) {
     const d = t.department ?? '(none)';
@@ -342,6 +353,8 @@ export function buildOrgTree(teams: { code: string; name: string; family: string
     const fam = depts.get(d)!;
     if (!fam.has(f)) fam.set(f, []);
     const node: TreeNode = { path: [d, f, t.code], label: `${t.code} – ${t.name}`, count: counts.get(t.code) ?? 0 };
+    const subs = subTeams.get(t.code);
+    if (subs?.length) node.children = [...subs].sort((a, b) => a.value.localeCompare(b.value)).map((s) => ({ path: [d, f, t.code, s.value], label: s.value, count: s.count }));
     const flag = badges[`team:${t.code}`];
     if (flag) node.flagged = flag;
     fam.get(f)!.push(node);
@@ -366,6 +379,45 @@ export function buildOrgTree(teams: { code: string; name: string; family: string
       if (w) n.flagged = w;
       return n;
     });
+}
+
+/** Team → sub-team values with row counts under the current filters (empty when the data has no sub-teams). */
+function useSubTeams(datasetId: string | null, table: CanonicalTableName, available: boolean, filters: FilterClause[]): Map<string, { value: string; count: number }[]> {
+  const [map, setMap] = useState(new Map<string, { value: string; count: number }[]>());
+  const key = JSON.stringify([datasetId, table, available, filters]);
+  useEffect(() => {
+    if (!datasetId || !available) {
+      setMap(new Map());
+      return;
+    }
+    let cancel = false;
+    void getEngine()
+      .query({ datasetIds: [datasetId], table, filters, groupBy: [{ field: 'team' }, { field: 'subTeam' }], measures: [{ as: 'n', agg: 'count' }], limit: 5000 })
+      .then((r) => {
+        if (cancel) return;
+        const out = new Map<string, { value: string; count: number }[]>();
+        const col = (name: string): ArrayLike<unknown> | undefined => r.columns[r.fields.findIndex((f) => f.name === name)] as ArrayLike<unknown> | undefined;
+        const [teamCol, subCol, nCol] = [col('team'), col('subTeam'), col('n')];
+        if (!subCol) {
+          setMap(new Map());
+          return;
+        }
+        for (let i = 0; i < r.rowCount; i++) {
+          const sub = subCol?.[i];
+          if (sub === null || sub === undefined || sub === '') continue;
+          const team = String(teamCol?.[i]);
+          const list = out.get(team) ?? [];
+          list.push({ value: String(sub), count: Number(nCol?.[i] ?? 0) });
+          out.set(team, list);
+        }
+        setMap(out);
+      })
+      .catch(() => !cancel && setMap(new Map()));
+    return () => {
+      cancel = true;
+    };
+  }, [key]);
+  return map;
 }
 
 /** "All charts" vs "This chart" scope (shown when a chart is open). */

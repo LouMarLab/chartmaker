@@ -14,6 +14,8 @@ import { kpiRegistry, sceneRegistry } from '../integration/charts';
 import { useChartScheme } from '../theme/chartScheme';
 import { appChartTheme } from '../theme/chartTheme';
 import { fmtValue } from '../lib/format';
+import { useFilterStore } from '../filters/filterStore';
+import { applyMeasureSelectionToSpec, measureSelectionFor } from '../filters/measures';
 
 export interface SpecChartProps {
   body: ChartDefinitionBody;
@@ -186,26 +188,32 @@ function emptyMessage(body: ChartDefinitionBody): string {
 export function SpecChart({ body, filters, height, instanceId, showTitle = false, dense, headingLevel, onCrossFilter }: SpecChartProps): ReactElement {
   const ds = dataSourceOf(body.spec);
   const all = useMemo(() => [...filters, ...(body.pinnedFilters ?? [])], [filters, body.pinnedFilters]);
-  const { data, error, loading } = useTemplateData(body.spec, ds, all);
+  // The filter panel's Measure selection drives weekly Planned vs Actual charts (M3).
+  const measureSel = useFilterStore((s) => measureSelectionFor(s.state, instanceId));
+  const baseSpec = useMemo(() => applyMeasureSelectionToSpec(body.spec, measureSel), [body.spec, measureSel]);
+  const { data, error, loading, notice } = useTemplateData(baseSpec, ds, all);
   const scheme = useChartScheme();
   const spec = useMemo(() => {
-    if (showTitle || !body.spec.title) return body.spec;
-    const { title, ...rest } = body.spec;
+    if (showTitle || !baseSpec.title) return baseSpec;
+    const { title, ...rest } = baseSpec;
     const text = typeof title === 'string' ? title : title.text;
     return { ...rest, accessibility: { ...(rest.accessibility ?? {}), title: text } } as ChartSpec;
-  }, [body.spec, showTitle]);
+  }, [baseSpec, showTitle]);
   const isHtml = spec.type === 'table' || spec.type === 'kpi';
-  // Export scene of HTML-rendered tables (PDF / PowerPoint read the scene registry).
+  const tableBox = useRef<HTMLDivElement>(null);
+  // Export scene of HTML-rendered tables (PDF / PowerPoint read the scene registry), compiled at the size the table
+  // occupies on screen so the export matches the preview (m7).
   useEffect(() => {
     if (!isHtml || !data || spec.type !== 'table') return;
     try {
-      const res = compileChart(body.spec, data, { width: 900, height: Math.max(height, 60), theme: appChartTheme('light'), instanceId });
+      const w = Math.round(tableBox.current?.getBoundingClientRect().width ?? 0) || 900;
+      const res = compileChart(baseSpec, data, { width: w, height: Math.max(height, 60), theme: appChartTheme('light'), instanceId });
       sceneRegistry.set(instanceId, res.scene);
     } catch {
       // export falls back to a caption
     }
     return () => void sceneRegistry.delete(instanceId);
-  }, [isHtml, data, body.spec, height, instanceId, spec.type, scheme]);
+  }, [isHtml, data, baseSpec, height, instanceId, spec.type, scheme]);
   if (error) return <p className="callout danger small">{error}</p>;
   const rows = data ? (data.fields[0] ? (data.columns[data.fields[0].name]?.length ?? 0) : 0) : 0;
   if (!data || rows === 0) {
@@ -216,9 +224,26 @@ export function SpecChart({ body, filters, height, instanceId, showTitle = false
       </div>
     );
   }
-  if (spec.type === 'table') return <SpecTable spec={spec} data={data} {...(dense ? { dense } : {})} caption={typeof body.spec.title === 'string' ? body.spec.title : body.spec.title?.text ?? 'Table'} />;
+  if (spec.type === 'table')
+    return (
+      <>
+        {/* Zero-height probe: the table keeps its own parent (dense tables fit to it). */}
+        <div ref={tableBox} aria-hidden="true" style={{ height: 0 }} />
+        <SpecTable spec={spec} data={data} {...(dense ? { dense } : {})} caption={typeof body.spec.title === 'string' ? body.spec.title : body.spec.title?.text ?? 'Table'} />
+      </>
+    );
   if (spec.type === 'kpi') return <SpecKpi spec={body.spec} data={data} instanceId={instanceId} />;
-  return <SceneView spec={spec} data={data} height={height} instanceId={instanceId} {...(headingLevel ? { headingLevel } : {})} {...(onCrossFilter ? { onCrossFilter } : {})} />;
+  const view = <SceneView spec={spec} data={data} height={height} instanceId={instanceId} {...(headingLevel ? { headingLevel } : {})} {...(onCrossFilter ? { onCrossFilter } : {})} />;
+  return notice ? (
+    <>
+      <p className="badge review small" role="status" data-testid="row-limit" style={{ display: 'inline-block', whiteSpace: 'normal', marginBottom: 4 }}>
+        {notice}
+      </p>
+      {view}
+    </>
+  ) : (
+    view
+  );
 }
 
 /** Plain value for exports/tests. */

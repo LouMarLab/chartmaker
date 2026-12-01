@@ -22,7 +22,8 @@ export default defineConfig({
   worker: { format: 'es' },
   build: {
     target: 'es2022',
-    sourcemap: true,
+    // No source maps in the deployable build (n2); `VITE_SOURCEMAP=1 pnpm build` for debugging.
+    sourcemap: process.env.VITE_SOURCEMAP === '1',
     chunkSizeWarningLimit: 1500,
   },
 });

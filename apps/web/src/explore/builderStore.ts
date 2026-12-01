@@ -3,6 +3,7 @@
  * carry the inspector's description); the selected element's style can be copied and pasted between charts
  * (`@chartmaker/inspector` copyStyle/pasteStyle), and the format painter applies it to the next chart clicked.
  */
+import { trackDirty } from '../state/unsavedWork';
 import { create } from 'zustand';
 import { copyStyle as copyElementStyle, pasteStyle as pasteElementStyle, type CopiedStyle, type ElementSelection } from '@chartmaker/inspector';
 import { overridesFor, toChartSpec } from './chartSpec';
@@ -104,3 +105,6 @@ export const useBuilder = create<BuilderState>((set, get) => ({
     return get().styleClipboard ? structuredClone(get().styleClipboard) : null;
   },
 }));
+
+// Unsaved-work flag follows the store, not the mounted page (m9).
+trackDirty({ explore: useBuilder });

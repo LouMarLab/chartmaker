@@ -22,6 +22,15 @@ import { APP_VERSION, exportReportPdf, exportReportPptx, makeMeta, toReportExpor
 import { sceneRegistry } from '../integration/charts';
 import { kpiRegistry } from '../components/ChartTile';
 import { toast } from '../state/toastStore';
+import { ReportTable, tableRegistry } from '../reports/ReportTable';
+import { toQuerySpec, type BuilderSpec } from '../explore/model';
+import type { FieldDef, TableVisualSpec } from '@chartmaker/contracts';
+
+/** A table item showing the current Explore chart's aggregated rows (m7). */
+function tableSpecOf(b: BuilderSpec, fields: readonly FieldDef[]): TableVisualSpec {
+  const q = toQuerySpec(b, fields, [], []);
+  return { table: q.table, groupBy: q.groupBy, measures: q.measures, ...(q.sort ? { sort: q.sort } : {}), limit: 200 };
+}
 import { listDefinitions, useDefinitions } from '../definitions/definitionsStore';
 import type { DefinitionRecord } from '../definitions/types';
 import { LIGHT } from '../theme/tokens';
@@ -43,6 +52,7 @@ const ITEM_LABELS: Partial<Record<ReportItemKind, string>> = {
   text: 'Text',
   insights: 'Top findings',
   checks: 'Check summary',
+  table: 'Table',
   sectionTitle: 'Section title',
   filtersSummary: 'Filters applied',
   pageBreak: 'Page break',
@@ -82,6 +92,15 @@ function ItemContent({ item, ctx, heightPx, filters }: { item: ReportItem; ctx: 
     }
     case 'filtersSummary':
       return <div style={{ fontSize: 10 }}>Filters: {ctx.filters || 'none'}</div>;
+    case 'table':
+      return item.table ? (
+        <>
+          {item.title ? <div style={{ fontWeight: 600, fontSize: 11 }}>{item.title}</div> : null}
+          <ReportTable id={item.id} spec={item.table} filters={filters} title={item.title} />
+        </>
+      ) : (
+        <span />
+      );
     default:
       return <span />;
   }
@@ -119,7 +138,7 @@ export default function ReportsPage(): ReactElement {
   const addItem = (kind: ReportItemKind, extra: Partial<ReportItem> = {}): void => {
     const id = uid('item');
     const y = page.items.reduce((a, i) => Math.max(a, i.y + i.h), 0);
-    const h = kind === 'chart' ? 4 : kind === 'pageBreak' ? 0 : kind === 'sectionTitle' || kind === 'filtersSummary' ? 1 : 2;
+    const h = kind === 'chart' || kind === 'table' ? 4 : kind === 'pageBreak' ? 0 : kind === 'sectionTitle' || kind === 'filtersSummary' ? 1 : 2;
     const item: ReportItem = { id, kind, x: 0, y: Math.min(y, body.grid.rows - Math.max(1, h)), w: kind === 'kpi' ? 3 : body.grid.columns, h, ...extra };
     rep.apply(`Add ${ITEM_LABELS[kind] ?? kind}`, (b) => ({ ...b, pages: b.pages.map((p) => (p.id === page.id ? { ...p, items: [...p.items, item] } : p)) }));
     setSelected(id);
@@ -129,10 +148,12 @@ export default function ReportsPage(): ReactElement {
     rep.apply('Edit item', (b) => ({ ...b, pages: b.pages.map((p) => ({ ...p, items: p.items.map((i) => (i.id === sel.id ? { ...i, ...patch } : i)) })) }), mergeKey);
   };
   const checks = useSession((s) => s.checks);
+  const fieldsMap = useSession((s) => s.fields);
   const runExport = async (format: 'pdf' | 'pptx'): Promise<void> => {
     const findings = checks?.results.flatMap((r) => r.findings) ?? [];
     const content: ReportContent = {
       scenes: sceneRegistry,
+      tables: tableRegistry,
       kpiValues: kpiRegistry,
       insights: (checks?.insights ?? []).map((i) => i.text),
       checksText: `${plural(findings.filter((f) => f.severity === 'high').length, 'high finding')}, ${plural(findings.filter((f) => f.severity === 'review').length, 'review finding')}.`,
@@ -185,6 +206,9 @@ export default function ReportsPage(): ReactElement {
         </button>
         <button type="button" className="btn" onClick={() => addItem('insights', { title: 'Top findings', insights: { max: 5 } })}>
           Findings
+        </button>
+        <button type="button" className="btn" onClick={() => addItem('table', { title: `${builderSpec.title} – table`, table: tableSpecOf(builderSpec, dataset ? (fieldsMap[dataset.id] ?? []) : []) })} disabled={!dataset}>
+          Table
         </button>
         <button type="button" className="btn" onClick={() => addItem('checks', { title: 'Checks' })}>
           Check summary

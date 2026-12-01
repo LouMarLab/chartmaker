@@ -7,12 +7,11 @@
  * element inspector, `onMarkClick(markId)` → `selectionFromMark`). Every chart type in the engine's plugin registry
  * renders through it; the small preview renderer below is only a fallback for ids no plugin handles.
  */
-import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useId, useMemo, type ReactElement } from 'react';
 import type { FieldDef, QueryResult, Scalar, Scene } from '@chartmaker/contracts';
-import { compileChart, mountChart, type ChartView as MountedChart } from '@chartmaker/chart-engine';
-import { emptySpec, type BuilderSpec, type ChartTypeId } from '../explore/model';
+import { emptySpec, rowLimitNotice, type BuilderSpec, type ChartTypeId } from '../explore/model';
 import { engineDraws, toChartSpec, toDataTable } from '../explore/chartSpec';
-import { prefersReducedMotion } from '../theme/themeStore';
+import { InteractiveChart } from '../components/InteractiveChart';
 import { useChartScheme } from '../theme/chartScheme';
 import { appChartTheme } from '../theme/chartTheme';
 import { effectivePalette, readPalette } from '../theme/palette';
@@ -258,66 +257,27 @@ export const sceneRegistry = new Map<string, Scene>();
 /** Latest formatted KPI value per tile/item id (report exports). */
 export const kpiRegistry = new Map<string, string>();
 
-/** Chart-engine rendering (SVG or Canvas chosen by the engine) with its interaction controller. */
+/** Chart-engine rendering (SVG or Canvas chosen by the engine) through the shared interactive chart. */
 function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = true, onScene, instanceId, onMarkClick }: ChartViewProps): ReactElement {
-  const host = useRef<HTMLDivElement>(null);
-  const mounted = useRef<MountedChart | null>(null);
-  const crossRef = useRef(onCrossFilter);
-  crossRef.current = onCrossFilter;
-  const [width, setWidth] = useState(800);
   const scheme = useChartScheme();
-  useEffect(() => {
-    const el = host.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver((entries) => {
-      const w = Math.round(entries[0]?.contentRect.width ?? 0);
-      if (w > 50) setWidth(w);
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const compiled = useMemo(() => {
-    if (!result) return null;
-    const chartSpec = toChartSpec(spec, instanceId ?? 'chart');
+  const chartSpec = useMemo(() => {
+    const cs = toChartSpec(spec, instanceId ?? 'chart');
     const overrides = readPalette();
-    if (overrides[scheme].some(Boolean)) chartSpec.style = { ...(chartSpec.style ?? {}), palette: effectivePalette(scheme, overrides) };
-    try {
-      return compileChart(chartSpec, toDataTable(result), { width, height, theme: appChartTheme(scheme), ...(instanceId ? { instanceId } : {}) });
-    } catch (e) {
-      return e instanceof Error ? e : new Error(String(e));
-    }
-  }, [spec, result, width, height, scheme, instanceId]);
-  const scene = compiled && !(compiled instanceof Error) ? compiled.scene : null;
-  useEffect(() => {
-    onScene?.(scene);
-    if (instanceId && scene) sceneRegistry.set(instanceId, scene);
-  }, [scene, onScene, instanceId]);
-  useEffect(() => () => void (instanceId && sceneRegistry.delete(instanceId)), [instanceId]);
-  useEffect(() => {
-    const el = host.current;
-    if (!el || !scene) return;
-    if (!mounted.current) {
-      el.innerHTML = '';
-      mounted.current = mountChart(el, scene, {
-        reducedMotion: prefersReducedMotion(),
-        onEvent: (e) => {
-          if (e.type !== 'select') return;
-          const x = spec.wells.x[0];
-          const key = x && x in e.filter ? x : Object.keys(e.filter)[0];
-          if (key !== undefined) crossRef.current?.(key, (e.filter[key] ?? null) as Scalar);
-        },
-      });
-    } else mounted.current.update(scene);
-  }, [scene]);
-  useEffect(
-    () => () => {
-      mounted.current?.destroy();
-      mounted.current = null;
+    if (overrides[scheme].some(Boolean)) cs.style = { ...(cs.style ?? {}), palette: effectivePalette(scheme, overrides) };
+    return cs;
+  }, [spec, scheme, instanceId]);
+  const table = useMemo(() => (result ? toDataTable(result) : null), [result]);
+  const theme = useMemo(() => appChartTheme(scheme), [scheme]);
+  const register = useCallback(
+    (scene: Scene | null) => {
+      onScene?.(scene);
+      if (instanceId && scene) sceneRegistry.set(instanceId, scene);
     },
-    [],
+    [onScene, instanceId],
   );
+  useEffect(() => () => void (instanceId && sceneRegistry.delete(instanceId)), [instanceId]);
   const data = useMemo(() => (result ? extractSeries(spec, result) : null), [spec, result]);
-  if (!result) return <div className="skeleton" role="status" style={{ height }} aria-label="Loading chart" />;
+  if (!result || !table) return <div className="skeleton" role="status" style={{ height }} aria-label="Loading chart" />;
   if (result.rowCount === 0) {
     return (
       <div className="empty" style={{ minHeight: height }}>
@@ -326,19 +286,25 @@ function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = tr
       </div>
     );
   }
-  const problems = compiled instanceof Error ? [compiled.message] : (compiled?.diagnostics ?? []).filter((d) => d.level === 'error').map((d) => d.message);
+  const notice = rowLimitNotice(result);
   return (
     <div style={{ margin: 0 }}>
-      {problems.length ? <p className="callout warning small">{problems.join(' ')}</p> : null}
-      <div
-        ref={host}
-        className="engine-chart"
-        data-testid="engine-chart"
-        style={{ minHeight: height }}
-        onClick={(e) => {
-          const el = (e.target as Element).closest?.('[id^="c-"]');
-          if (el && onMarkClick) onMarkClick(el.id);
-        }}
+      {notice ? (
+        <p className="badge review small" role="status" data-testid="row-limit" style={{ display: 'inline-block', whiteSpace: 'normal', marginBottom: 4 }}>
+          {notice}
+        </p>
+      ) : null}
+      <InteractiveChart
+        spec={chartSpec}
+        data={table}
+        height={height}
+        instanceId={instanceId ?? 'chart'}
+        theme={theme}
+        onScene={register}
+        initialWidth={800}
+        {...(spec.wells.x[0] ? { crossFilterField: spec.wells.x[0] } : {})}
+        {...(onCrossFilter ? { onCrossFilter } : {})}
+        {...(onMarkClick ? { onMarkClick } : {})}
       />
       {showTable && data ? (
         <details style={{ marginTop: 8 }}>
@@ -572,7 +538,8 @@ export function seriesToResult(xLabel: string, categories: string[], series: { n
 /** A builder spec for ad-hoc series. */
 export function seriesSpec(chartType: ChartTypeId, title: string, xLabel: string, count: number): BuilderSpec {
   const base = emptySpec();
-  return { ...base, chartType, title, wells: { ...base.wells, x: [xLabel], y: Array.from({ length: count }, (_, i) => `m${i}`) } };
+  // Ad-hoc series share one unit (hours): a combo's line stays on the columns' axis.
+  return { ...base, chartType, title, wells: { ...base.wells, x: [xLabel], y: Array.from({ length: count }, (_, i) => `m${i}`) }, ...(chartType === 'combo' ? { comboSameAxis: true } : {}) };
 }
 
 /** Convenience: a chart of ad-hoc series. */

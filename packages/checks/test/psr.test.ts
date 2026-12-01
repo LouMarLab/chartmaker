@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { pvaBundle, psrBundle, type PsrIn } from './adapter';
 import { keys, run, wsRows } from './helpers';
 import { calendarOf, excludedFromYardTotal } from '../src/psr';
+import { runCheck } from '../src';
 
 const code = (report: number, c: string, p: Partial<PsrIn> = {}): PsrIn => ({
   report,
@@ -302,6 +303,12 @@ describe('PVA-25 name drift / PVA-34 derived / PVA-35 coverage / PVA-36 duplicat
       },
     );
     expect(run('PVA-25', [b]).findings[0]!.message).toBe('612 carries 2 names: A; B.');
+    // m5: the team-master fallback follows the filter scope (team 999 → nothing in scope; team 612 → kept).
+    const outside = runCheck('PVA-25', [b], undefined, [{ id: 'v', kind: 'values', field: 'team', mode: 'include', values: ['999'] }]);
+    expect(outside.status).toBe('not-enough-data');
+    expect(outside.findings).toHaveLength(0);
+    const inside = runCheck('PVA-25', [b], undefined, [{ id: 'v', kind: 'values', field: 'team', mode: 'include', values: ['612'] }]);
+    expect(inside.findings.map((f) => f.entity.key)).toEqual(['master:612']);
   });
   it('PVA-34 derived rows, PVA-35 coverage, PVA-36 duplicate keys', () => {
     const rows: PsrIn[] = [

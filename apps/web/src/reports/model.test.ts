@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ReportLayoutBody, Scene } from '@chartmaker/contracts';
 import { newReport, paginate, renderTokens } from './model';
 import { toReportExport } from '../integration/exporters';
-import { addTile, moveTile, newDashboard, removeTile, resizeTile } from '../dashboards/layout';
+import { addTile, moveTile, newDashboard, overlaps, pushDown, removeTile, resizeTile } from '../dashboards/layout';
 
 describe('report header/footer tokens', () => {
   it('substitutes every field', () => {
@@ -70,5 +70,28 @@ describe('dashboard grid', () => {
     expect(d.items[1]).toMatchObject({ w: 12, h: 1, x: 0 });
     d = removeTile(d, 'a');
     expect(d.items.map((i) => i.id)).toEqual(['b']);
+  });
+
+  it('pushes tiles down instead of overlapping them (n5)', () => {
+    let d = newDashboard();
+    d = addTile(d, { id: 'a', kind: 'text', w: 6, h: 2 });
+    d = addTile(d, { id: 'b', kind: 'text', w: 6, h: 2 });
+    d = addTile(d, { id: 'c', kind: 'text', w: 6, h: 2 });
+    // b moves onto a: a is pushed below b, and c below a (cascade).
+    d = moveTile(d, 'b', 0, -2);
+    const at = (id: string): [number, number] => {
+      const i = d.items.find((x) => x.id === id)!;
+      return [i.x, i.y];
+    };
+    expect(at('b')).toEqual([0, 0]);
+    expect(at('a')).toEqual([0, 2]);
+    expect(at('c')).toEqual([0, 4]);
+    // Growing a over c pushes c further down; tiles beside it stay.
+    d = addTile(d, { id: 'side', kind: 'kpi', x: 6, y: 0, w: 3, h: 2 });
+    d = resizeTile(d, 'a', 0, 2);
+    expect(at('c')).toEqual([0, 6]);
+    expect(at('side')).toEqual([6, 0]);
+    for (const p of d.items) for (const q of d.items) if (p !== q) expect(overlaps(p, q)).toBe(false);
+    expect(pushDown(d.items, 'missing')).toEqual(d.items);
   });
 });

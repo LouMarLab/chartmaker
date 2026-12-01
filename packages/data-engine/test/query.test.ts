@@ -298,6 +298,31 @@ describe('query engine – group and aggregate', () => {
     expect(sum(col(other, 'p') as number[])).toBe(sum(rows.map((r) => r.planned)));
   });
 
+  it('downsamples long sorted results with LTTB before the limit (M10, n1)', () => {
+    const full = engine.querySync(
+      base({ groupBy: [{ field: 'isoWeek' }, { field: 'team' }], measures: [{ as: 'p', agg: 'sum', field: 'planned' }], sort: [{ field: 'isoWeek', direction: 'asc' }] }),
+    );
+    expect(full.rowCount).toBeGreaterThan(8);
+    const ds = engine.querySync(
+      base({
+        groupBy: [{ field: 'isoWeek' }, { field: 'team' }],
+        measures: [{ as: 'p', agg: 'sum', field: 'planned' }],
+        sort: [{ field: 'isoWeek', direction: 'asc' }],
+        downsample: { x: 'isoWeek', y: 'p', threshold: 6 },
+        limit: 5000,
+      }),
+    );
+    expect(ds.rowCount).toBe(6);
+    expect(ds.downsampledFrom).toBe(full.rowCount);
+    expect(ds.truncated).toBeUndefined();
+    // First and last rows are always kept.
+    expect(col(ds, 'isoWeek')[0]).toBe(col(full, 'isoWeek')[0]);
+    expect(col(ds, 'isoWeek')[5]).toBe(col(full, 'isoWeek')[full.rowCount - 1]);
+    // Nothing to do under the threshold; an unknown column is ignored.
+    expect(engine.querySync(base({ groupBy: [{ field: 'team' }], measures: [{ as: 'p', agg: 'sum', field: 'planned' }], downsample: { x: 'team', y: 'p', threshold: 1000 } })).downsampledFrom).toBeUndefined();
+    expect(engine.querySync(base({ groupBy: [{ field: 'isoWeek' }, { field: 'team' }], measures: [{ as: 'p', agg: 'sum', field: 'planned' }], downsample: { x: 'isoWeek', y: 'nope', threshold: 4 } })).rowCount).toBe(full.rowCount);
+  });
+
   it('pivots with an Other column and totals, then sorts and limits', () => {
     const res = engine.querySync(
       base({
@@ -331,6 +356,7 @@ describe('query engine – group and aggregate', () => {
     );
     expect(sorted.rowCount).toBe(2);
     expect(sorted.truncated).toBe(true);
+    expect(sorted.totalRows).toBeGreaterThan(2);
     expect((col(sorted, 'p')[0] as number) >= (col(sorted, 'p')[1] as number)).toBe(true);
   });
 

@@ -217,3 +217,19 @@ export function renderSvgString(scene: Scene, opts: SvgOptions = {}): string {
   parts.push('</svg>');
   return parts.join('');
 }
+
+/**
+ * Renders only an interaction overlay (crosshair, brush, hover/focus rings) as a decorative SVG sized like the
+ * scene, for stacking over the base layer. The overlay never carries defs, text or accessible content.
+ */
+export function renderOverlaySvgString(scene: Scene, overlay: GroupMark): string {
+  const head = attrs([
+    ['xmlns', 'http://www.w3.org/2000/svg'],
+    ['width', scene.width],
+    ['height', scene.height],
+    ['viewBox', `0 0 ${fmt(scene.width)} ${fmt(scene.height)}`],
+    ['aria-hidden', 'true'],
+    ['focusable', 'false'],
+  ]);
+  return `<svg${head}>${renderNode(overlay)}</svg>`;
+}

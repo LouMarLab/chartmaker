@@ -383,6 +383,12 @@ describe('P6 fixtures (p6-queries.xlsx, rebalancing-mini.xlsx)', () => {
     expect(() => readUpload(new Uint8Array([80, 75, 1, 2]), 'x.xlsx', opts)).toThrow(
       /Not a readable/,
     );
+    // n4: a CSV (or .xls / PDF) is named as such, not reported as a too-small ZIP.
+    const csv = new TextEncoder().encode('team,week,hours\n612,2026-W01,10\n');
+    expect(() => readUpload(csv, 'export.csv', opts)).toThrow(/CSV files are not supported.*\.xlsx/);
+    expect(() => readUpload(Uint8Array.from([0xd0, 0xcf, 0x11, 0xe0, 0, 0]), 'old.xls', opts)).toThrow(/97–2003/);
+    expect(() => readUpload(new TextEncoder().encode('%PDF-1.7'), 'r.pdf', opts)).toThrow(/PDF files/);
+    expect(() => readUpload(new Uint8Array(30), 'mystery.bin', opts)).toThrow(/Not a readable/);
   });
 });
 

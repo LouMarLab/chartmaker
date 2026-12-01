@@ -142,6 +142,19 @@ export function emptyKindCounts(): Record<CellKind, number> {
   return { number: 0, zero: 0, negative: 0, blank: 0, na: 0, 'value-error': 0, text: 0 };
 }
 
+/**
+ * Looks `key` up in a constant table keyed by cell text, own properties only: a cell reading `constructor`,
+ * `toString` or `__proto__` must never resolve to an `Object.prototype` member (m12).
+ */
+export function lookup<T>(table: Readonly<Record<string, T>>, key: string): T | undefined {
+  return Object.hasOwn(table, key) ? table[key] : undefined;
+}
+
+/** An empty record without a prototype, for keys taken from cell text (`__proto__` is then a plain key). */
+export function textRecord<T>(): Record<string, T> {
+  return Object.create(null) as Record<string, T>;
+}
+
 /** Normalises a label for comparisons: trimmed, inner whitespace collapsed, lower-case. */
 export function norm(s: string | null | undefined): string {
   return (s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();

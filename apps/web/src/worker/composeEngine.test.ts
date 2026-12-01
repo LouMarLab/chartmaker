@@ -35,6 +35,21 @@ describe('worker engine composition', () => {
     expect(q.rowCount).toBeGreaterThan(40);
   });
 
+  it('a newer check run cancels the older one of the same kind; queries are answered meanwhile (m14)', async () => {
+    const e = composeEngine();
+    const [pva] = (await e.load([upload('pva-mini.xlsx')])).datasets;
+    const scope = { global: { clauses: [{ id: 'v', kind: 'values' as const, field: 'team', mode: 'include' as const, values: ['612'] }] }, pinned: {} };
+    const first = e.runChecks(undefined, scope);
+    const second = e.runChecks(undefined, scope);
+    const q = e.query({ datasetIds: [pva!.id], table: 'fact_weekly', filters: [], groupBy: [], measures: [{ as: 'p', agg: 'sum', field: 'planned' }] });
+    await expect(first).rejects.toThrow(/cancelled/);
+    expect((await q).rowCount).toBe(1);
+    expect((await second).results.length).toBeGreaterThan(90);
+    const third = e.runChecks();
+    await e.cancelChecks();
+    await expect(third).rejects.toThrow(/cancelled/);
+  });
+
   it('runs the check library and feeds badges back to the facets', async () => {
     const e = composeEngine();
     const [pva] = (await e.load([upload('pva-mini.xlsx'), upload('p6-queries.xlsx')])).datasets;
