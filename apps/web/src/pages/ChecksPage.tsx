@@ -4,7 +4,7 @@
  */
 import { Fragment, useMemo, useState, type ReactElement } from 'react';
 import { SEVERITY_ORDER, type CheckGroup, type CheckSeverity, type Finding } from '@chartmaker/contracts';
-import { useSession } from '../state/sessionStore';
+import { profileLabel, useSession } from '../state/sessionStore';
 import { showMe } from '../checks/showMe';
 import { CHECK_DEFINITIONS } from '@chartmaker/checks';
 import { EmptyState, SeverityBadge, Skeleton } from '../components/ui';
@@ -44,6 +44,7 @@ export default function ChecksPage(): ReactElement {
   const datasets = useSession((s) => s.datasets);
   const runChecks = useSession((s) => s.runChecks);
   const profile = useSession((s) => s.profile);
+  const profileSource = useSession((s) => s.profileSource);
   const [severities, setSeverities] = useState<Set<CheckSeverity>>(new Set(['high', 'review', 'info']));
   const [group, setGroup] = useState<CheckGroup | 'all'>('all');
   const [search, setSearch] = useState('');
@@ -61,7 +62,9 @@ export default function ChecksPage(): ReactElement {
           <h1>Checks</h1>
           <p>Every upload is checked automatically by the built-in rule library. Each finding names its rule, the thresholds used and the source cells.</p>
         </div>
-        <span className="small muted">Profile: {profile?.name ?? 'Defaults'}</span>
+        <span className="small muted" data-testid="active-profile">
+          Thresholds: {profileLabel(profile, profileSource)} · <a href="#/settings">change</a>
+        </span>
         <button type="button" className="btn" onClick={() => void runChecks()} disabled={checking || datasets.length === 0}>
           <Icon name="refresh" size="sm" /> Re-run checks
         </button>

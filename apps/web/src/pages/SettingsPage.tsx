@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import type { CheckSeverity, PreferencesBody, ThresholdDef, ThresholdProfileBody, ThresholdValue } from '@chartmaker/contracts';
 import { CHECK_DEFINITIONS, WORKBOOK_DEFAULTS_PROFILE, defaultThresholds, validateProfile } from '@chartmaker/checks';
-import { useSession } from '../state/sessionStore';
+import { profileLabel, useSession } from '../state/sessionStore';
 import { useThemeStore, type MotionPreference, type ThemePreference } from '../theme/themeStore';
 import { DARK, LIGHT, contrastRatio } from '../theme/tokens';
 import { effectivePalette, readPalette, writePalette } from '../theme/palette';
@@ -14,6 +14,7 @@ import type { DefinitionRecord } from '../definitions/types';
 import { Segmented, Tabs } from '../components/ui';
 import { toast } from '../state/toastStore';
 import { APP_VERSION } from '../integration/exporters';
+import { useChartPrefs, type BrushAction, type WheelZoom } from '../state/chartPrefs';
 
 /** Sets one threshold in a profile body (only changed values are stored). */
 export function setThreshold(body: ThresholdProfileBody, checkId: string, key: string, value: ThresholdValue): ThresholdProfileBody {
@@ -58,6 +59,7 @@ function ThresholdInput({ def, value, onChange, invalid }: { def: ThresholdDef; 
 
 function ProfileEditor(): ReactElement {
   const profile = useSession((s) => s.profile);
+  const profileSource = useSession((s) => s.profileSource);
   const setProfile = useSession((s) => s.setProfile);
   const user = useDefinitions((s) => s.user);
   const client = useDefinitions((s) => s.client);
@@ -129,6 +131,9 @@ function ProfileEditor(): ReactElement {
         </select>
         <span className="xs muted">
           {CHECK_DEFINITIONS.length} checks · {changed} threshold(s) changed from the defaults
+        </span>
+        <span className="badge" data-testid="active-profile-settings">
+          In use: {profileLabel(profile, profileSource)}
         </span>
       </div>
       <div className="row">
@@ -240,13 +245,15 @@ function Appearance(): ReactElement {
   const scheme = useThemeStore((s) => s.scheme);
   const setPreference = useThemeStore((s) => s.setPreference);
   const setMotion = useThemeStore((s) => s.setMotion);
+  const { brushAction, wheelZoom, setBrushAction, setWheelZoom } = useChartPrefs();
   const [overrides, setOverrides] = useState(readPalette());
   const colours = effectivePalette(scheme, overrides);
   const bg = scheme === 'dark' ? DARK.chartBg : LIGHT.chartBg;
   const savePrefs = async (): Promise<void> => {
     const body: PreferencesBody = { theme: pref, motion };
     try {
-      const existing = (await listDefinitions('preferences'))[0];
+      // One preferences record per user: only ever the user's own (m8).
+      const existing = (await definitions().list({ type: 'preferences', owner: 'me', includeBody: true, pageSize: 1 })).items[0];
       if (existing) await definitions().update(existing.id, { type: 'preferences', name: 'Preferences', body: { ...(existing.body as PreferencesBody), ...body } }, existing.version);
       else await definitions().create({ type: 'preferences', name: 'Preferences', body });
       toast('success', 'Preferences saved');
@@ -277,6 +284,26 @@ function Appearance(): ReactElement {
           { value: 'full', label: 'Full' },
         ]}
         onChange={(v) => setMotion(v as MotionPreference)}
+      />
+      <Segmented
+        label="Brush on a week axis"
+        hideLabel={false}
+        value={brushAction}
+        options={[
+          { value: 'filter', label: 'Filter to the weeks' },
+          { value: 'zoom', label: 'Zoom to the weeks' },
+        ]}
+        onChange={(v) => setBrushAction(v as BrushAction)}
+      />
+      <Segmented
+        label="Mouse wheel over a chart"
+        hideLabel={false}
+        value={wheelZoom}
+        options={[
+          { value: 'focus-or-modifier', label: 'Zoom when focused or with Ctrl/⌘' },
+          { value: 'never', label: 'Always scroll the page' },
+        ]}
+        onChange={(v) => setWheelZoom(v as WheelZoom)}
       />
       <fieldset className="stack" style={{ gap: 8 }}>
         <legend className="section-label">Chart palette ({scheme})</legend>

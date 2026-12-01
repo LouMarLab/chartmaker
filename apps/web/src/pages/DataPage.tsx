@@ -9,7 +9,7 @@ import { getEngine } from '../integration/engineClient';
 import { useRouter } from '../router/router';
 import { EmptyState, Skeleton, Tabs } from '../components/ui';
 import { definitions, listDefinitions, useDefinitions } from '../definitions/definitionsStore';
-import type { DefinitionRecord } from '../definitions/types';
+import { DefinitionsError, type DefinitionRecord } from '../definitions/types';
 import { toast } from '../state/toastStore';
 import { useUnsaved } from '../state/unsavedWork';
 import { fmtValue, fmtInt } from '../lib/format';
@@ -235,14 +235,18 @@ function SaveMaster(): ReactElement {
       }),
     };
     try {
-      const existing = saved[0];
+      // Update the user's own record (or the team default they may edit), never a colleague's team-visible one (m8).
+      const me = useDefinitions.getState().user?.id;
+      const existing = saved.find((s) => s.owner === me && s.canEdit !== false) ?? saved.find((s) => s.isTeamDefault && s.canEdit === true);
       if (existing) await definitions().update(existing.id, { type: 'teamMaster', name: existing.name, body }, existing.version);
       else await definitions().create({ type: 'teamMaster', name: 'Team master and mappings', body });
       touch();
       useUnsaved.getState().setDirty('mappings', false);
       toast('success', 'Team master and mappings saved');
     } catch (e) {
-      toast('error', 'Could not save', e instanceof Error ? e.message : String(e));
+      const conflict = e instanceof DefinitionsError && e.isConflict;
+      toast('error', 'Could not save', conflict ? 'Someone saved a newer version of the team master. Apply it first, then save again.' : e instanceof Error ? e.message : String(e));
+      if (conflict) touch();
     }
   };
   const load = async (rec: DefinitionRecord<TeamMasterBody>): Promise<void> => {

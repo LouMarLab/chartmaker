@@ -64,6 +64,10 @@ interface SessionState {
   overrides: DataOverrides;
   /** Active threshold profile (body) and its definition id/name. */
   profile: { id?: string; name: string; body: ThresholdProfileBody } | null;
+  /** Where the active profile came from (team default at start-up, the user's preference, a pick in Settings). */
+  profileSource: ProfileSource;
+  /** Name of the team master applied at start-up, if any. */
+  teamMasterName?: string;
   init(): Promise<void>;
   uploadFiles(files: File[]): Promise<LoadResult | null>;
   loadDemo(): Promise<LoadResult | null>;
@@ -93,6 +97,26 @@ async function readFile(file: File, uploadedAt: string): Promise<UploadFile> {
   const bytes = await file.arrayBuffer();
   return { name: file.name, bytes, uploadedAt };
 }
+
+let profileGate: Promise<void> | null = null;
+
+/** Installs the promise check runs wait for before using the built-in thresholds (start-up profile loading). */
+export function setProfileGate(gate: Promise<void> | null): void {
+  profileGate = gate;
+  void gate?.then(() => {
+    if (profileGate === gate) profileGate = null;
+  });
+}
+
+/** Waits for the start-up profile, at most `ms` milliseconds (immediately when none is loading). */
+export function waitForProfile(ms = 4000): Promise<void> {
+  const gate = profileGate;
+  if (!gate) return Promise.resolve();
+  return Promise.race([gate, new Promise<void>((r) => setTimeout(r, ms))]);
+}
+
+/** Where the active threshold profile came from. */
+export type ProfileSource = 'built-in' | 'team-default' | 'preferences' | 'user';
 
 export const useSession = create<SessionState>((set, get) => {
   const refreshDims = async (): Promise<void> => {
@@ -151,6 +175,7 @@ export const useSession = create<SessionState>((set, get) => {
     checks: null,
     overrides: {},
     profile: null,
+    profileSource: 'built-in',
 
     async init() {
       try {
@@ -209,6 +234,8 @@ export const useSession = create<SessionState>((set, get) => {
       }
       set({ checking: true });
       try {
+        // The team-default profile may still be loading at start-up.
+        if (!get().profile) await waitForProfile();
         const summary = await getEngine().runChecks(get().profile?.body);
         set({ checks: summary, checking: false });
         if (!opts?.quiet) {
@@ -250,7 +277,8 @@ export const useSession = create<SessionState>((set, get) => {
     },
 
     async setProfile(profile) {
-      set({ profile });
+      // A pick in Settings overrides the start-up profile for this session.
+      set({ profile, profileSource: profile ? 'user' : 'built-in' });
       await get().runChecks({ quiet: true });
     },
 
@@ -259,6 +287,13 @@ export const useSession = create<SessionState>((set, get) => {
     },
   };
 });
+
+/** Label of the active threshold profile and where it came from (shown on the Checks and Settings pages). */
+export function profileLabel(profile: SessionState['profile'], source: ProfileSource): string {
+  if (!profile) return 'Workbook defaults (built-in)';
+  const from = source === 'team-default' ? 'team default' : source === 'preferences' ? 'your preference' : source === 'user' ? 'chosen for this session' : 'built-in';
+  return `${profile.name} (${from})`;
+}
 
 /** The active dataset's metadata. */
 export function useActiveDataset(): DatasetMeta | undefined {
