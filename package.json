@@ -24,7 +24,7 @@
     "e2e:visual": "pnpm --filter @chartmaker/web exec playwright test -c playwright.visual.config.ts --trace off",
     "e2e:visual:update": "pnpm --filter @chartmaker/web exec playwright test -c playwright.visual.config.ts --trace off --update-snapshots",
     "perf": "node tests/perf/run.mjs",
-    "audit": "bash scripts/audit.sh"
+    "audit:deps": "bash scripts/audit.sh"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
