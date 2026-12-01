@@ -24,6 +24,7 @@ import {
 } from '../explore/model';
 import { useChartQuery } from '../explore/useChartQuery';
 import { ChartView, CHART_PRESETS, fromChartSpec, presetSpec, toChartSpec } from '../integration/charts';
+import { ShowMePanel } from '../checks/ShowMePanel';
 import { exportChart, exportChartsPptx, exportRowsXlsx, makeMeta } from '../integration/exporters';
 import { getEngine } from '../integration/engineClient';
 import { useFilterStore } from '../filters/filterStore';
@@ -393,6 +394,7 @@ export default function ExplorePage(): ReactElement {
   const params = useRouter((s) => s.params);
   const setParams = useRouter((s) => s.setParams);
   const [saveOpen, setSaveOpen] = useState<null | 'chart' | 'template'>(null);
+  const [showMeReq, setShowMeReq] = useState<{ presetId: string; checkId?: string } | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<Scene | null>(null);
   const onScene = useCallback((sc: Scene | null) => {
@@ -422,8 +424,8 @@ export default function ExplorePage(): ReactElement {
   // Deep links: ?preset=<id> (Show me) and ?open=<chart definition id>.
   useEffect(() => {
     if (params.preset) {
-      b.load(presetSpec(params.preset));
-      setParams({ preset: undefined });
+      setShowMeReq({ presetId: params.preset, ...(params.check ? { checkId: params.check } : {}) });
+      setParams({ preset: undefined, check: undefined });
     } else if (params.open) {
       const id = params.open;
       setParams({ open: undefined });
@@ -569,6 +571,20 @@ export default function ExplorePage(): ReactElement {
           </button>
         </div>
       </div>
+
+      {showMeReq ? (
+        <ShowMePanel
+          presetId={showMeReq.presetId}
+          {...(showMeReq.checkId ? { checkId: showMeReq.checkId } : {})}
+          filters={filters}
+          onClose={() => setShowMeReq(null)}
+          onEditInBuilder={(id) => {
+            const next = presetSpec(id);
+            if (next.table !== table) toast('info', 'Open the matching upload first', `This chart is built on the ${next.table} table; make an upload that carries it the active dataset.`);
+            else b.load(next);
+          }}
+        />
+      ) : null}
 
       <section className="card" aria-labelledby="gallery-h">
         <div className="card-title">

@@ -16,6 +16,44 @@ export interface PaletteDef {
   light: string[];
   /** Dark-surface steps; generated from `light` when omitted. */
   dark?: string[];
+  /** Gallery group (Excel's "Change Colors" sets: Colorful, Monochromatic). Default `accessible` / `office`. */
+  group?: 'accessible' | 'office' | 'colorful' | 'monochromatic';
+}
+
+/** Office theme accents 1–6 (Excel 2013–2022), the base of the Colorful and Monochromatic sets. */
+const ACCENTS = ['#4472C4', '#ED7D31', '#A5A5A5', '#FFC000', '#5B9BD5', '#70AD47'];
+
+/** `color` darkened (`f` < 0) or lightened (`f` > 0) towards black / white like Office's lumMod/lumOff. */
+function shade(color: string, f: number): string {
+  const c = hcl(color);
+  c.l = f < 0 ? c.l * (1 + f) : c.l + (100 - c.l) * f;
+  return c.formatHex().toUpperCase();
+}
+
+/**
+ * Excel "Change Colors" sets (R-7.3.22, catalogue EL-102/103): Colorful 1–4 (accent orderings, then 60 % shades) and
+ * Monochromatic 1–13 (1–7: one accent – or grey – from dark to light; 8–13: accents 1–6 from light to dark). Built
+ * from the Office theme accents, like Excel's.
+ */
+function excelSets(): Record<string, PaletteDef> {
+  const out: Record<string, PaletteDef> = {};
+  const colorful: [number[], string][] = [
+    [[0, 1, 2, 3, 4, 5], 'Colorful 1'],
+    [[1, 3, 5], 'Colorful 2'],
+    [[2, 4, 0], 'Colorful 3'],
+    [[5, 4, 3, 2, 1, 0], 'Colorful 4'],
+  ];
+  colorful.forEach(([idx, name], i) => {
+    const base = idx.map((k) => ACCENTS[k] as string);
+    const light = [...base, ...base.map((c) => shade(c, -0.4)), ...base.map((c) => shade(c, 0.4))].slice(0, 8);
+    out[`colorful${i + 1}`] = { id: `colorful${i + 1}`, name, light, group: 'colorful' };
+  });
+  const steps = [-0.5, -0.3, -0.15, 0, 0.2, 0.4, 0.55, 0.7];
+  const ramps = [...ACCENTS, '#7F7F7F'].map((accent) => steps.map((f) => (f === 0 ? accent : shade(accent, f))));
+  [...ramps, ...ramps.slice(0, 6).map((r) => [...r].reverse())].forEach((light, i) => {
+    out[`monochromatic${i + 1}`] = { id: `monochromatic${i + 1}`, name: `Monochromatic ${i + 1}`, light, group: 'monochromatic' };
+  });
+  return out;
 }
 
 /** Built-in categorical palettes. */
@@ -23,25 +61,30 @@ export const PALETTES: Record<string, PaletteDef> = {
   calm: {
     id: 'calm',
     name: 'Calm (colour-blind safe)',
+    group: 'accessible',
     light: ['#257de0', '#ee6d2b', '#00a784', '#ca8400', '#dc6f9c', '#008a17', '#6a4ce2', '#ec4647'],
     dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
   },
   okabeIto: {
     id: 'okabeIto',
     name: 'Okabe–Ito (colour-blind safe)',
+    group: 'accessible',
     light: ['#0072B2', '#E69F00', '#009E73', '#D55E00', '#56B4E9', '#CC79A7', '#F0E442', '#000000'],
     dark: ['#3a9ad9', '#E69F00', '#1fb58c', '#e9762b', '#56B4E9', '#d98fba', '#F0E442', '#bdbdbd'],
   },
   office: {
     id: 'office',
     name: 'Office 2013–2022',
+    group: 'office',
     light: ['#4472C4', '#ED7D31', '#A5A5A5', '#FFC000', '#5B9BD5', '#70AD47', '#264478', '#9E480E'],
   },
   office2023: {
     id: 'office2023',
     name: 'Office 2023+',
+    group: 'office',
     light: ['#156082', '#E97132', '#196B24', '#0F9ED5', '#A02B93', '#4EA72E', '#0c3a4e', '#8b3d14'],
   },
+  ...excelSets(),
 };
 
 const SEQUENTIAL = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];

@@ -51,6 +51,7 @@ import { getTheme, resolvePalette } from '../theme/themes.js';
 import type { AxisMeasure, Side } from './axes.js';
 import { axisMarks, gridlineMarks, measureAxis, titleText } from './axes.js';
 import { dataLabelMarks } from './data-labels.js';
+import { titleBoxMark, titlePadding } from './title-box.js';
 import { arrangeLegendItems, layoutLegend, legendMarks, placeInsideLegend } from './legend.js';
 
 /** Compile options. */
@@ -312,16 +313,22 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
       weight: which === 'title' ? theme.fonts.titleWeight : theme.fonts.weight,
       color: which === 'title' ? theme.colors.text : theme.colors.textMuted,
     });
-    const block = measureBlock(text, font, inner.width, 2);
+    // Boxed titles (fill or border, R-7.5.3): padding is reserved around the text and a rect drawn behind it.
+    const tPad = titlePadding(tSpec.style);
+    const block = measureBlock(text, font, Math.max(1, inner.width - tPad.left - tPad.right), 2);
     const align = tSpec.align ?? 'start';
-    const x = align === 'start' ? inner.x : align === 'end' ? inner.x + inner.width : inner.x + inner.width / 2;
+    const boxW = block.width + tPad.left + tPad.right;
+    const boxX = align === 'start' ? inner.x : align === 'end' ? inner.x + inner.width - boxW : inner.x + (inner.width - boxW) / 2;
+    const x = align === 'start' ? boxX + tPad.left : align === 'end' ? boxX + boxW - tPad.right : boxX + tPad.left + block.width / 2;
+    const bg = titleBoxMark(ids.id(which, 'box'), which, { x: boxX, y: inner.y, width: boxW, height: block.height + tPad.top + tPad.bottom }, tSpec.style, paints, theme.colors.border);
+    if (bg) fixedMarks.push(bg);
     fixedMarks.push(
-      textMark(ids.id(which), which, block.lines, x, inner.y + block.baseline, font, color, align === 'start' ? 'start' : align === 'end' ? 'end' : 'middle', {
+      textMark(ids.id(which), which, block.lines, x, inner.y + tPad.top + block.baseline, font, color, align === 'start' ? 'start' : align === 'end' ? 'end' : 'middle', {
         aria: which === 'title' ? { role: 'heading', level: options.headingLevel ?? 3, label: text } : { label: text },
       }),
     );
     if (!tSpec.overlay) {
-      const used = block.height + (which === 'title' ? 4 : 0);
+      const used = block.height + tPad.top + tPad.bottom + (which === 'title' ? 4 : 0);
       inner = { ...inner, y: inner.y + used, height: Math.max(1, inner.height - used) };
     }
   }
@@ -367,10 +374,26 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
   }
 
   // Axes.
-  const sideOf = (a: AxisId): Side =>
+  const baseSide = (a: AxisId): Side =>
     categoryDirection === 'horizontal'
       ? ({ x: 'bottom', y: 'left', x2: 'top', y2: 'right' } as const)[a]
       : ({ x: 'left', y: 'bottom', x2: 'right', y2: 'top' } as const)[a];
+  const opposite: Record<Side, Side> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+  // A category axis crossed at a category (Excel "at category number n" / "at maximum category") moves the value axis.
+  const categoryCrossing = (a: AxisId): AxisSpec['crossesAt'] | undefined => {
+    if (a !== 'y' || bound.xKind !== 'category') return undefined;
+    const c = axisSpecs.x.crossesAt;
+    return c === 'max' || typeof c === 'number' ? c : undefined;
+  };
+  // Label position High/Low (EL-39): `high` puts the labels (with the title) at the far side of the plot, `low` at
+  // the near side; a value axis crossed at the maximum category sits on the far side unless its labels are `low`.
+  const sideOf = (a: AxisId): Side => {
+    const s = baseSide(a);
+    const lp = axisSpecs[a].labels?.position;
+    if (lp === 'high') return opposite[s];
+    if (lp === 'low') return s;
+    return categoryCrossing(a) === 'max' ? opposite[s] : s;
+  };
   const extraAxes = plugin?.extraAxes?.(spec) ?? [];
   const hasX2 = visible.some((s) => s.xAxis === 'x2') || extraAxes.includes('x2');
   const hasY2 = visible.some((s) => s.yAxis === 'y2') || extraAxes.includes('y2');
@@ -587,8 +610,19 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
       if (!m || !sc) continue;
       const other = a === 'x' ? scales.y : a === 'y' ? scales.x : a === 'x2' ? (scales.y2 ?? scales.y) : scales.x;
       const sideEdge = m.side === 'bottom' ? plot.y + plot.height : m.side === 'top' ? plot.y : m.side === 'left' ? plot.x : plot.x + plot.width;
-      // Category axis line sits at the value-axis crossing (Excel); value axes at the plot edge.
-      const linePos = (a === 'x' || a === 'x2') && (a === 'x' ? other.kind === 'linear' || other.kind === 'log' : false) ? other.baseline : sideEdge;
+      // Category axis line sits at the value-axis crossing (Excel); value axes at the plot edge, or at the category
+      // they cross at (EL-22).
+      const crossing = categoryCrossing(a);
+      const linePos =
+        (a === 'x' || a === 'x2') && (a === 'x' ? other.kind === 'linear' || other.kind === 'log' : false)
+          ? other.baseline
+          : crossing !== undefined && crossing !== 'max'
+            ? other.baseline
+            : sideEdge;
+      // Ticks and labels follow a moved line when the labels are "next to axis" (explicitly, or by default for a
+      // value axis moved by a category crossing).
+      const lp = axisSpecs[a].labels?.position;
+      const followLine = linePos !== sideEdge && (lp === 'nextTo' || (lp === undefined && crossing !== undefined));
       root.push(
         axisMarks({
           scale: sc,
@@ -596,7 +630,8 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
           measure: m,
           plot,
           linePosition: linePos,
-          defaultLine: a === 'x' || a === 'x2',
+          ...(followLine ? { followLine: true } : {}),
+          defaultLine: a === 'x' || a === 'x2' || crossing !== undefined,
           theme,
           paints,
           ids,

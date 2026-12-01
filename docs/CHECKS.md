@@ -40,6 +40,9 @@ cause texts in §8.
   table with "Show source"), `p6.growth.bar`, `p6.gantt`, `p6.firstWeek.histogram`, `p6.float.histogram`,
   `p6.slippage.histogram`, `p6.table`, `p6.rateNeeded.bars`, `hist.weekly.line`, `hist.byProject.stacked`,
   `hist.duplicates.table`, `rb.capacity.history`, `rb.results.columns`, `x.compare.dumbbell`, `x.diff.table`.
+  Every id is defined in `apps/web/src/checks/showMePresets.ts` (table, fields, chart type; the finding's filter and
+  check are applied); `showMePresets.test.ts` proves each resolves on the synthetic fixtures, and an unknown id shows
+  a notice instead of another chart.
 
 ---
 
@@ -389,13 +392,19 @@ cause texts in §8.
 * **Show me**: `quality.register`.
 
 #### PVA-33 Chart reference audit
-* **Datasets**: pva (chart XML inventory)
-* **Logic** (new): chart titles naming a code different from the referenced block, charts placed in the wrong
-  dashboard band, series without names, category labels taken from trapped headers.
+* **Datasets**: pva (chart inventory read from `xl/drawings` → `xl/charts/chartN.xml`: sheet, anchor, title,
+  groups, series references; no cached values)
+* **Logic** (new): series plotting a team-sheet row outside every block or not one of its block's total rows,
+  categories not taken from the block's header row (`chart-ref`); titles naming a code different from the
+  plotted block (`chart-title`); team-sheet charts plotting another team's sheet (`chart-sheet`); charts placed in
+  another team's dashboard band (`chart-band`, band = nearest column-A label above the anchor); series without
+  names (`chart-unnamed`); category labels taken from trapped headers (`chart-trapped`). One finding per chart and
+  issue.
 * **Thresholds**: none.
 * **Severity**: info.
-* **Expected**: TEMP Dashboard chart175/176 (640 ALL TABLES charts in the 630 band); 35 K4 charts on 630–690
-  without series names; 610/620 charts labelled from trapped headers.
+* **Expected**: 237 charts; TEMP Dashboard chart175/176 (640 ALL TABLES charts in the 630 band); 36 charts with
+  unnamed series (35 K4 charts on 630–690 + the 700 weekly chart, research A §8.2); 30 charts labelled from the
+  trapped 610/620 headers (15 on the sheets, 15 TEMP copies); no `chart-ref` / `chart-title` / `chart-sheet`.
 * **Show me**: `quality.register`.
 
 #### PVA-34 Recovered (derived) PSR rows
@@ -1047,9 +1056,10 @@ golden tests (`packages/checks/test/golden.*.test.ts`) assert the expected resul
   from §1's figures (Overall 20,390 ok / 521 off; Period 8,006 / 1,226; % Comp decreases 377).
 * **PVA-36** keys Code rows by (report, ship, code) and other levels by (report, ship, level, node key): 14
   duplicates, all code 699.
-* **PVA-30/31/32/33** report the parser's warnings (`hardcoded-total`, `uncached-formula`, `stale-cache`,
-  `stale-label`, `chart-*`) and the KPI cells; PVA-33 answers "not enough data" until the parser inventories
-  charts. **PVA-38** compares the Review's ratings (0 differ), its workstream / sheet tables and headline with
+* **PVA-30/31/32** report the parser's warnings (`hardcoded-total`, `uncached-formula`, `stale-cache`,
+  `stale-label`) and the KPI cells. **PVA-33** audits the reader's chart inventory (`structure.pva.charts`: 237
+  charts on the sample, equal to research A's `pva-chart-inventory.csv`): 2 band, 36 unnamed-series (35 K4 +
+  the 700 weekly chart) and 30 trapped-label findings, no reference or title mismatch. **PVA-38** compares the Review's ratings (0 differ), its workstream / sheet tables and headline with
   the live values (46 hard-coded snapshot values differ on the sample).
 * **P6-11** compares serials including the time of day (reproduces Query2's 2 rows); **P6-18** uses the raw
   serial difference RF − PF (759 later / 47 earlier, +3.54 d); **P6-19** flags rows at or above the percentile and

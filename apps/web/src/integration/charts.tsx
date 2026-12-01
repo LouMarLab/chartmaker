@@ -85,9 +85,13 @@ export const CHART_PRESETS: readonly ChartPreset[] = [
   preset('quality.register', 'Finding register', 'Generic table.', { chartType: 'table', wells: { x: ['team'], y: ['planned', 'actual'] } }),
 ];
 
-/** Builds a preset's spec (unknown ids fall back to the weekly shaded gap). */
+/**
+ * Builds a builder preset's spec. Unknown ids throw: "Show me" ids resolve through `checks/showMePresets.ts`, which
+ * shows an explicit notice for an unknown id instead of silently drawing another chart (R-8.1.6).
+ */
 export function presetSpec(id: string): BuilderSpec {
-  const p = CHART_PRESETS.find((x) => x.id === id) ?? CHART_PRESETS[0]!;
+  const p = CHART_PRESETS.find((x) => x.id === id);
+  if (!p) throw new Error(`Unknown chart preset "${id}"`);
   return p.build();
 }
 
@@ -229,7 +233,10 @@ export interface ChartViewProps {
   height?: number;
   /** Clicking a mark: cross-filter on the X field. */
   onCrossFilter?(field: string, value: Scalar): void;
-  /** Show the data-table alternative. */
+  /**
+   * Show the data-table alternative of the simple preview renderer. Engine charts always carry the engine's
+   * accessible data-table view ("View as table", `InteractiveChart`).
+   */
   showTable?: boolean;
   /** Receives the compiled Scene (exports use the same scene as the screen). */
   onScene?(scene: Scene | null): void;
@@ -258,7 +265,7 @@ export const sceneRegistry = new Map<string, Scene>();
 export const kpiRegistry = new Map<string, string>();
 
 /** Chart-engine rendering (SVG or Canvas chosen by the engine) through the shared interactive chart. */
-function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = true, onScene, instanceId, onMarkClick }: ChartViewProps): ReactElement {
+function EngineChart({ spec, result, height = 320, onCrossFilter, onScene, instanceId, onMarkClick }: ChartViewProps): ReactElement {
   const scheme = useChartScheme();
   const chartSpec = useMemo(() => {
     const cs = toChartSpec(spec, instanceId ?? 'chart');
@@ -276,7 +283,6 @@ function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = tr
     [onScene, instanceId],
   );
   useEffect(() => () => void (instanceId && sceneRegistry.delete(instanceId)), [instanceId]);
-  const data = useMemo(() => (result ? extractSeries(spec, result) : null), [spec, result]);
   if (!result || !table) return <div className="skeleton" role="status" style={{ height }} aria-label="Loading chart" />;
   if (result.rowCount === 0) {
     return (
@@ -306,12 +312,6 @@ function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = tr
         {...(onCrossFilter ? { onCrossFilter } : {})}
         {...(onMarkClick ? { onMarkClick } : {})}
       />
-      {showTable && data ? (
-        <details style={{ marginTop: 8 }}>
-          <summary className="small muted">Data table</summary>
-          <DataTable data={data} onCrossFilter={onCrossFilter} />
-        </details>
-      ) : null}
     </div>
   );
 }

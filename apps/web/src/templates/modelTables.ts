@@ -3,7 +3,7 @@
  * check run / parse reports, each turned into a chart-engine `DataTable` with stable semantic field names. The
  * schemas are static so the field resolver can check a template before any model runs.
  */
-import type { CheckRunSummary, DataField, DataTable, DatasetMeta, FieldType, LoadResult, ScenarioResult } from '@chartmaker/contracts';
+import type { CheckRunSummary, DataField, DataTable, DatasetMeta, FieldType, FilterClause, LoadResult, ScenarioResult } from '@chartmaker/contracts';
 import type { ReviewData, ReviewMetrics } from '../worker/reviewData';
 import type { ModelTableId } from './dataSource';
 
@@ -119,6 +119,15 @@ export const MODEL_SCHEMAS: Record<ModelTableId, DataField[]> = {
     f('peakBacklog', 'number', 'Peak backlog', H),
     f('notScheduled', 'number', 'Not scheduled', H),
   ],
+  'rebalance.projectQuarters': [
+    f('hull', 'string', 'Hull'),
+    f('priority', 'number', 'Priority', '0'),
+    f('quarter', 'string', 'Quarter'),
+    f('demand', 'number', 'Planned demand (P6 dates)', H),
+    f('rebalanced', 'number', 'Rebalanced hours', H),
+    f('capacity', 'number', 'Available capacity (all hulls)', H),
+    f('backlog', 'number', 'Backlog behind P6', H),
+  ],
   'rebalance.bottlenecks': [
     f('rank', 'number', 'Rank', '0'),
     f('familyName', 'string', 'Trade family'),
@@ -169,7 +178,58 @@ export const MODEL_SCHEMAS: Record<ModelTableId, DataField[]> = {
     f('warnings', 'number', 'Parse warnings', '0'),
     f('status', 'string', 'Parse status'),
   ],
+  'quality.findings': [
+    f('checkId', 'string', 'Check'),
+    f('entity', 'string', 'Entity'),
+    f('severity', 'string', 'Severity'),
+    f('message', 'string', 'Finding'),
+    f('details', 'string', 'Values'),
+    f('hours', 'number', 'Hours involved', H),
+    f('team', 'string', 'Team'),
+    f('teamSheet', 'string', 'Team sheet'),
+    f('hull', 'string', 'Hull'),
+    f('project', 'string', 'Project'),
+    f('family', 'string', 'Family'),
+  ],
 };
+
+/**
+ * Keeps the rows of a model table that match every `values` clause on one of its columns (matched by field name or
+ * semantic). Clauses on columns the table lacks, and other clause kinds, are ignored (returned in `ignored`).
+ */
+export function filterModelRows(table: DataTable, clauses: readonly FilterClause[]): { table: DataTable; applied: string[]; ignored: string[] } {
+  const applied: string[] = [];
+  const ignored: string[] = [];
+  const tests: ((i: number) => boolean)[] = [];
+  for (const c of clauses) {
+    if (c.kind !== 'values') {
+      ignored.push(c.kind);
+      continue;
+    }
+    const fd = table.fields.find((f) => f.name === c.field || f.semantic === c.field);
+    const col = fd ? table.columns[fd.name] : undefined;
+    if (!fd || !col) {
+      ignored.push(c.field);
+      continue;
+    }
+    applied.push(c.field);
+    const set = new Set(c.values.map((v) => String(v)));
+    const include = c.mode !== 'exclude';
+    // Finding tables hold comma-joined lists (`S.040, S.041`): a row matches when any listed value does.
+    tests.push((i) => {
+      const v = col[i];
+      const hit = v !== null && v !== undefined && String(v).split(', ').some((x) => set.has(x));
+      return include ? hit : !hit;
+    });
+  }
+  if (!tests.length) return { table, applied, ignored };
+  const n = table.fields[0] ? (table.columns[table.fields[0].name]?.length ?? 0) : 0;
+  const keep: number[] = [];
+  for (let i = 0; i < n; i++) if (tests.every((t) => t(i))) keep.push(i);
+  const columns: DataTable['columns'] = {};
+  for (const [k, col] of Object.entries(table.columns)) columns[k] = keep.map((i) => col[i] ?? null);
+  return { table: { ...table, columns }, applied, ignored };
+}
 
 /** Builds a `DataTable` from row objects with a fixed schema. */
 export function tableOf(schema: readonly DataField[], rows: readonly Row[]): DataTable {
@@ -293,6 +353,22 @@ export function rebalanceTable(id: ModelTableId, r: ScenarioResult): DataTable {
           return { hull: p.project, priority: p.priority, requiredInclMargin: p.totalRequired, p6Finish: p.p6FinishLabel || '–', rebalancedFinish: pl?.finishLabel || '–', changeQuarters: pl?.changeQuarters ?? null, notScheduled: pl?.notScheduled ?? null };
         }),
       );
+    case 'rebalance.projectQuarters':
+      return tableOf(
+        schema,
+        r.demand.byProject.flatMap((p, i) => {
+          const pl = r.plan?.byProject[i];
+          return r.quarters.map((q, k) => ({
+            hull: p.project,
+            priority: p.priority,
+            quarter: q.label,
+            demand: p.byQuarter[k] ?? null,
+            rebalanced: pl?.scheduled[k] ?? null,
+            capacity: q.capacityHours,
+            backlog: pl?.backlog[k] ?? null,
+          }));
+        }),
+      );
     case 'rebalance.scenarios': {
       const projects = r.demand.byProject.map((p) => p.project);
       return tableOf(
@@ -368,6 +444,33 @@ export function qualityTable(id: ModelTableId, checks: CheckRunSummary | null, d
       for (const v of Object.values(checks?.ratings ?? {})) counts[v] = (counts[v] ?? 0) + 1;
       return tableOf(schema, RATING_ORDER.filter((k) => counts[k]).map((k) => ({ rating: k, workstreams: counts[k] ?? 0 })));
     }
+    case 'quality.findings':
+      return tableOf(
+        schema,
+        results.flatMap((r) =>
+          r.findings.map((x) => {
+            const clause = (field: string): string | null => {
+              const c = x.showMe.filter.find((c) => c.kind === 'values' && c.field === field) as { values?: unknown[] } | undefined;
+              return c?.values?.length ? c.values.map(String).join(', ') : null;
+            };
+            return {
+              checkId: r.checkId,
+              entity: x.entity.label ?? x.entity.key,
+              severity: x.severity,
+              message: x.message,
+              details: Object.entries(x.values)
+                .map(([k, v]) => `${k}: ${typeof v === 'number' ? (Number.isInteger(v) ? v.toLocaleString('en-US') : v.toLocaleString('en-US', { maximumFractionDigits: 4 })) : String(v)}`)
+                .join('; '),
+              hours: x.hours ?? null,
+              team: clause('team'),
+              teamSheet: clause('teamSheet'),
+              hull: clause('hull'),
+              project: clause('project'),
+              family: clause('family'),
+            };
+          }),
+        ),
+      );
     default:
       return tableOf(
         MODEL_SCHEMAS['quality.datasets'],

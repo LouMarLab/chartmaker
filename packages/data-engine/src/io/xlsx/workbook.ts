@@ -9,6 +9,8 @@ import { ZipArchive } from './zip';
 import { attr, attrLocal, decodeEntities, elements } from './xml';
 import { StyleTable } from './styles';
 import { parseSharedStrings, parseSheetXml, type SheetData } from './sheet';
+import type { WorkbookChart } from '@chartmaker/contracts';
+import { parseChartXml, parseDrawingXml } from './charts';
 
 /** Visibility of a sheet. */
 export type SheetState = 'visible' | 'hidden' | 'veryHidden';
@@ -78,7 +80,15 @@ export interface WorkbookReader {
   sheetBytes(name: string): Uint8Array | null;
   /** Frees memory held for sheets read with {@link WorkbookReader.sheetHead} but never fully parsed. */
   release?(): void;
+  /**
+   * Inventory of the charts placed on worksheets (anchor, title, groups, series references; no cached values),
+   * in sheet order then drawing order. Optional: readers without it leave PVA-33 at "not enough data".
+   */
+  charts?(): ChartInventoryItem[];
 }
+
+/** A chart of {@link WorkbookReader.charts}: the contract record plus the anchor's top row (for dashboard bands). */
+export type ChartInventoryItem = WorkbookChart & { fromRow: number };
 
 function resolveTarget(base: string, target: string): string {
   if (target.startsWith('/')) return target.slice(1);
@@ -270,6 +280,36 @@ export class XlsxWorkbook implements WorkbookReader {
       return this.sheet(name);
     }
     return head;
+  }
+
+  charts(): ChartInventoryItem[] {
+    const out: ChartInventoryItem[] = [];
+    for (const s of this.sheets) {
+      if (s.kind !== 'worksheet' || !s.path) continue;
+      for (const rel of parseRels(this.zip.text(relsPath(s.path)), s.path)) {
+        if (!rel.type.endsWith('/drawing')) continue;
+        const drawing = this.zip.text(rel.target);
+        if (!drawing) continue;
+        const drels = new Map(parseRels(this.zip.text(relsPath(rel.target)), rel.target).map((r) => [r.id, r]));
+        for (const f of parseDrawingXml(drawing)) {
+          const cr = drels.get(f.rid);
+          if (!cr || !cr.type.endsWith('/chart')) continue;
+          const xml = this.zip.text(cr.target);
+          if (!xml) continue;
+          const parsed = parseChartXml(xml);
+          out.push({
+            part: cr.target.slice(cr.target.lastIndexOf('/') + 1),
+            sheet: s.name,
+            anchorType: f.anchorType,
+            anchor: f.anchor,
+            ...(f.frameName ? { frameName: f.frameName } : {}),
+            ...parsed,
+            fromRow: f.fromRow,
+          });
+        }
+      }
+    }
+    return out;
   }
 
   tables(): TableInfo[] {

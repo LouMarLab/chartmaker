@@ -15,7 +15,7 @@ import { useScenario } from '../rebalancing/scenarioStore';
 import { unitOf } from '../worker/sources';
 import type { ReviewData } from '../worker/reviewData';
 import { KINDS_BY_TABLE, modelFamily, type DataSourceSpec, type ModelTableId } from './dataSource';
-import { qualityTable, rebalanceTable, reviewTable } from './modelTables';
+import { filterModelRows, qualityTable, rebalanceTable, reviewTable } from './modelTables';
 
 /** Async state. */
 export interface Loaded<T> {
@@ -107,8 +107,12 @@ export function clearModelCaches(): void {
 
 // ── Hook ───────────────────────────────────────────────────────────────────────────────────
 
-/** Loads the rows of a template chart. `filters` = global + shared + pinned clauses. */
-export function useTemplateData(spec: ChartSpec | null, ds: DataSourceSpec | null, filters: FilterClause[]): Loaded<DataTable> & { datasetName?: string } {
+/**
+ * Loads the rows of a template chart. `filters` = global + shared + pinned clauses. `rowClauses` (Show me) are
+ * applied to rebalancing and check-run model tables in the app (values clauses on the columns they have); canonical
+ * tables and the Review apply `filters` in the worker.
+ */
+export function useTemplateData(spec: ChartSpec | null, ds: DataSourceSpec | null, filters: FilterClause[], rowClauses?: readonly FilterClause[]): Loaded<DataTable> & { datasetName?: string } {
   const datasets = useSession((s) => s.datasets);
   const activeId = useSession((s) => s.activeDatasetId);
   const fieldsMap = useSession((s) => s.fields);
@@ -165,6 +169,10 @@ export function useTemplateData(spec: ChartSpec | null, ds: DataSourceSpec | nul
     // `key` captures every input.
   }, [key]);
 
-  if (quality) return { data: quality, error: null, loading: false };
-  return { ...state, ...(dataset ? { datasetName: dataset.name } : {}) };
+  const scoped = useMemo(() => {
+    const data = quality ?? state.data;
+    return data && rowClauses?.length && family !== 'review' && ds && 'model' in ds ? filterModelRows(data, rowClauses).table : data;
+  }, [quality, state.data, rowClauses, family, ds]);
+  if (quality) return { data: scoped, error: null, loading: false };
+  return { ...state, data: scoped, ...(dataset ? { datasetName: dataset.name } : {}) };
 }

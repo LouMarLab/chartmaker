@@ -394,7 +394,8 @@ describe('parser-reported audits PVA-30 / 31 / 32 / 33 and PVA-38 vintage', () =
       '610!BH9',
     ]);
     expect(r32.findings[1]!.message).toContain('formula =SUM(...)');
-    expect(run('PVA-33', [b]).findings).toHaveLength(1);
+    // PVA-33 reads the chart inventory, not parser warnings: without an inventory there is nothing to audit.
+    expect(run('PVA-33', [b]).status).toBe('not-enough-data');
     expect(run('PVA-33', [pvaBundle(rows612)]).status).toBe('not-enough-data');
     expect(run('PVA-30', [pvaBundle(rows612)]).status).toBe('ok');
   });

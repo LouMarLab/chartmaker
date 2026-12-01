@@ -10,7 +10,7 @@ import type { ChartSpec } from '@chartmaker/contracts';
 import type { PluginRegistry } from '@chartmaker/chart-engine';
 import { coreRegistry, lightTheme, darkTheme } from '@chartmaker/chart-engine';
 import { PropertyEditor } from './editors.js';
-import { ThemePicker } from './palette.js';
+import { ChartStyleGallery, ThemePicker } from './palette.js';
 import { ensureElement, getIn, setIn } from './paths.js';
 import type { PropertyDef } from './schema.js';
 import { propertySchemaFor } from './schema.js';
@@ -64,6 +64,7 @@ export function Inspector({ spec, selection, onChange, registry = coreRegistry, 
           }}
         />
       ) : null}
+      {selection.element === 'chart' ? <ChartStyleGallery spec={spec} onChange={onChange} /> : null}
       {groups.map((g) => (
         <fieldset key={g.id} className="chartmaker-inspector-group">
           <legend>{g.label}</legend>

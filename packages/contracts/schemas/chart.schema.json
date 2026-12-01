@@ -1022,7 +1022,7 @@
             { "type": "string", "const": "max" },
             { "$ref": "#/definitions/AxisValue" }
           ],
-          "description": "Where the perpendicular axis crosses this one."
+          "description": "Where the perpendicular axis crosses this one: on a value axis a value (`min` / `max` = Excel \"maximum axis value\"); on a category axis a 1-based category number (Excel \"at category number n\") or `max` (Excel \"at maximum category\")."
         },
         "displayUnits": { "$ref": "#/definitions/DisplayUnits" },
         "showDisplayUnitsLabel": {
@@ -1051,6 +1051,10 @@
           "type": "string",
           "enum": ["between", "onTicks"],
           "description": "Category axis: data points between tick marks (default) or on tick marks."
+        },
+        "tickMarkInterval": {
+          "type": "number",
+          "description": "Category axis: draw a major tick mark (and major gridline) every n categories (Excel \"interval between tick marks\")."
         }
       },
       "additionalProperties": false,
@@ -1098,7 +1102,7 @@
         "position": {
           "type": "string",
           "enum": ["nextTo", "high", "low", "none"],
-          "description": "Excel \"label position\": next to axis, high, low or none."
+          "description": "Excel \"label position\": `nextTo` the axis line (labels follow the line when the other axis crosses inside the plot), `high` (the far end of the crossing axis: top / right), `low` (bottom / left) or `none`. Unset keeps the labels at the plot edge, except that a value axis moved by a category crossing keeps them next to its line."
         },
         "offset": { "type": "number", "description": "Distance from the axis in px." },
         "style": { "$ref": "#/definitions/ElementStyle" }
@@ -2480,6 +2484,10 @@
         "series": {
           "$ref": "#/definitions/ElementStyle",
           "description": "Defaults for every series."
+        },
+        "chartStyle": {
+          "type": "string",
+          "description": "Id of the Chart Styles gallery preset last applied (`CHART_STYLES` in the chart engine), for the gallery."
         }
       },
       "additionalProperties": false,

@@ -11,7 +11,7 @@ import { rgb } from 'd3-color';
 import type { AggregateOp, CellConditionalFormat, CellValue, CfThreshold, ChartTheme, DatumRef, PivotOptions, SceneNode, TableColumnSpec } from '@chartmaker/contracts';
 import type { WorkTable } from '../data/table.js';
 import { cellKey, compareCells, isMissing, toNumber } from '../data/table.js';
-import { createFormatter } from '../format/number-format.js';
+import { createFormatter, createTextFormatter } from '../format/number-format.js';
 import { fmt } from '../geometry/curves.js';
 import { aggregate } from '../transforms/apply.js';
 import { round, textMark } from '../scene/marks.js';
@@ -301,10 +301,13 @@ export function tableModel(ctx: ChartContext): GridModel {
     const code = c.numberFormat ?? f?.format ?? (f?.type === 'date' ? 'yyyy-mm-dd' : f?.type === 'number' ? '#,##0.##' : undefined);
     return code ? createFormatter(code) : undefined;
   });
+  // Text sections (`@`) of a column's format apply to its text cells (AL-50).
+  const textFormats = columns.map((c) => createTextFormatter(c.numberFormat ?? t.field(c.field)?.format));
   const text = (c: number, v: CellValue): string => {
     if (isMissing(v)) return '';
     const n = toNumber(v);
     const f = formats[c];
+    if (typeof v === 'string' && textFormats[c]) return (textFormats[c] as (s: string) => string)(v);
     return f && n !== null && typeof v !== 'string' ? f(n) : cellKey(v);
   };
   const deco = columns.map((c) => (c.conditional ? conditionalDecorator((t.numbers(c.field) ?? []) as (number | null)[], c.conditional, ctx.theme) : undefined));

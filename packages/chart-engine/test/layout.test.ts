@@ -25,6 +25,12 @@ describe('tick label collision handling', () => {
     expect(l.lines.some((x) => x.length === 2)).toBe(true);
   });
 
+  it('does not wrap into a step too narrow for a whole word (rotates instead of drawing empty lines)', () => {
+    const l = layoutTickLabels(ticks(12, 15, (i) => `Q${(i % 4) + 1} 2026`), font, { orientation: 'horizontal', allowWrap: true });
+    expect(l.rotation).not.toBe(0);
+    expect(l.lines.flat().filter((s) => s === '')).toEqual([]);
+  });
+
   it('rotates −45° then −90° then skips labels', () => {
     const r45 = layoutTickLabels(ticks(20, 24, (i) => `2026-W${i}`), font, { orientation: 'horizontal' });
     expect(r45.rotation).toBe(-45);

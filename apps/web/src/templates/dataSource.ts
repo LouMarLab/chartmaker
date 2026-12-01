@@ -24,6 +24,7 @@ export const MODEL_TABLE_IDS = [
   'rebalance.summary',
   'rebalance.quarters',
   'rebalance.projects',
+  'rebalance.projectQuarters',
   'rebalance.scenarios',
   'rebalance.bottlenecks',
   'rebalance.bottleneckChart',
@@ -36,6 +37,7 @@ export const MODEL_TABLE_IDS = [
   'quality.severity',
   'quality.ratings',
   'quality.datasets',
+  'quality.findings',
 ] as const;
 
 /** A model output table id. */

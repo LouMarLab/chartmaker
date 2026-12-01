@@ -28,6 +28,8 @@ export interface SpecChartProps {
   dense?: boolean;
   headingLevel?: number;
   onCrossFilter?(field: string, value: Scalar): void;
+  /** Values clauses applied to model tables in the app (Show me: the finding's entity and check). */
+  rowClauses?: readonly FilterClause[];
 }
 
 const formatters = new Map<string, (v: number) => string>();
@@ -185,13 +187,13 @@ function emptyMessage(body: ChartDefinitionBody): string {
 }
 
 /** A template chart. */
-export function SpecChart({ body, filters, height, instanceId, showTitle = false, dense, headingLevel, onCrossFilter }: SpecChartProps): ReactElement {
+export function SpecChart({ body, filters, height, instanceId, showTitle = false, dense, headingLevel, onCrossFilter, rowClauses }: SpecChartProps): ReactElement {
   const ds = dataSourceOf(body.spec);
   const all = useMemo(() => [...filters, ...(body.pinnedFilters ?? [])], [filters, body.pinnedFilters]);
   // The filter panel's Measure selection drives weekly Planned vs Actual charts (M3).
   const measureSel = useFilterStore((s) => measureSelectionFor(s.state, instanceId));
   const baseSpec = useMemo(() => applyMeasureSelectionToSpec(body.spec, measureSel), [body.spec, measureSel]);
-  const { data, error, loading, notice } = useTemplateData(baseSpec, ds, all);
+  const { data, error, loading, notice } = useTemplateData(baseSpec, ds, all, rowClauses);
   const scheme = useChartScheme();
   const spec = useMemo(() => {
     if (showTitle || !baseSpec.title) return baseSpec;

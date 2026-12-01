@@ -8,8 +8,59 @@
  */
 import { useId, useState } from 'react';
 import type { ReactElement } from 'react';
-import { PALETTES, createThemePair, resolvePalette } from '@chartmaker/chart-engine';
+import { CHART_STYLES, PALETTES, applyChartStyle, createThemePair, resolvePalette, type PaletteDef } from '@chartmaker/chart-engine';
+import type { ChartSpec } from '@chartmaker/contracts';
 import { contrastRatio, paletteIssues, parseColorList, simulateCvd } from './color.js';
+
+/** Palette groups of the picker: colour-blind-safe first, then Office and Excel's Colorful / Monochromatic sets. */
+export const PALETTE_GROUPS: readonly { id: NonNullable<PaletteDef['group']>; label: string }[] = [
+  { id: 'accessible', label: 'Colour-blind safe' },
+  { id: 'office', label: 'Office' },
+  { id: 'colorful', label: 'Colorful' },
+  { id: 'monochromatic', label: 'Monochromatic' },
+];
+
+/** Props of {@link ChartStyleGallery}. */
+export interface ChartStyleGalleryProps {
+  /** The chart (the gallery marks the style applied last). */
+  spec: ChartSpec;
+  /** Receives the styled spec and an undo description. */
+  onChange(next: ChartSpec, description: string): void;
+}
+
+/**
+ * Chart Styles gallery (R-7.3.22, CU-24): Excel-like named style presets for the whole chart – area, outlines,
+ * gridlines, axis lines, data labels, legend and colour set in one click. A radio group: arrow keys move, the
+ * applied style is checked.
+ */
+export function ChartStyleGallery({ spec, onChange }: ChartStyleGalleryProps): ReactElement {
+  const name = useId();
+  const current = spec.style?.chartStyle;
+  return (
+    <fieldset className="chartmaker-inspector-group chartmaker-style-gallery">
+      <legend>Chart styles</legend>
+      <div role="radiogroup" aria-label="Chart styles" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(92px, 1fr))', gap: 6 }}>
+        {CHART_STYLES.map((s) => {
+          const colors = resolvePalette(s.palette ?? spec.style?.palette, 'light').slice(0, 4);
+          const bg = s.chartArea?.fill && typeof s.chartArea.fill === 'object' && 'color' in s.chartArea.fill ? s.chartArea.fill.color : '#ffffff';
+          return (
+            <label key={s.id} title={s.description} style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: 4, border: `1px solid ${current === s.id ? '#2370cd' : 'rgba(0,0,0,.2)'}`, borderRadius: 4, cursor: 'pointer' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <input type="radio" name={name} value={s.id} checked={current === s.id} onChange={() => onChange(applyChartStyle(spec, s.id), `Chart style → ${s.name}`)} />
+                {s.name}
+              </span>
+              <span aria-hidden="true" style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 22, padding: 2, background: bg, borderRadius: s.chartArea?.cornerRadius ? 4 : 0 }}>
+                {colors.map((c, i) => (
+                  <span key={i} style={{ width: 8, height: 8 + i * 4, background: c, outline: s.series?.stroke ? '1px solid #fff' : undefined }} />
+                ))}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
 
 /** Props of {@link PaletteEditor}. */
 export interface PaletteEditorProps {
@@ -40,10 +91,16 @@ export function PaletteEditor({ label, value, onChange, background }: PaletteEdi
         <label htmlFor={`${id}-preset`}>Palette</label>{' '}
         <select id={`${id}-preset`} value={custom ? 'custom' : (value ?? '')} onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value === 'custom' ? [...colors] : e.target.value)}>
           <option value="">Theme default</option>
-          {Object.values(PALETTES).map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
+          {PALETTE_GROUPS.map((g) => (
+            <optgroup key={g.id} label={g.label}>
+              {Object.values(PALETTES)
+                .filter((p) => (p.group ?? 'office') === g.id)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+            </optgroup>
           ))}
           <option value="custom">Custom…</option>
         </select>

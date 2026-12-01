@@ -24,6 +24,7 @@ import type {
   RebalancingWorkbookInputs,
   SheetRole,
   TableRowCounts,
+  WorkbookChart,
 } from '@chartmaker/contracts';
 import { openWorkbook, type WorkbookReader } from './io/xlsx/workbook';
 import { detectWorkbook, type Detection } from './detect';
@@ -377,6 +378,7 @@ function readPva(b: Base, kind: 'pva-workbook' | 'psr-raw'): ParsedDataset {
       structure.kpiCells.push(...res.kpiCells);
       for (const i of res.reportsWithData) reportsWithData.add(i);
     }
+    structure.charts = chartInventory(wb, det.teamSheets);
     const review = wb.sheets.find((s) => /review/i.test(s.name) && s.kind === 'worksheet');
     if (review) {
       const sh = wb.sheet(review.name);
@@ -687,4 +689,42 @@ function readP6Files(b: Base): ParsedDataset[] {
     });
   }
   return out;
+}
+
+/**
+ * The workbook's chart inventory (PVA-33) with dashboard bands: on sheets that are not team sheets (TEMP
+ * Dashboard), a chart's band is the nearest text label at or above its top row in column A (`610`, `620`, `Cumu` …).
+ * `undefined` when the reader cannot inventory charts.
+ */
+function chartInventory(wb: WorkbookReader, teamSheets: readonly string[]): WorkbookChart[] | undefined {
+  if (!wb.charts) return undefined;
+  let items: ReturnType<NonNullable<WorkbookReader['charts']>>;
+  try {
+    items = wb.charts();
+  } catch {
+    return undefined;
+  }
+  const team = new Set(teamSheets);
+  const bands = new Map<string, { row: number; label: string }[]>();
+  const bandsOf = (sheet: string): { row: number; label: string }[] => {
+    let b = bands.get(sheet);
+    if (!b) {
+      b = [];
+      if (wb.hasSheet(sheet)) {
+        const sh = wb.sheet(sheet);
+        for (const r of sh.rowNumbers()) {
+          const t = sh.text(r, 1)?.trim();
+          if (t) b.push({ row: r, label: t });
+        }
+      }
+      bands.set(sheet, b);
+    }
+    return b;
+  };
+  return items.map(({ fromRow, ...c }) => {
+    if (team.has(c.sheet) || fromRow <= 0) return c;
+    let band: string | undefined;
+    for (const b of bandsOf(c.sheet)) if (b.row <= fromRow) band = b.label;
+    return band ? { ...c, band } : c;
+  });
 }

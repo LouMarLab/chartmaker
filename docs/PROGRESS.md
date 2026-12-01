@@ -27,6 +27,11 @@
   161 → 121 KB gzipped; Help (every check with thresholds, templates, exports, shortcuts).
 - Totals on main: 1,133 tests; 6 e2e; build green.
 
+- Final gap-closing stream: a Show me preset for every check id (27, no silent fallback), the accessible data-table
+  view on every chart, title/axis-title boxes drawn, per-hull Results chart, chart inventory + PVA-33, axis crossing
+  at category n / tick-mark interval / label high-low, fraction/text/conditional number formats, Chart Styles gallery
+  and Colorful/Monochromatic sets; VERIFICATION 451 met / 7 partial / 1 out of scope; 1,285 Vitest tests.
+
 ## In progress (worktree branches)
 - Phase 4: full e2e flow (synthetic + real), no-egress + CSP + audit, visual regression, perf benchmarks, CI, TESTING.md.
 - Review fixes (docs/review/INDEPENDENT_REVIEW.md): tooltips + Show source (B1), zoom/pan/legend/brush that change the
@@ -41,7 +46,7 @@
 ## Known follow-ups for integration
 - (done) Worker passes checks only the active dataset per source.
 - Scope filtering in checks ignores `flagged`/`rating` clauses.
-- PVA-33 (chart inventory) returns not-enough-data until the parser inventories charts.
+- (done) PVA-33 audits the reader's chart inventory (237 charts on the sample).
 
 ## Decisions
 - See docs/adr/ and docs/ASSUMPTIONS.md.

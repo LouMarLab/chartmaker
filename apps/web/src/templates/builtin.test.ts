@@ -8,8 +8,8 @@ import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
-import { validateChartSpec, validateDefinition, type CanonicalTableName, type ChartDefinitionBody, type DataTable, type FieldDef, type RebalanceData, type ScenarioInputs, type UploadFile } from '@chartmaker/contracts';
-import { compileChart } from '@chartmaker/chart-engine';
+import { validateChartSpec, validateDefinition, type CanonicalTableName, type ChartDefinitionBody, type DataTable, type FieldDef, type RebalanceData, type ScenarioInputs, type SceneNode, type UploadFile } from '@chartmaker/contracts';
+import { compileChart, rebalancingResultsByHull } from '@chartmaker/chart-engine';
 import { runScenario } from '@chartmaker/rebalance';
 import { buildBuiltinTemplates } from './authoring';
 import { BUILTIN_TEMPLATES } from './registry';
@@ -131,6 +131,39 @@ describe('built-in templates on the synthetic fixtures', () => {
     const temp = instances.find((i) => i.id === 'builtin:pva.tempDashboard')!.inst;
     expect(temp.kind === 'dashboard' && temp.body.items).toHaveLength(50);
   }, 60_000);
+
+  it('builds the per-hull quarterly Results table and chart (R-9.4.4)', () => {
+    const data = JSON.parse(readFileSync(resolve(FIX, 'rebalance/synthetic-data.json'), 'utf8')) as RebalanceData;
+    const inputs = JSON.parse(readFileSync(resolve(FIX, 'rebalance/synthetic-base.inputs.json'), 'utf8')) as ScenarioInputs;
+    const r = runScenario(inputs, data, { lpCheck: false });
+    const t = rebalanceTable('rebalance.projectQuarters', r);
+    const hulls = r.demand.byProject.map((p) => p.project);
+    const col = (n: string): (string | number | boolean | null)[] => Array.from(t.columns[n] ?? []);
+    expect(col('hull')).toHaveLength(hulls.length * r.quarters.length);
+    // Per quarter the hulls add up to the totals of chart1; the capacity line is the pool's.
+    r.quarters.forEach((q, k) => {
+      const rows = col('quarter').map((x, i) => (x === q.label ? i : -1)).filter((i) => i >= 0);
+      expect(rows).toHaveLength(hulls.length);
+      const sum = (n: string): number => rows.reduce((a, i) => a + Number(col(n)[i] ?? 0), 0);
+      expect(sum('demand')).toBeCloseTo(r.demand.totalByQuarter[k] ?? 0, 6);
+      if (r.plan) expect(sum('rebalanced')).toBeCloseTo(r.plan.totalByQuarter[k] ?? 0, 6);
+      for (const i of rows) expect(col('capacity')[i]).toBe(q.capacityHours);
+    });
+    const spec = rebalancingResultsByHull({ id: 'hulls' });
+    const res = compileChart(spec, t, { width: 1000, height: 600, theme: 'light' });
+    expect(res.diagnostics.filter((d) => d.level === 'error')).toEqual([]);
+    const panels: string[] = [];
+    const walk = (n: SceneNode): void => {
+      if (n.role === 'facet-panel') panels.push(n.aria?.label ?? '');
+      if (n.kind === 'group') n.children.forEach(walk);
+    };
+    walk(res.scene.root);
+    expect(panels).toEqual(hulls.map((h) => `${h} panel`));
+    // The Rebalancing Results template carries it, bound to the model table.
+    const tpl = BUILTIN_TEMPLATES.find((x) => x.id === 'builtin:rb.results')!;
+    const item = tpl.body.dashboards![0]!.body.items.find((i) => i.id === 'chart1-hulls');
+    expect(item?.chart && 'spec' in item.chart ? dataSourceOf(item.chart.spec) : null).toEqual({ model: 'rebalance.projectQuarters' });
+  });
 
   it('derives the capacity-scenario backlog exactly as the plan does', () => {
     const data = JSON.parse(readFileSync(resolve(FIX, 'rebalance/synthetic-data.json'), 'utf8')) as RebalanceData;

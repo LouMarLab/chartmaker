@@ -215,7 +215,7 @@ export default function ChecksPage(): ReactElement {
                             <button type="button" className="btn sm" disabled={f.sourceRefs.length === 0} title={f.sourceRefs.length === 0 ? 'Aggregate finding – no single source cell' : undefined} onClick={() => setSourceOf(f)}>
                               Show source
                             </button>{' '}
-                            <button type="button" className="btn sm primary" onClick={() => showMe(f.showMe)}>
+                            <button type="button" className="btn sm primary" onClick={() => showMe(f.showMe, f.checkId)}>
                               Show me
                             </button>
                           </td>

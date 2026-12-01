@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ChartSpec, DataTable, QueryResult, Scene } from '@chartmaker/contracts';
 import { SceneView } from './SceneView';
+import { InteractiveChart } from './InteractiveChart';
 import { renderUi, resetApp } from '../test/helpers';
 import { toDataTable } from '../explore/chartSpec';
 import { useFilterStore } from '../filters/filterStore';
@@ -127,5 +128,36 @@ describe('InteractiveChart', () => {
       chart.dispatchEvent(new MouseEvent('pointerup', { clientX: p.x + stepPx * 3.8, clientY: p.y + 20, bubbles: true }));
     });
     await waitFor(() => expect(useFilterStore.getState().state.global.clauses.find((c) => c.kind === 'weekRange')).toMatchObject({ preset: 'custom', from: '2026-W02', to: '2026-W04' }));
+  });
+
+  it('renders the engine data-table view under the chart, hidden until "View as table" (R-7.6.9)', async () => {
+    const view = vi.fn();
+    renderUi(<SceneView spec={spec} data={data} height={300} instanceId="it" onScene={view} />);
+    await waitFor(() => host());
+    const scene = view.mock.calls.at(-1)?.[0] as Scene;
+    const tv = await screen.findByTestId('chart-table-view');
+    // Visually hidden but in the accessibility tree: summary + table with the engine's caption, columns and rows.
+    expect(tv).toHaveClass('sr-only');
+    expect(tv).toHaveTextContent(scene.meta.description.summary);
+    const table = within(tv).getByRole('table', { name: scene.meta.description.table.caption });
+    expect(within(table).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(scene.meta.description.table.columns);
+    expect(within(table).getAllByRole('row')).toHaveLength(WEEKS.length + 1);
+    expect(within(table).getByRole('rowheader', { name: scene.meta.description.table.rows[0]![0] })).toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'View as table' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveAttribute('aria-controls', tv.id);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(tv).not.toHaveClass('sr-only');
+    expect(tv).toHaveClass('chart-table-view');
+    fireEvent.click(toggle);
+    expect(tv).toHaveClass('sr-only');
+  });
+
+  it('can leave the data-table view out (dataTable={false})', async () => {
+    renderUi(<InteractiveChart spec={spec} data={data} height={300} instanceId="in" theme="light" dataTable={false} />);
+    await waitFor(() => host());
+    expect(screen.queryByTestId('chart-table-view')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'View as table' })).toBeNull();
   });
 });

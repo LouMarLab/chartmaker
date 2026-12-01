@@ -77,6 +77,7 @@ Snapshots: `packages/chart-engine/test/__snapshots__/presets/<name>.svg` at the 
 | `sCodeCumulativeGap` | S-code cumulative gap | K4 S-code cumulative shaded gap (53) | `isoWeek`, `planned`, `actual` | preset-k4-scode-gap |
 | `tempDashboard` | TEMP Dashboard small multiples | TEMP Dashboard (86 copies of team-sheet charts) | `team`, `isoWeek`, `planned`, `actual` | preset-temp-dashboard |
 | `rebalancingResults` | Rebalancing results | Rebalancing chart1 (Results A51) | `quarter`, `demand`, `rebalanced`, `capacity` | preset-rebalancing-results |
+| `rebalancingResultsByHull` | Rebalancing results by hull | Rebalancing chart1 per hull (R-9.4.4, small multiples) | `hull`, `quarter`, `demand`, `rebalanced`, `capacity` | — (template baselines `rebalancing-results-2-*`) |
 | `capacityVsDemand` | Capacity vs demand | Rebalancing chart1 + chart2 combined (BX-28/29) | `quarter`, `demand`, `rebalanced`, `capacity`, `backlog` | preset-capacity-vs-demand |
 | `rebalancingBacklog` | Backlog by quarter | Rebalancing chart2 (Results A72) | `quarter`, `backlog` | preset-rebalancing-backlog |
 | `capacityScenarios` | Capacity scenarios | Rebalancing Results rows 23–25 (capacity scenarios) | `quarter`, `backlogRecent`, `backlogBest` | preset-capacity-scenarios |
@@ -233,7 +234,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | EL-02 | Chart title position | done (stream 2) | compiler, features/ |
 | EL-03 | Title text: static, from cell/field (`="=Sheet!A1"` link), rich text runs | not done | field tokens in titles |
 | EL-04 | Axis titles: primary horizontal, primary vertical, secondary horizontal, secondary vert… | done (stream 2) | compiler, features/ |
-| EL-05 | Title/axis title format: fill, border, effects, text options, size & position (manual l… | partial | title font/alignment/overlay; title fill/border editable in the inspector but not drawn yet |
+| EL-05 | Title/axis title format: fill, border, effects, text options, size & position (manual l… | partial | title font/alignment/overlay; fill, border, padding, corner radius and effect of chart/axis titles drawn (`compile/title-box.ts`, final stream); manual size & position not |
 | EL-10 | Legend on/off | done (stream 2) | compiler, features/ |
 | EL-11 | Position: Top, Bottom, Left, Right, Top Right; manual x,y,w,h | done (stream 2) | compiler, features/ |
 | EL-12 | "Show the legend without overlapping the chart" (overlay off/on) | done (stream 2) | compiler, features/ |
@@ -244,10 +245,10 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | EL-17 | Legend entries for waterfall (Increase/Decrease/Total), surface bands, histogram none | done (stream 3) | waterfall Increase/Decrease/Total, heatmap/contour band and ramp legends |
 | EL-20 | all axis: Axis on/off (primary H, primary V, secondary H, secondary V, depth) | done (stream 2) | compiler, features/ |
 | EL-21 | category axis: Axis type: Automatic / Text axis / Date axis | done (stream 2) | compiler, features/ |
-| EL-22 | category axis: Vertical axis crosses: Automatically / At category number n / At maximum… | not done | vertical axis crossing at category n; tick-mark interval |
+| EL-22 | category axis: Vertical axis crosses: Automatically / At category number n / At maximum… | done (final stream) | `crossesAt` on a category axis = category number or `max` (`axis-scale.ts`, `compile.ts`); `excel-parity.test.ts` |
 | EL-23 | category axis: Axis position: On tick marks / Between tick marks | done (stream 2) | compiler, features/ |
 | EL-24 | category axis: Categories in reverse order | done (stream 2) | compiler, features/ |
-| EL-25 | category axis: Interval between tick marks | not done | vertical axis crossing at category n; tick-mark interval |
+| EL-25 | category axis: Interval between tick marks | done (final stream) | `tickMarkInterval` (ticks and gridlines every n categories); `excel-parity.test.ts` |
 | EL-26 | category axis: Interval between labels: Automatic / Specify interval unit n | done (stream 2) | compiler, features/ |
 | EL-27 | category axis: Distance from axis (label offset) | done (stream 2) | compiler, features/ |
 | EL-28 | category axis: Multi-level category labels | done (stream 3) | encodings.xGroup → grouped label row with dividers |
@@ -261,7 +262,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | EL-36 | value axis: Logarithmic scale, Base | done (stream 2) | compiler, features/ |
 | EL-37 | value axis: Values in reverse order | done (stream 2) | compiler, features/ |
 | EL-38 | all axis: Tick marks Major type / Minor type: None, Inside, Outside, Cross | done (stream 2) | compiler, features/ |
-| EL-39 | all axis: Labels: Label position: Next to Axis / High / Low / None | partial | next to axis / none; high/low pinned positions not drawn |
+| EL-39 | all axis: Labels: Label position: Next to Axis / High / Low / None | done (final stream) | next to axis (follows a moved axis line), high, low, none; `excel-parity.test.ts` |
 | EL-40 | all axis: Number: format code, category, **Linked to source** | partial | number formats yes; "linked to source" uses the field format hint only in tables |
 | EL-41 | secondary axis: Secondary horizontal axis (top) and secondary vertical axis (right) | done (stream 2) | compiler, features/ |
 | EL-42 | all axis: Alignment: vertical alignment, text direction (Horizontal / Rotate all text 9… | done (stream 2) | compiler, features/ |
@@ -315,8 +316,8 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | EL-99 | Change series chart type (per series) | done (stream 2) | compiler, features/ |
 | EL-100 | Markers – built-in types: Square, Diamond, Triangle, X, Star (asterisk *), Short dash (… | done (stream 2) | compiler, features/ |
 | EL-101 | Marker fill and border (FO fill / line) | done (stream 2) | compiler, features/ |
-| EL-102 | Chart Styles gallery (≈ 14–16 per type) | app stream | chart styles / quick layouts as presets; presetIndex is the starting point |
-| EL-103 | Change Colors: Colorful Palette 1–4, Monochromatic Palette 1–13 | partial | named palettes + palette editor; Colorful/Monochromatic sets not shipped |
+| EL-102 | Chart Styles gallery (≈ 14–16 per type) | done (final stream) | ten named styles for every type (`theme/chart-styles.ts`, `applyChartStyle`), inspector gallery for the whole chart |
+| EL-103 | Change Colors: Colorful Palette 1–4, Monochromatic Palette 1–13 | done (final stream) | `colorful1–4`, `monochromatic1–13` from the Office accents, grouped in the palette picker |
 | EL-104 | Quick Layout 1–11 (per type) | app stream | chart styles / quick layouts as presets; presetIndex is the starting point |
 | EL-105 | Chart area: fill, border, **rounded corners**, effects, font for all text, size, alt text | done (stream 2) | compiler, features/ |
 | EL-106 | Plot area: fill, border, effects, manual inner layout (x, y, w, h) | partial | plot area fill/border done; manual inner layout not done |
@@ -400,7 +401,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | AL-36 | Sunburst | done (stream 3) | families/ (pure functions, unit-tested) |
 | AL-40 | Value-axis auto scale (Excel-like) | done (stream 2) | scales, regression, geometry |
 | AL-41 | 100 % stacked | done (stream 2) | scales, regression, geometry |
-| AL-50 | Number format engine | partial (stream 2) | fractions, text @ and [>=n] conditions missing |
+| AL-50 | Number format engine | done (final stream) | fractions (`# ?/?`, fixed denominators), text sections (`@`), `[>=n]` conditions added; `excel-parity.test.ts` |
 | AL-60 | Linear trend | done (stream 2) | scales, regression, geometry |
 | AL-61 | Exponential | done (stream 2) | scales, regression, geometry |
 | AL-62 | Logarithmic | done (stream 2) | scales, regression, geometry |
@@ -495,7 +496,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | CU-21 | Light and dark variants generated together from one theme | done (stream 2) – engine side | ElementStyle, themes |
 | CU-22 | Colour-blind-safe default categorical palettes (check with deuteranopia/protanopia/trit… | done (stream 2) – engine side | ElementStyle, themes |
 | CU-23 | Palette editor (add/remove/reorder colours, import hex list, preview CVD simulation) | done (stream 3) | PaletteEditor with CVD preview and warnings |
-| CU-24 | Excel parity palettes available by name (Office 2013–2022, Office 2023+, Colorful 1–4, … | partial | Office 2013–2022 and 2023+ palettes; Colorful 1–4 / Monochromatic not shipped |
+| CU-24 | Excel parity palettes available by name (Office 2013–2022, Office 2023+, Colorful 1–4, … | done (final stream) | Office 2013–2022 and 2023+, Colorful 1–4 and Monochromatic 1–13 by name |
 | CU-30 | Undo/redo for every change (command stack, coalesced drags) | app stream | inspector emits (nextSpec, description) for undo/redo; live preview and shortcuts in the app |
 | CU-31 | Copy/paste style between charts (format only, not data) | done (stream 3) | copyStyle / pasteStyle |
 | CU-32 | Format painter (pick element style → apply to another element) | done (stream 3) | copyStyle / pasteStyle |
@@ -532,10 +533,10 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 
 | Status | Ids |
 |---|---|
-| done | 326 |
-| not | 26 |
-| partial | 17 |
-| app | 10 |
+| done | 333 |
+| not | 24 |
+| partial | 13 |
+| app | 9 |
 | out | 7 |
 | n/a | 2 |
 | **all** | **388** |

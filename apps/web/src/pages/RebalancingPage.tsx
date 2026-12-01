@@ -3,7 +3,8 @@
  * history, data checks, saved scenarios (save / duplicate / rename / delete) and side-by-side comparison of 2–4
  * scenarios. A capacity check, not a schedule: the model never starts work before its P6 date.
  */
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { rebalancingResultsByHull } from '@chartmaker/chart-engine';
 import {
   defaultScenarioInputs,
   type ScenarioComparison,
@@ -16,6 +17,8 @@ import { Levers } from '../rebalancing/levers';
 import { compareOn, loadSyntheticInputs, runOn, type RebalanceSource } from '../integration/rebalance';
 import { getEngine } from '../integration/engineClient';
 import { SeriesChart } from '../integration/charts';
+import { SceneView } from '../components/SceneView';
+import { rebalanceTable } from '../templates/modelTables';
 import { useSession } from '../state/sessionStore';
 import { unitOf } from '../worker/sources';
 import { listDefinitions, useDefinitions } from '../definitions/definitionsStore';
@@ -51,6 +54,18 @@ function StatusLine({ r }: { r: ScenarioResult }): ReactElement {
   );
 }
 
+/** Per-hull Results chart (R-9.4.4): chart1 as small multiples, one panel per hull. */
+function HullResults({ r }: { r: ScenarioResult }): ReactElement {
+  const data = useMemo(() => rebalanceTable('rebalance.projectQuarters', r), [r]);
+  const spec = useMemo(() => rebalancingResultsByHull({ id: 'rb-results-hulls', title: 'By hull – planned demand, rebalanced plan and available capacity' }), []);
+  const rows = Math.max(1, Math.ceil(r.demand.byProject.length / 3));
+  return (
+    <figure className="chart-frame" style={{ margin: 0, minHeight: 0 }} data-testid="hull-results">
+      <SceneView spec={spec} data={data} height={120 + rows * 240} instanceId="rb-results-hulls" />
+    </figure>
+  );
+}
+
 function ResultsTab({ r }: { r: ScenarioResult }): ReactElement {
   const labels = r.quarters.map((q) => q.label);
   const s = r.summary;
@@ -79,6 +94,7 @@ function ResultsTab({ r }: { r: ScenarioResult }): ReactElement {
           { name: 'Available capacity', values: r.quarters.map((q) => q.capacityHours) },
         ]}
       />
+      <HullResults r={r} />
       <SeriesChart chartType="line" title="Backlog – hours behind the P6 plan at each quarter end" xLabel="Quarter" categories={labels} series={[{ name: 'Backlog', values: r.plan?.backlog ?? labels.map(() => null) }]} height={220} />
       <section aria-labelledby="by-project-h">
         <h3 id="by-project-h" className="section-label">

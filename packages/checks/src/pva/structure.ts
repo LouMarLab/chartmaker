@@ -27,6 +27,7 @@ import {
   type Workstream,
 } from './model';
 import { pvaModels, pvaReviews } from './review';
+import { auditCharts } from './charts';
 
 function structured(ctx: CheckContext): DatasetBundle[] {
   return pvaBundles(ctx).filter((b) => (b.structure.pva?.blocks.length ?? 0) > 0);
@@ -740,17 +741,52 @@ export const PVA33 = defineCheck(
     name: 'Chart reference audit',
     datasets: ['pva-workbook'],
     description:
-      'Workbook charts whose titles, bands, series names or category labels are inconsistent.',
+      'Workbook charts whose series references, titles, bands, series names or category labels are inconsistent.',
     logic:
-      'Reads the parser chart-inventory warnings (`chart-*` codes): titles naming another code than the referenced ' +
-      'block, charts in the wrong dashboard band, series without names, category labels from trapped headers.',
+      'Audits the chart inventory the reader takes from the workbook (xl/charts via the drawing anchors, no cached ' +
+      'values): series plotting a team-sheet row outside its block or not a total row, categories not taken from ' +
+      "the block's header row, titles naming another code than the plotted block, team-sheet charts plotting another " +
+      "team's sheet, dashboard charts in another team's band, series without names, and category labels from header " +
+      'rows whose labels are not the report weeks (610/620).',
     thresholds: [],
     severityRules: [sev('info', 'each chart issue')],
     entity: 'chart',
     showMeChartPresetId: 'quality.register',
     structural: true,
   },
-  (ctx, def) => warningCheck(def, ctx, (c) => c.startsWith('chart-'), true),
+  (ctx, def) => {
+    const t = ctx.thresholds;
+    const bundles = pvaBundles(ctx);
+    if (bundles.length === 0) return noPva(def, ctx);
+    const findings: Finding[] = [];
+    const counts: Record<string, number> = { charts: 0 };
+    let inventoried = false;
+    for (const b of bundles) {
+      const issues = auditCharts(b.structure.pva);
+      if (!issues) continue;
+      inventoried = true;
+      counts.charts! += b.structure.pva?.charts?.length ?? 0;
+      for (const x of issues) {
+        counts[x.kind] = (counts[x.kind] ?? 0) + 1;
+        const where = `${x.chart.sheet}!${x.chart.anchor || '(absolute)'}`;
+        findings.push(
+          makeFinding(def, t, {
+            key: `${x.kind}:${x.chart.part}`,
+            kind: 'chart',
+            label: `${x.chart.part} (${where})`,
+            datasetId: b.meta.id,
+            severity: 'info',
+            message: `${x.chart.part} on ${where}${x.chart.title ? ` “${x.chart.title.length > 70 ? `${x.chart.title.slice(0, 69)}…` : x.chart.title}”` : ''}: ${x.message}.`,
+            values: { issue: x.kind, chart: x.chart.part, sheet: x.chart.sheet, anchor: x.chart.anchor, ...(x.chart.band ? { band: x.chart.band } : {}) },
+            sourceRefs: x.chart.anchor ? [{ fileName: b.meta.fileName, sheet: x.chart.sheet, ...(x.chart.anchor.includes(':') ? { range: x.chart.anchor } : { cell: x.chart.anchor }) }] : [],
+            filter: x.teamSheet ? sheetFilter(x.teamSheet) : [],
+          }),
+        );
+      }
+    }
+    if (!inventoried) return notEnoughData(def, t, 'the reader did not inventory the workbook charts', ids(bundles));
+    return makeResult(def, t, findings, { datasetIds: ids(bundles), counts });
+  },
 );
 
 /** Code of a Review workstream label (`612 - General Services` → `612`). */

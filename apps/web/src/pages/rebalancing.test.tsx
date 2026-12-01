@@ -37,6 +37,9 @@ describe('rebalancing page', () => {
     const user = userEvent.setup();
     renderUi(<RebalancingPage />);
     await screen.findByText('Capacity in use', { selector: '.kpi-label' });
+    // R-9.4.4: the Results tab draws chart1 per hull as well (one facet panel per hull).
+    const hulls = await screen.findByTestId('hull-results');
+    await waitFor(() => expect(hulls.querySelectorAll('[aria-label$=" panel"]').length).toBe(useScenario.getState().doc.inputs.projects.filter((p) => p.code).length));
     await user.click(screen.getByRole('tab', { name: 'Capacity scenarios' }));
     expect(await screen.findByText('Best 13-week average', { selector: 'td' })).toBeInTheDocument();
     // m13: trade-family and team capacity-window charts (Capacity history tab).

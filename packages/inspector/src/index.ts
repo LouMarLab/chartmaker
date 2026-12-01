@@ -32,8 +32,8 @@ export {
   TextField,
 } from './editors.js';
 export type { EditorProps } from './editors.js';
-export { PaletteEditor, ThemePicker } from './palette.js';
-export type { PaletteEditorProps, ThemePickerProps } from './palette.js';
+export { ChartStyleGallery, PALETTE_GROUPS, PaletteEditor, ThemePicker } from './palette.js';
+export type { ChartStyleGalleryProps, PaletteEditorProps, ThemePickerProps } from './palette.js';
 export { INSPECTABLE_ELEMENTS, familyOptionPaths, humanize, propertyFromSchema, propertySchemaFor, styleProperties } from './schema.js';
 export type { ControlKind, ControlOption, PropertyDef, PropertyGroup, StyleSlots } from './schema.js';
 export { selectionFromMark, selectionLabel, unescapeIdPart } from './selection.js';

@@ -127,7 +127,8 @@ export function layoutTickLabels(ticks: readonly TickLabelInput[], font: SceneFo
     const step = Math.abs((positions[1] as number) - (positions[0] as number));
     const wrapped = ticks.map((t) => wrapText(t.label, font, Math.max(8, step - gap), 2));
     const wrappedWidths = wrapped.map((l) => Math.max(0, ...l.map((s) => measureText(s, font))));
-    const lossless = wrapped.every((l, i) => !l.join(' ').includes('…') || ticks[i]?.label.includes('…'));
+    // Lossless = every word kept whole (truncation to '' or '…' means the step is too narrow to wrap into).
+    const lossless = wrapped.every((l, i) => l.join(' ') === (ticks[i]?.label ?? '').split(/\s+/).filter(Boolean).join(' ') || !!ticks[i]?.label.includes('…'));
     if (lossless && fits(wrappedWidths, positions, 1, gap, false)) return horizontalResult(1, false, wrapped);
     if (mode === 'wrap') return horizontalResult(1, false, wrapped);
   }

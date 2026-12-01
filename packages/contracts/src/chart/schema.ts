@@ -163,6 +163,7 @@ const defs: Record<string, JsonSchema> = {
     gridlines: obj({ major: ref('gridline'), minor: ref('gridline') }),
     line: ref('stroke'),
     categoryPosition: enumOf('between', 'onTicks'),
+    tickMarkInterval: num({ minimum: 1 }),
   }),
   legend: obj({
     visible: bool,
@@ -525,6 +526,7 @@ export const chartSpecSchema: JsonSchema = {
       plotArea: ref('style'),
       font: ref('font'),
       series: ref('style'),
+      chartStyle: str(),
     }),
     interaction: obj({
       tooltip: obj({ enabled: bool, fields: arr(fieldRef), showSource: bool, shared: bool, numberFormat: str() }),

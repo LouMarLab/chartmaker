@@ -187,7 +187,11 @@ export interface AxisLabelSpec {
   /** Show every n-th label, or `auto`. */
   interval?: number | 'auto';
   overlap?: LabelOverlapMode;
-  /** Excel "label position": next to axis, high, low or none. */
+  /**
+   * Excel "label position": `nextTo` the axis line (labels follow the line when the other axis crosses inside the
+   * plot), `high` (the far end of the crossing axis: top / right), `low` (bottom / left) or `none`. Unset keeps the
+   * labels at the plot edge, except that a value axis moved by a category crossing keeps them next to its line.
+   */
   position?: 'nextTo' | 'high' | 'low' | 'none';
   /** Distance from the axis in px. */
   offset?: number;
@@ -210,7 +214,11 @@ export interface AxisSpec {
   /** Major unit (value units; for date axes in base units). */
   majorUnit?: number;
   minorUnit?: number;
-  /** Where the perpendicular axis crosses this one. */
+  /**
+   * Where the perpendicular axis crosses this one: on a value axis a value (`min` / `max` = Excel "maximum axis
+   * value"); on a category axis a 1-based category number (Excel "at category number n") or `max` (Excel "at maximum
+   * category").
+   */
   crossesAt?: 'auto' | 'min' | 'max' | AxisValue;
   displayUnits?: DisplayUnits;
   /** Show the display-units label ("Thousands"). Default true when display units are set. */
@@ -227,6 +235,8 @@ export interface AxisSpec {
   line?: StrokeSpec;
   /** Category axis: data points between tick marks (default) or on tick marks. */
   categoryPosition?: 'between' | 'onTicks';
+  /** Category axis: draw a major tick mark (and major gridline) every n categories (Excel "interval between tick marks"). */
+  tickMarkInterval?: number;
 }
 
 /** Legend placement. Inside positions overlay the plot area. */
@@ -640,6 +650,8 @@ export interface ChartStyleSpec {
   font?: FontSpec;
   /** Defaults for every series. */
   series?: ElementStyle;
+  /** Id of the Chart Styles gallery preset last applied (`CHART_STYLES` in the chart engine), for the gallery. */
+  chartStyle?: string;
 }
 
 /** Tooltip settings. */

@@ -132,3 +132,7 @@ Each entry: decision, reason, where it matters. Data-driven corrections to the s
    (weekly/PSR → PVA, assignments → P6/RB/X, history → H), narrowed to the teams its filters select.
 47. **Measure filter rule** (review M3): it drives charts that plot only weekly Planned/Actual/Gap/Ratio measures; other
    charts ignore it; saved specs keep their fields (Help → Working with charts).
+48. **PVA-33 expects 36 unnamed-series charts, not 35** (data wins): research A's inventory has the 35 K4 charts of
+   630–690 *and* the sheet-700 weekly chart without a series name (`pva-chart-inventory.csv`); the check reports
+   both. One-cell anchors are recorded by their top-left cell (the research converted the frame size to an end cell
+   with the sheet's column widths; the audit needs only the start row).
