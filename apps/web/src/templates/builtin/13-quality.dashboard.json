@@ -1,0 +1,399 @@
+{
+  "format": "chartmaker.definition",
+  "formatVersion": 1,
+  "id": "builtin:quality.dashboard",
+  "type": "template",
+  "name": "Data quality dashboard",
+  "description": "Check findings at a glance: a check × team-sheet severity heatmap, the PVA-11 confidence ratings, the top findings, the check register summary and the parse report facts of every loaded dataset.",
+  "tags": [
+    "quality",
+    "checks",
+    "heatmap"
+  ],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "body": {
+    "templateKind": "builtin",
+    "category": "Data quality",
+    "datasetKinds": [
+      "pva-workbook",
+      "psr-raw",
+      "p6-assignments",
+      "p6-history",
+      "rebalancing-workbook"
+    ],
+    "requiredFields": [
+      {
+        "name": "checkId"
+      },
+      {
+        "name": "level"
+      },
+      {
+        "name": "rating",
+        "optional": true
+      }
+    ],
+    "dashboards": [
+      {
+        "key": "default",
+        "name": "Data quality",
+        "body": {
+          "layout": {
+            "columns": 12,
+            "rowHeight": 80,
+            "gap": 12,
+            "breakpoints": {
+              "860": 1
+            }
+          },
+          "sharedFilters": [],
+          "filterScope": "global",
+          "crossFilter": false,
+          "items": [
+            {
+              "id": "heat",
+              "kind": "chart",
+              "x": 0,
+              "y": 0,
+              "w": 8,
+              "h": 7,
+              "title": "Check severity heatmap",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "dq-heat",
+                  "title": "Check severity by team sheet / trade family",
+                  "type": "severityHeatmap",
+                  "encodings": {
+                    "x": "teamSheet",
+                    "series": "checkId",
+                    "y": "level",
+                    "tooltip": [
+                      "findings"
+                    ]
+                  },
+                  "options": {
+                    "heatmap": {
+                      "colorScale": "ordinal",
+                      "ordinal": [
+                        {
+                          "value": 1,
+                          "color": "#1f5fa8",
+                          "label": "Info"
+                        },
+                        {
+                          "value": 2,
+                          "color": "#b26a00",
+                          "label": "Review"
+                        },
+                        {
+                          "value": 3,
+                          "color": "#c62828",
+                          "label": "High"
+                        }
+                      ],
+                      "cellLabels": false,
+                      "cellGap": 2
+                    },
+                    "dataSource": {
+                      "model": "quality.severity"
+                    }
+                  },
+                  "axes": {
+                    "x": {
+                      "title": "Team sheet (P6 teams by family)"
+                    }
+                  },
+                  "legend": {
+                    "position": "top"
+                  }
+                },
+                "datasetKinds": [
+                  "pva-workbook",
+                  "psr-raw",
+                  "p6-assignments",
+                  "p6-history",
+                  "rebalancing-workbook"
+                ]
+              }
+            },
+            {
+              "id": "ratings",
+              "kind": "chart",
+              "x": 8,
+              "y": 0,
+              "w": 4,
+              "h": 4,
+              "title": "Confidence ratings",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "dq-ratings",
+                  "title": "Data-confidence ratings (PVA-11)",
+                  "type": "bar",
+                  "encodings": {
+                    "x": "rating",
+                    "y": "workstreams"
+                  },
+                  "series": [
+                    {
+                      "key": "workstreams",
+                      "label": "Workstreams",
+                      "points": [
+                        {
+                          "match": {
+                            "x": "Good"
+                          },
+                          "style": {
+                            "fill": "#2E7D32"
+                          }
+                        },
+                        {
+                          "match": {
+                            "x": "Review"
+                          },
+                          "style": {
+                            "fill": "#B26A00"
+                          }
+                        },
+                        {
+                          "match": {
+                            "x": "High review"
+                          },
+                          "style": {
+                            "fill": "#C62828"
+                          }
+                        },
+                        {
+                          "match": {
+                            "x": "Insufficient"
+                          },
+                          "style": {
+                            "fill": "#757575"
+                          }
+                        },
+                        {
+                          "match": {
+                            "x": "No evidence"
+                          },
+                          "style": {
+                            "fill": "#9E9E9E"
+                          }
+                        },
+                        {
+                          "match": {
+                            "x": "Not comparable"
+                          },
+                          "style": {
+                            "fill": "#1565C0"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "dataLabels": {
+                    "visible": true,
+                    "position": "outsideEnd",
+                    "numberFormat": "0"
+                  },
+                  "legend": {
+                    "visible": false
+                  },
+                  "axes": {
+                    "y": {
+                      "numberFormat": "0",
+                      "gridlines": {
+                        "major": false
+                      }
+                    }
+                  },
+                  "options": {
+                    "dataSource": {
+                      "model": "quality.ratings"
+                    }
+                  }
+                },
+                "datasetKinds": [
+                  "pva-workbook"
+                ]
+              }
+            },
+            {
+              "id": "insights",
+              "kind": "insights",
+              "x": 8,
+              "y": 4,
+              "w": 4,
+              "h": 3,
+              "title": "Top findings",
+              "insights": {
+                "max": 5
+              }
+            },
+            {
+              "id": "register",
+              "kind": "chart",
+              "x": 0,
+              "y": 7,
+              "w": 12,
+              "h": 7,
+              "title": "Check register summary",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "dq-register",
+                  "title": "Check register summary",
+                  "type": "table",
+                  "encodings": {
+                    "tooltip": [
+                      "checkId",
+                      "status",
+                      "severity",
+                      "findings",
+                      "high",
+                      "review",
+                      "info",
+                      "hours",
+                      "summary"
+                    ]
+                  },
+                  "options": {
+                    "table": {
+                      "columns": [
+                        {
+                          "label": "Check",
+                          "field": "checkId"
+                        },
+                        {
+                          "label": "Status",
+                          "field": "status"
+                        },
+                        {
+                          "label": "Highest severity",
+                          "field": "severity"
+                        },
+                        {
+                          "label": "Findings",
+                          "numberFormat": "0",
+                          "field": "findings"
+                        },
+                        {
+                          "label": "High",
+                          "numberFormat": "0",
+                          "field": "high"
+                        },
+                        {
+                          "label": "Review",
+                          "numberFormat": "0",
+                          "field": "review"
+                        },
+                        {
+                          "label": "Info",
+                          "numberFormat": "0",
+                          "field": "info"
+                        },
+                        {
+                          "label": "Hours involved",
+                          "numberFormat": "#,##0",
+                          "field": "hours"
+                        },
+                        {
+                          "label": "Summary",
+                          "field": "summary"
+                        }
+                      ],
+                      "zebra": true
+                    },
+                    "dataSource": {
+                      "model": "quality.checks"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "parse",
+              "kind": "chart",
+              "x": 0,
+              "y": 14,
+              "w": 12,
+              "h": 3,
+              "title": "Parse report facts",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "dq-parse",
+                  "title": "Parse report facts",
+                  "type": "table",
+                  "encodings": {
+                    "tooltip": [
+                      "dataset",
+                      "kind",
+                      "fileName",
+                      "sheets",
+                      "rows",
+                      "weeks",
+                      "dataDate",
+                      "warnings",
+                      "status"
+                    ]
+                  },
+                  "options": {
+                    "table": {
+                      "columns": [
+                        {
+                          "label": "Dataset",
+                          "field": "dataset"
+                        },
+                        {
+                          "label": "Kind",
+                          "field": "kind"
+                        },
+                        {
+                          "label": "File",
+                          "field": "fileName"
+                        },
+                        {
+                          "label": "Sheets",
+                          "numberFormat": "0",
+                          "field": "sheets"
+                        },
+                        {
+                          "label": "Rows",
+                          "numberFormat": "#,##0",
+                          "field": "rows"
+                        },
+                        {
+                          "label": "Week range",
+                          "field": "weeks"
+                        },
+                        {
+                          "label": "Data date",
+                          "field": "dataDate"
+                        },
+                        {
+                          "label": "Parse warnings",
+                          "numberFormat": "0",
+                          "field": "warnings"
+                        },
+                        {
+                          "label": "Parse status",
+                          "field": "status"
+                        }
+                      ],
+                      "zebra": true
+                    },
+                    "dataSource": {
+                      "model": "quality.datasets"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

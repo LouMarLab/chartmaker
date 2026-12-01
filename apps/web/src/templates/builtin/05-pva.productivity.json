@@ -1,0 +1,1510 @@
+{
+  "format": "chartmaker.definition",
+  "formatVersion": 1,
+  "id": "builtin:pva.productivity",
+  "type": "template",
+  "name": "Productivity Report",
+  "description": "The workbook’s Productivity Report page: Section I “Weekly Production Output Status” (Section Block Assembly, Shop Outfitting, Grand Block Assembly, Shop Painting) and Section II “Weekly Productivity Status” (Total, 610, 620, 630, 640 … 690).",
+  "tags": [
+    "pva",
+    "productivity",
+    "report"
+  ],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "body": {
+    "templateKind": "builtin",
+    "category": "Planned vs Actual",
+    "datasetKinds": [
+      "pva-workbook"
+    ],
+    "requiredFields": [
+      {
+        "name": "team",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "teamSheet",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "isoWeek",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "planned",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "actual",
+        "tables": [
+          "fact_weekly"
+        ]
+      },
+      {
+        "name": "ratio",
+        "tables": [
+          "fact_weekly"
+        ]
+      }
+    ],
+    "report": {
+      "key": "report",
+      "name": "Productivity Report",
+      "body": {
+        "page": {
+          "size": "A3",
+          "orientation": "portrait",
+          "marginsMm": {
+            "top": 12,
+            "right": 12,
+            "bottom": 12,
+            "left": 12
+          }
+        },
+        "grid": {
+          "columns": 12,
+          "rows": 21,
+          "gutterMm": 4,
+          "snap": true
+        },
+        "layoutMode": "fixed",
+        "header": {
+          "left": "Productivity Report",
+          "center": "{datasetName}",
+          "right": "Report week {reportWeek}",
+          "heightMm": 8
+        },
+        "footer": {
+          "left": "Data date {dataDate} · Filters: {filters}",
+          "right": "Page {page} of {pages} · Chartmaker {appVersion}",
+          "heightMm": 8
+        },
+        "pages": [
+          {
+            "id": "p1",
+            "name": "Production output and productivity",
+            "items": [
+              {
+                "id": "s1",
+                "kind": "sectionTitle",
+                "x": 0,
+                "y": 0,
+                "w": 6,
+                "h": 1,
+                "text": {
+                  "text": "Ⅰ. Weekly Production Output Status",
+                  "variant": "heading"
+                }
+              },
+              {
+                "id": "s2",
+                "kind": "sectionTitle",
+                "x": 6,
+                "y": 0,
+                "w": 6,
+                "h": 1,
+                "text": {
+                  "text": "Ⅱ. Weekly Productivity Status",
+                  "variant": "heading"
+                }
+              },
+              {
+                "id": "out-0",
+                "kind": "chart",
+                "x": 0,
+                "y": 1,
+                "w": 6,
+                "h": 5,
+                "title": "•Section Block Assembly (teams 641, 643)",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "prod-out-0",
+                    "title": "Section Block Assembly – earned vs worked hours",
+                    "type": "column",
+                    "encodings": {
+                      "x": "isoWeek",
+                      "y": [
+                        "planned",
+                        "actual"
+                      ]
+                    },
+                    "series": [
+                      {
+                        "key": "planned",
+                        "label": "Earned (Planned) hrs",
+                        "style": {
+                          "fill": "#1F4E79"
+                        }
+                      },
+                      {
+                        "key": "actual",
+                        "label": "Worked (Actual) hrs",
+                        "type": "line",
+                        "style": {
+                          "stroke": {
+                            "color": "#C00000",
+                            "width": 2
+                          }
+                        }
+                      }
+                    ],
+                    "options": {
+                      "bar": {
+                        "gapWidth": 50
+                      },
+                      "dataSource": {
+                        "table": "fact_weekly"
+                      }
+                    },
+                    "axes": {
+                      "x": {
+                        "labels": {
+                          "interval": 6
+                        }
+                      },
+                      "y": {
+                        "numberFormat": "#,##0",
+                        "title": "Hours per week"
+                      }
+                    },
+                    "legend": {
+                      "position": "bottom"
+                    },
+                    "emptyCells": "gap"
+                  },
+                  "datasetKinds": [
+                    "pva-workbook"
+                  ],
+                  "pinnedFilters": [
+                    {
+                      "id": "out-0:team",
+                      "kind": "values",
+                      "field": "team",
+                      "mode": "include",
+                      "values": [
+                        "641",
+                        "643"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "out-1",
+                "kind": "chart",
+                "x": 0,
+                "y": 6,
+                "w": 6,
+                "h": 5,
+                "title": "•Shop Outfitting (teams 661, 662, 663, 664, 665, 667, 668, 669)",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "prod-out-1",
+                    "title": "Shop Outfitting – earned vs worked hours",
+                    "type": "column",
+                    "encodings": {
+                      "x": "isoWeek",
+                      "y": [
+                        "planned",
+                        "actual"
+                      ]
+                    },
+                    "series": [
+                      {
+                        "key": "planned",
+                        "label": "Earned (Planned) hrs",
+                        "style": {
+                          "fill": "#1F4E79"
+                        }
+                      },
+                      {
+                        "key": "actual",
+                        "label": "Worked (Actual) hrs",
+                        "type": "line",
+                        "style": {
+                          "stroke": {
+                            "color": "#C00000",
+                            "width": 2
+                          }
+                        }
+                      }
+                    ],
+                    "options": {
+                      "bar": {
+                        "gapWidth": 50
+                      },
+                      "dataSource": {
+                        "table": "fact_weekly"
+                      }
+                    },
+                    "axes": {
+                      "x": {
+                        "labels": {
+                          "interval": 6
+                        }
+                      },
+                      "y": {
+                        "numberFormat": "#,##0",
+                        "title": "Hours per week"
+                      }
+                    },
+                    "legend": {
+                      "position": "bottom"
+                    },
+                    "emptyCells": "gap"
+                  },
+                  "datasetKinds": [
+                    "pva-workbook"
+                  ],
+                  "pinnedFilters": [
+                    {
+                      "id": "out-1:team",
+                      "kind": "values",
+                      "field": "team",
+                      "mode": "include",
+                      "values": [
+                        "661",
+                        "662",
+                        "663",
+                        "664",
+                        "665",
+                        "667",
+                        "668",
+                        "669"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "out-2",
+                "kind": "chart",
+                "x": 0,
+                "y": 11,
+                "w": 6,
+                "h": 5,
+                "title": "•Grand Block Assembly (teams 642, 644, 645, 646, 647, 648)",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "prod-out-2",
+                    "title": "Grand Block Assembly – earned vs worked hours",
+                    "type": "column",
+                    "encodings": {
+                      "x": "isoWeek",
+                      "y": [
+                        "planned",
+                        "actual"
+                      ]
+                    },
+                    "series": [
+                      {
+                        "key": "planned",
+                        "label": "Earned (Planned) hrs",
+                        "style": {
+                          "fill": "#1F4E79"
+                        }
+                      },
+                      {
+                        "key": "actual",
+                        "label": "Worked (Actual) hrs",
+                        "type": "line",
+                        "style": {
+                          "stroke": {
+                            "color": "#C00000",
+                            "width": 2
+                          }
+                        }
+                      }
+                    ],
+                    "options": {
+                      "bar": {
+                        "gapWidth": 50
+                      },
+                      "dataSource": {
+                        "table": "fact_weekly"
+                      }
+                    },
+                    "axes": {
+                      "x": {
+                        "labels": {
+                          "interval": 6
+                        }
+                      },
+                      "y": {
+                        "numberFormat": "#,##0",
+                        "title": "Hours per week"
+                      }
+                    },
+                    "legend": {
+                      "position": "bottom"
+                    },
+                    "emptyCells": "gap"
+                  },
+                  "datasetKinds": [
+                    "pva-workbook"
+                  ],
+                  "pinnedFilters": [
+                    {
+                      "id": "out-2:team",
+                      "kind": "values",
+                      "field": "team",
+                      "mode": "include",
+                      "values": [
+                        "642",
+                        "644",
+                        "645",
+                        "646",
+                        "647",
+                        "648"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "out-3",
+                "kind": "chart",
+                "x": 0,
+                "y": 16,
+                "w": 6,
+                "h": 5,
+                "title": "•Shop Painting (teams 671)",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "prod-out-3",
+                    "title": "Shop Painting – earned vs worked hours",
+                    "type": "column",
+                    "encodings": {
+                      "x": "isoWeek",
+                      "y": [
+                        "planned",
+                        "actual"
+                      ]
+                    },
+                    "series": [
+                      {
+                        "key": "planned",
+                        "label": "Earned (Planned) hrs",
+                        "style": {
+                          "fill": "#1F4E79"
+                        }
+                      },
+                      {
+                        "key": "actual",
+                        "label": "Worked (Actual) hrs",
+                        "type": "line",
+                        "style": {
+                          "stroke": {
+                            "color": "#C00000",
+                            "width": 2
+                          }
+                        }
+                      }
+                    ],
+                    "options": {
+                      "bar": {
+                        "gapWidth": 50
+                      },
+                      "dataSource": {
+                        "table": "fact_weekly"
+                      }
+                    },
+                    "axes": {
+                      "x": {
+                        "labels": {
+                          "interval": 6
+                        }
+                      },
+                      "y": {
+                        "numberFormat": "#,##0",
+                        "title": "Hours per week"
+                      }
+                    },
+                    "legend": {
+                      "position": "bottom"
+                    },
+                    "emptyCells": "gap"
+                  },
+                  "datasetKinds": [
+                    "pva-workbook"
+                  ],
+                  "pinnedFilters": [
+                    {
+                      "id": "out-3:team",
+                      "kind": "values",
+                      "field": "team",
+                      "mode": "include",
+                      "values": [
+                        "671"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "prod-total",
+                "kind": "chart",
+                "x": 6,
+                "y": 1,
+                "w": 6,
+                "h": 4,
+                "title": "Total (610–690)",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "prod-total",
+                    "title": "Total – weekly productivity (Planned ÷ Worked)",
+                    "type": "line",
+                    "encodings": {
+                      "x": "isoWeek",
+                      "y": "ratio"
+                    },
+                    "series": [
+                      {
+                        "key": "ratio",
+                        "label": "Planned ÷ Worked",
+                        "style": {
+                          "stroke": {
+                            "color": "#1F4E79",
+                            "width": 2
+                          }
+                        },
+                        "markers": true
+                      }
+                    ],
+                    "referenceBands": [
+                      {
+                        "id": "on-plan",
+                        "axis": "y",
+                        "from": 0.85,
+                        "to": 1.15,
+                        "label": {
+                          "text": "On plan (0.85–1.15)",
+                          "position": "start"
+                        },
+                        "style": {
+                          "fill": "#A9D18E",
+                          "opacity": 0.25
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "referenceLines": [
+                      {
+                        "id": "one",
+                        "axis": "y",
+                        "value": 1,
+                        "style": {
+                          "stroke": {
+                            "color": "#7F7F7F",
+                            "width": 1,
+                            "dash": "dash"
+                          }
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "axes": {
+                      "x": {
+                        "labels": {
+                          "interval": 6
+                        }
+                      },
+                      "y": {
+                        "numberFormat": "0.00",
+                        "title": "Planned ÷ Worked",
+                        "min": 0
+                      }
+                    },
+                    "legend": {
+                      "visible": false
+                    },
+                    "emptyCells": "gap",
+                    "options": {
+                      "dataSource": {
+                        "table": "fact_weekly"
+                      }
+                    }
+                  },
+                  "datasetKinds": [
+                    "pva-workbook"
+                  ],
+                  "pinnedFilters": [
+                    {
+                      "id": "prod-0:sheet",
+                      "kind": "values",
+                      "field": "teamSheet",
+                      "mode": "include",
+                      "values": [
+                        "610",
+                        "620",
+                        "630",
+                        "640",
+                        "650",
+                        "660",
+                        "670",
+                        "680",
+                        "690"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "prod-610",
+                "kind": "chart",
+                "x": 6,
+                "y": 5,
+                "w": 6,
+                "h": 4,
+                "title": "610",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "prod-610",
+                    "title": "610 – weekly productivity (Planned ÷ Worked)",
+                    "type": "line",
+                    "encodings": {
+                      "x": "isoWeek",
+                      "y": "ratio"
+                    },
+                    "series": [
+                      {
+                        "key": "ratio",
+                        "label": "Planned ÷ Worked",
+                        "style": {
+                          "stroke": {
+                            "color": "#1F4E79",
+                            "width": 2
+                          }
+                        },
+                        "markers": true
+                      }
+                    ],
+                    "referenceBands": [
+                      {
+                        "id": "on-plan",
+                        "axis": "y",
+                        "from": 0.85,
+                        "to": 1.15,
+                        "label": {
+                          "text": "On plan (0.85–1.15)",
+                          "position": "start"
+                        },
+                        "style": {
+                          "fill": "#A9D18E",
+                          "opacity": 0.25
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "referenceLines": [
+                      {
+                        "id": "one",
+                        "axis": "y",
+                        "value": 1,
+                        "style": {
+                          "stroke": {
+                            "color": "#7F7F7F",
+                            "width": 1,
+                            "dash": "dash"
+                          }
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "axes": {
+                      "x": {
+                        "labels": {
+                          "interval": 6
+                        }
+                      },
+                      "y": {
+                        "numberFormat": "0.00",
+                        "title": "Planned ÷ Worked",
+                        "min": 0
+                      }
+                    },
+                    "legend": {
+                      "visible": false
+                    },
+                    "emptyCells": "gap",
+                    "options": {
+                      "dataSource": {
+                        "table": "fact_weekly"
+                      }
+                    }
+                  },
+                  "datasetKinds": [
+                    "pva-workbook"
+                  ],
+                  "pinnedFilters": [
+                    {
+                      "id": "prod-1:sheet",
+                      "kind": "values",
+                      "field": "teamSheet",
+                      "mode": "include",
+                      "values": [
+                        "610"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "prod-620",
+                "kind": "chart",
+                "x": 6,
+                "y": 9,
+                "w": 6,
+                "h": 4,
+                "title": "620",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "prod-620",
+                    "title": "620 – weekly productivity (Planned ÷ Worked)",
+                    "type": "line",
+                    "encodings": {
+                      "x": "isoWeek",
+                      "y": "ratio"
+                    },
+                    "series": [
+                      {
+                        "key": "ratio",
+                        "label": "Planned ÷ Worked",
+                        "style": {
+                          "stroke": {
+                            "color": "#1F4E79",
+                            "width": 2
+                          }
+                        },
+                        "markers": true
+                      }
+                    ],
+                    "referenceBands": [
+                      {
+                        "id": "on-plan",
+                        "axis": "y",
+                        "from": 0.85,
+                        "to": 1.15,
+                        "label": {
+                          "text": "On plan (0.85–1.15)",
+                          "position": "start"
+                        },
+                        "style": {
+                          "fill": "#A9D18E",
+                          "opacity": 0.25
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "referenceLines": [
+                      {
+                        "id": "one",
+                        "axis": "y",
+                        "value": 1,
+                        "style": {
+                          "stroke": {
+                            "color": "#7F7F7F",
+                            "width": 1,
+                            "dash": "dash"
+                          }
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "axes": {
+                      "x": {
+                        "labels": {
+                          "interval": 6
+                        }
+                      },
+                      "y": {
+                        "numberFormat": "0.00",
+                        "title": "Planned ÷ Worked",
+                        "min": 0
+                      }
+                    },
+                    "legend": {
+                      "visible": false
+                    },
+                    "emptyCells": "gap",
+                    "options": {
+                      "dataSource": {
+                        "table": "fact_weekly"
+                      }
+                    }
+                  },
+                  "datasetKinds": [
+                    "pva-workbook"
+                  ],
+                  "pinnedFilters": [
+                    {
+                      "id": "prod-2:sheet",
+                      "kind": "values",
+                      "field": "teamSheet",
+                      "mode": "include",
+                      "values": [
+                        "620"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "prod-630",
+                "kind": "chart",
+                "x": 6,
+                "y": 13,
+                "w": 6,
+                "h": 4,
+                "title": "630",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "prod-630",
+                    "title": "630 – weekly productivity (Planned ÷ Worked)",
+                    "type": "line",
+                    "encodings": {
+                      "x": "isoWeek",
+                      "y": "ratio"
+                    },
+                    "series": [
+                      {
+                        "key": "ratio",
+                        "label": "Planned ÷ Worked",
+                        "style": {
+                          "stroke": {
+                            "color": "#1F4E79",
+                            "width": 2
+                          }
+                        },
+                        "markers": true
+                      }
+                    ],
+                    "referenceBands": [
+                      {
+                        "id": "on-plan",
+                        "axis": "y",
+                        "from": 0.85,
+                        "to": 1.15,
+                        "label": {
+                          "text": "On plan (0.85–1.15)",
+                          "position": "start"
+                        },
+                        "style": {
+                          "fill": "#A9D18E",
+                          "opacity": 0.25
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "referenceLines": [
+                      {
+                        "id": "one",
+                        "axis": "y",
+                        "value": 1,
+                        "style": {
+                          "stroke": {
+                            "color": "#7F7F7F",
+                            "width": 1,
+                            "dash": "dash"
+                          }
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "axes": {
+                      "x": {
+                        "labels": {
+                          "interval": 6
+                        }
+                      },
+                      "y": {
+                        "numberFormat": "0.00",
+                        "title": "Planned ÷ Worked",
+                        "min": 0
+                      }
+                    },
+                    "legend": {
+                      "visible": false
+                    },
+                    "emptyCells": "gap",
+                    "options": {
+                      "dataSource": {
+                        "table": "fact_weekly"
+                      }
+                    }
+                  },
+                  "datasetKinds": [
+                    "pva-workbook"
+                  ],
+                  "pinnedFilters": [
+                    {
+                      "id": "prod-3:sheet",
+                      "kind": "values",
+                      "field": "teamSheet",
+                      "mode": "include",
+                      "values": [
+                        "630"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "prod-640",
+                "kind": "chart",
+                "x": 6,
+                "y": 17,
+                "w": 6,
+                "h": 4,
+                "title": "640",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "prod-640",
+                    "title": "640 – weekly productivity (Planned ÷ Worked)",
+                    "type": "line",
+                    "encodings": {
+                      "x": "isoWeek",
+                      "y": "ratio"
+                    },
+                    "series": [
+                      {
+                        "key": "ratio",
+                        "label": "Planned ÷ Worked",
+                        "style": {
+                          "stroke": {
+                            "color": "#1F4E79",
+                            "width": 2
+                          }
+                        },
+                        "markers": true
+                      }
+                    ],
+                    "referenceBands": [
+                      {
+                        "id": "on-plan",
+                        "axis": "y",
+                        "from": 0.85,
+                        "to": 1.15,
+                        "label": {
+                          "text": "On plan (0.85–1.15)",
+                          "position": "start"
+                        },
+                        "style": {
+                          "fill": "#A9D18E",
+                          "opacity": 0.25
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "referenceLines": [
+                      {
+                        "id": "one",
+                        "axis": "y",
+                        "value": 1,
+                        "style": {
+                          "stroke": {
+                            "color": "#7F7F7F",
+                            "width": 1,
+                            "dash": "dash"
+                          }
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "axes": {
+                      "x": {
+                        "labels": {
+                          "interval": 6
+                        }
+                      },
+                      "y": {
+                        "numberFormat": "0.00",
+                        "title": "Planned ÷ Worked",
+                        "min": 0
+                      }
+                    },
+                    "legend": {
+                      "visible": false
+                    },
+                    "emptyCells": "gap",
+                    "options": {
+                      "dataSource": {
+                        "table": "fact_weekly"
+                      }
+                    }
+                  },
+                  "datasetKinds": [
+                    "pva-workbook"
+                  ],
+                  "pinnedFilters": [
+                    {
+                      "id": "prod-4:sheet",
+                      "kind": "values",
+                      "field": "teamSheet",
+                      "mode": "include",
+                      "values": [
+                        "640"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "p2",
+            "name": "Productivity (continued)",
+            "items": [
+              {
+                "id": "s2b",
+                "kind": "sectionTitle",
+                "x": 0,
+                "y": 0,
+                "w": 12,
+                "h": 1,
+                "text": {
+                  "text": "Ⅱ. Weekly Productivity Status (continued: 650 – 690)",
+                  "variant": "heading"
+                }
+              },
+              {
+                "id": "prod-650",
+                "kind": "chart",
+                "x": 0,
+                "y": 1,
+                "w": 6,
+                "h": 6,
+                "title": "650",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "prod-650",
+                    "title": "650 – weekly productivity (Planned ÷ Worked)",
+                    "type": "line",
+                    "encodings": {
+                      "x": "isoWeek",
+                      "y": "ratio"
+                    },
+                    "series": [
+                      {
+                        "key": "ratio",
+                        "label": "Planned ÷ Worked",
+                        "style": {
+                          "stroke": {
+                            "color": "#1F4E79",
+                            "width": 2
+                          }
+                        },
+                        "markers": true
+                      }
+                    ],
+                    "referenceBands": [
+                      {
+                        "id": "on-plan",
+                        "axis": "y",
+                        "from": 0.85,
+                        "to": 1.15,
+                        "label": {
+                          "text": "On plan (0.85–1.15)",
+                          "position": "start"
+                        },
+                        "style": {
+                          "fill": "#A9D18E",
+                          "opacity": 0.25
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "referenceLines": [
+                      {
+                        "id": "one",
+                        "axis": "y",
+                        "value": 1,
+                        "style": {
+                          "stroke": {
+                            "color": "#7F7F7F",
+                            "width": 1,
+                            "dash": "dash"
+                          }
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "axes": {
+                      "x": {
+                        "labels": {
+                          "interval": 6
+                        }
+                      },
+                      "y": {
+                        "numberFormat": "0.00",
+                        "title": "Planned ÷ Worked",
+                        "min": 0
+                      }
+                    },
+                    "legend": {
+                      "visible": false
+                    },
+                    "emptyCells": "gap",
+                    "options": {
+                      "dataSource": {
+                        "table": "fact_weekly"
+                      }
+                    }
+                  },
+                  "datasetKinds": [
+                    "pva-workbook"
+                  ],
+                  "pinnedFilters": [
+                    {
+                      "id": "prod-5:sheet",
+                      "kind": "values",
+                      "field": "teamSheet",
+                      "mode": "include",
+                      "values": [
+                        "650"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "prod-660",
+                "kind": "chart",
+                "x": 6,
+                "y": 1,
+                "w": 6,
+                "h": 6,
+                "title": "660",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "prod-660",
+                    "title": "660 – weekly productivity (Planned ÷ Worked)",
+                    "type": "line",
+                    "encodings": {
+                      "x": "isoWeek",
+                      "y": "ratio"
+                    },
+                    "series": [
+                      {
+                        "key": "ratio",
+                        "label": "Planned ÷ Worked",
+                        "style": {
+                          "stroke": {
+                            "color": "#1F4E79",
+                            "width": 2
+                          }
+                        },
+                        "markers": true
+                      }
+                    ],
+                    "referenceBands": [
+                      {
+                        "id": "on-plan",
+                        "axis": "y",
+                        "from": 0.85,
+                        "to": 1.15,
+                        "label": {
+                          "text": "On plan (0.85–1.15)",
+                          "position": "start"
+                        },
+                        "style": {
+                          "fill": "#A9D18E",
+                          "opacity": 0.25
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "referenceLines": [
+                      {
+                        "id": "one",
+                        "axis": "y",
+                        "value": 1,
+                        "style": {
+                          "stroke": {
+                            "color": "#7F7F7F",
+                            "width": 1,
+                            "dash": "dash"
+                          }
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "axes": {
+                      "x": {
+                        "labels": {
+                          "interval": 6
+                        }
+                      },
+                      "y": {
+                        "numberFormat": "0.00",
+                        "title": "Planned ÷ Worked",
+                        "min": 0
+                      }
+                    },
+                    "legend": {
+                      "visible": false
+                    },
+                    "emptyCells": "gap",
+                    "options": {
+                      "dataSource": {
+                        "table": "fact_weekly"
+                      }
+                    }
+                  },
+                  "datasetKinds": [
+                    "pva-workbook"
+                  ],
+                  "pinnedFilters": [
+                    {
+                      "id": "prod-6:sheet",
+                      "kind": "values",
+                      "field": "teamSheet",
+                      "mode": "include",
+                      "values": [
+                        "660"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "prod-670",
+                "kind": "chart",
+                "x": 0,
+                "y": 7,
+                "w": 6,
+                "h": 6,
+                "title": "670",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "prod-670",
+                    "title": "670 – weekly productivity (Planned ÷ Worked)",
+                    "type": "line",
+                    "encodings": {
+                      "x": "isoWeek",
+                      "y": "ratio"
+                    },
+                    "series": [
+                      {
+                        "key": "ratio",
+                        "label": "Planned ÷ Worked",
+                        "style": {
+                          "stroke": {
+                            "color": "#1F4E79",
+                            "width": 2
+                          }
+                        },
+                        "markers": true
+                      }
+                    ],
+                    "referenceBands": [
+                      {
+                        "id": "on-plan",
+                        "axis": "y",
+                        "from": 0.85,
+                        "to": 1.15,
+                        "label": {
+                          "text": "On plan (0.85–1.15)",
+                          "position": "start"
+                        },
+                        "style": {
+                          "fill": "#A9D18E",
+                          "opacity": 0.25
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "referenceLines": [
+                      {
+                        "id": "one",
+                        "axis": "y",
+                        "value": 1,
+                        "style": {
+                          "stroke": {
+                            "color": "#7F7F7F",
+                            "width": 1,
+                            "dash": "dash"
+                          }
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "axes": {
+                      "x": {
+                        "labels": {
+                          "interval": 6
+                        }
+                      },
+                      "y": {
+                        "numberFormat": "0.00",
+                        "title": "Planned ÷ Worked",
+                        "min": 0
+                      }
+                    },
+                    "legend": {
+                      "visible": false
+                    },
+                    "emptyCells": "gap",
+                    "options": {
+                      "dataSource": {
+                        "table": "fact_weekly"
+                      }
+                    }
+                  },
+                  "datasetKinds": [
+                    "pva-workbook"
+                  ],
+                  "pinnedFilters": [
+                    {
+                      "id": "prod-7:sheet",
+                      "kind": "values",
+                      "field": "teamSheet",
+                      "mode": "include",
+                      "values": [
+                        "670"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "prod-680",
+                "kind": "chart",
+                "x": 6,
+                "y": 7,
+                "w": 6,
+                "h": 6,
+                "title": "680",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "prod-680",
+                    "title": "680 – weekly productivity (Planned ÷ Worked)",
+                    "type": "line",
+                    "encodings": {
+                      "x": "isoWeek",
+                      "y": "ratio"
+                    },
+                    "series": [
+                      {
+                        "key": "ratio",
+                        "label": "Planned ÷ Worked",
+                        "style": {
+                          "stroke": {
+                            "color": "#1F4E79",
+                            "width": 2
+                          }
+                        },
+                        "markers": true
+                      }
+                    ],
+                    "referenceBands": [
+                      {
+                        "id": "on-plan",
+                        "axis": "y",
+                        "from": 0.85,
+                        "to": 1.15,
+                        "label": {
+                          "text": "On plan (0.85–1.15)",
+                          "position": "start"
+                        },
+                        "style": {
+                          "fill": "#A9D18E",
+                          "opacity": 0.25
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "referenceLines": [
+                      {
+                        "id": "one",
+                        "axis": "y",
+                        "value": 1,
+                        "style": {
+                          "stroke": {
+                            "color": "#7F7F7F",
+                            "width": 1,
+                            "dash": "dash"
+                          }
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "axes": {
+                      "x": {
+                        "labels": {
+                          "interval": 6
+                        }
+                      },
+                      "y": {
+                        "numberFormat": "0.00",
+                        "title": "Planned ÷ Worked",
+                        "min": 0
+                      }
+                    },
+                    "legend": {
+                      "visible": false
+                    },
+                    "emptyCells": "gap",
+                    "options": {
+                      "dataSource": {
+                        "table": "fact_weekly"
+                      }
+                    }
+                  },
+                  "datasetKinds": [
+                    "pva-workbook"
+                  ],
+                  "pinnedFilters": [
+                    {
+                      "id": "prod-8:sheet",
+                      "kind": "values",
+                      "field": "teamSheet",
+                      "mode": "include",
+                      "values": [
+                        "680"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "prod-690",
+                "kind": "chart",
+                "x": 0,
+                "y": 13,
+                "w": 6,
+                "h": 6,
+                "title": "690",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "prod-690",
+                    "title": "690 – weekly productivity (Planned ÷ Worked)",
+                    "type": "line",
+                    "encodings": {
+                      "x": "isoWeek",
+                      "y": "ratio"
+                    },
+                    "series": [
+                      {
+                        "key": "ratio",
+                        "label": "Planned ÷ Worked",
+                        "style": {
+                          "stroke": {
+                            "color": "#1F4E79",
+                            "width": 2
+                          }
+                        },
+                        "markers": true
+                      }
+                    ],
+                    "referenceBands": [
+                      {
+                        "id": "on-plan",
+                        "axis": "y",
+                        "from": 0.85,
+                        "to": 1.15,
+                        "label": {
+                          "text": "On plan (0.85–1.15)",
+                          "position": "start"
+                        },
+                        "style": {
+                          "fill": "#A9D18E",
+                          "opacity": 0.25
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "referenceLines": [
+                      {
+                        "id": "one",
+                        "axis": "y",
+                        "value": 1,
+                        "style": {
+                          "stroke": {
+                            "color": "#7F7F7F",
+                            "width": 1,
+                            "dash": "dash"
+                          }
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "axes": {
+                      "x": {
+                        "labels": {
+                          "interval": 6
+                        }
+                      },
+                      "y": {
+                        "numberFormat": "0.00",
+                        "title": "Planned ÷ Worked",
+                        "min": 0
+                      }
+                    },
+                    "legend": {
+                      "visible": false
+                    },
+                    "emptyCells": "gap",
+                    "options": {
+                      "dataSource": {
+                        "table": "fact_weekly"
+                      }
+                    }
+                  },
+                  "datasetKinds": [
+                    "pva-workbook"
+                  ],
+                  "pinnedFilters": [
+                    {
+                      "id": "prod-9:sheet",
+                      "kind": "values",
+                      "field": "teamSheet",
+                      "mode": "include",
+                      "values": [
+                        "690"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "note",
+                "kind": "text",
+                "x": 6,
+                "y": 13,
+                "w": 6,
+                "h": 6,
+                "text": {
+                  "text": "**About this report**\nThe workbook’s Productivity Report is a laid-out page without data (two section headings and panel labels). Section I shows earned (Planned = PSR Period Progress) against worked hours for the teams of each production area, the only output measure in the uploads; physical output (blocks, tonnes, m²) is not in any uploaded file. Section II shows Planned ÷ Worked per week with the On-plan band 0.85–1.15."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

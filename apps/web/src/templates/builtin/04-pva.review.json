@@ -1,0 +1,1424 @@
+{
+  "format": "chartmaker.definition",
+  "formatVersion": 1,
+  "id": "builtin:pva.review",
+  "type": "template",
+  "name": "610–690 Review report",
+  "description": "The workbook’s 610–690 Review rebuilt live: headline metrics, the sheet and S-code comparisons, all 62 workstreams with their data-confidence ratings, weekly totals, the numeric-slot audit and the negative-pair register with cell references – every value computed by the checks library from the uploaded team sheets.",
+  "tags": [
+    "pva",
+    "review",
+    "data confidence",
+    "PVA-11"
+  ],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "body": {
+    "templateKind": "builtin",
+    "category": "Planned vs Actual",
+    "datasetKinds": [
+      "pva-workbook"
+    ],
+    "requiredFields": [
+      {
+        "name": "teamSheet"
+      },
+      {
+        "name": "workstream"
+      },
+      {
+        "name": "hull"
+      },
+      {
+        "name": "planned"
+      },
+      {
+        "name": "worked"
+      },
+      {
+        "name": "ratio"
+      },
+      {
+        "name": "rating"
+      },
+      {
+        "name": "cells"
+      }
+    ],
+    "report": {
+      "key": "report",
+      "name": "610–690 Review",
+      "body": {
+        "page": {
+          "size": "A3",
+          "orientation": "landscape",
+          "marginsMm": {
+            "top": 12,
+            "right": 12,
+            "bottom": 12,
+            "left": 12
+          }
+        },
+        "grid": {
+          "columns": 12,
+          "rows": 20,
+          "gutterMm": 4,
+          "snap": true
+        },
+        "layoutMode": "fixed",
+        "header": {
+          "left": "610–690 | Trends & data confidence",
+          "center": "{datasetName}",
+          "right": "Report week {reportWeek}",
+          "heightMm": 8
+        },
+        "footer": {
+          "left": "Data date {dataDate} · Filters: {filters}",
+          "right": "Page {page} of {pages} · Chartmaker {appVersion}",
+          "heightMm": 8
+        },
+        "pages": [
+          {
+            "id": "summary",
+            "name": "Summary",
+            "items": [
+              {
+                "id": "title",
+                "kind": "sectionTitle",
+                "x": 0,
+                "y": 0,
+                "w": 12,
+                "h": 1,
+                "text": {
+                  "text": "610–690 | TRENDS & DATA CONFIDENCE",
+                  "variant": "heading"
+                }
+              },
+              {
+                "id": "h-planned",
+                "kind": "chart",
+                "x": 0,
+                "y": 1,
+                "w": 2,
+                "h": 2,
+                "title": "Planned (hrs)",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "h-planned",
+                    "title": "Planned (hrs)",
+                    "type": "kpi",
+                    "encodings": {
+                      "y": "planned"
+                    },
+                    "options": {
+                      "kpi": {
+                        "label": "Planned (hrs)",
+                        "value": "last",
+                        "sparkline": false,
+                        "numberFormat": "#,##0"
+                      },
+                      "dataSource": {
+                        "model": "review.headline"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "h-worked",
+                "kind": "chart",
+                "x": 2,
+                "y": 1,
+                "w": 2,
+                "h": 2,
+                "title": "Worked (hrs)",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "h-worked",
+                    "title": "Worked (hrs)",
+                    "type": "kpi",
+                    "encodings": {
+                      "y": "worked"
+                    },
+                    "options": {
+                      "kpi": {
+                        "label": "Worked (hrs)",
+                        "value": "last",
+                        "sparkline": false,
+                        "numberFormat": "#,##0"
+                      },
+                      "dataSource": {
+                        "model": "review.headline"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "h-ratio",
+                "kind": "chart",
+                "x": 4,
+                "y": 1,
+                "w": 2,
+                "h": 2,
+                "title": "Planned ÷ Worked",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "h-ratio",
+                    "title": "Planned ÷ Worked",
+                    "type": "kpi",
+                    "encodings": {
+                      "y": "ratio"
+                    },
+                    "options": {
+                      "kpi": {
+                        "label": "Planned ÷ Worked",
+                        "value": "last",
+                        "sparkline": false,
+                        "numberFormat": "0.0000"
+                      },
+                      "dataSource": {
+                        "model": "review.headline"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "h-recent",
+                "kind": "chart",
+                "x": 6,
+                "y": 1,
+                "w": 2,
+                "h": 2,
+                "title": "Recent (W40–43) Planned ÷ Worked",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "h-recent",
+                    "title": "Recent (W40–43) Planned ÷ Worked",
+                    "type": "kpi",
+                    "encodings": {
+                      "y": "recentRatio"
+                    },
+                    "options": {
+                      "kpi": {
+                        "label": "Recent (W40–43) Planned ÷ Worked",
+                        "value": "last",
+                        "sparkline": false,
+                        "numberFormat": "0.0000"
+                      },
+                      "dataSource": {
+                        "model": "review.headline"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "h-spike",
+                "kind": "chart",
+                "x": 8,
+                "y": 1,
+                "w": 2,
+                "h": 2,
+                "title": "W14+W36 share of Planned",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "h-spike",
+                    "title": "W14+W36 share of Planned",
+                    "type": "kpi",
+                    "encodings": {
+                      "y": "spikeShare"
+                    },
+                    "options": {
+                      "kpi": {
+                        "label": "W14+W36 share of Planned",
+                        "value": "last",
+                        "sparkline": false,
+                        "numberFormat": "0.0%"
+                      },
+                      "dataSource": {
+                        "model": "review.headline"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "h-exspike",
+                "kind": "chart",
+                "x": 10,
+                "y": 1,
+                "w": 2,
+                "h": 2,
+                "title": "Planned ÷ Worked excluding W14+W36 (timing sensitivity only)",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "h-exspike",
+                    "title": "Planned ÷ Worked excluding W14+W36 (timing sensitivity only)",
+                    "type": "kpi",
+                    "encodings": {
+                      "y": "exSpikeRatio"
+                    },
+                    "options": {
+                      "kpi": {
+                        "label": "Planned ÷ Worked excluding W14+W36 (timing sensitivity only)",
+                        "value": "last",
+                        "sparkline": false,
+                        "numberFormat": "0.0%"
+                      },
+                      "dataSource": {
+                        "model": "review.headline"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "sheets",
+                "kind": "chart",
+                "x": 0,
+                "y": 3,
+                "w": 8,
+                "h": 9,
+                "title": "01 Sheet comparison",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "rv-sheets",
+                    "title": "01 Sheet comparison",
+                    "type": "table",
+                    "encodings": {
+                      "tooltip": [
+                        "teamSheet",
+                        "workstreams",
+                        "planned",
+                        "worked",
+                        "ratio",
+                        "gap",
+                        "recentRatio",
+                        "zeroPlannedShare",
+                        "spikeShare",
+                        "negativePairs",
+                        "activeTeams",
+                        "recentPlanned",
+                        "recentWorked"
+                      ]
+                    },
+                    "options": {
+                      "table": {
+                        "columns": [
+                          {
+                            "label": "Sheet",
+                            "field": "teamSheet"
+                          },
+                          {
+                            "label": "Workstreams",
+                            "numberFormat": "0",
+                            "field": "workstreams"
+                          },
+                          {
+                            "label": "Planned",
+                            "numberFormat": "#,##0",
+                            "field": "planned"
+                          },
+                          {
+                            "label": "Worked",
+                            "numberFormat": "#,##0",
+                            "field": "worked"
+                          },
+                          {
+                            "label": "Planned ÷ Worked",
+                            "numberFormat": "0.0000",
+                            "field": "ratio"
+                          },
+                          {
+                            "label": "Worked − Planned",
+                            "numberFormat": "#,##0",
+                            "field": "gap"
+                          },
+                          {
+                            "label": "Recent ratio",
+                            "numberFormat": "0.0000",
+                            "field": "recentRatio"
+                          },
+                          {
+                            "label": "0-Planned worked %",
+                            "numberFormat": "0.00%",
+                            "field": "zeroPlannedShare"
+                          },
+                          {
+                            "label": "Spike-week Planned %",
+                            "numberFormat": "0.00%",
+                            "field": "spikeShare"
+                          },
+                          {
+                            "label": "Negative pairs",
+                            "numberFormat": "0",
+                            "field": "negativePairs"
+                          },
+                          {
+                            "label": "Active teams",
+                            "numberFormat": "0",
+                            "field": "activeTeams"
+                          },
+                          {
+                            "label": "Recent Planned",
+                            "numberFormat": "#,##0",
+                            "field": "recentPlanned"
+                          },
+                          {
+                            "label": "Recent Worked",
+                            "numberFormat": "#,##0",
+                            "field": "recentWorked"
+                          }
+                        ],
+                        "zebra": true
+                      },
+                      "dataSource": {
+                        "model": "review.sheets"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "how",
+                "kind": "text",
+                "x": 8,
+                "y": 3,
+                "w": 4,
+                "h": 9,
+                "text": {
+                  "text": "**How to read this report**\nPlanned = PSR Period Progress (hours credited); Worked = Period Actual (hours worked). Planned ÷ Worked above 1 means more hours were credited than worked.\n**Ratings** (first rule that holds, default thresholds – edit them in Settings → Checks):\n• No evidence – every slot blank or all recorded hours zero.\n• Not comparable – indirect codes reported as booked (693, 697).\n• Insufficient – fewer than 10 nonzero pairs, or no worked hours.\n• High review – more than 20% of worked hours at zero Planned, more than 50% of Planned in W14+W36, or any one-sided blank, internal gap or non-numeric slot.\n• Good – no negative pairs, at most 5% worked at zero Planned and at most 25% of Planned in W14+W36.\n• Review – everything else.\nEvery value on these pages is recomputed live from the uploaded team sheets by the checks library and follows the filter panel."
+                }
+              },
+              {
+                "id": "ratings",
+                "kind": "chart",
+                "x": 8,
+                "y": 12,
+                "w": 4,
+                "h": 7,
+                "title": "Data-confidence ratings",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "rv-ratings",
+                    "title": "Data-confidence ratings",
+                    "type": "bar",
+                    "encodings": {
+                      "x": "rating",
+                      "y": "workstreams"
+                    },
+                    "series": [
+                      {
+                        "key": "workstreams",
+                        "label": "Workstreams",
+                        "points": [
+                          {
+                            "match": {
+                              "x": "Good"
+                            },
+                            "style": {
+                              "fill": "#2E7D32"
+                            }
+                          },
+                          {
+                            "match": {
+                              "x": "Review"
+                            },
+                            "style": {
+                              "fill": "#B26A00"
+                            }
+                          },
+                          {
+                            "match": {
+                              "x": "High review"
+                            },
+                            "style": {
+                              "fill": "#C62828"
+                            }
+                          },
+                          {
+                            "match": {
+                              "x": "Insufficient"
+                            },
+                            "style": {
+                              "fill": "#757575"
+                            }
+                          },
+                          {
+                            "match": {
+                              "x": "No evidence"
+                            },
+                            "style": {
+                              "fill": "#9E9E9E"
+                            }
+                          },
+                          {
+                            "match": {
+                              "x": "Not comparable"
+                            },
+                            "style": {
+                              "fill": "#1565C0"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "dataLabels": {
+                      "visible": true,
+                      "position": "outsideEnd",
+                      "numberFormat": "0"
+                    },
+                    "legend": {
+                      "visible": false
+                    },
+                    "axes": {
+                      "y": {
+                        "numberFormat": "0",
+                        "gridlines": {
+                          "major": false
+                        }
+                      }
+                    },
+                    "options": {
+                      "dataSource": {
+                        "model": "review.ratings"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "hulls",
+                "kind": "chart",
+                "x": 0,
+                "y": 12,
+                "w": 8,
+                "h": 7,
+                "title": "02 S-code comparison",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "rv-hulls",
+                    "title": "02 S-code comparison",
+                    "type": "table",
+                    "encodings": {
+                      "tooltip": [
+                        "hull",
+                        "planned",
+                        "worked",
+                        "ratio",
+                        "gap",
+                        "recentRatio",
+                        "zeroPlannedShare",
+                        "spikeShare",
+                        "negativePairs",
+                        "activePairs",
+                        "recentPlanned",
+                        "recentWorked",
+                        "slotRange"
+                      ]
+                    },
+                    "options": {
+                      "table": {
+                        "columns": [
+                          {
+                            "label": "S-code",
+                            "field": "hull"
+                          },
+                          {
+                            "label": "Planned",
+                            "numberFormat": "#,##0",
+                            "field": "planned"
+                          },
+                          {
+                            "label": "Worked",
+                            "numberFormat": "#,##0",
+                            "field": "worked"
+                          },
+                          {
+                            "label": "Planned ÷ Worked",
+                            "numberFormat": "0.0000",
+                            "field": "ratio"
+                          },
+                          {
+                            "label": "Worked − Planned",
+                            "numberFormat": "#,##0",
+                            "field": "gap"
+                          },
+                          {
+                            "label": "Recent ratio",
+                            "numberFormat": "0.0000",
+                            "field": "recentRatio"
+                          },
+                          {
+                            "label": "0-Planned worked %",
+                            "numberFormat": "0.00%",
+                            "field": "zeroPlannedShare"
+                          },
+                          {
+                            "label": "Spike-week Planned %",
+                            "numberFormat": "0.00%",
+                            "field": "spikeShare"
+                          },
+                          {
+                            "label": "Negative pairs",
+                            "numberFormat": "0",
+                            "field": "negativePairs"
+                          },
+                          {
+                            "label": "Active pairs",
+                            "numberFormat": "0",
+                            "field": "activePairs"
+                          },
+                          {
+                            "label": "Recent Planned",
+                            "numberFormat": "#,##0",
+                            "field": "recentPlanned"
+                          },
+                          {
+                            "label": "Recent Worked",
+                            "numberFormat": "#,##0",
+                            "field": "recentWorked"
+                          },
+                          {
+                            "label": "First–last slot",
+                            "field": "slotRange"
+                          }
+                        ],
+                        "zebra": true
+                      },
+                      "dataSource": {
+                        "model": "review.hulls"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "ws-1",
+            "name": "Workstreams 610–640",
+            "items": [
+              {
+                "id": "ws1-title",
+                "kind": "sectionTitle",
+                "x": 0,
+                "y": 0,
+                "w": 12,
+                "h": 1,
+                "text": {
+                  "text": "04 All workstreams – sheets 610 to 640",
+                  "variant": "heading"
+                }
+              },
+              {
+                "id": "ws1",
+                "kind": "chart",
+                "x": 0,
+                "y": 1,
+                "w": 12,
+                "h": 19,
+                "title": "Workstreams 610–640",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "rv-ws1",
+                    "title": "04 All workstreams",
+                    "type": "table",
+                    "encodings": {
+                      "tooltip": [
+                        "teamSheet",
+                        "workstream",
+                        "planned",
+                        "worked",
+                        "ratio",
+                        "gap",
+                        "zeroPlannedShare",
+                        "spikeShare",
+                        "negativePairs",
+                        "activePairs",
+                        "recentPlanned",
+                        "recentWorked",
+                        "rating",
+                        "reason"
+                      ]
+                    },
+                    "options": {
+                      "table": {
+                        "columns": [
+                          {
+                            "label": "Sheet",
+                            "field": "teamSheet"
+                          },
+                          {
+                            "label": "Workstream",
+                            "field": "workstream"
+                          },
+                          {
+                            "label": "Planned",
+                            "numberFormat": "#,##0",
+                            "field": "planned"
+                          },
+                          {
+                            "label": "Worked",
+                            "numberFormat": "#,##0",
+                            "field": "worked"
+                          },
+                          {
+                            "label": "Planned ÷ Worked",
+                            "numberFormat": "0.0000",
+                            "field": "ratio"
+                          },
+                          {
+                            "label": "Worked − Planned",
+                            "numberFormat": "#,##0",
+                            "field": "gap"
+                          },
+                          {
+                            "label": "0-Planned worked %",
+                            "numberFormat": "0.00%",
+                            "field": "zeroPlannedShare"
+                          },
+                          {
+                            "label": "Spike-week Planned %",
+                            "numberFormat": "0.00%",
+                            "field": "spikeShare"
+                          },
+                          {
+                            "label": "Negative pairs",
+                            "numberFormat": "0",
+                            "field": "negativePairs"
+                          },
+                          {
+                            "label": "Active pairs",
+                            "numberFormat": "0",
+                            "field": "activePairs"
+                          },
+                          {
+                            "label": "Recent Planned",
+                            "numberFormat": "#,##0",
+                            "field": "recentPlanned"
+                          },
+                          {
+                            "label": "Recent Worked",
+                            "numberFormat": "#,##0",
+                            "field": "recentWorked"
+                          },
+                          {
+                            "label": "Data confidence",
+                            "field": "rating"
+                          },
+                          {
+                            "label": "Why",
+                            "field": "reason"
+                          }
+                        ],
+                        "zebra": true
+                      },
+                      "dataSource": {
+                        "model": "review.workstreams"
+                      }
+                    }
+                  },
+                  "pinnedFilters": [
+                    {
+                      "id": "rv-ws1:sheets",
+                      "kind": "values",
+                      "field": "teamSheet",
+                      "mode": "include",
+                      "values": [
+                        "610",
+                        "620",
+                        "630",
+                        "640"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "ws-2",
+            "name": "Workstreams 650–690",
+            "items": [
+              {
+                "id": "ws2-title",
+                "kind": "sectionTitle",
+                "x": 0,
+                "y": 0,
+                "w": 12,
+                "h": 1,
+                "text": {
+                  "text": "04 All workstreams – sheets 650 to 690",
+                  "variant": "heading"
+                }
+              },
+              {
+                "id": "ws2",
+                "kind": "chart",
+                "x": 0,
+                "y": 1,
+                "w": 12,
+                "h": 19,
+                "title": "Workstreams 650–690",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "rv-ws2",
+                    "title": "04 All workstreams",
+                    "type": "table",
+                    "encodings": {
+                      "tooltip": [
+                        "teamSheet",
+                        "workstream",
+                        "planned",
+                        "worked",
+                        "ratio",
+                        "gap",
+                        "zeroPlannedShare",
+                        "spikeShare",
+                        "negativePairs",
+                        "activePairs",
+                        "recentPlanned",
+                        "recentWorked",
+                        "rating",
+                        "reason"
+                      ]
+                    },
+                    "options": {
+                      "table": {
+                        "columns": [
+                          {
+                            "label": "Sheet",
+                            "field": "teamSheet"
+                          },
+                          {
+                            "label": "Workstream",
+                            "field": "workstream"
+                          },
+                          {
+                            "label": "Planned",
+                            "numberFormat": "#,##0",
+                            "field": "planned"
+                          },
+                          {
+                            "label": "Worked",
+                            "numberFormat": "#,##0",
+                            "field": "worked"
+                          },
+                          {
+                            "label": "Planned ÷ Worked",
+                            "numberFormat": "0.0000",
+                            "field": "ratio"
+                          },
+                          {
+                            "label": "Worked − Planned",
+                            "numberFormat": "#,##0",
+                            "field": "gap"
+                          },
+                          {
+                            "label": "0-Planned worked %",
+                            "numberFormat": "0.00%",
+                            "field": "zeroPlannedShare"
+                          },
+                          {
+                            "label": "Spike-week Planned %",
+                            "numberFormat": "0.00%",
+                            "field": "spikeShare"
+                          },
+                          {
+                            "label": "Negative pairs",
+                            "numberFormat": "0",
+                            "field": "negativePairs"
+                          },
+                          {
+                            "label": "Active pairs",
+                            "numberFormat": "0",
+                            "field": "activePairs"
+                          },
+                          {
+                            "label": "Recent Planned",
+                            "numberFormat": "#,##0",
+                            "field": "recentPlanned"
+                          },
+                          {
+                            "label": "Recent Worked",
+                            "numberFormat": "#,##0",
+                            "field": "recentWorked"
+                          },
+                          {
+                            "label": "Data confidence",
+                            "field": "rating"
+                          },
+                          {
+                            "label": "Why",
+                            "field": "reason"
+                          }
+                        ],
+                        "zebra": true
+                      },
+                      "dataSource": {
+                        "model": "review.workstreams"
+                      }
+                    }
+                  },
+                  "pinnedFilters": [
+                    {
+                      "id": "rv-ws2:sheets",
+                      "kind": "values",
+                      "field": "teamSheet",
+                      "mode": "include",
+                      "values": [
+                        "650",
+                        "660",
+                        "670",
+                        "680",
+                        "690"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "weekly",
+            "name": "Weekly totals and audit",
+            "items": [
+              {
+                "id": "wk-title",
+                "kind": "sectionTitle",
+                "x": 0,
+                "y": 0,
+                "w": 12,
+                "h": 1,
+                "text": {
+                  "text": "Weekly totals and numeric-slot audit",
+                  "variant": "heading"
+                }
+              },
+              {
+                "id": "wk-chart",
+                "kind": "chart",
+                "x": 0,
+                "y": 1,
+                "w": 12,
+                "h": 8,
+                "title": "Weekly totals",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "rv-weekly",
+                    "title": "Weekly totals – Planned and Worked by slot (W14 and W36 are the spike weeks)",
+                    "type": "column",
+                    "encodings": {
+                      "x": "weekLabel",
+                      "y": [
+                        "planned",
+                        "worked"
+                      ]
+                    },
+                    "series": [
+                      {
+                        "key": "planned",
+                        "label": "Planned",
+                        "style": {
+                          "fill": "#1F4E79"
+                        }
+                      },
+                      {
+                        "key": "worked",
+                        "label": "Worked",
+                        "style": {
+                          "fill": "#C00000"
+                        }
+                      }
+                    ],
+                    "referenceLines": [
+                      {
+                        "id": "spike-14",
+                        "axis": "x",
+                        "value": "Week 14",
+                        "label": {
+                          "text": "W14 spike",
+                          "position": "end"
+                        },
+                        "style": {
+                          "stroke": {
+                            "color": "#7F7F7F",
+                            "width": 1,
+                            "dash": "dash"
+                          }
+                        },
+                        "layer": "below"
+                      },
+                      {
+                        "id": "spike-36",
+                        "axis": "x",
+                        "value": "Week 36",
+                        "label": {
+                          "text": "W36 spike",
+                          "position": "end"
+                        },
+                        "style": {
+                          "stroke": {
+                            "color": "#7F7F7F",
+                            "width": 1,
+                            "dash": "dash"
+                          }
+                        },
+                        "layer": "below"
+                      }
+                    ],
+                    "options": {
+                      "bar": {
+                        "gapWidth": 40
+                      },
+                      "dataSource": {
+                        "model": "review.weekly"
+                      }
+                    },
+                    "axes": {
+                      "x": {
+                        "labels": {
+                          "interval": 2,
+                          "rotation": -45
+                        }
+                      },
+                      "y": {
+                        "numberFormat": "#,##0",
+                        "title": "Hours"
+                      }
+                    },
+                    "legend": {
+                      "position": "top"
+                    }
+                  }
+                }
+              },
+              {
+                "id": "wk-table",
+                "kind": "chart",
+                "x": 0,
+                "y": 9,
+                "w": 7,
+                "h": 11,
+                "title": "Weekly totals by slot",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "rv-weekly-table",
+                    "title": "Weekly totals",
+                    "type": "table",
+                    "encodings": {
+                      "tooltip": [
+                        "weekLabel",
+                        "planned",
+                        "worked",
+                        "ratio",
+                        "gap"
+                      ]
+                    },
+                    "options": {
+                      "table": {
+                        "columns": [
+                          {
+                            "label": "Week",
+                            "field": "weekLabel"
+                          },
+                          {
+                            "label": "Planned",
+                            "numberFormat": "#,##0",
+                            "field": "planned"
+                          },
+                          {
+                            "label": "Worked",
+                            "numberFormat": "#,##0",
+                            "field": "worked"
+                          },
+                          {
+                            "label": "Planned ÷ Worked",
+                            "numberFormat": "0.0000",
+                            "field": "ratio"
+                          },
+                          {
+                            "label": "Worked − Planned",
+                            "numberFormat": "#,##0",
+                            "field": "gap"
+                          }
+                        ],
+                        "zebra": true,
+                        "totals": true
+                      },
+                      "dataSource": {
+                        "model": "review.weekly"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "au-slots",
+                "kind": "chart",
+                "x": 7,
+                "y": 9,
+                "w": 2,
+                "h": 2,
+                "title": "Pair slots audited",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "au-slots",
+                    "title": "Pair slots audited",
+                    "type": "kpi",
+                    "encodings": {
+                      "y": "pairSlots"
+                    },
+                    "options": {
+                      "kpi": {
+                        "label": "Pair slots audited",
+                        "value": "last",
+                        "sparkline": false,
+                        "numberFormat": "#,##0"
+                      },
+                      "dataSource": {
+                        "model": "review.headline"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "au-one",
+                "kind": "chart",
+                "x": 9,
+                "y": 9,
+                "w": 3,
+                "h": 2,
+                "title": "One-sided blanks",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "au-one",
+                    "title": "One-sided blanks",
+                    "type": "kpi",
+                    "encodings": {
+                      "y": "oneSidedBlanks"
+                    },
+                    "options": {
+                      "kpi": {
+                        "label": "One-sided blanks",
+                        "value": "last",
+                        "sparkline": false,
+                        "numberFormat": "0"
+                      },
+                      "dataSource": {
+                        "model": "review.headline"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "au-gaps",
+                "kind": "chart",
+                "x": 7,
+                "y": 11,
+                "w": 2,
+                "h": 2,
+                "title": "Internal gaps",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "au-gaps",
+                    "title": "Internal gaps",
+                    "type": "kpi",
+                    "encodings": {
+                      "y": "internalGaps"
+                    },
+                    "options": {
+                      "kpi": {
+                        "label": "Internal gaps",
+                        "value": "last",
+                        "sparkline": false,
+                        "numberFormat": "0"
+                      },
+                      "dataSource": {
+                        "model": "review.headline"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "au-nn",
+                "kind": "chart",
+                "x": 9,
+                "y": 11,
+                "w": 3,
+                "h": 2,
+                "title": "Non-numeric entries",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "au-nn",
+                    "title": "Non-numeric entries",
+                    "type": "kpi",
+                    "encodings": {
+                      "y": "nonNumeric"
+                    },
+                    "options": {
+                      "kpi": {
+                        "label": "Non-numeric entries",
+                        "value": "last",
+                        "sparkline": false,
+                        "numberFormat": "0"
+                      },
+                      "dataSource": {
+                        "model": "review.headline"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "au-text",
+                "kind": "text",
+                "x": 7,
+                "y": 13,
+                "w": 5,
+                "h": 7,
+                "text": {
+                  "text": "**05 Weekly evidence and source audit**\nEach workstream has five S-code rows of 52 week slots (Planned above Actual). The audit counts slots where exactly one of the pair is blank between the first and last reported week (one-sided blank), slots where both are blank inside that range (internal gap) and slots holding text or an error value (non-numeric). Slots are column positions, as in the workbook (Settings → Checks → slot mode switches to report weeks)."
+                }
+              }
+            ]
+          },
+          {
+            "id": "reg-1",
+            "name": "Negative pairs 610–640",
+            "items": [
+              {
+                "id": "reg1-title",
+                "kind": "sectionTitle",
+                "x": 0,
+                "y": 0,
+                "w": 12,
+                "h": 1,
+                "text": {
+                  "text": "Negative-pair register – sheets 610 to 640 (validate reversal / correction; not automatically an error)",
+                  "variant": "heading"
+                }
+              },
+              {
+                "id": "reg1",
+                "kind": "chart",
+                "x": 0,
+                "y": 1,
+                "w": 12,
+                "h": 19,
+                "title": "Negative pairs 610–640",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "rv-reg1",
+                    "title": "Negative-pair register",
+                    "type": "table",
+                    "encodings": {
+                      "tooltip": [
+                        "teamSheet",
+                        "workstream",
+                        "hull",
+                        "weekLabel",
+                        "planned",
+                        "worked",
+                        "cells",
+                        "classification"
+                      ]
+                    },
+                    "options": {
+                      "table": {
+                        "columns": [
+                          {
+                            "label": "Sheet",
+                            "field": "teamSheet"
+                          },
+                          {
+                            "label": "Workstream",
+                            "field": "workstream"
+                          },
+                          {
+                            "label": "S-code",
+                            "field": "hull"
+                          },
+                          {
+                            "label": "Week",
+                            "field": "weekLabel"
+                          },
+                          {
+                            "label": "Planned",
+                            "numberFormat": "#,##0",
+                            "field": "planned"
+                          },
+                          {
+                            "label": "Worked",
+                            "numberFormat": "#,##0",
+                            "field": "worked"
+                          },
+                          {
+                            "label": "Cells",
+                            "field": "cells"
+                          },
+                          {
+                            "label": "Class",
+                            "field": "classification"
+                          }
+                        ],
+                        "zebra": true
+                      },
+                      "dataSource": {
+                        "model": "review.register"
+                      }
+                    }
+                  },
+                  "pinnedFilters": [
+                    {
+                      "id": "rv-reg1:sheets",
+                      "kind": "values",
+                      "field": "teamSheet",
+                      "mode": "include",
+                      "values": [
+                        "610",
+                        "620",
+                        "630",
+                        "640"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "reg-2",
+            "name": "Negative pairs 650–690",
+            "items": [
+              {
+                "id": "reg2-title",
+                "kind": "sectionTitle",
+                "x": 0,
+                "y": 0,
+                "w": 12,
+                "h": 1,
+                "text": {
+                  "text": "Negative-pair register – sheets 650 to 690",
+                  "variant": "heading"
+                }
+              },
+              {
+                "id": "reg2",
+                "kind": "chart",
+                "x": 0,
+                "y": 1,
+                "w": 12,
+                "h": 19,
+                "title": "Negative pairs 650–690",
+                "chart": {
+                  "spec": {
+                    "specVersion": 1,
+                    "id": "rv-reg2",
+                    "title": "Negative-pair register",
+                    "type": "table",
+                    "encodings": {
+                      "tooltip": [
+                        "teamSheet",
+                        "workstream",
+                        "hull",
+                        "weekLabel",
+                        "planned",
+                        "worked",
+                        "cells",
+                        "classification"
+                      ]
+                    },
+                    "options": {
+                      "table": {
+                        "columns": [
+                          {
+                            "label": "Sheet",
+                            "field": "teamSheet"
+                          },
+                          {
+                            "label": "Workstream",
+                            "field": "workstream"
+                          },
+                          {
+                            "label": "S-code",
+                            "field": "hull"
+                          },
+                          {
+                            "label": "Week",
+                            "field": "weekLabel"
+                          },
+                          {
+                            "label": "Planned",
+                            "numberFormat": "#,##0",
+                            "field": "planned"
+                          },
+                          {
+                            "label": "Worked",
+                            "numberFormat": "#,##0",
+                            "field": "worked"
+                          },
+                          {
+                            "label": "Cells",
+                            "field": "cells"
+                          },
+                          {
+                            "label": "Class",
+                            "field": "classification"
+                          }
+                        ],
+                        "zebra": true
+                      },
+                      "dataSource": {
+                        "model": "review.register"
+                      }
+                    }
+                  },
+                  "pinnedFilters": [
+                    {
+                      "id": "rv-reg2:sheets",
+                      "kind": "values",
+                      "field": "teamSheet",
+                      "mode": "include",
+                      "values": [
+                        "650",
+                        "660",
+                        "670",
+                        "680",
+                        "690"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

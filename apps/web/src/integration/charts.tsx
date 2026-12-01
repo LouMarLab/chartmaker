@@ -253,6 +253,9 @@ export function ChartView(props: ChartViewProps): ReactElement {
 /** Latest compiled scene per chart instance id (report/dashboard exports read the scenes shown on screen). */
 export const sceneRegistry = new Map<string, Scene>();
 
+/** Latest formatted KPI value per tile/item id (report exports). */
+export const kpiRegistry = new Map<string, string>();
+
 /** Chart-engine rendering (SVG or Canvas chosen by the engine) with its interaction controller. */
 function EngineChart({ spec, result, height = 320, onCrossFilter, showTable = true, onScene, instanceId, onMarkClick }: ChartViewProps): ReactElement {
   const host = useRef<HTMLDivElement>(null);

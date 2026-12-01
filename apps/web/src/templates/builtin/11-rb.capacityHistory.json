@@ -1,0 +1,240 @@
+{
+  "format": "chartmaker.definition",
+  "formatVersion": 1,
+  "id": "builtin:rb.capacityHistory",
+  "type": "template",
+  "name": "Capacity history",
+  "description": "The Capacity sheet: weekly hours delivered on the counted hulls, the rolling 13-week average and the capacity in use (chart5), and the measured capacity of each trade family.",
+  "tags": [
+    "rebalancing",
+    "Capacity",
+    "chart5"
+  ],
+  "schemaVersion": 1,
+  "visibility": "team",
+  "body": {
+    "templateKind": "builtin",
+    "category": "Rebalancing",
+    "datasetKinds": [
+      "rebalancing-workbook",
+      "p6-assignments"
+    ],
+    "requiredFields": [
+      {
+        "name": "weekStart"
+      },
+      {
+        "name": "actual"
+      },
+      {
+        "name": "capacityInUse"
+      },
+      {
+        "name": "familyName"
+      },
+      {
+        "name": "recent26"
+      },
+      {
+        "name": "best13"
+      }
+    ],
+    "dashboards": [
+      {
+        "key": "default",
+        "name": "Capacity history",
+        "body": {
+          "layout": {
+            "columns": 12,
+            "rowHeight": 80,
+            "gap": 12,
+            "breakpoints": {
+              "860": 1
+            }
+          },
+          "sharedFilters": [],
+          "filterScope": "global",
+          "crossFilter": false,
+          "items": [
+            {
+              "id": "chart5",
+              "kind": "chart",
+              "x": 0,
+              "y": 0,
+              "w": 12,
+              "h": 5,
+              "title": "Weekly hours delivered and capacity in use",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-chart5",
+                  "name": "Capacity history (workbook chart5)",
+                  "title": {
+                    "text": "600s Production – weekly hours delivered and capacity in use",
+                    "style": {
+                      "font": {
+                        "size": 18.67
+                      }
+                    }
+                  },
+                  "type": "line",
+                  "encodings": {
+                    "x": "weekStart",
+                    "y": [
+                      "actual",
+                      "actualRolling13",
+                      "capacityInUse"
+                    ]
+                  },
+                  "transforms": [
+                    {
+                      "type": "aggregate",
+                      "groupBy": [
+                        "weekStart"
+                      ],
+                      "measures": [
+                        {
+                          "field": "actual",
+                          "op": "sum",
+                          "as": "actual"
+                        },
+                        {
+                          "field": "capacityInUse",
+                          "op": "max",
+                          "as": "capacityInUse"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "sort",
+                      "by": "weekStart",
+                      "order": "ascending"
+                    },
+                    {
+                      "type": "rolling",
+                      "field": "actual",
+                      "window": 13,
+                      "op": "mean",
+                      "as": "actualRolling13",
+                      "orderBy": "weekStart"
+                    }
+                  ],
+                  "series": [
+                    {
+                      "key": "actual",
+                      "label": "Weekly actual hours – 600s, counted hulls",
+                      "style": {
+                        "stroke": {
+                          "color": "#156082",
+                          "width": 3
+                        }
+                      }
+                    },
+                    {
+                      "key": "actualRolling13",
+                      "label": "Rolling 13-week average",
+                      "style": {
+                        "stroke": {
+                          "color": "#E97132",
+                          "width": 3
+                        }
+                      }
+                    },
+                    {
+                      "key": "capacityInUse",
+                      "label": "Capacity in use",
+                      "style": {
+                        "stroke": {
+                          "color": "#196B24",
+                          "width": 3
+                        }
+                      }
+                    }
+                  ],
+                  "axes": {
+                    "x": {
+                      "type": "date",
+                      "numberFormat": "mmm yyyy"
+                    },
+                    "y": {
+                      "numberFormat": "#,##0",
+                      "title": "Hours per week",
+                      "gridlines": {
+                        "major": {
+                          "style": {
+                            "color": "#D5DCE5"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "legend": {
+                    "position": "bottom"
+                  },
+                  "emptyCells": "gap",
+                  "options": {
+                    "dataSource": {
+                      "model": "rebalance.capacityWeekly"
+                    }
+                  }
+                },
+                "datasetKinds": [
+                  "rebalancing-workbook",
+                  "p6-assignments"
+                ]
+              }
+            },
+            {
+              "id": "families",
+              "kind": "chart",
+              "x": 0,
+              "y": 5,
+              "w": 12,
+              "h": 6,
+              "title": "Trade families – measured capacity (13-week windows, checked every 4 weeks)",
+              "chart": {
+                "spec": {
+                  "specVersion": 1,
+                  "id": "rb-families",
+                  "title": "Trade families",
+                  "type": "table",
+                  "encodings": {
+                    "tooltip": [
+                      "familyName",
+                      "recent26",
+                      "best13"
+                    ]
+                  },
+                  "options": {
+                    "table": {
+                      "columns": [
+                        {
+                          "label": "Trade family",
+                          "field": "familyName"
+                        },
+                        {
+                          "label": "Recent 26-week average",
+                          "numberFormat": "#,##0",
+                          "field": "recent26"
+                        },
+                        {
+                          "label": "Best 13-week average",
+                          "numberFormat": "#,##0",
+                          "field": "best13"
+                        }
+                      ],
+                      "zebra": true
+                    },
+                    "dataSource": {
+                      "model": "rebalance.families"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
