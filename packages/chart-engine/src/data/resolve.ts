@@ -252,4 +252,7 @@ const REMAPPABLE_KEYS = new Set([
   'x', 'y', 'y2', 'series', 'size', 'color', 'facet', 'label', 'tooltip', 'open', 'high', 'low', 'close', 'volume',
   'start', 'end', 'field', 'fields', 'groupBy', 'orderBy', 'numerator', 'denominator', 'a', 'b', 'by', 'stackBy',
   'plusField', 'minusField', 'key', 'hiddenSeries', 'order', 'hidden',
+  // Transform outputs named after their input (aggregate `as: 'actual'`) and family options naming measures
+  // (gapColumns planned/actual, variance plan/actual, capacityDemand capacity/backlog).
+  'as', 'planned', 'actual', 'plan', 'capacity', 'backlog',
 ]);
