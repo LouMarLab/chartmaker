@@ -60,6 +60,19 @@ describe('Explore', () => {
     expect(useBuilder.getState().spec).toEqual(before);
   });
 
+  it('selects the whole chart from the element picker and edits the shaded-gap band colour', async () => {
+    renderUi(<ExplorePage />);
+    await waitFor(() => expect(useBuilder.getState().spec.chartType).toBe('shadedGap'));
+    const picker = await screen.findByRole('combobox', { name: 'Element to format' });
+    fireEvent.change(picker, { target: { value: 'chart::' } });
+    expect(useBuilder.getState().selection).toEqual({ element: 'chart' });
+    const above = await screen.findByRole('textbox', { name: 'Above color (CSS colour)' });
+    fireEvent.change(above, { target: { value: '#123456' } });
+    await waitFor(() => expect(toChartSpec(useBuilder.getState().spec).options?.shadedGap?.aboveColor).toBe('#123456'));
+    fireEvent.change(picker, { target: { value: 'series::planned' } });
+    expect(useBuilder.getState().selection).toEqual({ element: 'series', seriesKey: 'planned' });
+  });
+
   it('pins filters to the chart while Explore is open', async () => {
     renderUi(<ExplorePage />);
     await waitFor(() => expect(useFilterStore.getState().pinTarget).toBe('explore'));

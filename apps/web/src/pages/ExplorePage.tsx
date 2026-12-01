@@ -4,10 +4,10 @@
  * copy/paste style, format painter, save as chart or template, and exports.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactElement } from 'react';
-import type { ChartDefinitionBody, FieldDef, Scalar, Scene, TemplateBody, TimeBin } from '@chartmaker/contracts';
+import type { ChartDefinitionBody, ChartSpec, FieldDef, Scalar, Scene, TemplateBody, TimeBin } from '@chartmaker/contracts';
 import { useShallow } from 'zustand/react/shallow';
 import { useBuilder, EXPLORE_CHART_ID } from '../explore/builderStore';
-import { Inspector, selectionFromMark, selectionLabel } from '@chartmaker/inspector';
+import { Inspector, selectionFromMark, selectionLabel, type ElementSelection } from '@chartmaker/inspector';
 import { overridesFor } from '../explore/chartSpec';
 import { useThemeStore } from '../theme/themeStore';
 import {
@@ -40,6 +40,30 @@ import { useUnsavedWork } from '../state/unsavedWork';
 import { DefinitionsError } from '../definitions/types';
 
 const DND_TYPE = 'application/x-chartmaker-field';
+
+/** Stable key of an element selection (picker value). */
+function elementKey(sel: ElementSelection): string {
+  return [sel.element, sel.axis ?? '', sel.seriesKey ?? ''].join(':');
+}
+
+/** Elements offered by the inspector's element picker for a spec. */
+export function elementOptions(spec: ChartSpec): { key: string; label: string; selection: ElementSelection }[] {
+  const ys = spec.encodings.y === undefined ? [] : Array.isArray(spec.encodings.y) ? spec.encodings.y : [spec.encodings.y];
+  const keys = [...new Set([...(spec.series ?? []).map((s) => s.key), ...ys])];
+  const sels: ElementSelection[] = [
+    { element: 'chart' },
+    { element: 'chartArea' },
+    { element: 'plotArea' },
+    { element: 'title' },
+    { element: 'legend' },
+    { element: 'axis', axis: 'x' },
+    { element: 'axis', axis: 'y' },
+    { element: 'gridlines', axis: 'y' },
+    { element: 'dataLabels' },
+    ...keys.map((k): ElementSelection => ({ element: 'series', seriesKey: k })),
+  ];
+  return sels.map((s) => ({ key: elementKey(s), label: s.element === 'chart' ? 'Chart (type and chart options)' : selectionLabel(s), selection: s }));
+}
 
 function FieldPill({ f, onAdd }: { f: FieldDef; onAdd(well: WellId): void }): ReactElement {
   return (
@@ -645,6 +669,24 @@ export default function ExplorePage(): ReactElement {
               </button>
             ) : null}
           </div>
+          {/* Element picker: every formattable element, including the whole chart (chart-type / family options such
+              as the shaded-gap band colours) that has no mark of its own to click. */}
+          <select
+            className="select sm"
+            aria-label="Element to format"
+            value={elementKey(b.selection)}
+            onChange={(e) => {
+              const opt = elementOptions(chartSpec).find((o) => o.key === e.target.value);
+              if (opt) b.setSelection(opt.selection);
+            }}
+          >
+            {!elementOptions(chartSpec).some((o) => o.key === elementKey(b.selection)) ? <option value={elementKey(b.selection)}>{selectionLabel(b.selection)}</option> : null}
+            {elementOptions(chartSpec).map((o) => (
+              <option key={o.key} value={o.key}>
+                {o.label}
+              </option>
+            ))}
+          </select>
           <div id="element-inspector-mount" data-chart-id={EXPLORE_CHART_ID}>
             <Inspector
               spec={chartSpec}

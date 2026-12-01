@@ -4,7 +4,7 @@
  * scene updates unless `prefers-reduced-motion` is set. All logic lives in the framework-agnostic modules.
  *
  * Two layers: the base scene is rendered once per scene change; crosshair, brush and hover/focus rings go to a
- * separate overlay layer (a small SVG or a second canvas stacked on top) that is redrawn at most once per
+ * separate overlay layer (a small SVG stacked on the SVG or Canvas base) that is redrawn at most once per
  * animation frame, so pointer moves never re-serialise the whole scene (M2).
  *
  * The mouse wheel zooms only when zoom is enabled, the pointer is inside the plot and the chart has keyboard focus
@@ -76,7 +76,6 @@ export function mountChart(container: HTMLElement, initial: Scene, opts: MountOp
   overlayBox.setAttribute('aria-hidden', 'true');
   host.appendChild(overlayBox);
   let canvas: HTMLCanvasElement | null = null;
-  let overlayCanvas: HTMLCanvasElement | null = null;
   let a11y: HTMLElement | null = null;
   let a11yScene: Scene | null = null;
   let mode: 'svg' | 'canvas' = 'svg';
@@ -120,25 +119,13 @@ export function mountChart(container: HTMLElement, initial: Scene, opts: MountOp
     }
   };
 
+  // The overlay is a handful of marks: a small SVG stacked on top serves both the SVG and the Canvas base layer.
+  let overlayHtml = '';
   const drawOverlay = (s: Scene, overlay: GroupMark | null): void => {
-    if (mode === 'canvas') {
-      const ratio = dpr();
-      if (!overlayCanvas) {
-        overlayBox.innerHTML = '';
-        overlayCanvas = doc.createElement('canvas');
-        overlayBox.appendChild(overlayCanvas);
-      }
-      // Assigning the size clears the canvas.
-      overlayCanvas.width = Math.round(s.width * ratio);
-      overlayCanvas.height = Math.round(s.height * ratio);
-      overlayCanvas.style.width = `${s.width}px`;
-      overlayCanvas.style.height = `${s.height}px`;
-      const ctx = overlayCanvas.getContext('2d') as unknown as Canvas2DLike | null;
-      if (ctx && overlay) renderToCanvas(ctx, { ...s, defs: [], root: overlay, background: undefined } as Scene, { pixelRatio: ratio, clear: false });
-    } else {
-      overlayCanvas = null;
-      overlayBox.innerHTML = overlay ? renderOverlaySvgString(s, overlay) : '';
-    }
+    const html = overlay ? renderOverlaySvgString(s, overlay) : '';
+    if (html === overlayHtml) return;
+    overlayHtml = html;
+    overlayBox.innerHTML = html;
   };
 
   const draw = (s: Scene, overlay: GroupMark | null): void => {

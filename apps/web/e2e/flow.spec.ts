@@ -110,7 +110,7 @@ for (const v of VARIANTS) {
 
     test(`upload → parse report → filter → shaded gap → style → template → modified upload → exports (${v.id})`, async ({
       page,
-    }, testInfo) => {
+    }) => {
       test.setTimeout(v.id === 'real' ? 420_000 : 180_000);
       const tmp = tempDir(`chartmaker-e2e-${v.id}-`);
       const problems = collectProblems(page);
@@ -196,13 +196,28 @@ for (const v of VARIANTS) {
           'stroke',
           '#7b2cbf',
         );
-        // The shaded-gap band colours (options.shadedGap.aboveColor/belowColor) are only editable when the inspector
-        // selection is the whole chart ("chart" element) – the app offers no way to select it yet (see TESTING.md).
-        testInfo.annotations.push({
-          type: 'gap',
-          description:
-            'Band colour: no UI hook to select the "chart" element (family options) in Explore.',
-        });
+        // The shaded-gap band colours (options.shadedGap.aboveColor/belowColor) belong to the whole chart: select it
+        // with the inspector's element picker, then edit the band colour.
+        await inspector
+          .getByRole('combobox', { name: 'Element to format' })
+          .selectOption({ label: 'Chart (type and chart options)' });
+        await expect(inspector.getByRole('heading', { name: 'Format: Chart type' })).toBeVisible();
+        for (const [name, colour] of [
+          ['Above color (CSS colour)', '#1b9e77'],
+          ['Below color (CSS colour)', '#d95f02'],
+        ] as const) {
+          const box = inspector.getByRole('textbox', { name });
+          await box.fill(colour);
+          await box.press('Enter');
+        }
+        await expect
+          .poll(() =>
+            svg
+              .locator('polygon[data-role="band"]')
+              .evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('fill')))].sort()),
+          )
+          .toEqual(expect.arrayContaining([expect.stringMatching(/^#(1b9e77|d95f02)$/)]));
+        await expect(svg.locator('polygon[data-role="band"]:not([fill="#1b9e77"]):not([fill="#d95f02"])')).toHaveCount(0);
 
         // ── 5. Save as template (backend when running) ───────────────────────────────────────────
         const templateName = `E2E ${v.id} template ${Date.now().toString(36)}`;
