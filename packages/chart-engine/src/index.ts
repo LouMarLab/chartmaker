@@ -92,7 +92,7 @@ export { IdFactory, escapeIdPart } from './scene/ids.js';
 export { EXCEL_PATTERNS, excelPatternTile, isExcelPattern, patternCoverage } from './scene/patterns.js';
 export { textMark, markerMark, countMarks } from './scene/marks.js';
 
-export { renderSvgString, renderOverlaySvgString, renderNode, escapeXml } from './render/svg.js';
+export { renderSvgString, renderOverlaySvgString, renderNode, escapeXml, imageFlip } from './render/svg.js';
 export type { SvgOptions } from './render/svg.js';
 export { renderToCanvas, chooseRenderer, sceneImageHrefs } from './render/canvas.js';
 export type { Canvas2DLike, CanvasOptions } from './render/canvas.js';
