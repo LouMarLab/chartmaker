@@ -36,8 +36,9 @@ const round = (d: string): string =>
   });
 
 /** Outline path data of one line of text with its alphabetic baseline at (x, y) and the given anchor. */
-export function outlineLine(font: FontkitFont, t: Pick<TextMark, 'font' | 'anchor'>, line: string, x: number, y: number): string {
-  const width = measureText(line, t.font);
+export function outlineLine(font: FontkitFont, t: Pick<TextMark, 'font' | 'anchor' | 'letterSpacing'>, line: string, x: number, y: number): string {
+  const ls = t.letterSpacing ?? 0;
+  const width = measureText(line, t.font) + (ls ? Array.from(line).length * ls : 0);
   let left = x - (t.anchor === 'middle' ? width / 2 : t.anchor === 'end' ? width : 0);
   const s = t.font.size / font.unitsPerEm;
   let d = '';
@@ -52,7 +53,7 @@ export function outlineLine(font: FontkitFont, t: Pick<TextMark, 'font' | 'ancho
       const off = Math.abs(cell - gw) > 0.01 ? (cell - gw) / 2 : 0;
       d += g.path.scale(s, -s).translate(left + off, y).toSVG();
     }
-    left += cell;
+    left += cell + ls;
   });
   return round(d);
 }
@@ -73,6 +74,7 @@ async function outlineText(t: TextMark): Promise<SceneNode> {
     role: t.role,
     d,
     fill: t.fill,
+    ...(t.stroke ? { stroke: t.stroke } : {}),
     aria: { ...t.aria, label: t.aria?.label ?? label },
     ...(t.datum ? { datum: t.datum } : {}),
     ...(t.opacity !== undefined ? { opacity: t.opacity } : {}),

@@ -70,6 +70,7 @@ function transformAttr(t: SceneTransform | undefined): string | undefined {
   if (t.translate) parts.push(`translate(${fmt(t.translate[0])},${fmt(t.translate[1])})`);
   if (t.rotate) parts.push(`rotate(${fmt(t.rotate)})`);
   if (t.scale !== undefined && t.scale !== 1) parts.push(`scale(${fmt(t.scale)})`);
+  if (t.scaleY !== undefined && t.scaleY !== 1) parts.push(`scale(1,${fmt(t.scaleY)})`);
   return parts.join(' ') || undefined;
 }
 
@@ -129,6 +130,8 @@ function textNode(t: TextMark): string {
     ['fill', paint(t.fill)],
     ['text-anchor', t.anchor !== 'start' ? t.anchor : undefined],
     ['transform', t.rotate ? `rotate(${fmt(t.rotate)},${fmt(t.x)},${fmt(t.y)})` : undefined],
+    ['letter-spacing', t.letterSpacing],
+    ...strokeAttrs(t.stroke),
   ]);
   if (lines.length === 1) return `<text${a}>${escapeXml(lines[0] ?? '')}</text>`;
   // Wrapped lines are joined by a zero-size space, so the element's text content keeps word breaks ("plan and", not

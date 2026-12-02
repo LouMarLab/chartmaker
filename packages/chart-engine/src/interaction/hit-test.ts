@@ -105,6 +105,7 @@ export function buildHitIndex(scene: Scene): HitIndex {
         mm = multiply(mm, [Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0]);
       }
       if (t?.scale !== undefined) mm = multiply(mm, [t.scale, 0, 0, t.scale, 0, 0]);
+      if (t?.scaleY !== undefined) mm = multiply(mm, [1, 0, 0, t.scaleY, 0, 0]);
       n.children.forEach((c) => visit(c, mm));
       return;
     }
