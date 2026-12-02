@@ -272,6 +272,17 @@ invert if negative (`options.bar.invertIfNegative`), callout label shapes (`data
 centred shadow approximations (`PaintRegistry.effect`), multi-level category labels (`encodings.xGroup`), and the
 Canvas accessible mark list (`a11y/mark-list.ts`: hidden list + `aria-activedescendant`, mounted by `mountChart`).
 
+Stream H2 (Excel parity, A-140…A-149): `spec.seriesOrder` (plot / stack / legend order, EL-96); a pie series on the
+secondary axis is a second pie on top (CO-23); fills `texture` (24 procedural tiles, `scene/textures.ts`), `picture`
+(embedded data URL: stretch / stack / stackScale / tile), `rectangular` and `path` gradients and `presetGradient()`
+(`scene/fills.ts`, `scene/gradients.ts`); `stroke.compound` (FO-23); `shadow.type` `inner` / `perspective` with
+`SHADOW_PRESETS` (`scene/shadows.ts`); `accessibility.distinctPatterns` / `CompileOptions.distinctPatterns` (IA-15,
+`features/distinct.ts`); palette `accessibleContrast` (IA-16). Effects that need a mark's finished geometry
+(per-mark picture / banded-gradient patterns, compound strokes, perspective silhouettes) are applied by
+`PaintRegistry.finish` (`scene/finish.ts`) as the last compile step, so renderers only see plain marks, pattern defs
+(now with optional `width`/`height`/`x`/`y`), `image` marks (`flip`, `stretch`) and shadow defs (`inset`,
+`knockout`). Canvas hosts pass `createPattern` (`canvasPatternFactory`) and decoded `images` (`decodeSceneImages`).
+
 ## 14. Testing
 
 `pnpm vitest run --project chart-engine` (or `cd packages/chart-engine && pnpm vitest run`): ~340 tests – text
@@ -355,7 +366,8 @@ accessible mark list).
 * Small multiples with shared scales compile every panel twice (probe pass for the domains, then the pinned
   pass); category x axes are not unified across panels (each panel shows its own categories).
 * The inspector's palette check flags the lighter hues of the default `calm` palette (< 3:1 on white); they pass
-  the adjacent-pair CVD check. Swap them in a custom palette where marks must meet IA-16 strictly.
+  the adjacent-pair CVD check. Use the `accessibleContrast` palette (≥ 4.5:1 in both themes) where marks or text must
+  meet IA-16 strictly; the palette editor's warning offers it.
 
 ## 17. Inspector (`@chartmaker/inspector`)
 

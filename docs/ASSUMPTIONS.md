@@ -358,3 +358,71 @@ the real files with the data engine (aggregates only).
   delete shows an error toast with **Retry**; the document stays open and dirty. 4xx answers (validation, conflict,
   permission) keep their specific messages. In local mode the save toast adds "Saved locally in this browser – the
   server is unavailable."
+
+## Leftovers 2026-12-02 – stream H2
+
+Series, fills, lines and shadows (Excel parity: EL-96, CO-23, CO-06, FO-03, FO-04, FO-08, FO-23, FO-41, FO-42, IA-15,
+IA-16). Every new option is off/unset by default; the default palette, existing snapshots and visual baselines are
+unchanged. No library was added.
+
+- **A-140 Series order** (EL-96): `spec.seriesOrder` lists series keys first to last (unlisted series follow in data
+  order). It sets the drawing, clustering and stacking order (first series on the base) and the default legend order;
+  `legend.order` still overrides the legend only. **Colours stay with their series** (the palette index is the data
+  order, not the plot order), so moving a series never recolours the chart. A pie shows the first primary series in
+  plot order. The inspector's "Move up / Move down / Reset order" writes the full order.
+- **A-141 Textures** (FO-08): Excel's 24 textures are photographs that cannot be bundled licence-clean, so they are
+  generated procedurally (seeded, deterministic; specks, fibres, weave, marble veins, wood grain, droplets, flowers)
+  as seamless pattern tiles of 24–64 px in Excel's colours. They are look-alikes, not copies. Textures tile from the
+  user-space origin (optionally offset and scaled), not from each mark's corner.
+- **A-142 Picture fills are stored with the chart** (CO-06, FO-08) — *product owner may veto*: a picture fill is
+  formatting, so the image is embedded in the chart definition as a `data:image/png|jpeg|gif|webp;base64` URL. The
+  file is read and downscaled **in the browser** (longest side ≤ 1024 px, then smaller, re-encoded PNG → JPEG 85 % →
+  70 %) until the data URL is ≤ 256 KB (`PICTURE_FILL_MAX_CHARS`), which keeps a chart with one picture inside the
+  backend's 512 KB definition limit (two large pictures may exceed it and the save is then rejected with the usual
+  size message). The UI states the cap. The engine draws only embedded raster data URLs: any other `src` (a URL, SVG)
+  is never fetched and falls back to grey; the JSON Schema rejects it. Stretch fills the mark's box; Stack repeats the
+  picture at its aspect ratio from the bar's base; Stack and scale makes each picture N value units long; Tile applies
+  offset, scale (%), alignment and mirroring. Non-bar marks treat Stack like Stack from the box's bottom. Transparency
+  is the image opacity; the picture is clipped by the mark's own outline (rounded bar ends included).
+- **A-143 Preset and rectangular / path gradients** (FO-03, FO-04): presets are light, medium, dark, top spotlight,
+  bottom spotlight and radial per accent (Office accents 1–6 or the fill's own colour), built from tints / shades of
+  the accent after the Office theme's gradient recipes (approximate stop colours); applying one only fills in stops,
+  which stay editable (Excel behaviour). SVG and Canvas have no rectangular or path gradients, so both are drawn as
+  24 nested colour bands in a pattern tile the size of the mark (rectangles from the centre or a corner; scaled
+  copies of the mark's outline towards its box centre). All renderers and exporters draw the same steps; PPTX native
+  shapes fall back to a picture for them (as for every pattern).
+- **A-144 Shadow presets** (FO-41, FO-42): inner presets use Office's 5 pt blur / 4 pt distance at 50 % black (centre:
+  9 pt, no offset) and are drawn as an inset SVG filter / clipped Canvas shadow. Perspective presets cast the mark's
+  silhouette on the ground at its base: upper left/right lean back (60 % height, ±45°), below is a flat 15 % shadow,
+  lower left/right fall forward (−35 %, ±40°), 6 px blur at 80 % transparency; the scale and skew are chosen to match
+  Excel's gallery icons (Excel's exact values are not in the research files) and stay editable. Outer presets (9) are
+  offered too. PDF has no filters: drop and inner shadows are omitted (as before) and perspective silhouettes are
+  drawn sharp at their opacity; PPTX native shapes omit shadow filters and note it. Canvas blurs silhouettes with
+  `ctx.filter` where the browser has it, otherwise draws them sharp.
+- **A-145 Compound lines** (FO-23): the stroke width is the total width; double = two equal lines with an equal gap;
+  thick-thin = ½ line, ¼ gap, ¼ line (thick outside on outlines); thin-thick mirrored; triple = ⅙ – ⅙ gap – ⅓ – ⅙ gap
+  – ⅙. The engine expands them into parallel strokes before rendering (offset outlines with miter joins clamped to
+  4× the offset; curves flattened to 8 steps per segment), so every renderer and PPTX native shapes draw them.
+  Arrow heads stay on the nominal centre line.
+- **A-146 Pie on the secondary axis** (CO-23): the first series plotted on the secondary axis is drawn as a second
+  pie over the first, same centre and first-slice angle, at `options.pie.secondarySize` % of the first pie's radius
+  (default **60 %**; Excel draws it at 100 % and users shrink it by exploding it — the default makes both pies
+  visible) with `options.pie.secondaryExplosion` % (and per-point explosion). A single series on the secondary axis is
+  an ordinary pie. Doughnuts are unchanged (their series are rings).
+- **A-147 Don't rely on colour alone** (IA-15): off by default, as a chart option (`accessibility.distinctPatterns`)
+  and an app setting (Settings → Appearance, per browser like the other chart preferences); the chart's own setting
+  wins. Series 1 stays solid; series 2… get a pattern (diagonal, dots, crosshatch, horizontal, vertical, reverse
+  diagonal, grid) in the series colour over a 60 % tint towards the background, lines get dashes (solid, dash, dot,
+  dash-dot, long dash, long dash-dot) and markers get shapes (circle, square, diamond, triangle, x, plus, star,
+  triangle down), by colour index. Vary-colour pies and single-series columns get one pattern per point. Explicit user
+  fills, dashes and markers win. Families that colour by value (heatmaps, treemaps, waterfalls) are unchanged.
+- **A-148 Accessible contrast palette** (IA-16): `accessibleContrast` (8 colours per theme, light
+  `#1f5fbf #b34700 #1a7a3a #8a3fbf #c0244a #00758a #8a6100 #5c5c5c`, dark `#6fa8ff #ff9a4d #4cc27a #c08cff #ff7a95
+  #3cc4d9 #e0b040 #b0b0b0`) reaches ≥ 4.5:1 against the chart background in light (#ffffff) and dark (#191919 engine,
+  #151c24 app) themes, so it also meets 3:1 for marks; adjacent colours stay ΔE ≥ 10 apart under all three CVD
+  simulations. The default `calm` palette is unchanged. The inspector's < 3:1 warning and the Settings palette offer
+  it in one click (Settings writes its colours as the per-browser palette overrides).
+- **A-149 Rendering notes**: per-mark fills (pictures, rectangular / path gradients) become one pattern def per mark;
+  a picture or banded chart-area fill is drawn by the chart-area rectangle only (the scene has no background colour
+  then). The on-screen Canvas renderer (charts above 5,000 marks) now draws pattern tiles (previously their first
+  colour) and pictures once decoded (it redraws when decoding finishes); PNG export decodes pictures before drawing.
