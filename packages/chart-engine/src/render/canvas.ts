@@ -8,6 +8,7 @@
 import type { GroupMark, Scene, SceneDef, SceneNode, ScenePaint, SceneStroke, TextMark } from '@chartmaker/contracts';
 import { parsePath, pathBounds } from '../geometry/path.js';
 import { isInvisible, fontStack } from './svg.js';
+import { measureText } from '../text/measure.js';
 
 /** Gradient handle. */
 export interface CanvasGradientLike {
@@ -53,6 +54,10 @@ export interface Canvas2DLike {
   fontKerning?: string;
   /** Set to `optimizeSpeed` to disable Inter's contextual alternates. */
   textRendering?: string;
+  /** Character spacing (`"2px"`), where supported; otherwise text with spacing is drawn character by character. */
+  letterSpacing?: string;
+  /** Glyph outlines (text outline, FO-65); skipped when the context has no `strokeText`. */
+  strokeText?(text: string, x: number, y: number): void;
 }
 
 /** Canvas rendering options. */
@@ -88,6 +93,12 @@ function boundsOf(n: SceneNode): Bounds {
     }
     case 'line':
       return { x: Math.min(n.x1, n.x2), y: Math.min(n.y1, n.y2), width: Math.abs(n.x2 - n.x1), height: Math.abs(n.y2 - n.y1) };
+    case 'text': {
+      // Local box of the (unrotated) text: gradients are drawn in the text's own coordinates (see drawText).
+      const lines = n.lines?.length ?? 1;
+      const left = n.anchor === 'middle' ? -n.width / 2 : n.anchor === 'end' ? -n.width : 0;
+      return { x: left, y: -n.font.size * 0.8, width: n.width, height: n.font.size * (0.8 + 0.25) + (lines - 1) * (n.lineHeight ?? n.font.size * 1.25) };
+    }
     default:
       return { x: 0, y: 0, width: 0, height: 0 };
   }
@@ -175,7 +186,26 @@ export function renderToCanvas(ctx: Canvas2DLike, scene: Scene, opts: CanvasOpti
     if (t.rotate) ctx.rotate((t.rotate * Math.PI) / 180);
     const lines = t.lines ?? [t.text];
     const lh = t.lineHeight ?? t.font.size * 1.25;
-    lines.forEach((l, i) => ctx.fillText(l, 0, i * lh));
+    const ls = t.letterSpacing;
+    const native = ls !== undefined && 'letterSpacing' in ctx;
+    if (native) ctx.letterSpacing = `${ls}px`;
+    if (t.stroke) applyStroke(t.stroke, t);
+    const paintLine = (l: string, y: number): void => {
+      ctx.fillText(l, 0, y);
+      if (t.stroke && ctx.strokeText) ctx.strokeText(l, 0, y);
+    };
+    lines.forEach((l, i) => {
+      if (ls === undefined || native) return paintLine(l, i * lh);
+      // No canvas letterSpacing: draw each character at its measured position (deterministic fallback).
+      const width = measureText(l, t.font) + Array.from(l).length * ls;
+      let x = t.anchor === 'middle' ? -width / 2 : t.anchor === 'end' ? -width : 0;
+      ctx.textAlign = 'left';
+      for (const ch of Array.from(l)) {
+        ctx.fillText(ch, x, i * lh);
+        if (t.stroke && ctx.strokeText) ctx.strokeText(ch, x, i * lh);
+        x += measureText(ch, t.font) + ls;
+      }
+    });
     ctx.restore();
   };
 
@@ -205,6 +235,7 @@ export function renderToCanvas(ctx: Canvas2DLike, scene: Scene, opts: CanvasOpti
         if (n.transform?.translate) ctx.translate(n.transform.translate[0], n.transform.translate[1]);
         if (n.transform?.rotate) ctx.rotate((n.transform.rotate * Math.PI) / 180);
         if (n.transform?.scale !== undefined) ctx.scale(n.transform.scale, n.transform.scale);
+        if (n.transform?.scaleY !== undefined) ctx.scale(1, n.transform.scaleY);
         n.children.forEach(draw);
         break;
       case 'rect':

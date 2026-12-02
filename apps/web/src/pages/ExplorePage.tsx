@@ -3,12 +3,12 @@
  * for PvA data), drag-and-drop field wells with a keyboard alternative, aggregation and window options, undo/redo,
  * copy/paste style, format painter, save as chart or template, and exports.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactElement } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactElement, type ReactNode } from 'react';
 import type { ChartDefinitionBody, ChartSpec, FieldDef, FilterClause, Scalar, Scene, TemplateBody, TimeBin } from '@chartmaker/contracts';
 import { useShallow } from 'zustand/react/shallow';
 import { useBuilder, EXPLORE_CHART_ID } from '../explore/builderStore';
-import { Inspector, selectionFromMark, selectionLabel, type ElementSelection } from '@chartmaker/inspector';
-import { autoSecondaryAxis, overridesFor } from '../explore/chartSpec';
+import { Inspector, selectionFromMark, selectionLabel, setIn, type ElementSelection } from '@chartmaker/inspector';
+import { autoSecondaryAxis, axisSourceFormats, overridesFor } from '../explore/chartSpec';
 import { useThemeStore } from '../theme/themeStore';
 import {
   AUTO_TOP_N,
@@ -35,6 +35,8 @@ import {
 } from '../explore/model';
 import { useChartQuery } from '../explore/useChartQuery';
 import { ChartView, CHART_PRESETS, fromChartSpec, presetMissingFields, presetSpec, toChartSpec } from '../integration/charts';
+import { TITLE_TOKEN_HELP, titleTokens } from '../explore/titleTokens';
+import { LayoutHandles, layoutTarget } from '../explore/LayoutHandles';
 import { ShowMePanel } from '../checks/ShowMePanel';
 import { exportChart, exportChartsPptx, exportRowsXlsx, makeMeta } from '../integration/exporters';
 import { getEngine } from '../integration/engineClient';
@@ -606,6 +608,7 @@ function TitleInput({ value, onChange, auto, onReset }: { value: string; onChang
       <textarea
         ref={ref}
         id="chart-title"
+        title={TITLE_TOKEN_HELP}
         className="input"
         rows={1}
         style={{ fontSize: 'var(--font-xl)', fontWeight: 600, minHeight: 40, flex: '1 1 auto', minWidth: 0, width: '100%', resize: 'none', overflow: 'hidden', lineHeight: 1.3, paddingTop: 6, paddingBottom: 6 }}
@@ -654,6 +657,31 @@ export default function ExplorePage(): ReactElement {
   const measureSel = measureSelectionFor(filterState, EXPLORE_CHART_ID);
   const viewSpec = useMemo(() => applyMeasureSelection(spec, measureSel), [spec, measureSel]);
   const { result, error } = useChartQuery(viewSpec, fields, datasetIds, filters);
+  const teams = useSession((s) => s.teams);
+  // Title tokens (EL-03): {dataset}, {dataDate}, {team}, {hull}, {filter:<field>} from the dataset and filters.
+  const textTokens = useMemo(() => titleTokens({ dataset, filters, teams }), [dataset, filters, teams]);
+  // Drag / resize handles of the selected title, legend or plot area (EL-05, EL-106, FO-75).
+  const selection = b.selection;
+  const layoutOverlay = useCallback(
+    (scene: Scene): ReactNode =>
+      layoutTarget(selection) ? (
+        <LayoutHandles
+          scene={scene}
+          spec={toChartSpec(useBuilder.getState().spec, EXPLORE_CHART_ID)}
+          selection={selection}
+          onCommit={(path, layout, description) =>
+            useBuilder.getState().apply(description, (s) => {
+              const overrides = overridesFor(s, setIn(toChartSpec(s, EXPLORE_CHART_ID), path, layout));
+              const out = { ...s };
+              if (overrides) out.overrides = overrides;
+              else delete out.overrides;
+              return out;
+            })
+          }
+        />
+      ) : null,
+    [selection],
+  );
   useUnsavedWork('explore', b.dirty);
 
   useEffect(() => {
@@ -939,7 +967,7 @@ export default function ExplorePage(): ReactElement {
             {result?.unresolvedFields?.length ? <p className="callout warning small">Not on this dataset: {result.unresolvedFields.map(labelOf).join(', ')}.</p> : null}
             {viewSpec !== spec && measureSel ? <p className="xs muted" style={{ margin: '0 0 4px' }} data-testid="measure-note">Measures from the filter panel: {describeMeasureSelection(measureSel)}.</p> : null}
             <ChartAdvice spec={viewSpec} fields={tableFields} datasetIds={datasetIds} filters={filters} />
-            <ChartView spec={viewSpec} result={result} fields={fields} onCrossFilter={onCross} onScene={onScene} instanceId={EXPLORE_CHART_ID} onMarkClick={onMarkClick} />
+            <ChartView spec={viewSpec} result={result} fields={fields} onCrossFilter={onCross} onScene={onScene} instanceId={EXPLORE_CHART_ID} onMarkClick={onMarkClick} textTokens={textTokens} overlay={layoutOverlay} />
             <ChartFindingsBadge table={spec.table} filters={filters} title={spec.title} />
             <p className="xs muted" style={{ margin: '8px 0 0' }}>
               Click an element to format it in the inspector; click a data mark to cross-filter.
@@ -987,6 +1015,7 @@ export default function ExplorePage(): ReactElement {
               selection={b.selection}
               mode={scheme}
               headingLevel={4}
+              sourceFormats={axisSourceFormats(chartSpec, fields)}
               onChange={(next, description) =>
                 b.apply(description, (s) => {
                   const overrides = overridesFor(s, next);

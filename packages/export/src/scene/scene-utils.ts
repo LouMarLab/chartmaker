@@ -92,6 +92,8 @@ export interface SceneFeatures {
   /** Text marks (with italics / non-400 weights counted separately). */
   texts: number;
   italicTexts: number;
+  /** Vertically mirrored groups (text reflections, FO-66): native shapes cannot mirror text. */
+  mirrored: number;
 }
 
 function paintDef(p: ScenePaint | undefined, defs: Map<string, SceneDef>): SceneDef | undefined {
@@ -127,7 +129,7 @@ export function nodeBounds(n: SceneNode): { x0: number; y0: number; x1: number; 
 /** Inventory of features used by a scene (drives the PPTX native-shape fallback). */
 export function sceneFeatures(scene: Scene): SceneFeatures {
   const defs = new Map(scene.defs.map((d) => [d.id, d]));
-  const f: SceneFeatures = { gradients: 0, patterns: 0, shadows: 0, images: 0, clippedOverflow: 0, texts: 0, italicTexts: 0 };
+  const f: SceneFeatures = { gradients: 0, patterns: 0, shadows: 0, images: 0, clippedOverflow: 0, texts: 0, italicTexts: 0, mirrored: 0 };
   const visit = (n: SceneNode, clip: SceneDef | undefined): void => {
     const c = n.clipPath ? defs.get(n.clipPath) : clip;
     if (n.shadow) f.shadows++;
@@ -145,6 +147,7 @@ export function sceneFeatures(scene: Scene): SceneFeatures {
       if (d?.kind === 'pattern') f.patterns++;
     }
     if (n.kind === 'image') f.images++;
+    if (n.kind === 'group' && n.transform?.scaleY !== undefined && n.transform.scaleY < 0) f.mirrored++;
     if (c && c.kind === 'clipPath' && n.kind !== 'group' && n.kind !== 'text') {
       const b = nodeBounds(n);
       const tol = 0.5;

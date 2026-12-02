@@ -70,6 +70,7 @@ const sample: ElementSelection[] = [
   { element: 'referenceBand', index: 0 },
   { element: 'annotation', id: 'n1' },
   { element: 'theme' },
+  { element: 'legendEntry', seriesKey: 'planned' },
 ];
 
 describe('paths', () => {

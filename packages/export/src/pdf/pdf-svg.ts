@@ -16,7 +16,7 @@
  * @packageDocumentation
  */
 import type { MarkBase, Scene, SceneDef, SceneNode, ScenePaint, SceneStroke, SceneTransform, TextMark } from '@chartmaker/contracts';
-import { LINE_HEIGHT } from '@chartmaker/chart-engine';
+import { LINE_HEIGHT, measureText } from '@chartmaker/chart-engine';
 import { snapWeight } from '../fonts/assets.js';
 import { backdropColor } from '../scene/scene-utils.js';
 import { blend, num, parseColor, toHex, xmlEscape } from '../util.js';
@@ -74,6 +74,7 @@ function transformAttr(t: SceneTransform | undefined): string | undefined {
   if (t.translate) parts.push(`translate(${num(t.translate[0])},${num(t.translate[1])})`);
   if (t.rotate) parts.push(`rotate(${num(t.rotate)})`);
   if (t.scale !== undefined && t.scale !== 1) parts.push(`scale(${num(t.scale)})`);
+  if (t.scaleY !== undefined && t.scaleY !== 1) parts.push(`scale(1,${num(t.scaleY)})`);
   return parts.join(' ') || undefined;
 }
 
@@ -97,7 +98,14 @@ function invisible(n: SceneNode): boolean {
   }
 }
 
-function text(t: TextMark, opacity: number): string {
+/** First stop colour of a gradient def (svg2pdf cannot fill glyphs with a gradient). */
+function solidPaint(p: ScenePaint, ctx: Ctx): ScenePaint {
+  if (typeof p === 'string') return p;
+  const d = ctx.defs.get(p.ref);
+  return d && (d.kind === 'linearGradient' || d.kind === 'radialGradient') ? (d.stops[0]?.color ?? '#000000') : p;
+}
+
+function text(t: TextMark, opacity: number, ctx: Ctx): string {
   const lines = t.lines ?? [t.text];
   const lh = t.lineHeight ?? t.font.size * LINE_HEIGHT;
   const italic = t.font.style === 'italic';
@@ -110,10 +118,29 @@ function text(t: TextMark, opacity: number): string {
     ['font-size', t.font.size],
     ['font-weight', weight !== 400 ? weight : undefined],
     ['font-style', italic ? 'italic' : undefined],
-    ...fillAttrs(t.fill, opacity),
+    ...fillAttrs(solidPaint(t.fill, ctx), opacity),
     ['text-anchor', t.anchor !== 'start' ? t.anchor : undefined],
     ['transform', t.rotate ? `rotate(${num(t.rotate)},${num(t.x)},${num(t.y)})` : undefined],
+    ...strokeAttrs(t.stroke, opacity),
   ]);
+  const ls = t.letterSpacing;
+  if (ls !== undefined) {
+    // svg2pdf has no letter-spacing: every character becomes a tspan at its measured x (same as the screen).
+    const spans = lines
+      .map((l, i) => {
+        const w = measureText(l, t.font) + Array.from(l).length * ls;
+        let x = t.x - (t.anchor === 'middle' ? w / 2 : t.anchor === 'end' ? w : 0);
+        return Array.from(l)
+          .map((ch, k) => {
+            const s = `<tspan x="${num(x)}"${k === 0 && i ? ` y="${num(t.y + i * lh)}"` : ''}>${xmlEscape(ch)}</tspan>`;
+            x += measureText(ch, t.font) + ls;
+            return s;
+          })
+          .join('');
+      })
+      .join('');
+    return `<text${a.replace(/ text-anchor="[^"]*"/, '')}>${spans}</text>`;
+  }
   if (lines.length === 1) return `<text${a}>${xmlEscape(lines[0] ?? '')}</text>`;
   const spans = lines.map((l, i) => `<tspan x="${num(t.x)}"${i ? ` dy="${num(lh)}"` : ''}>${xmlEscape(l)}</tspan>`).join('');
   return `<text${a}>${spans}</text>`;
@@ -144,7 +171,7 @@ function node(n: SceneNode, inherited: number, ctx: Ctx): string {
       if (invisible(n)) return '';
       return `<circle${attrs([...common(n), ['cx', n.cx], ['cy', n.cy], ['r', n.r], ...fillAttrs(n.fill, o), ...strokeAttrs(n.stroke, o)])}/>`;
     case 'text':
-      return text(n, o);
+      return text(n, o, ctx);
     default:
       return `<image${attrs([...common(n), ['x', n.x], ['y', n.y], ['width', n.width], ['height', n.height], ['opacity', opa(o)], ['xlink:href', n.href]])}/>`;
   }

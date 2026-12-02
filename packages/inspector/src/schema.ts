@@ -33,7 +33,13 @@ export type ControlKind =
   | 'numberList'
   | 'stringList'
   | 'palette'
-  | 'json';
+  | 'json'
+  | 'fontEffects'
+  | 'textOptions'
+  | 'layout'
+  | 'layoutOffsets'
+  | 'runs'
+  | 'linkedFormat';
 
 /** One select option. */
 export interface ControlOption {
@@ -91,6 +97,8 @@ export interface StyleSlots {
   padding?: boolean;
   margin?: boolean;
   visible?: boolean;
+  /** Font effects and text options (FO-63…69, EL-79). */
+  text?: boolean;
 }
 
 /** Properties of an `ElementStyle` at `base` (CU-02..09). */
@@ -108,8 +116,12 @@ export function styleProperties(base: Path, slots: StyleSlots): PropertyDef[] {
   if (slots.softEdge) out.push(prop(base, 'softEdge', 'Soft edges', 'number', { min: 0, max: 40, step: 1, unit: 'px' }));
   if (slots.padding) out.push(prop(base, 'padding', 'Padding', 'spacing'));
   if (slots.margin) out.push(prop(base, 'margin', 'Margin', 'spacing'));
+  if (slots.text) out.push(prop(base, 'font', 'Font effects', 'fontEffects'), prop(base, 'text', 'Text options', 'textOptions'));
   return out;
 }
+
+/** Help text of title text fields: the tokens resolved at render time (EL-03). */
+export const TITLE_TOKENS_HELP = 'Tokens: {measure}, {dataset}, {team}, {hull}, {weekRange}, {dataDate}, {filter:<field>}';
 
 const SHAPE = { fill: true, stroke: true, opacity: true, cornerRadius: true, shadow: true, glow: true, softEdge: true };
 const AXIS_TYPES = opts('auto', 'linear', 'log', 'date', 'category', 'band');
@@ -127,12 +139,14 @@ function titleGroups(base: Path, withLayout: boolean): PropertyGroup[] {
       id: 'text',
       label: 'Text',
       properties: [
-        prop(base, 'text', 'Text', 'text'),
+        prop(base, 'text', 'Text', 'text', { help: TITLE_TOKENS_HELP }),
         prop(base, 'visible', 'Visible', 'boolean'),
         ...(withLayout ? [prop(base, 'align', 'Alignment', 'select', { options: opts('start', 'center', 'end') }), prop(base, 'overlay', 'Overlay on plot', 'boolean')] : []),
+        prop(base, 'runs', 'Rich text', 'runs'),
       ],
     },
-    { id: 'format', label: 'Format', properties: styleProperties([...base, 'style'], { font: true, fill: true, stroke: true, padding: true, cornerRadius: true }) },
+    { id: 'format', label: 'Format', properties: styleProperties([...base, 'style'], { font: true, fill: true, stroke: true, padding: true, cornerRadius: true, text: true }) },
+    { id: 'layout', label: 'Size and position', properties: [prop(base, 'layout', 'Manual layout', 'layout')] },
   ];
 }
 
@@ -162,6 +176,7 @@ function axisGroups(base: Path): PropertyGroup[] {
       label: 'Number',
       properties: [
         prop(base, 'numberFormat', 'Number format', 'text', { placeholder: '#,##0', help: 'Excel format code or d3: specifier' }),
+        prop(base, 'numberFormatLinked', 'Linked to source', 'linkedFormat', { help: 'Use the format of the field on the axis; unlinking keeps that format code' }),
         prop(base, 'displayUnits', 'Display units', 'select', { options: DISPLAY_UNITS }),
         prop(base, 'showDisplayUnitsLabel', 'Show display units label', 'boolean'),
         prop(base, 'displayUnitsLabel', 'Display units label', 'text'),
@@ -180,6 +195,8 @@ function axisGroups(base: Path): PropertyGroup[] {
         prop(base, ['labels', 'style', 'font'], 'Label font', 'font'),
         prop(base, 'majorTickMark', 'Major tick marks', 'select', { options: TICKS }),
         prop(base, 'minorTickMark', 'Minor tick marks', 'select', { options: TICKS }),
+        prop(base, ['labels', 'style', 'font'], 'Label font effects', 'fontEffects'),
+        prop(base, ['labels', 'style', 'text'], 'Label text options', 'textOptions'),
       ],
     },
     { id: 'line', label: 'Axis line', properties: [prop(base, 'line', 'Axis line', 'stroke')] },
@@ -222,9 +239,11 @@ function dataLabelGroups(base: Path): PropertyGroup[] {
         prop(base, 'overlap', 'When labels collide', 'select', { options: opts('hide', 'leader', 'allow') }),
         prop(base, 'only', 'Label', 'select', { options: opts(['all', 'All points'], ['first', 'First point'], ['last', 'Last point'], ['minMax', 'Min and max']) }),
         prop(base, 'shape', 'Label shape', 'select', { options: opts(['rect', 'Rectangle'], ['roundRect', 'Rounded rectangle'], 'ellipse', ['wedgeRect', 'Rectangular callout'], ['wedgeRoundRect', 'Rounded callout'], ['wedgeEllipse', 'Oval callout'], ['lineCallout', 'Line callout']) }),
+        prop(base, 'showLegendKey', 'Legend key', 'boolean'),
       ],
     },
-    { id: 'format', label: 'Format', properties: styleProperties([...base, 'style'], { font: true, fill: true, stroke: true, padding: true, cornerRadius: true }) },
+    { id: 'format', label: 'Format', properties: styleProperties([...base, 'style'], { font: true, fill: true, stroke: true, padding: true, cornerRadius: true, text: true }) },
+    { id: 'layout', label: 'Size and position', properties: [prop(base, 'layout', 'Manual layout', 'layoutOffsets', { help: 'Move: offset from the automatic position; size: % of the chart' })] },
   ];
 }
 
@@ -318,7 +337,10 @@ export function propertySchemaFor(spec: ChartSpec, sel: ElementSelection, base: 
         { id: 'text', label: 'Text (all chart text)', properties: [prop(['style'], 'font', 'Font', 'font')] },
       ];
     case 'plotArea':
-      return [{ id: 'format', label: 'Plot area', properties: styleProperties(base, { fill: true, stroke: true, cornerRadius: true, shadow: true }) }];
+      return [
+        { id: 'format', label: 'Plot area', properties: styleProperties(base, { fill: true, stroke: true, cornerRadius: true, shadow: true }) },
+        { id: 'layout', label: 'Size and position', properties: [prop(['style'], 'plotAreaLayout', 'Inner plot area', 'layout', { help: 'The plot rectangle inside the axes, % of the chart area' })] },
+      ];
     case 'theme':
       return [
         {
@@ -354,8 +376,11 @@ export function propertySchemaFor(spec: ChartSpec, sel: ElementSelection, base: 
             prop(base, 'hidden', 'Hidden entries (keys)', 'stringList'),
           ],
         },
-        { id: 'format', label: 'Format', properties: styleProperties([...base, 'style'], { font: true, fill: true, stroke: true, cornerRadius: true, shadow: true, padding: true }) },
+        { id: 'format', label: 'Format', properties: styleProperties([...base, 'style'], { font: true, fill: true, stroke: true, cornerRadius: true, shadow: true, padding: true, text: true }) },
+        { id: 'layout', label: 'Size and position', properties: [prop(base, 'layout', 'Manual layout', 'layout')] },
       ];
+    case 'legendEntry':
+      return [{ id: 'format', label: 'Legend entry text', properties: styleProperties(base, { font: true, text: true }) }];
     case 'axis':
       return axisGroups(base);
     case 'gridlines':
@@ -521,4 +546,5 @@ export const INSPECTABLE_ELEMENTS: readonly ElementSelection['element'][] = [
   'referenceBand',
   'annotation',
   'theme',
+  'legendEntry',
 ];

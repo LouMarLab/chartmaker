@@ -168,6 +168,39 @@ export interface TitleSpec {
   align?: 'start' | 'center' | 'end';
   /** Overlay the title on the plot (does not reserve space). */
   overlay?: boolean;
+  /**
+   * Rich-text runs (EL-03): when present they replace `text` for drawing; each run has its own font (bold, italic,
+   * colour, size, decorations). `text` should hold the plain concatenation (accessible name, older readers).
+   */
+  runs?: TextRunSpec[];
+  /**
+   * Manual position and size (EL-05, FO-75). A manually positioned title no longer reserves space: the plot
+   * area and the other elements reflow into the freed space.
+   */
+  layout?: ManualLayoutSpec;
+}
+
+/**
+ * One run of rich text (EL-03). `text` may contain tokens such as `{measure}`, resolved at render time like the
+ * plain title text.
+ */
+export interface TextRunSpec {
+  text: string;
+  font?: FontSpec;
+}
+
+/**
+ * Manual layout of an element (Excel "manual layout", EL-05, EL-106, FO-75): position and size as fractions
+ * (0…1) of the chart area, measured from its top-left corner. Unset values keep the automatic layout.
+ * Data labels use `x`/`y` as offsets from their automatic position (fractions of the chart size, like OOXML).
+ * `lockAspect` is an editing aid: the inspector and the resize handles keep `w : h` when one of them changes.
+ */
+export interface ManualLayoutSpec {
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+  lockAspect?: boolean;
 }
 
 /** Gridline style. */
@@ -237,6 +270,11 @@ export interface AxisSpec {
   categoryPosition?: 'between' | 'onTicks';
   /** Category axis: draw a major tick mark (and major gridline) every n categories (Excel "interval between tick marks"). */
   tickMarkInterval?: number;
+  /**
+   * Excel "Linked to source" (EL-40): the tick labels use the format hint of the field plotted on the axis
+   * (`DataField.format`); `numberFormat` is ignored while linked. Unset/false = `numberFormat` (or automatic).
+   */
+  numberFormatLinked?: boolean;
 }
 
 /** Legend placement. Inside positions overlay the plot area. */
@@ -273,6 +311,17 @@ export interface LegendSpec {
   reverse?: boolean;
   title?: string;
   style?: ElementStyle;
+  /**
+   * Per-entry text formatting by entry key (EL-14): font (incl. decorations) and text options of one legend
+   * entry's label, merged over `style`.
+   */
+  entryStyles?: Record<string, ElementStyle>;
+  /**
+   * Manual position and size (EL-05, FO-75): `x`/`y` place the legend's top-left corner, `w` limits the width the
+   * entries flow in, `h` the height (entries that do not fit end in "+N more"). A manually placed legend does not
+   * reserve space.
+   */
+  layout?: ManualLayoutSpec;
 }
 
 /** What a data label shows. */
@@ -317,6 +366,11 @@ export interface DataLabelsSpec {
   /** Label box shape (EL-78): rectangles and callouts whose wedge points at the data point. */
   shape?: DataLabelShape;
   style?: ElementStyle;
+  /**
+   * Manual label layout (FO-75, Excel data-label manual layout): `x`/`y` move the label from its automatic
+   * position by fractions of the chart width/height; `w`/`h` set the label box size (fractions of the chart).
+   */
+  layout?: ManualLayoutSpec;
 }
 
 /** Data label box shapes (EL-78, a subset of Excel's callout shapes). */
@@ -652,6 +706,11 @@ export interface ChartStyleSpec {
   series?: ElementStyle;
   /** Id of the Chart Styles gallery preset last applied (`CHART_STYLES` in the chart engine), for the gallery. */
   chartStyle?: string;
+  /**
+   * Manual inner plot-area layout (EL-106): the plot rectangle (inside the axes) as fractions of the chart area.
+   * Axes, tick labels and titles are drawn around it; the automatic layout no longer moves it.
+   */
+  plotAreaLayout?: ManualLayoutSpec;
 }
 
 /** Tooltip settings. */

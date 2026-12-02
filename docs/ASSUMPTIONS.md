@@ -436,3 +436,77 @@ data engine (aggregates only).
   `fixtures/data-engine/gen/changed-queries.ts`, expected differences in `p6-queries-changed.expected.json`): the
   synthetic Queries export with one Remaining change, one Status + Budget change, one assignment removed and one
   added, same data date. It drives the Reconcile unit and e2e tests without company data.
+
+## Leftovers 2026-12-02 – stream H1
+
+Text, titles, labels and manual layout (Excel parity; catalogue EL-03, EL-05, EL-14, EL-40, EL-67, EL-79, EL-106,
+EL-112, FO-63…FO-69, FO-75). Every option is off by default: specs without them compile to byte-identical scenes
+(all existing snapshots and visual baselines unchanged).
+
+- **A-130 Title tokens** (EL-03; Excel's "title from a cell" has no cell here, so titles take tokens). `{measure}`,
+  `{dataset}`, `{team}`, `{hull}`, `{weekRange}`, `{dataDate}` and `{filter:<field>}` are replaced at render time in
+  chart, subtitle and axis titles and in their rich-text runs. The engine computes `{measure}` (labels of the plotted
+  measures, "Planned and Actual") and `{weekRange}` (first and last ISO week of the x axis, "W14–W20 2026",
+  "W50 2025 – W03 2026" across years); the app passes the rest from the active dataset and the filters in effect
+  (`explore/titleTokens.ts`): dataset name, data date ("–" when unknown), the team scope wording of the KPI captions
+  (A-89: "All teams", "Team 610", "600-series teams" …), "Hull S040" / "Hulls S040, S050" / "All hulls", and per
+  filtered field the selected values (`{filter:hull}` → "S040"); an unfiltered `{filter:<field>}` reads "All". App
+  values override the engine's. Unknown tokens stay as typed (literal braces survive). The accessible name and
+  `scene.meta.title` use the resolved text. Automatic titles (CM-13) are untouched: tokens only appear when typed.
+  Token values come from filter selections and dataset metadata, never from rows.
+- **A-131 Manual layout semantics** (EL-05, EL-106, FO-75). `layout {x, y, w, h}` are fractions of the chart area
+  from its top-left corner. A manual *position* (x or y set) takes a title, axis title or legend out of the automatic
+  flow: it reserves no space, so the plot area and the other elements reflow into the space it used. A size alone
+  (w/h without x/y) keeps the automatic position with a fixed box. Text in a fixed box wraps to its width and is
+  aligned vertically (FO-68). Legends: `w` sets the width entries flow in (horizontal rows), without `w` a vertical
+  list; `h` limits the rows (the rest ends in "+N more", CM-16). Data labels follow OOXML: `x`/`y` move the label from
+  its automatic position (fractions of the chart size), `w`/`h` fix its box; a moved label skips collision avoidance.
+  The inner plot-area layout fixes the plot rectangle; axes, labels and titles are drawn around it and may overlap
+  other elements if placed so (as in Excel). `lockAspect` is an editing aid (inspector fields, drag handles), as in
+  Excel's Size pane; the engine does not enforce it when the chart is resized.
+- **A-132 Explore drag / resize handles** (FO-75): for the selected chart title, subtitle, axis title, legend or plot
+  area a dashed frame is drawn over the chart (`explore/LayoutHandles.tsx`, bounds from `elementBounds`): drag to
+  move, drag the corner to resize (not axis titles: Excel only moves them), arrow keys move by 1 % of the chart,
+  Shift + arrows resize. Releasing writes the layout as one undoable edit. Data labels are positioned from the
+  inspector only (no per-label handles).
+- **A-133 Font-effect geometry** (FO-63, FO-64). Decorations are scene lines/paths, so every renderer and exporter
+  draws them: underline 0.12 em below the baseline, thickness max(0.75 px, size/16), heavy × 2, double lines 2.5
+  thicknesses apart, dotted/dash patterns in multiples of the thickness, wavy = quadratic waves (amplitude = thickness,
+  wavelength 4×). Strikethrough at half the x-height (double: ± one thickness). Superscript/subscript draw at 2/3 of
+  the size, shifted by the offset in % of the size (Excel presets +30 % / −25 %). Small caps draw lowercase letters as
+  capitals at 0.8 of the size; all caps upper-case the displayed text (the accessible name keeps the typed text).
+  In rich text a space belongs to the word before it.
+- **A-134 Character spacing and kerning** (FO-67). `letterSpacing` (px) follows CSS: added after every character,
+  included in the measured width. SVG uses `letter-spacing`; Canvas uses `ctx.letterSpacing` where available, else
+  draws character by character at the measured positions; the PDF profile writes one positioned `tspan` per
+  character (svg2pdf has no letter-spacing); PPTX native text gets `charSpacing`; outlined text advances by it.
+  The kerning threshold (`kerningMin`) is stored for parity only: kerning stays off in every renderer so measured
+  and drawn widths agree (research E §7).
+- **A-135 Legend key in data labels** (EL-67): a square of 0.75 × the label font size (rounded) plus a 4-px gap before
+  the text, filled with the series (or point) fill; line, scatter and radar series show a 2-px line instead. With a
+  rotated label the key turns with the text. Pie/doughnut labels have their own layout and take font effects and
+  text options but no legend key.
+- **A-136 Text fill, outline and effects** (FO-65, FO-66). Text fill solid or gradient (a pattern draws in its
+  foreground colour); outline = glyph stroke. Shadow, glow and soft edges use the existing shadow-filter
+  approximations (FO-40/44/45) on the whole text group. Reflection = a vertically mirrored copy (`scaleY: −1`) at
+  uniform opacity (default 0.4–0.5, no fade-out gradient). Degradations: the PDF profile draws gradient text in its
+  first stop colour and omits shadows (as before); PPTX native shapes fall back to an image for gradients and
+  mirrored reflections (recorded in the slide notes). 3-D format and 3-D rotation of text are not done (FO-66 stays
+  partial).
+- **A-137 "Linked to source"** (EL-40): with `numberFormatLinked` an axis uses `DataField.format` of its field – the x
+  field for x axes, the first visible measure on a value axis – and ignores its own `numberFormat`; without a hint
+  the automatic format applies. The app's hints are the unit formats it already uses (hours `#,##0`, fractions
+  `#,##0.#%`, ratios `0.00`, weeks/days `#,##0.#`), added to the chart data only when a chart has a linked axis (other
+  charts and tables keep their current formatting). Unlinking writes the source code into `numberFormat` ("keeps the
+  current format code"); when the inspector has no source code the stored `numberFormat` stays.
+- **A-138 Reset to match style** (EL-112) clears, for the selected element, its fills, lines, effects, fonts, text
+  options, rich-text runs and manual layouts in one undoable step (`inspector/src/reset.ts`): titles keep text,
+  alignment and overlay; the legend keeps position, order and labels; a series reset also clears its points'
+  formatting; the plot-area reset clears the inner layout. Disabled when the element has nothing to reset.
+- **A-139 Text direction and the styled path** (FO-69, EL-79). Rotate all text 90° = +90° (reads top-down), 270° =
+  −90°; a custom angle applies to horizontal text only; stacked = one character per line (spaces dropped). Axis
+  titles keep their default −90° / 90° unless a direction is set. Tick labels: 90° hang from the axis, 270° and
+  angles go through the automatic tick layout. Data-label wrap breaks at the manual width, else at 20 % of the chart
+  width; margins replace the padding. Styled text is a group with the original id, role and accessible name holding
+  one text mark per run and the decoration marks; plain text stays one text mark. Clicking a legend entry's text opens
+  "Legend entry" (EL-14) in the inspector; its swatch still opens the series.

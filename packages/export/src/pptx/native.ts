@@ -80,6 +80,10 @@ export type NativeOp =
       transparency: number;
       align: 'left' | 'center' | 'right';
       lineSpacing?: number;
+      /** Character spacing in pt (FO-67). */
+      charSpacing?: number;
+      /** Glyph outline (FO-65). */
+      outline?: { color: string; size: number };
       name: string;
     }
   | { op: 'image'; x: number; y: number; w: number; h: number; data: string; name: string };
@@ -101,6 +105,7 @@ export function nativeSupport(scene: Scene): NativeSupport {
   if (f.gradients) reasons.push(`${f.gradients} gradient fill(s)`);
   if (f.patterns) reasons.push(`${f.patterns} pattern fill(s)`);
   if (f.clippedOverflow) reasons.push(`${f.clippedOverflow} mark(s) that need clipping`);
+  if (f.mirrored) reasons.push(`${f.mirrored} mirrored text reflection(s)`);
   if (f.shadows) notes.push(`${f.shadows} drop shadow(s) omitted`);
   return { ok: reasons.length === 0, reasons, notes };
 }
@@ -196,6 +201,8 @@ function textOp(t: TextMark, m: Matrix, opacity: number, scale: number): NativeO
   if (!lines.some((l) => l.trim())) return null;
   const c = color(t.fill, opacity);
   if (!c) return null;
+  const oc = t.stroke ? color(t.stroke.paint, opacity) : undefined;
+  const outline = t.stroke && oc ? { color: oc.color, size: Math.round(t.stroke.width * scale * 72 * 100) / 100 } : undefined;
   const vm = verticalMetrics(t.font);
   const lh = t.lineHeight ?? t.font.size * LINE_HEIGHT;
   // Text box in scene px around the anchor (x, baseline y), before rotation. Slack so PowerPoint never wraps.
@@ -227,6 +234,8 @@ function textOp(t: TextMark, m: Matrix, opacity: number, scale: number): NativeO
     transparency: c.transparency,
     align: t.anchor === 'middle' ? 'center' : t.anchor === 'end' ? 'right' : 'left',
     ...(lines.length > 1 ? { lineSpacing: lh * scale * 72 } : {}),
+    ...(t.letterSpacing !== undefined ? { charSpacing: Math.round(t.letterSpacing * scale * 72 * 100) / 100 } : {}),
+    ...(outline ? { outline } : {}),
     name: t.id,
   };
 }
@@ -241,6 +250,7 @@ function groupMatrix(n: Extract<SceneNode, { kind: 'group' }>): Matrix {
     m = multiply(m, [Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0]);
   }
   if (t.scale !== undefined && t.scale !== 1) m = multiply(m, [t.scale, 0, 0, t.scale, 0, 0]);
+  if (t.scaleY !== undefined && t.scaleY !== 1) m = multiply(m, [1, 0, 0, t.scaleY, 0, 0]);
   return m;
 }
 
@@ -389,6 +399,8 @@ export function applyNativeOps(pptx: PptxGenJS, slide: PptxGenJS.Slide, ops: Nat
           margin: 0,
           wrap: false,
           ...(o.lineSpacing ? { lineSpacing: o.lineSpacing } : {}),
+          ...(o.charSpacing !== undefined ? { charSpacing: o.charSpacing } : {}),
+          ...(o.outline ? { outline: o.outline } : {}),
           objectName: o.name,
         });
         break;

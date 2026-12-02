@@ -188,6 +188,85 @@ export interface FontSpec {
   style?: 'normal' | 'italic';
   /** Use tabular (fixed-width) figures. */
   tabularNumbers?: boolean;
+  /** Underline style (FO-63, Excel names). Unset = none. */
+  underline?: UnderlineStyle;
+  /** Underline colour (default: the text colour). */
+  underlineColor?: string;
+  /** Strikethrough (FO-64). */
+  strike?: 'none' | 'single' | 'double';
+  /**
+   * Superscript / subscript offset in % of the font size (FO-64): positive raises (Excel superscript 30 %),
+   * negative lowers (Excel subscript −25 %). The text is drawn at 2/3 of its size while shifted.
+   */
+  baselineShift?: number;
+  /** Small caps / all caps (FO-64). */
+  caps?: 'none' | 'small' | 'all';
+  /** Character spacing in px (FO-67): positive = expanded, negative = condensed. */
+  letterSpacing?: number;
+  /**
+   * Kerning for fonts of at least this size in px (FO-67). Stored for parity; every renderer keeps kerning off so
+   * measured widths equal drawn widths (research E §7), see ASSUMPTIONS A-134.
+   */
+  kerningMin?: number;
+}
+
+/** Underline styles (FO-63, Excel / OOXML `u` values). */
+export type UnderlineStyle =
+  | 'none'
+  | 'single'
+  | 'words'
+  | 'double'
+  | 'heavy'
+  | 'dotted'
+  | 'dottedHeavy'
+  | 'dash'
+  | 'dashHeavy'
+  | 'dashLong'
+  | 'dashLongHeavy'
+  | 'dotDash'
+  | 'dotDashHeavy'
+  | 'dotDotDash'
+  | 'dotDotDashHeavy'
+  | 'wavy'
+  | 'wavyHeavy'
+  | 'wavyDouble';
+
+/** Text reflection (FO-66): a mirrored, fading copy below the text. */
+export interface ReflectionSpec {
+  /** Opacity of the reflection at the baseline (default 0.5). */
+  opacity?: number;
+  /** Gap between the text and its reflection in px (default 0). */
+  distance?: number;
+}
+
+/**
+ * Excel "Text Options" of an element (FO-65…FO-69, EL-79): text fill and outline, text effects, and the text box
+ * (vertical alignment, direction, custom angle, wrap, internal margins). Every property is optional; unset keeps
+ * the element's default rendering.
+ */
+export interface TextOptionsSpec {
+  /** Text fill (solid or gradient; patterns draw in their foreground colour). Overrides the font colour. */
+  fill?: FillSpec;
+  /** Text outline (FO-65). */
+  outline?: StrokeSpec;
+  /** Text shadow (FO-66). */
+  shadow?: ShadowSpec;
+  /** Text glow (FO-66, centred blurred shadow approximation). */
+  glow?: GlowSpec;
+  /** Soft edges of the glyphs in px (FO-66 approximation). */
+  softEdge?: number;
+  /** Reflection (FO-66). */
+  reflection?: ReflectionSpec;
+  /** Vertical alignment of the text inside a manually sized box (FO-68). */
+  verticalAlign?: 'top' | 'middle' | 'bottom' | 'topCentered' | 'middleCentered' | 'bottomCentered';
+  /** Text direction (FO-69). */
+  direction?: 'horizontal' | 'rotate90' | 'rotate270' | 'stacked';
+  /** Custom angle in degrees (−90…90, Excel "Custom angle"); ignored when `direction` is not horizontal. */
+  angle?: number;
+  /** Wrap text in the shape (data labels: at the box width or 20 % of the chart width). */
+  wrap?: boolean;
+  /** Internal margins of the text box in px (Excel left/right/top/bottom margins). Replaces `padding`. */
+  margins?: SpacingSpec;
 }
 
 /** Drop shadow. */
@@ -221,4 +300,6 @@ export interface ElementStyle {
   margin?: SpacingSpec;
   /** `false` hides the element. */
   visible?: boolean;
+  /** Text options: text fill/outline, text effects and the text box (FO-65…69, EL-79). */
+  text?: TextOptionsSpec;
 }

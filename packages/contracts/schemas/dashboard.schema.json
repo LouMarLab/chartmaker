@@ -270,6 +270,15 @@
         "overlay": {
           "type": "boolean",
           "description": "Overlay the title on the plot (does not reserve space)."
+        },
+        "runs": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/TextRunSpec" },
+          "description": "Rich-text runs (EL-03): when present they replace `text` for drawing; each run has its own font (bold, italic, colour, size, decorations). `text` should hold the plain concatenation (accessible name, older readers)."
+        },
+        "layout": {
+          "$ref": "#/definitions/ManualLayoutSpec",
+          "description": "Manual position and size (EL-05, FO-75). A manually positioned title no longer reserves space: the plot area and the other elements reflow into the freed space."
         }
       },
       "required": ["text"],
@@ -296,7 +305,11 @@
         },
         "padding": { "$ref": "#/definitions/SpacingSpec" },
         "margin": { "$ref": "#/definitions/SpacingSpec" },
-        "visible": { "type": "boolean", "description": "`false` hides the element." }
+        "visible": { "type": "boolean", "description": "`false` hides the element." },
+        "text": {
+          "$ref": "#/definitions/TextOptionsSpec",
+          "description": "Text options: text fill/outline, text effects and the text box (FO-65…69, EL-79)."
+        }
       },
       "additionalProperties": false,
       "description": "The universal per-element style. Every property is optional; unset falls back to the next level up."
@@ -546,10 +559,67 @@
         },
         "color": { "type": "string" },
         "style": { "type": "string", "enum": ["normal", "italic"] },
-        "tabularNumbers": { "type": "boolean", "description": "Use tabular (fixed-width) figures." }
+        "tabularNumbers": {
+          "type": "boolean",
+          "description": "Use tabular (fixed-width) figures."
+        },
+        "underline": {
+          "$ref": "#/definitions/UnderlineStyle",
+          "description": "Underline style (FO-63, Excel names). Unset = none."
+        },
+        "underlineColor": {
+          "type": "string",
+          "description": "Underline colour (default: the text colour)."
+        },
+        "strike": {
+          "type": "string",
+          "enum": ["none", "single", "double"],
+          "description": "Strikethrough (FO-64)."
+        },
+        "baselineShift": {
+          "type": "number",
+          "description": "Superscript / subscript offset in % of the font size (FO-64): positive raises (Excel superscript 30 %), negative lowers (Excel subscript −25 %). The text is drawn at 2/3 of its size while shifted."
+        },
+        "caps": {
+          "type": "string",
+          "enum": ["none", "small", "all"],
+          "description": "Small caps / all caps (FO-64)."
+        },
+        "letterSpacing": {
+          "type": "number",
+          "description": "Character spacing in px (FO-67): positive = expanded, negative = condensed."
+        },
+        "kerningMin": {
+          "type": "number",
+          "description": "Kerning for fonts of at least this size in px (FO-67). Stored for parity; every renderer keeps kerning off so measured widths equal drawn widths (research E §7), see ASSUMPTIONS A-134."
+        }
       },
       "additionalProperties": false,
       "description": "Font style. Family must be a bundled family (`Inter`) or a fallback measured with Inter metrics."
+    },
+    "UnderlineStyle": {
+      "type": "string",
+      "enum": [
+        "none",
+        "single",
+        "words",
+        "double",
+        "heavy",
+        "dotted",
+        "dottedHeavy",
+        "dash",
+        "dashHeavy",
+        "dashLong",
+        "dashLongHeavy",
+        "dotDash",
+        "dotDashHeavy",
+        "dotDotDash",
+        "dotDotDashHeavy",
+        "wavy",
+        "wavyHeavy",
+        "wavyDouble"
+      ],
+      "description": "Underline styles (FO-63, Excel / OOXML `u` values)."
     },
     "ShadowSpec": {
       "type": "object",
@@ -588,6 +658,87 @@
         }
       ],
       "description": "Padding/margin: a single number or per side."
+    },
+    "TextOptionsSpec": {
+      "type": "object",
+      "properties": {
+        "fill": {
+          "$ref": "#/definitions/FillSpec",
+          "description": "Text fill (solid or gradient; patterns draw in their foreground colour). Overrides the font colour."
+        },
+        "outline": { "$ref": "#/definitions/StrokeSpec", "description": "Text outline (FO-65)." },
+        "shadow": { "$ref": "#/definitions/ShadowSpec", "description": "Text shadow (FO-66)." },
+        "glow": {
+          "$ref": "#/definitions/GlowSpec",
+          "description": "Text glow (FO-66, centred blurred shadow approximation)."
+        },
+        "softEdge": {
+          "type": "number",
+          "description": "Soft edges of the glyphs in px (FO-66 approximation)."
+        },
+        "reflection": {
+          "$ref": "#/definitions/ReflectionSpec",
+          "description": "Reflection (FO-66)."
+        },
+        "verticalAlign": {
+          "type": "string",
+          "enum": ["top", "middle", "bottom", "topCentered", "middleCentered", "bottomCentered"],
+          "description": "Vertical alignment of the text inside a manually sized box (FO-68)."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["horizontal", "rotate90", "rotate270", "stacked"],
+          "description": "Text direction (FO-69)."
+        },
+        "angle": {
+          "type": "number",
+          "description": "Custom angle in degrees (−90…90, Excel \"Custom angle\"); ignored when `direction` is not horizontal."
+        },
+        "wrap": {
+          "type": "boolean",
+          "description": "Wrap text in the shape (data labels: at the box width or 20 % of the chart width)."
+        },
+        "margins": {
+          "$ref": "#/definitions/SpacingSpec",
+          "description": "Internal margins of the text box in px (Excel left/right/top/bottom margins). Replaces `padding`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Excel \"Text Options\" of an element (FO-65…FO-69, EL-79): text fill and outline, text effects, and the text box (vertical alignment, direction, custom angle, wrap, internal margins). Every property is optional; unset keeps the element's default rendering."
+    },
+    "ReflectionSpec": {
+      "type": "object",
+      "properties": {
+        "opacity": {
+          "type": "number",
+          "description": "Opacity of the reflection at the baseline (default 0.5)."
+        },
+        "distance": {
+          "type": "number",
+          "description": "Gap between the text and its reflection in px (default 0)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Text reflection (FO-66): a mirrored, fading copy below the text."
+    },
+    "TextRunSpec": {
+      "type": "object",
+      "properties": { "text": { "type": "string" }, "font": { "$ref": "#/definitions/FontSpec" } },
+      "required": ["text"],
+      "additionalProperties": false,
+      "description": "One run of rich text (EL-03). `text` may contain tokens such as `{measure}`, resolved at render time like the plain title text."
+    },
+    "ManualLayoutSpec": {
+      "type": "object",
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "w": { "type": "number" },
+        "h": { "type": "number" },
+        "lockAspect": { "type": "boolean" }
+      },
+      "additionalProperties": false,
+      "description": "Manual layout of an element (Excel \"manual layout\", EL-05, EL-106, FO-75): position and size as fractions (0…1) of the chart area, measured from its top-left corner. Unset values keep the automatic layout. Data labels use `x`/`y` as offsets from their automatic position (fractions of the chart size, like OOXML). `lockAspect` is an editing aid: the inspector and the resize handles keep `w : h` when one of them changes."
     },
     "ChartTypeId": {
       "anyOf": [
@@ -796,7 +947,11 @@
           "$ref": "#/definitions/DataLabelShape",
           "description": "Label box shape (EL-78): rectangles and callouts whose wedge points at the data point."
         },
-        "style": { "$ref": "#/definitions/ElementStyle" }
+        "style": { "$ref": "#/definitions/ElementStyle" },
+        "layout": {
+          "$ref": "#/definitions/ManualLayoutSpec",
+          "description": "Manual label layout (FO-75, Excel data-label manual layout): `x`/`y` move the label from its automatic position by fractions of the chart width/height; `w`/`h` set the label box size (fractions of the chart)."
+        }
       },
       "additionalProperties": false,
       "description": "Data labels (chart, series or point level)."
@@ -1182,6 +1337,10 @@
         "tickMarkInterval": {
           "type": "number",
           "description": "Category axis: draw a major tick mark (and major gridline) every n categories (Excel \"interval between tick marks\")."
+        },
+        "numberFormatLinked": {
+          "type": "boolean",
+          "description": "Excel \"Linked to source\" (EL-40): the tick labels use the format hint of the field plotted on the axis (`DataField.format`); `numberFormat` is ignored while linked. Unset/false = `numberFormat` (or automatic)."
         }
       },
       "additionalProperties": false,
@@ -1287,7 +1446,16 @@
         },
         "reverse": { "type": "boolean" },
         "title": { "type": "string" },
-        "style": { "$ref": "#/definitions/ElementStyle" }
+        "style": { "$ref": "#/definitions/ElementStyle" },
+        "entryStyles": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/ElementStyle" },
+          "description": "Per-entry text formatting by entry key (EL-14): font (incl. decorations) and text options of one legend entry's label, merged over `style`."
+        },
+        "layout": {
+          "$ref": "#/definitions/ManualLayoutSpec",
+          "description": "Manual position and size (EL-05, FO-75): `x`/`y` place the legend's top-left corner, `w` limits the width the entries flow in, `h` the height (entries that do not fit end in \"+N more\"). A manually placed legend does not reserve space."
+        }
       },
       "additionalProperties": false,
       "description": "Legend."
@@ -2620,6 +2788,10 @@
         "chartStyle": {
           "type": "string",
           "description": "Id of the Chart Styles gallery preset last applied (`CHART_STYLES` in the chart engine), for the gallery."
+        },
+        "plotAreaLayout": {
+          "$ref": "#/definitions/ManualLayoutSpec",
+          "description": "Manual inner plot-area layout (EL-106): the plot rectangle (inside the axes) as fractions of the chart area. Axes, tick labels and titles are drawn around it; the automatic layout no longer moves it."
         }
       },
       "additionalProperties": false,

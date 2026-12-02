@@ -23,7 +23,7 @@ import type {
   TitleSpec,
 } from '@chartmaker/contracts';
 import { describeChart } from '../a11y/describe.js';
-import type { BoundData, BoundPoint, BoundSeries } from '../data/bind.js';
+import type { BoundCategory, BoundData, BoundPoint, BoundSeries } from '../data/bind.js';
 import { bindData } from '../data/bind.js';
 import type { FieldResolution } from '../data/resolve.js';
 import { resolveFields } from '../data/resolve.js';
@@ -52,6 +52,10 @@ import type { AxisMeasure, Side } from './axes.js';
 import { axisMarks, gridlineMarks, measureAxis, titleText } from './axes.js';
 import { dataLabelMarks } from './data-labels.js';
 import { titleBoxMark, titlePadding } from './title-box.js';
+import { isManualPosition, needsStyledTitle, styledTitleMarks } from './titles.js';
+import { resolveSpecTokens, specHasTokens, weekRangeLabel } from '../text/tokens.js';
+import type { TextTokens } from '../text/tokens.js';
+import { isoWeekKey } from '../format/dates.js';
 import { arrangeLegendItems, layoutLegend, legendMarks, placeInsideLegend } from './legend.js';
 
 /** Compile options. */
@@ -82,6 +86,11 @@ export interface CompileOptions {
    * the chart sits under deeper headings.
    */
   headingLevel?: number;
+  /**
+   * Values of title tokens (EL-03): `dataset`, `team`, `hull`, `dataDate`, `filter:<field>` … They override the
+   * engine's own `measure` and `weekRange`. See `text/tokens.ts`.
+   */
+  textTokens?: TextTokens;
 }
 
 /** Compile result. */
@@ -208,6 +217,8 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
       s.type = spec.type;
     }
   }
+  // Title tokens (EL-03): resolved once, before anything reads the titles.
+  if (specHasTokens(spec)) spec = resolveSpecTokens(spec, { ...builtinTokens(spec, bound), ...options.textTokens });
   if (bound.series.length > palette.length) {
     diagnostics.push({ level: 'info', code: 'palette-cycled', message: `${bound.series.length} series exceed the ${palette.length}-colour palette; colours repeat` });
   }
@@ -240,6 +251,13 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
     x2: mergeAxis(plugin?.defaultAxes?.(spec).x2, spec.axes?.x2),
     y2: mergeAxis(plugin?.defaultAxes?.(spec).y2, spec.axes?.y2),
   };
+  // "Linked to source" (EL-40): the axis takes the format hint of the field plotted on it (automatic without one).
+  for (const a of ['x', 'y', 'x2', 'y2'] as const) {
+    if (!axisSpecs[a].numberFormatLinked) continue;
+    const { numberFormat: _own, ...rest } = axisSpecs[a];
+    const src = linkedSourceFormat(a, bound, visible);
+    axisSpecs[a] = src ? { ...rest, numberFormat: src } : rest;
+  }
   const valueFormatters = new Map<string, (v: number) => string>();
   const placeholder = buildLinearScale({ axis: 'y', spec: {}, orientation: 'vertical', start: 1, end: 0 }, 0, 1);
   const ctx: ChartContext = {
@@ -304,9 +322,19 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
   let inner: Box = { x: pad.left, y: pad.top, width: Math.max(1, W - pad.left - pad.right), height: Math.max(1, H - pad.top - pad.bottom) };
   const fixedMarks: SceneNode[] = [];
   const gap = theme.spacing[3] ?? 12;
+  let flowTitles = 0;
   for (const [which, tSpec] of [['title', titleSpec(spec.title)], ['subtitle', titleSpec(spec.subtitle)]] as const) {
     const text = titleText(tSpec);
     if (!text || spark || !tSpec) continue;
+    if (needsStyledTitle(tSpec, spec.style?.font)) {
+      // Rich text, manual layout, font effects or text options (EL-03, EL-05, FO-63…69).
+      const r = styledTitleMarks({ which, spec: tSpec, text, ...(spec.style?.font ? { chartFont: spec.style.font } : {}), inner, chart: chartBox, theme, family, paints, ids, headingLevel: options.headingLevel ?? 3 });
+      fixedMarks.push(...r.marks);
+      if (!isManualPosition(tSpec.layout)) flowTitles++;
+      if (r.used > 0) inner = { ...inner, y: inner.y + r.used, height: Math.max(1, inner.height - r.used) };
+      continue;
+    }
+    flowTitles++;
     const { font, color } = resolveFont(tSpec.style?.font ?? spec.style?.font, {
       family,
       size: which === 'title' ? theme.fonts.title : theme.fonts.subtitle,
@@ -332,7 +360,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
       inner = { ...inner, y: inner.y + used, height: Math.max(1, inner.height - used) };
     }
   }
-  if (fixedMarks.length) inner = { ...inner, y: inner.y + gap / 2, height: Math.max(1, inner.height - gap / 2) };
+  if (flowTitles) inner = { ...inner, y: inner.y + gap / 2, height: Math.max(1, inner.height - gap / 2) };
 
   // Legend.
   let legendItems: LegendItem[] = [];
@@ -360,7 +388,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
     legendItems = arrangeLegendItems(legendItems, spec.legend, stackedVertical);
   }
   const showLegend = spec.legend?.visible ?? legendItems.length >= 2;
-  const legend = showLegend && !spark ? layoutLegend(legendItems, spec.legend, inner, theme, family) : undefined;
+  const legend = showLegend && !spark ? layoutLegend(legendItems, spec.legend, inner, theme, family, { paints, chart: chartBox }) : undefined;
   let area: Box = inner;
   if (legend) {
     const r = legend.reserve;
@@ -491,6 +519,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
   if (dataTable) plot = { ...plot, height: Math.max(1, plot.height - dataTable.height - 4) };
   let scales = buildScales(plot);
   const measures = new Map<AxisId, AxisMeasure>();
+  const axisText = { paints, chart: chartBox };
   if (cartesian && !spark) {
     const base = { ...plot };
     for (let iter = 0; iter < 3; iter++) {
@@ -501,7 +530,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
         if (aSpec.visible === false) continue;
         const sc = scales[a];
         if (!sc) continue;
-        const m = measureAxis(sc, aSpec, sideOf(a), theme, family, a === 'x' && dataTable !== undefined);
+        const m = measureAxis(sc, aSpec, sideOf(a), theme, family, a === 'x' && dataTable !== undefined, axisText);
         measures.set(a, m);
         reserve[m.side] += m.size;
         // Rotated/wide labels may overhang the plot ends.
@@ -527,6 +556,22 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
       plot = next;
       scales = buildScales(plot);
       if (stable) break;
+    }
+  }
+  // Manual inner plot-area layout (EL-106): the plot rectangle is fixed (fractions of the chart area); axes, tick
+  // labels and titles are drawn around it, and tick labels are laid out again for its size.
+  const pl = spec.style?.plotAreaLayout;
+  if (pl && !spark && (pl.x !== undefined || pl.y !== undefined || pl.w !== undefined || pl.h !== undefined)) {
+    plot = {
+      x: pl.x !== undefined ? pl.x * W : plot.x,
+      y: pl.y !== undefined ? pl.y * H : plot.y,
+      width: Math.max(1, pl.w !== undefined ? pl.w * W : plot.width),
+      height: Math.max(1, pl.h !== undefined ? pl.h * H : plot.height),
+    };
+    scales = buildScales(plot);
+    for (const [a, m] of measures) {
+      const sc = scales[a];
+      if (sc) measures.set(a, measureAxis(sc, axisSpecs[a], m.side, theme, family, a === 'x' && dataTable !== undefined, axisText));
     }
   }
   ctx.plot = plot;
@@ -668,7 +713,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
   }
   if (overlayNodes.length) root.push({ kind: 'group', id: ids.id('overlay'), role: 'data-label', children: overlayNodes });
   const labelBounds: Box = { x: inner.x, y: inner.y, width: inner.width, height: inner.height };
-  const labels = dataLabelMarks(ctx, labelRequests, cartesian ? { x: plot.x - 4, y: Math.max(inner.y, plot.y - 16), width: plot.width + 8, height: plot.height + 20 } : labelBounds);
+  const labels = dataLabelMarks(ctx, labelRequests, cartesian ? { x: plot.x - 4, y: Math.max(inner.y, plot.y - 16), width: plot.width + 8, height: plot.height + 20 } : labelBounds, chartBox);
   if (labels.length) root.push({ kind: 'group', id: ids.id('data-labels'), role: 'data-label', children: labels });
 
   if (dataTable && spec.dataTable) {
@@ -761,4 +806,34 @@ export function datumOf(s: BoundSeries, p: BoundPoint, bound: BoundData, extra?:
     ...(sourceRef ? { sourceRef } : {}),
     ...(p.rowIndex !== null ? { rowIndex: p.rowIndex } : {}),
   };
+}
+
+/**
+ * The engine's own title tokens (EL-03): `{measure}` = the labels of the plotted measures ("Planned hours and
+ * Actual hours"), `{weekRange}` = the first and last ISO week of the x axis ("W14–W20 2026").
+ */
+export function builtinTokens(spec: ChartSpec, bound: BoundData): Record<string, string> {
+  const out: Record<string, string> = {};
+  const ys = spec.encodings.y === undefined ? [] : Array.isArray(spec.encodings.y) ? spec.encodings.y : [spec.encodings.y];
+  const labels = ys.map((y) => bound.table.field(y)?.label ?? y);
+  if (labels.length) out['measure'] = labels.length <= 2 ? labels.join(' and ') : `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1] ?? ''}`;
+  const cats = bound.categories;
+  const first = cats[0];
+  const last = cats[cats.length - 1];
+  if (first && last) {
+    const key = (c: BoundCategory): string => (bound.xKind === 'date' ? isoWeekKey(c.value) : String(c.raw));
+    const range = weekRangeLabel(key(first), key(last));
+    if (range) out['weekRange'] = range;
+  }
+  return out;
+}
+
+/**
+ * Source format of an axis for "Linked to source" (EL-40): the `format` hint of the x field (`x`, `x2`) or of the
+ * first visible measure plotted on the value axis (`y`, `y2`).
+ */
+export function linkedSourceFormat(axis: AxisId, bound: BoundData, visible: readonly BoundSeries[]): string | undefined {
+  if (axis === 'x' || axis === 'x2') return bound.xField ? bound.table.field(bound.xField)?.format : undefined;
+  const s = visible.find((v) => v.yAxis === axis);
+  return s ? bound.table.field(s.measure)?.format : undefined;
 }

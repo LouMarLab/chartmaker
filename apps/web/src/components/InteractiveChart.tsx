@@ -19,7 +19,7 @@
  *   {@link GANTT_VIRTUAL_MIN} activities the chart is laid out at {@link GANTT_ROW} px per row inside a scrolling
  *   frame and only the rows in view are put on screen (`cullScene`); exports and print get every row.
  */
-import { memo, useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import type { AccessibleDescription, ChartSpec, DataTable, DatumRef, Scalar, Scene } from '@chartmaker/contracts';
 import { compileChart, cullScene, ganttSummaryGroup, mountChart, toggleCollapsedGroup, type ChartView as MountedChart, type CompileResult, type InteractionEvent, type TooltipModel } from '@chartmaker/chart-engine';
 import { useGanttCollapse } from '../state/ganttCollapse';
@@ -55,6 +55,10 @@ export interface InteractiveChartProps {
   initialWidth?: number;
   /** Render the accessible data-table view and its "View as table" toggle (default true). */
   dataTable?: boolean;
+  /** Title token values (EL-03: `{dataset}`, `{team}`, `{hull}`, `{dataDate}`, `{filter:<field>}`). */
+  textTokens?: Record<string, string>;
+  /** Extra layer over the chart in chart coordinates (Explore's drag / resize handles, EL-05). */
+  overlay?(scene: Scene): ReactNode;
 }
 
 /**
@@ -147,7 +151,7 @@ function zoomable(scene: Scene | null, spec: ChartSpec): boolean {
 
 /** A mounted, interactive engine chart that follows the container width. */
 export function InteractiveChart(props: InteractiveChartProps): ReactElement {
-  const { spec, data, height, instanceId, theme, headingLevel } = props;
+  const { spec, data, height, instanceId, theme, headingLevel, textTokens } = props;
   const host = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const mounted = useRef<MountedChart | null>(null);
@@ -211,11 +215,12 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
         ...(headingLevel ? { headingLevel } : {}),
         ...(viewport ? { viewport } : {}),
         ...(hidden.length ? { hiddenSeries: hidden } : {}),
+        ...(textTokens ? { textTokens } : {}),
       });
     } catch (e) {
       return e instanceof Error ? e : new Error(String(e));
     }
-  }, [effSpec, data, width, compileHeight, theme, instanceId, headingLevel, viewport, hidden]);
+  }, [effSpec, data, width, compileHeight, theme, instanceId, headingLevel, viewport, hidden, textTokens]);
   const scene = compiled && !(compiled instanceof Error) ? compiled.scene : null;
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
@@ -463,6 +468,7 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
         >
           <div ref={host} className="engine-chart" data-testid="engine-chart" {...(virtual ? { 'data-virtual': 'true' } : {})} style={{ minHeight: virtual ? compileHeight : height }} />
         </div>
+        {scene && props.overlay ? props.overlay(scene) : null}
         {tip ? (
           <div
             id={tooltipId}

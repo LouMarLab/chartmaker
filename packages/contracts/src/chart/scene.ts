@@ -104,6 +104,8 @@ export interface SceneTransform {
   translate?: [number, number];
   rotate?: number;
   scale?: number;
+  /** Vertical scale factor applied after `scale` (−1 mirrors vertically; text reflections, FO-66). */
+  scaleY?: number;
 }
 
 /** Common properties of every node. */
@@ -194,6 +196,10 @@ export interface TextMark extends MarkBase {
   rotate?: number;
   /** Measured width of the widest line (px). */
   width: number;
+  /** Extra space after every character in px (FO-67; included in `width`). */
+  letterSpacing?: number;
+  /** Glyph outline (FO-65). */
+  stroke?: SceneStroke;
 }
 
 /** Raster or SVG image (data URL). */

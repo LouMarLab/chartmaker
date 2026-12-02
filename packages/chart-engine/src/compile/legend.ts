@@ -16,6 +16,8 @@ import { insets, resolveFont } from '../scene/style.js';
 import { LINE_HEIGHT, measureText, truncateText, verticalMetrics } from '../text/measure.js';
 import type { Box } from '../layout/label-placement.js';
 import type { MarkerShape } from '@chartmaker/contracts';
+import type { TextEffects, TextStyle } from '../text/styled.js';
+import { blockFromLines, resolveTextEffects, resolveTextStyle, styleHasTextOptions, styledMeasure, styledTextNode, truncateWith } from '../text/styled.js';
 
 const SWATCH = 12;
 const SWATCH_GAP = 6;
@@ -46,6 +48,19 @@ interface PlacedEntry {
   y: number;
   label: string;
   width: number;
+  /** Styled label (per-entry formatting EL-14, font effects / text options FO-63…69). */
+  text?: { style: TextStyle; fx?: TextEffects };
+}
+
+/** Extra inputs for styled legends (paints for gradients/effects, the chart box for manual layouts). */
+export interface LegendTextContext {
+  paints: PaintRegistry;
+  chart: Box;
+}
+
+function manualLegend(spec: LegendSpec | undefined): boolean {
+  const l = spec?.layout;
+  return !!l && (l.x !== undefined || l.y !== undefined);
 }
 
 /** "+N more" note of a legend that could not show every entry (QA CM-16). */
@@ -77,6 +92,8 @@ export interface LegendLayout {
   color: string;
   position: LegendPosition;
   inside: boolean;
+  /** Placed by a manual layout (`box` is final). */
+  manual?: boolean;
 }
 
 /** Computes legend size and reserved space within `area` (chart inner box). */
@@ -86,18 +103,44 @@ export function layoutLegend(
   area: Box,
   theme: ChartTheme,
   family: string,
+  text?: LegendTextContext,
 ): LegendLayout | undefined {
   if (spec?.visible === false || items.length === 0) return undefined;
-  const { font, color } = resolveFont(spec?.style?.font, { family, size: theme.fonts.legend, weight: theme.fonts.weight, color: theme.colors.textMuted });
+  const fontDefaults = { family, size: theme.fonts.legend, weight: theme.fonts.weight, color: theme.colors.textMuted };
+  const { font, color } = resolveFont(spec?.style?.font, fontDefaults);
   const pad = insets(spec?.style?.padding, 0);
   const position: LegendPosition = spec?.position ?? 'bottom';
-  const inside = position.startsWith('inside') || position === 'custom' || spec?.overlay === true;
-  const lh = font.size * LINE_HEIGHT;
+  // Manual layout (EL-05, FO-75): placed at x/y, flowing in w × h, reserving no space.
+  const L = spec?.layout;
+  const manual = manualLegend(spec);
+  if (text && (L?.w !== undefined || L?.h !== undefined)) {
+    area = { ...area, ...(L?.w !== undefined ? { width: Math.max(1, L.w * text.chart.width - pad.left - pad.right) } : {}), ...(L?.h !== undefined ? { height: Math.max(1, L.h * text.chart.height - pad.top - pad.bottom) } : {}) };
+  }
+  const inside = position.startsWith('inside') || position === 'custom' || spec?.overlay === true || manual;
+  // Per-entry styles (EL-14) and the legend's own font effects / text options (FO-63…69).
+  const styleOf = (key: string): PlacedEntry['text'] => {
+    const es = spec?.entryStyles?.[key];
+    const base = spec?.style;
+    if (!text || (!es && !styleHasTextOptions(base))) return undefined;
+    const fontSpec = { ...base?.font, ...es?.font };
+    const opts = es?.text || base?.text ? { ...base?.text, ...es?.text } : undefined;
+    const st = resolveTextStyle(fontSpec, opts, resolveFont(fontSpec, fontDefaults), text.paints);
+    const fx = resolveTextEffects(opts, st.color, text.paints);
+    return { style: st, ...(fx ? { fx } : {}) };
+  };
+  const styles = items.map((i) => styleOf(i.key));
+  const lh = Math.max(font.size, ...styles.map((t) => t?.style.lineFont.size ?? 0)) * LINE_HEIGHT;
   const rowH = Math.max(SWATCH, lh);
-  const vertical = position === 'left' || position === 'right' || inside;
-  const maxLabel = vertical ? Math.max(40, area.width * 0.3 - SWATCH - SWATCH_GAP) : Math.max(40, area.width - SWATCH - SWATCH_GAP);
+  const vertical = position === 'left' || position === 'right' || (inside && !(manual && L?.w !== undefined));
+  const maxLabel = vertical ? Math.max(40, area.width * (manual && L?.w !== undefined ? 1 : 0.3) - SWATCH - SWATCH_GAP) : Math.max(40, area.width - SWATCH - SWATCH_GAP);
   const titleH = spec?.title ? rowH + ROW_GAP : 0;
-  const labelled = items.map((item) => {
+  const labelled = items.map((item, i) => {
+    const st = styles[i];
+    if (st) {
+      const m = styledMeasure(st.style);
+      const label = truncateWith(item.label, m, maxLabel);
+      return { item, label, width: SWATCH + SWATCH_GAP + m(label), text: st };
+    }
     const label = truncateText(item.label, font, maxLabel);
     return { item, label, width: SWATCH + SWATCH_GAP + measureText(label, font) };
   });
@@ -129,7 +172,7 @@ export function layoutLegend(
     for (const l of labelled) {
       const cur = rows[rows.length - 1] as typeof labelled;
       if (cur.length && rowW + ITEM_GAP + l.width > area.width) {
-        if (rows.length >= MAX_ROWS) break;
+        if (rows.length >= (manual && L?.h !== undefined ? Math.max(1, Math.floor((area.height - titleH + ROW_GAP) / (rowH + ROW_GAP))) : MAX_ROWS)) break;
         rows.push([l]);
         rowW = l.width;
       } else {
@@ -162,10 +205,13 @@ export function layoutLegend(
   }
   boxW += pad.left + pad.right;
   boxH += pad.top + pad.bottom;
+  if (text && L?.w !== undefined) boxW = L.w * text.chart.width;
+  if (text && L?.h !== undefined) boxH = L.h * text.chart.height;
   const gap = theme.spacing[3] ?? 12;
   const reserve = { top: 0, right: 0, bottom: 0, left: 0 };
   let box: Box;
-  if (inside) box = { x: 0, y: 0, width: boxW, height: boxH }; // placed against the plot later
+  if (manual && text) box = { x: (L?.x ?? 0) * text.chart.width, y: (L?.y ?? 0) * text.chart.height, width: boxW, height: boxH };
+  else if (inside) box = { x: 0, y: 0, width: boxW, height: boxH }; // placed against the plot later
   else {
     switch (position) {
       case 'top':
@@ -206,11 +252,13 @@ export function layoutLegend(
     color,
     position,
     inside,
+    ...(manual && text ? { manual: true } : {}),
   };
 }
 
 /** Positions an inside/custom legend against the plot box. */
 export function placeInsideLegend(layout: LegendLayout, plot: Box, chart: Box, spec: LegendSpec | undefined): Box {
+  if (layout.manual) return layout.box;
   const m = 8;
   const { width, height } = layout.box;
   switch (layout.position) {
@@ -303,15 +351,13 @@ export function legendMarks(
         markerMark(`${sid}-marker`, 'legend-swatch', s.marker.shape as MarkerShape, x + SWATCH / 2, cy, Math.min(s.marker.size, SWATCH - 2), s.marker.fill, s.marker.stroke),
       );
     }
-    const label = textMark(
-      ids.id('legend', 'item', key, 'label'),
-      'legend-label',
-      e.label,
-      x + SWATCH + SWATCH_GAP,
-      cy + vm.capHeight / 2,
-      layout.font,
-      layout.color,
-    );
+    const label = e.text
+      ? styledTextNode(
+          blockFromLines([e.label], e.text.style),
+          { id: ids.id('legend', 'item', key, 'label'), role: 'legend-label', x: x + SWATCH + SWATCH_GAP, y: cy + verticalMetrics(e.text.style.lineFont).capHeight / 2, anchor: 'start' },
+          e.text.fx,
+        )
+      : textMark(ids.id('legend', 'item', key, 'label'), 'legend-label', e.label, x + SWATCH + SWATCH_GAP, cy + vm.capHeight / 2, layout.font, layout.color);
     children.push({
       kind: 'group',
       id: ids.id('legend', 'item', key),

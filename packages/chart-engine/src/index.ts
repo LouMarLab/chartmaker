@@ -71,6 +71,28 @@ export {
   defaultTextMeasurer,
 } from './text/measure.js';
 export type { TextMeasurer, VerticalMetrics, TextBlock } from './text/measure.js';
+export {
+  resolveTextStyle,
+  resolveTextEffects,
+  styledBlock,
+  richBlock,
+  blockFromLines,
+  styledTextNode,
+  centredBlockNode,
+  styledWidth,
+  segmentsOf,
+  directionRotation,
+  fontHasEffects,
+  styleHasTextOptions,
+  wavePath,
+  SHIFTED_SIZE,
+  SMALL_CAPS_SIZE,
+} from './text/styled.js';
+export type { TextStyle, TextEffects, StyledBlock, StyledLine, StyledSegment, StyledRun, StyledPlacement } from './text/styled.js';
+export { resolveTokens, resolveSpecTokens, hasTokens, specHasTokens, weekRangeLabel, TITLE_TOKENS } from './text/tokens.js';
+export type { TextTokens } from './text/tokens.js';
+export { builtinTokens, linkedSourceFormat } from './compile/compile.js';
+export { elementBounds } from './interaction/bounds.js';
 export { layoutTickLabels } from './layout/tick-labels.js';
 export type { TickLabelLayout, TickLabelOptions } from './layout/tick-labels.js';
 export { placeLabels, boxesOverlap } from './layout/label-placement.js';
