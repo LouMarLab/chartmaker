@@ -68,7 +68,7 @@ describe('font effects and text options (FO-63…FO-69)', () => {
     fireEvent.change(within(to).getByLabelText('Custom angle'), { target: { value: '-30' } });
     await userEvent.click(within(to).getByLabelText('Wrap text in shape'));
     fireEvent.change(within(to).getByLabelText('Internal margin'), { target: { value: '6' } });
-    const text = (last(log).title as { style: { text: Record<string, unknown> } }).style.text;
+    const text = (last(log).title as unknown as { style: { text: Record<string, unknown> } }).style.text;
     expect(text).toMatchObject({
       fill: { type: 'linear', angle: 0 },
       outline: { color: '#000000', width: 0.75 },
