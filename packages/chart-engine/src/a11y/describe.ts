@@ -1,6 +1,7 @@
 /**
  * Accessible description generator (IA-11/12): a plain-language summary (type, series, x range, per-series
- * range / last value / trend, crossovers between the first two series) and a data-table view model.
+ * range / last value / trend and crossovers between the first two series on ordered axes; highest / lowest / total on
+ * categorical axes) and a data-table view model.
  *
  * @packageDocumentation
  */
@@ -29,9 +30,24 @@ function trendWord(first: number, last: number): string {
   return last > first ? 'rising' : 'falling';
 }
 
+const ORDERED_LABEL = /^(\d{4}-W\d{2}|\d{4}-\d{2}(-\d{2})?|\d{4}-Q[1-4]|(19|20)\d{2})\b/;
+const ORDERED_FIELD = /week|month|quarter|year|date|period|time|day/i;
+
+/**
+ * True when the x axis has a natural order (dates, numbers, ISO weeks, months, quarters), so "rising" / "falling"
+ * describes a trend. Categorical axes (teams, hulls, workstreams) have none (QA CM-19).
+ */
+export function isOrderedXAxis(bound: BoundData): boolean {
+  if (bound.xKind !== 'category') return true;
+  if (bound.categories.length === 0) return false;
+  if (bound.xField && ORDERED_FIELD.test(bound.xField)) return true;
+  return bound.categories.every((c) => typeof c.raw === 'number' || ORDERED_LABEL.test(c.label));
+}
+
 /** Builds the accessible description. */
 export function describeChart(input: DescribeInput): AccessibleDescription {
   const { bound } = input;
+  const ordered = isOrderedXAxis(bound);
   const visible = bound.series.filter((s) => !s.hidden);
   const sentences: string[] = [];
   const names = visible.map((s) => s.label);
@@ -57,13 +73,22 @@ export function describeChart(input: DescribeInput): AccessibleDescription {
     const minP = defined[vals.indexOf(min)];
     const maxP = defined[vals.indexOf(max)];
     const lastP = defined[defined.length - 1];
+    if (!ordered) {
+      // Categories have no order: report the largest, the smallest and the total, never a trend.
+      const total = vals.reduce((a, b) => a + b, 0);
+      sentences.push(
+        `${s.label}: highest ${input.formatValue(s, max)} (${input.formatX(s, maxP?.index ?? 0)}), lowest ${input.formatValue(s, min)} (${input.formatX(s, minP?.index ?? 0)}), ` +
+          `total ${input.formatValue(s, total)} over ${defined.length} ${defined.length === 1 ? 'category' : 'categories'}.`,
+      );
+      continue;
+    }
     sentences.push(
       `${s.label} ranges from ${input.formatValue(s, min)} (${input.formatX(s, minP?.index ?? 0)}) to ${input.formatValue(s, max)} (${input.formatX(s, maxP?.index ?? 0)}), ` +
         `ends at ${input.formatValue(s, vals[vals.length - 1] as number)} (${input.formatX(s, lastP?.index ?? 0)}) and is ${trendWord(vals[0] as number, vals[vals.length - 1] as number)} overall.`,
     );
   }
   const [a, b] = visible;
-  if (a && b && bound.xKind !== 'linear') {
+  if (a && b && bound.xKind !== 'linear' && ordered) {
     let crossings = 0;
     let prev = 0;
     a.points.forEach((p, i) => {

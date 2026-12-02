@@ -128,7 +128,9 @@ function textNode(t: TextMark): string {
     ['transform', t.rotate ? `rotate(${fmt(t.rotate)},${fmt(t.x)},${fmt(t.y)})` : undefined],
   ]);
   if (lines.length === 1) return `<text${a}>${escapeXml(lines[0] ?? '')}</text>`;
-  const spans = lines.map((l, i) => `<tspan x="${fmt(t.x)}"${i ? ` dy="${fmt(lh)}"` : ''}>${escapeXml(l)}</tspan>`).join('');
+  // Wrapped lines are joined by a space between the tspans, so the element's text content keeps word breaks
+  // ("plan and", not "planand") for copy, search and assistive technology (QA CM-19).
+  const spans = lines.map((l, i) => `<tspan x="${fmt(t.x)}"${i ? ` dy="${fmt(lh)}"` : ''}>${escapeXml(l)}</tspan>`).join(' ');
   return `<text${a}>${spans}</text>`;
 }
 
