@@ -358,3 +358,102 @@ the real files with the data engine (aggregates only).
   delete shows an error toast with **Retry**; the document stays open and dirty. 4xx answers (validation, conflict,
   permission) keep their specific messages. In local mode the save toast adds "Saved locally in this browser – the
   server is unavailable."
+
+## Leftovers 2026-12-02 – stream E
+
+Explore, Home and storage (QA improvement ideas 3, 5 and 8, catalogue rows BX-55 and CU-35, and two product-owner
+decisions of 2026-12-02). Figures were computed on the real files and are asserted by the env-gated golden test
+`apps/web/src/explore/deptCodes.golden.test.ts` (synthetic twin in the same file).
+
+- **A-100 [data] Department-level codes are included by default** (product owner, 2026-12-02; **supersedes the
+  default of A-65**). Team charts on P6 tables (`fact_assignment`, `fact_history`) now keep the 4-digit codes
+  6100 … 6900; the note under the chart reads "Includes 7 department-level codes (6100, …; 37 rows) – bookings on a
+  department, not a team" with a **Leave them out** button, and Chart → Categories → "Include department-level codes"
+  is ticked by default. On Query2 the float-review team chart therefore totals 2,564,646.93 h (every assignment, the
+  KPI's figure) by default and 2,497,064 h team-only when they are left out (golden). The spec flag is now
+  `excludeDeptCodes` (`ChartAppMeta.excludeDeptCodes`, JSON Schemas regenerated); charts saved with the old
+  `includeDeptCodes: true` keep including them, and charts saved before with neither flag now include them too (the
+  new default). Natural sort (607 < 611 < 755 < 6100) is unchanged, so the codes sit after the 3-digit teams.
+- **A-101 Share link format** (QA improvement 8). "Copy link" writes `<page>#/explore?chart=<c>&f=<filters>`. `c`
+  is `1z` + base64url of `deflate-raw(JSON)` (the browser's `CompressionStream`), or `1j` + base64url of the JSON
+  where `CompressionStream` is missing; the leading digit is the format version (a newer one says "made by a newer
+  version of Chartmaker", an older one "an old format that is no longer supported"). The JSON is
+  `{ v: 1, s: ChartSpec, k: DatasetKind[] }`: the chart exactly as a saved chart definition stores it (type, wells,
+  measures and aggregation, window, time grain, Top-N, hide-empty, department codes, gap mode, table sort, tooltip
+  fields, inspector formatting, title) plus the kinds of the dataset it was built on. `f` is the existing filter
+  parameter (global, Explore-pinned and cross-filter clauses, measure selection) **without** `datasetIds` (they name
+  uploads in the sender's tab). Nothing else goes in: no rows and no values computed from them. Category values in
+  filters (team codes, hulls) and in per-point formatting are configuration, as they already were in `f`. The preset
+  id is not carried (it is not part of a saved chart either). Decoding checks the version, the base64url alphabet,
+  the JSON and the spec's shape (and `fromChartSpec`) before anything is applied; the browser never compiles JSON
+  Schemas (A-28), so the check is hand-written.
+- **A-102 Opening a link.** The decoded chart waits in memory until a *compatible* dataset is loaded: one whose
+  analysed table (`tableForKind`) is the chart's table – the active dataset when it fits, else the newest upload of
+  the link's kinds, else the newest that fits. Until then Explore shows "Load a P6 assignments (Query2) or
+  Rebalancing workbook file to see this chart" (the kinds come from the table) with Upload and "Discard the link";
+  the `chart` parameter stays in the address bar, so a reload while waiting keeps the link. When a compatible upload
+  arrives it becomes the active dataset, the chart is loaded (clean, no undo history), the parameter is removed and
+  "Shared chart opened" is shown. A damaged, cut, unknown-version or non-chart link shows "Could not open the chart
+  link: …" (toast and an inline message) and changes nothing. Dashboard chart tiles offer "Copy link to this chart"
+  for Explore charts (inline or saved), with the dashboard's filters and the tile's pinned filters as Explore's;
+  template charts (model or template data source) get a message instead, since Explore cannot open them.
+- **A-103 Long links and the clipboard.** A link longer than 8,000 characters is still copied, with the warning
+  "Link copied – but it is long (n characters): some mail and chat tools cut links above about 8,000". Typical links
+  are far shorter (the e2e asserts < 8,000 for a formatted, filtered, sorted table on the real Queries export).
+  Without clipboard access (plain-HTTP hosts, denied permission) a dialog shows the link selected for copying.
+- **A-104 Chart-type gating** (QA improvement 3). A type is disabled in the picker, with "(needs …)" in its label
+  and tooltip, only when **no** choice of wells could draw it from the active dataset's fields on its table: the
+  engine plugin's required channels give the need – Y measures (`count`, e.g. 2 for the shaded gap, variance,
+  dumbbell, cumulative gap columns), Size (bubble), a numeric X (scatter, bubble: "needs two numeric measures" /
+  "three"), a date X (calendar heatmap) and a second category in Series (heatmap, contour, marimekko, slope,
+  severity heatmap). On the four canonical tables nothing the builder can draw is disabled (asserted). Gantt, stock,
+  treemap, sunburst and map are listed disabled with their reason (start / finish date wells, OHLC values, hierarchy
+  well, no geographic fields); they are not drawable from Explore's wells. A type the dataset supports but the
+  current wells do not fill stays enabled; the canvas then says what is missing per well ("Scatter needs more
+  fields: X axis – a numeric measure.").
+- **A-105 Table sort and Export table** (BX-55). A header click cycles ascending → descending → data order (▲ / ▼ in
+  the header, `aria-sort` on the sorted header only); numbers by value, text numeric-aware and case-insensitive,
+  booleans false < true, blanks last in both directions, ties keep their order; subtotal groups sort within. A "Sort
+  table" select above the table is the keyboard alternative (the SVG headers are not focusable). In Explore the
+  sort is part of the chart (`options.table.sort`, saved, undoable, shared by links); on dashboard tiles and in
+  template (HTML) tables it is a view state that is not saved into the dashboard. Every chart menu (tile menu and
+  Explore's Export) offers **Table (CSV)** and **Table (Excel)**: a table visual exports its columns in the current
+  sort; any other chart exports the data table it plots. CSV is RFC 4180 with a UTF-8 BOM, CRLF lines, raw numbers
+  (dot decimal, no grouping) and a `'` before text that a spreadsheet would run as a formula; a CSV cannot carry
+  metadata, so the provenance is in the Excel file's "Export info" sheet only.
+- **A-106 Named chart styles** (CU-35). "Save as chart style" stores a `style` definition `{ style, formatting }`
+  through the definitions backend: `style` is the chart's `ChartStyleSpec`; `formatting` (new optional
+  `StyleDefinitionBody.formatting`, schema regenerated, validated by the backend like any body) is the inspector's
+  patch reduced to formatting – titles without their text, axes without title text or fixed bounds, legend, data
+  labels, data table, lines, empty-cell mode, family options without the data source or table columns / sort, and
+  series formats **in drawing order** without the field they were bound to. Fields, encodings, transforms, filters,
+  sorts, per-point overrides (they name categories), annotations and reference lines (they name values), tooltip
+  fields and accessibility text are never kept. "Apply chart style" replaces the chart style and lays the formatting
+  over the chart's own (titles keep their text, fields and data stay) in one undoable step. A save while the server
+  is down fails with "Could not save the chart style – server unavailable" and **Retry** (no silent local fallback
+  mid-session, as A-93); if the list of styles cannot be loaded the menu offers "Could not load the styles – Retry".
+- **A-107 Scope on every chart** (QA improvement 5, extends A-89). Under each chart on screen – Explore, dashboard
+  tiles, Show me – a one-line caption names the upload(s) read, the team scope (All teams / 600-series teams /
+  Team 612 / "Department-level code 6100" when only such a code is picked) and the hull, week and
+  department-code filters in a few words ("hull S040", "weeks 2026-W05–2026-W45", "without department-level
+  codes"); other filters are counted, and the tooltip lists every filter. Model charts say what the model covers
+  (rebalancing model: 600-series teams on the modelled hulls; check register: the checked uploads; live Review:
+  teams 610–690), which also gives rebalancing KPI-type template charts a caption (not-done item 10 of the QA
+  response). Home's dataset table has a **Scope** column with the same label under the current filters and the
+  weeks each dataset covers. Printed report items carry no caption, so the preview stays identical to the PDF (whose
+  footer carries the filters); the caption is not drawn into the chart scene, so image / PowerPoint exports carry
+  the filters in their provenance metadata only.
+- **A-108 [data] No keeping of uploaded data** (product owner, 2026-12-02; **settles A-58 and A-80**). Uploaded data
+  is lost when the tab is closed or reloaded, and nothing is saved to a database or the browser. Audit of the code:
+  the only browser storage the app writes is localStorage for viewer preferences (`chartmaker.exportOptions`,
+  `chartmaker.chartPrefs`, `chartmaker.palette`, `chartmaker.theme`, `chartmaker.motion`,
+  `chartmaker.filtersCollapsed`, `chartmaker.inspectorCollapsed`) and, in local mode only, the
+  IndexedDB `chartmaker-definitions` store (configuration); no sessionStorage, Cache Storage, service worker, OPFS or
+  cookies; the backend stores definitions only (row-data guard, A-27). Share links and chart styles are
+  configuration (A-101, A-106). One wording everywhere (Home drop zone, upload report, Data, Settings, Help): "Data
+  stays in this tab only: it is never sent to a server or saved – not on the server, not in this browser – and it is
+  cleared when you close or reload the tab (or use Remove on Home)." `e2e/storage.spec.ts` asserts it on synthetic
+  sentinel copies and on the real files.
+- **A-109 e2e ports.** `CHARTMAKER_E2E_PREVIEW_PORT`, `CHARTMAKER_E2E_BACKEND_PORT` and `CHARTMAKER_E2E_HARNESS_PORT`
+  override 4174 / 5199 / 4175 (and a non-default backend port gets its own SQLite file), so two checkouts can run
+  their suites at once; the defaults are unchanged.
