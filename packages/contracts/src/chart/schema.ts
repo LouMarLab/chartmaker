@@ -7,6 +7,7 @@
  */
 import { CHART_SPEC_VERSION } from './spec.js';
 import { familyOptionSchemas } from './schema-families.js';
+import { threeDOptionSchema } from './schema-three-d.js';
 
 /** A JSON Schema node (structural; Ajv does the real checking). */
 export type JsonSchema = { [keyword: string]: unknown };
@@ -515,6 +516,7 @@ export const chartSpecSchema: JsonSchema = {
           },
         }),
         ...familyOptionSchemas,
+        threeD: threeDOptionSchema,
       },
       [],
       true,

@@ -7,6 +7,7 @@ export * from './data-table.js';
 export * from './style.js';
 export * from './spec.js';
 export * from './families.js';
+export * from './three-d.js';
 export * from './scene.js';
 export * from './theme.js';
 export * from './schema.js';

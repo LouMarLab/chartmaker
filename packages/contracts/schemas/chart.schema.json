@@ -482,6 +482,7 @@
       "anyOf": [
         { "$ref": "#/definitions/CoreChartType" },
         { "$ref": "#/definitions/FamilyChartType" },
+        { "$ref": "#/definitions/ThreeDChartType" },
         { "type": "string" }
       ],
       "description": "Chart type id: a core type, a family type or any registered plugin id."
@@ -530,6 +531,11 @@
         "gapColumns"
       ],
       "description": "Chart types added by the family plugins (stream 3)."
+    },
+    "ThreeDChartType": {
+      "type": "string",
+      "enum": ["column3d", "bar3d", "line3d", "area3d", "pie3d", "doughnut3d"],
+      "description": "The true 3-D chart types."
     },
     "ChartVariant": {
       "type": "string",
@@ -1451,7 +1457,11 @@
         "sparkline": { "$ref": "#/definitions/SparklineOptions" },
         "kpi": { "$ref": "#/definitions/KpiOptions" },
         "table": { "$ref": "#/definitions/TableOptions" },
-        "pivot": { "$ref": "#/definitions/PivotOptions" }
+        "pivot": { "$ref": "#/definitions/PivotOptions" },
+        "threeD": {
+          "$ref": "#/definitions/ThreeDOptions",
+          "description": "3-D format / 3-D rotation of the true 3-D types (`column3d`, `bar3d`, `line3d`, `area3d`, `pie3d`, `doughnut3d`)."
+        }
       },
       "additionalProperties": {},
       "description": "Type-specific options. Plugins read their own key."
@@ -2479,6 +2489,71 @@
       "required": ["rows", "values"],
       "additionalProperties": false,
       "description": "Pivot table options (BX-56)."
+    },
+    "ThreeDOptions": {
+      "type": "object",
+      "properties": {
+        "rotationX": {
+          "type": "number",
+          "description": "Rotation about the vertical axis in degrees, 0..359.9 (Excel \"X Rotation\"). Default 20; 3-D pie / doughnut: 0 (the angle of the first slice)."
+        },
+        "rotationY": {
+          "type": "number",
+          "description": "Elevation of the viewpoint in degrees, −90..90 (Excel \"Y Rotation\"). Default 15; pie / doughnut 30 (0..90)."
+        },
+        "perspective": {
+          "type": "number",
+          "description": "Field of view in degrees, 0..120 (Excel \"Perspective\"; 0 = parallel projection). Default 15."
+        },
+        "rightAngleAxes": {
+          "type": "boolean",
+          "description": "Right-angle axes: the front plane is drawn undistorted and the depth axis is an oblique offset (perspective is ignored). Default true for clustered / stacked / 100 % columns and bars, false for the depth-axis column, 3-D line and 3-D area. Not used by pies."
+        },
+        "depthPercent": {
+          "type": "number",
+          "description": "Depth of the chart as % of the base, 20..2000 (Excel \"Depth (% of base)\"). Default 100."
+        },
+        "heightPercent": {
+          "type": "number",
+          "description": "Height of the chart as % of the base, 5..500 (Excel \"Height (% of base)\"); omitted = autoscale (fit the plot area). 3-D pie / doughnut: thickness, default 100 (a quarter of the radius)."
+        },
+        "gapDepth": {
+          "type": "number",
+          "description": "Gap between rows on the depth axis as % of the column depth, 0..500 (Excel \"Gap Depth\"). Default 150."
+        },
+        "gapWidth": {
+          "type": "number",
+          "description": "Gap between categories as % of the column width, 0..500 (Excel \"Gap Width\"). Default 150."
+        },
+        "shape": {
+          "$ref": "#/definitions/Column3DShape",
+          "description": "Column / bar shape (CT-08). Default `box`."
+        },
+        "seriesShapes": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/Column3DShape" },
+          "description": "Per-series shapes (series key → shape), like Excel's per-series \"Column shape\"."
+        },
+        "reverseSeries": {
+          "type": "boolean",
+          "description": "Series in reverse order on the depth axis (EL-44). Default false."
+        },
+        "wallColor": {
+          "type": "string",
+          "description": "Fill colour of the back and side walls (EL-107). Default none (Excel 2013+)."
+        },
+        "floorColor": {
+          "type": "string",
+          "description": "Fill colour of the floor (EL-107). Default none."
+        }
+      },
+      "additionalProperties": false,
+      "description": "3-D format / 3-D rotation options of the 3-D chart types (CO-07..09, CT-08, EL-44, EL-107)."
+    },
+    "Column3DShape": {
+      "type": "string",
+      "enum": ["box", "pyramid", "pyramidToMax", "cone", "coneToMax", "cylinder"],
+      "description": "Shape of 3-D columns and bars (CT-08), named as in OOXML `c:shape`: `box`, `pyramid` (Excel \"Full Pyramid\"), `pyramidToMax` (\"Partial Pyramid\": a slice of one pyramid whose apex sits at the value-axis maximum), `cone` (\"Full Cone\"), `coneToMax` (\"Partial Cone\") and `cylinder`."
     },
     "ChartStyleSpec": {
       "type": "object",
