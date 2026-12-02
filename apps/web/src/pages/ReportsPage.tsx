@@ -6,8 +6,8 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactElement } from 'react';
 import type { ChartDefinitionBody, PageOrientation, PageSize, ReportItem, ReportItemKind, ReportLayoutBody } from '@chartmaker/contracts';
 import { useReport, useTemplateOrigin } from '../templates/openStore';
-import { newReport, paginate, PAGE_SIZES_MM, renderTokens, type TokenContext } from '../reports/model';
-import { effectiveFooter, gridBox, pageGeometry, PT_PER_MM } from '@chartmaker/export';
+import { newReport, paginate, PAGE_SIZES_MM, renderTokens, reportWeekFor, type TokenContext } from '../reports/model';
+import { effectiveFooter, gridBox, pageGeometry, PT_PER_MM, PX_PER_PT } from '@chartmaker/export';
 import { DefinitionBar } from '../components/DefinitionBar';
 import { ChartTile, InsightsTile, KpiTile } from '../components/ChartTile';
 import { InspectorContent } from '../shell/Inspector';
@@ -58,7 +58,27 @@ const ITEM_LABELS: Partial<Record<ReportItemKind, string>> = {
   pageBreak: 'Page break',
 };
 
-function ItemContent({ item, ctx, heightPx, filters }: { item: ReportItem; ctx: TokenContext; heightPx: number; filters: ReturnType<typeof mergedClauses> }): ReactElement {
+/** Item padding (px, `.rp-item`) and the height of an item's title line in the preview. */
+const ITEM_PAD = 4;
+const TITLE_LINE = 16;
+
+/**
+ * Draws a chart at its printed size (the item box in points × {@link PX_PER_PT}, as the PDF/PowerPoint exporters
+ * compile it) and scales it down into the preview box (CM-25). Drawn at the preview's own pixel size instead, a chart
+ * with many categories (a pie of pie with 80 teams) gave the whole box to its legend and showed an empty plot, and the
+ * export reused that cramped scene.
+ */
+function PrintScaled({ widthPx, heightPx, scale, children }: { widthPx: number; heightPx: number; scale: number; children: (size: { width: number; height: number }) => ReactElement }): ReactElement {
+  const width = Math.max(40, widthPx / scale);
+  const height = Math.max(40, heightPx / scale);
+  return (
+    <div style={{ width: widthPx, height: heightPx, overflow: 'hidden' }}>
+      <div style={{ width, height, transform: `scale(${scale})`, transformOrigin: '0 0' }}>{children({ width, height })}</div>
+    </div>
+  );
+}
+
+function ItemContent({ item, ctx, widthPx, heightPx, scale, filters }: { item: ReportItem; ctx: TokenContext; widthPx: number; heightPx: number; scale: number; filters: ReturnType<typeof mergedClauses> }): ReactElement {
   const checks = useSession((s) => s.checks);
   switch (item.kind) {
     case 'chart': {
@@ -67,8 +87,10 @@ function ItemContent({ item, ctx, heightPx, filters }: { item: ReportItem; ctx: 
       const showItemTitle = !!item.title && !(item.chart && 'spec' in item.chart && item.chart.spec.type === 'kpi');
       return (
         <>
-          {showItemTitle ? <div style={{ fontWeight: 600, fontSize: 11 }}>{item.title}</div> : null}
-          <ChartTile instanceId={item.id} chart={item.chart} filters={filters} height={Math.max(80, heightPx - 24)} dense {...(showItemTitle ? { hideTitle: true } : {})} />
+          {showItemTitle ? <div style={{ fontWeight: 600, fontSize: 11, lineHeight: `${TITLE_LINE}px`, height: TITLE_LINE, overflow: 'hidden' }}>{item.title}</div> : null}
+          <PrintScaled widthPx={widthPx - 2 * ITEM_PAD - 2} heightPx={heightPx - 2 * ITEM_PAD - 2 - (showItemTitle ? TITLE_LINE : 0)} scale={scale}>
+            {({ height }) => <ChartTile instanceId={item.id} chart={item.chart} filters={filters} height={Math.max(60, height - 4)} dense {...(showItemTitle ? { hideTitle: true } : {})} />}
+          </PrintScaled>
         </>
       );
     }
@@ -135,9 +157,9 @@ export default function ReportsPage(): ReactElement {
   const sel = page.items.find((i) => i.id === selected);
   const table = tableForKind(dataset?.kind);
   const origin = useTemplateOrigin((s) => s.report);
-  // Report week of the PvA/PSR data even when another upload is active.
+  // Report week: the PvA/PSR report index even when another upload is active, else the data week (CM-25).
   const allDatasets = useSession((s) => s.datasets);
-  const weekDataset = dataset?.reportWeekRange ? dataset : [...allDatasets].reverse().find((d) => d.reportWeekRange);
+  const reportWeek = reportWeekFor(dataset, allDatasets);
 
   const addItem = (kind: ReportItemKind, extra: Partial<ReportItem> = {}): void => {
     const id = uid('item');
@@ -161,11 +183,11 @@ export default function ReportsPage(): ReactElement {
       kpiValues: kpiRegistry,
       insights: (checks?.insights ?? []).map((i) => i.text),
       checksText: `${plural(findings.filter((f) => f.severity === 'high').length, 'high finding')}, ${plural(findings.filter((f) => f.severity === 'review').length, 'review finding')}.`,
-      token: (page, pagesN) => ({ dataDate: dataset?.dataDate, reportWeek: weekDataset?.reportWeekRange?.last, page, pages: pagesN, datasetName: dataset?.name, filters: filtersText, appVersion: APP_VERSION }),
+      token: (page, pagesN) => ({ dataDate: dataset?.dataDate, reportWeek, page, pages: pagesN, datasetName: dataset?.name, filters: filtersText, appVersion: APP_VERSION }),
     };
     const title = rep.saved?.name ?? 'Report';
     const report = toReportExport(body, content, title);
-    const meta = makeMeta({ datasetName: dataset?.name, dataDate: dataset?.dataDate, filters: filters.map((c) => describeClause(c)), title, reportWeek: weekDataset?.reportWeekRange ? `Report ${weekDataset.reportWeekRange.last}` : undefined });
+    const meta = makeMeta({ datasetName: dataset?.name, dataDate: dataset?.dataDate, filters: filters.map((c) => describeClause(c)), title, reportWeek: reportWeek === undefined ? undefined : typeof reportWeek === 'number' ? `Report ${reportWeek}` : reportWeek });
     try {
       if (format === 'pdf') await exportReportPdf(report, meta);
       else await exportReportPptx(report, meta);
@@ -272,7 +294,7 @@ export default function ReportsPage(): ReactElement {
           // Same page geometry as the PDF exporter (pt), scaled to screen pixels.
           const g = pageGeometry({ ...body, pages }, pi, orientation);
           const k = zoom / PT_PER_MM;
-          const ctx: TokenContext = { dataDate: dataset?.dataDate, reportWeek: weekDataset?.reportWeekRange?.last, page: pi + 1, pages: pages.length, datasetName: dataset?.name, filters: filtersText, appVersion: APP_VERSION };
+          const ctx: TokenContext = { dataDate: dataset?.dataDate, reportWeek, page: pi + 1, pages: pages.length, datasetName: dataset?.name, filters: filtersText, appVersion: APP_VERSION };
           const band = (b: { x: number; y: number; width: number; height: number }): CSSProperties => ({ left: b.x * k, top: b.y * k, width: b.width * k, height: b.height * k, alignItems: 'center' });
           return (
             <div key={p.id} className="report-page" style={{ width: g.width * k, height: g.height * k, ...LIGHT_VARS }} aria-label={`Page ${pi + 1} of ${pages.length}`} role="group">
@@ -304,7 +326,7 @@ export default function ReportsPage(): ReactElement {
                       if (idx >= 0) setPageIdx(idx);
                     }}
                   >
-                    <ItemContent item={it} ctx={ctx} heightPx={r.height * k} filters={filters} />
+                    <ItemContent item={it} ctx={ctx} widthPx={r.width * k} heightPx={r.height * k} scale={k / PX_PER_PT} filters={filters} />
                   </div>
                 );
               })}

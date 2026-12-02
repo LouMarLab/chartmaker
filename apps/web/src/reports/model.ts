@@ -1,5 +1,6 @@
 /** Report layout helpers: page sizes, header/footer tokens, pagination (tested in model.test.ts). */
-import type { PageSize, ReportItem, ReportLayoutBody, ReportPage } from '@chartmaker/contracts';
+import type { DatasetMeta, PageSize, ReportItem, ReportLayoutBody, ReportPage } from '@chartmaker/contracts';
+import { weekKeyOfIsoDate } from '@chartmaker/data-engine/calendar';
 
 /** Page sizes in millimetres (portrait). `Tabloid` = 11 × 17 in. */
 export const PAGE_SIZES_MM: Record<PageSize, { w: number; h: number; label: string }> = {
@@ -32,8 +33,26 @@ export interface TokenContext {
   appVersion: string;
 }
 
-/** Replaces `{dataDate}`, `{reportWeek}`, `{page}`, `{pages}`, `{datasetName}`, `{filters}`, `{appVersion}`. */
+/**
+ * The `{reportWeek}` of a report (CM-25): the PSR report index of the Planned vs Actual data in scope (the active
+ * dataset, else the newest one with report weeks); without one, the ISO week of the data date (P6 data:
+ * `2026-11-15` → `2026-W46`), else the last ISO week of the data; `undefined` when nothing is loaded.
+ */
+export function reportWeekFor(active: DatasetMeta | undefined, all: readonly DatasetMeta[]): string | number | undefined {
+  const pva = active?.reportWeekRange ? active : [...all].reverse().find((d) => d.reportWeekRange);
+  if (pva?.reportWeekRange) return pva.reportWeekRange.last;
+  const dated = active?.dataDate ? active : [...all].reverse().find((d) => d.dataDate);
+  if (dated?.dataDate) return weekKeyOfIsoDate(dated.dataDate);
+  const weeks = active?.isoWeekRange ? active : [...all].reverse().find((d) => d.isoWeekRange);
+  return weeks?.isoWeekRange?.last;
+}
+
+/**
+ * Replaces `{dataDate}`, `{reportWeek}`, `{page}`, `{pages}`, `{datasetName}`, `{filters}`, `{appVersion}`. An unknown
+ * report week hides its label too ("Report week –" is dropped, CM-25).
+ */
 export function renderTokens(text: string, ctx: TokenContext): string {
+  if (ctx.reportWeek === undefined) text = text.replace(/\s*(?:report\s+)?week\s+\{reportWeek\}/gi, '').replace(/\{reportWeek\}/g, '');
   const map: Record<string, string> = {
     dataDate: ctx.dataDate ?? '–',
     reportWeek: ctx.reportWeek === undefined ? '–' : String(ctx.reportWeek),
