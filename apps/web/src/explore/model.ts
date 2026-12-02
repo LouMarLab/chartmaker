@@ -108,6 +108,107 @@ export function chartTypeGroups(types: readonly ChartTypeInfo[] = CHART_TYPES): 
   return [...groups, { label: 'More chart types', types: rest }].filter((g) => g.types.length > 0);
 }
 
+/**
+ * Chart types listed in the picker that Explore cannot draw from its wells (they need channels the wells do not
+ * offer, or fields no upload carries). They are shown disabled with the reason (QA improvement 3), never hidden, so
+ * a user looking for a Gantt chart learns why it is not offered.
+ */
+export const UNAVAILABLE_TYPES: readonly (ChartTypeInfo & { reason(fields: readonly FieldDef[]): string })[] = [
+  {
+    id: 'gantt',
+    name: 'Gantt / timeline',
+    blurb: 'Tasks as bars from start to finish',
+    reason: (fields) =>
+      fields.filter((f) => f.type === 'date' && f.role !== 'measure').length >= 2
+        ? 'needs start and finish date wells, which Explore does not have yet'
+        : 'needs start and finish dates per task',
+  },
+  { id: 'stock', name: 'Stock (high-low-close)', blurb: 'Open, high, low and close per period', reason: () => 'needs open, high, low and close values per period' },
+  { id: 'treemap', name: 'Treemap', blurb: 'Nested rectangles of a hierarchy', reason: () => 'needs a category hierarchy well, which Explore does not have yet' },
+  { id: 'sunburst', name: 'Sunburst', blurb: 'Rings of a hierarchy', reason: () => 'needs a category hierarchy well, which Explore does not have yet' },
+  { id: 'map', name: 'Map', blurb: 'Values on a map', reason: () => 'not available – the uploads carry no geographic fields (map charts are out of scope)' },
+];
+
+/** What a chart type needs from the wells (from the engine plugin's required channels). */
+export interface TypeNeeds {
+  /** Measures in Y values. */
+  y: number;
+  /** A measure in Size. */
+  size: boolean;
+  /** X axis required; `numeric` = it must be a measure (scatter, bubble), `date` = a date field. */
+  x: false | 'any' | 'numeric' | 'date';
+  /** A second category field in Series (heatmap, slope, marimekko …). */
+  series: boolean;
+}
+
+/** The well requirements of a gallery chart type (from the engine plugin's field requirements), or null when none. */
+export function typeNeeds(id: ChartTypeId): TypeNeeds | null {
+  const engineId = BUILDER_TO_ENGINE[id] ?? id;
+  const p = coreRegistry.list().find((x) => x.id === engineId);
+  if (!p) return null;
+  const req = (ch: string): ChartTypePlugin['fieldRequirements'][number] | undefined => p.fieldRequirements.find((r) => r.channel === ch && r.required);
+  const y = req('y');
+  const x = req('x');
+  const xTypes = new Set<string>(x?.types ?? []);
+  return {
+    y: y ? (y.count ?? 1) : 0,
+    size: !!req('size'),
+    x: !x ? false : xTypes.has('string') || xTypes.has('boolean') ? 'any' : xTypes.has('number') ? 'numeric' : 'date',
+    series: !!req('series'),
+  };
+}
+
+const WORDS = ['no', 'a', 'two', 'three', 'four'];
+const counted = (n: number, one: string, many: string): string => (n === 1 ? `a ${one}` : `${WORDS[n] ?? String(n)} ${many}`);
+
+/** Joins phrases as "a, b and c". */
+function listing(parts: string[]): string {
+  return parts.length <= 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]!}`;
+}
+
+/**
+ * Whether a chart type can be drawn from a dataset's fields (QA improvement 3): `null` when it can, else the
+ * "needs …" reason shown on the disabled picker entry. Only what no choice of wells could satisfy disables a type
+ * (too few numeric measures, category fields or date fields on the table), so nothing that can be drawn is disabled.
+ */
+export function typeUnavailableReason(id: ChartTypeId, fields: readonly FieldDef[]): string | null {
+  const extra = UNAVAILABLE_TYPES.find((t) => t.id === id);
+  if (extra) return extra.reason(fields);
+  const n = typeNeeds(id);
+  if (!n) return null;
+  const measures = fields.filter((f) => f.role === 'measure').length;
+  const dims = fields.filter((f) => f.role !== 'measure').length;
+  const dates = fields.filter((f) => f.role !== 'measure' && f.type === 'date').length;
+  const needM = n.y + (n.size ? 1 : 0) + (n.x === 'numeric' ? 1 : 0);
+  const needD = (n.x === 'any' ? 1 : 0) + (n.series ? 1 : 0);
+  const missing: string[] = [];
+  if (measures < needM) missing.push(counted(needM, 'numeric measure', 'numeric measures'));
+  if (dims < needD) missing.push(counted(needD, 'category field', 'category fields'));
+  if (n.x === 'date' && dates === 0) missing.push('a date field');
+  return missing.length ? `needs ${listing(missing)}` : null;
+}
+
+/**
+ * What the current wells lack for the chart type (shown on the canvas instead of a bare "nothing to draw"), or null
+ * when they are enough. E.g. Scatter with one measure in Y: "X axis – a numeric measure".
+ */
+export function wellsShortfall(spec: BuilderSpec, fields: readonly FieldDef[]): string | null {
+  const n = typeNeeds(spec.chartType);
+  if (!n || spec.chartType === 'table') return null;
+  const role = (f: string): string | undefined => fieldDef(f, fields)?.role;
+  const yMeasures = spec.window.kind === 'ratio' ? 1 : spec.wells.y.filter((f) => role(f) === 'measure').length;
+  const parts: string[] = [];
+  const x = spec.wells.x[0];
+  if (n.x === 'numeric' && (!x || role(x) !== 'measure')) parts.push('X axis – a numeric measure');
+  else if (n.x === 'date' && (!x || fieldDef(x, fields)?.type !== 'date')) parts.push('X axis – a date field');
+  else if (n.x === 'any' && !x) parts.push('X axis – a field');
+  const lack = n.y - yMeasures;
+  if (lack > 0) parts.push(`Y values – ${lack === 1 ? (yMeasures > 0 ? 'one more measure' : 'a measure') : `${WORDS[lack] ?? String(lack)} measures`}`);
+  if (n.size && !spec.wells.size.length) parts.push('Size – a measure');
+  if (n.series && !spec.wells.series.length) parts.push('Series – a category field');
+  return parts.length ? parts.join('; ') : null;
+}
+
 /** Part-of-whole charts: Top-N + Other and hidden zero categories are on by default (QA CM-16). */
 export const PIE_LIKE: ReadonlySet<string> = new Set(['pie', 'donut', 'pieOfPie', 'barOfPie', 'treemap', 'sunburst', 'funnel']);
 /** Automatic Top-N: keep this many categories plus "Other"… */

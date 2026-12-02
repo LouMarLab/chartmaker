@@ -28,7 +28,10 @@ import {
   recommendChartTypes,
   removeFromWell,
   timeAxisField,
+  typeUnavailableReason,
+  UNAVAILABLE_TYPES,
   unitGroupLabel,
+  wellsShortfall,
   type BuilderAggregation,
   type BuilderSpec,
   type ChartTypeId,
@@ -276,13 +279,17 @@ function ChartOptions({ spec, fields }: { spec: BuilderSpec; fields: FieldDef[] 
         <label htmlFor="opt-type">Chart type</label>
         {/* Distinct values per type (CM-06: Pie and Donut used to share "pie"), grouped by purpose. */}
         <select id="opt-type" className="select" value={spec.chartType} onChange={(e) => apply('Change chart type', (s) => ({ ...s, chartType: e.target.value as ChartTypeId }))}>
-          {chartTypeGroups().map((g) => (
+          {chartTypeGroups([...CHART_TYPES, ...UNAVAILABLE_TYPES]).map((g) => (
             <optgroup key={g.label} label={g.label}>
-              {g.types.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
+              {g.types.map((t) => {
+                // Types this dataset cannot draw whatever the wells are disabled with the reason (QA improvement 3).
+                const why = typeUnavailableReason(t.id, fields);
+                return (
+                  <option key={t.id} value={t.id} disabled={why !== null && t.id !== spec.chartType} title={why ? `${t.name} ${why}` : t.blurb} data-needs={why ?? undefined}>
+                    {why ? `${t.name} (${why})` : t.name}
+                  </option>
+                );
+              })}
             </optgroup>
           ))}
         </select>
@@ -545,6 +552,16 @@ function ChartAdvice({ spec, fields, datasetIds, filters }: { spec: BuilderSpec;
     return l.toLowerCase().includes(u.toLowerCase()) ? l : `${l} (${u})`;
   };
   const items: ReactElement[] = [];
+  // The chart type needs more fields in the wells than they hold (QA improvement 3): say which, per well.
+  const short = wellsShortfall(spec, fields);
+  if (short) {
+    const name = [...CHART_TYPES, ...UNAVAILABLE_TYPES].find((t) => t.id === spec.chartType)?.name ?? spec.chartType;
+    items.push(
+      <p key="needs" className="callout info small" role="status" style={{ margin: 0 }} data-testid="type-needs">
+        {name} needs more fields: {short}.
+      </p>,
+    );
+  }
   if (mixed) {
     const names = mixed.secondary.map((m) => withUnit(m.field, m.group)).join(', ');
     const first = withUnit(spec.wells.y[0]!, mixed.primary);

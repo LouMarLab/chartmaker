@@ -3,7 +3,7 @@
  * owner decision), chart-type gating, scope captions, table sort / export, chart styles and share links.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ExplorePage from './ExplorePage';
 import { loadDemo, renderUi, resetApp } from '../test/helpers';
@@ -41,5 +41,29 @@ describe('department-level codes (product owner, 2026-12-02)', () => {
     expect(screen.getByRole('checkbox', { name: /Include department-level codes/ })).not.toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Include them' }));
     expect(useBuilder.getState().spec.excludeDeptCodes).toBeUndefined();
+  });
+});
+
+describe('chart-type picker gating (QA improvement 3)', () => {
+  beforeEach(async () => {
+    resetApp();
+    useBuilder.getState().load(emptySpec());
+    await loadDemo(['p6-queries.xlsx']);
+    await activateQuery2();
+  });
+
+  it('disables only what cannot be drawn, with the reason, and says what the wells lack', async () => {
+    renderUi(<ExplorePage />);
+    await waitFor(() => expect(useBuilder.getState().spec.presetId).toBe('p6.float.histogram'));
+    const picker = await screen.findByRole('combobox', { name: 'Chart type' });
+    const options = [...picker.querySelectorAll('option')];
+    const gantt = options.find((o) => o.value === 'gantt')!;
+    expect(gantt.disabled).toBe(true);
+    expect(gantt.textContent).toMatch(/^Gantt \/ timeline \(needs start and finish date/);
+    const disabled = options.filter((o) => o.disabled).map((o) => o.value);
+    expect(disabled.sort()).toEqual(['gantt', 'map', 'stock', 'sunburst', 'treemap']);
+    fireEvent.change(picker, { target: { value: 'scatter' } });
+    expect(useBuilder.getState().spec.chartType).toBe('scatter');
+    expect(await screen.findByTestId('type-needs')).toHaveTextContent('Scatter needs more fields: X axis – a numeric measure.');
   });
 });
