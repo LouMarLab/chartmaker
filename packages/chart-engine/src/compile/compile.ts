@@ -20,6 +20,7 @@ import type {
   GroupMark,
   Scene,
   SceneNode,
+  ScenePaint,
   TitleSpec,
 } from '@chartmaker/contracts';
 import { describeChart } from '../a11y/describe.js';
@@ -31,6 +32,7 @@ import { WorkTable, cellKey, mergeSourceRefs } from '../data/table.js';
 import { annotationMarks } from '../features/annotations.js';
 import { dataTableMarks, measureDataTable } from '../features/data-table.js';
 import type { DataTableLayout } from '../features/data-table.js';
+import { distinctOn, distinctStyle } from '../features/distinct.js';
 import { errorBarMarks, errorExtent } from '../features/error-bars.js';
 import { dropLines, upDownAndHighLow } from '../features/lines.js';
 import { referenceExtent, referenceMarks } from '../features/reference.js';
@@ -82,6 +84,11 @@ export interface CompileOptions {
    * the chart sits under deeper headings.
    */
   headingLevel?: number;
+  /**
+   * App-wide "Don't rely on colour alone" setting (IA-15): used when the spec leaves
+   * `accessibility.distinctPatterns` unset. Default off.
+   */
+  distinctPatterns?: boolean;
 }
 
 /** Compile result. */
@@ -167,6 +174,8 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
   let spec: ChartSpec = options.hiddenSeries?.length
     ? { ...specIn, filters: { ...specIn.filters, hiddenSeries: [...(specIn.filters?.hiddenSeries ?? []), ...options.hiddenSeries] } }
     : specIn;
+  // The app-wide "don't rely on colour alone" setting applies when the chart has no setting of its own (IA-15).
+  if (options.distinctPatterns && spec.accessibility?.distinctPatterns === undefined) spec = { ...spec, accessibility: { ...spec.accessibility, distinctPatterns: true } };
   const W = Math.max(1, options.width);
   const H = Math.max(1, options.height);
   const mode = options.theme === 'dark' || (typeof options.theme === 'object' && options.theme.mode === 'dark') ? 'dark' : 'light';
@@ -234,6 +243,13 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
     if (st.stroke?.color) return st.stroke.color;
     return palette[s.index % palette.length] as string;
   };
+  // Default legend keys are the series colour; they show the full fill only for the fills added with IA-15 / FO-08
+  // (distinct patterns, textures, pictures, rectangular / path gradients), so existing keys stay unchanged.
+  const legendFill = (s: BoundSeries): ScenePaint | undefined => {
+    const f = ctx.seriesStyle(s).fill;
+    const special = typeof f === 'object' && ['texture', 'picture', 'rectangular', 'path'].includes(f.type);
+    return special || (distinctOn(spec) && f !== undefined) ? (paints.paint(f) ?? seriesColor(s)) : seriesColor(s);
+  };
   const axisSpecs: Record<AxisId, AxisSpec> = {
     x: mergeAxis(plugin?.defaultAxes?.(spec).x, spec.axes?.x),
     y: mergeAxis(plugin?.defaultAxes?.(spec).y, spec.axes?.y),
@@ -255,7 +271,8 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
     paints,
     diagnostics,
     seriesColor,
-    seriesStyle: (s, p) => mergeStyles(spec.style?.series, s.spec?.style, p ? pointOverride(s, p) : undefined),
+    seriesStyle: (s, p) =>
+      mergeStyles(distinctOn(spec) ? distinctStyle(s.type, s.index, seriesColor(s), theme.colors.background) : undefined, spec.style?.series, s.spec?.style, p ? pointOverride(s, p) : undefined),
     formatValue: (s, v) => {
       const key = s.yAxis;
       let f = valueFormatters.get(key);
@@ -349,7 +366,7 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
           : ss.map((s) => ({
               key: s.key,
               label: s.label,
-              swatch: p.legendSwatch ? p.legendSwatch(ctx, s) : { kind: 'rect' as const, fill: seriesColor(s) },
+              swatch: p.legendSwatch ? p.legendSwatch(ctx, s) : { kind: 'rect' as const, fill: legendFill(s) },
               seriesKey: s.key,
               ...(s.hidden ? { inactive: true } : {}),
             }))),
@@ -695,16 +712,18 @@ export function compileChart(specIn: ChartSpec, data: DataTable, options: Compil
     kind: 'group',
     id: ids.id('root'),
     role: 'root',
-    children: root,
+    // Per-mark fills, perspective shadows and compound lines (no-op for charts that use none of them).
+    children: paints.finish(root),
     aria: { role: 'img', label: description.title || description.summary },
   };
-  const markCount = countMarks(root);
+  const markCount = countMarks(rootGroup.children);
   const pref = options.renderer ?? spec.renderer ?? 'auto';
   const renderer = pref === 'auto' ? (markCount > (options.canvasThreshold ?? 5000) ? 'canvas' : 'svg') : pref;
   const scene: Scene = {
     width: W,
     height: H,
-    ...(chartFill !== undefined ? { background: chartFill } : {}),
+    // A picture / rectangular / path chart-area fill is drawn by the chart-area rect only (it needs the mark's box).
+    ...(chartFill !== undefined && !paints.isDeferred(chartFill) ? { background: chartFill } : {}),
     defs: paints.defs,
     root: rootGroup,
     meta: {

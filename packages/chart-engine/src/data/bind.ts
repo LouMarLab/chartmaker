@@ -335,6 +335,9 @@ export function bindData(spec: ChartSpec, table: WorkTable, opts: BindOptions, d
     categories = newCats;
   }
 
+  // Series plot order (EL-96): listed keys first, in that order; the rest keep data order. Colour indexes stay.
+  if (spec.seriesOrder?.length) series = orderSeries(series, spec.seriesOrder);
+
   // Sorting and category filters (discrete only).
   if (discrete) {
     const order = sortCategories(spec, categories, series);
@@ -402,6 +405,21 @@ export function bindData(spec: ChartSpec, table: WorkTable, opts: BindOptions, d
     emptyCells,
     table,
   };
+}
+
+/**
+ * Series in plot order (EL-96): keys listed in `order` first, in that order (unknown keys ignored), then the others
+ * in their data order. Each series keeps its colour index.
+ */
+export function orderSeries<T extends { key: string }>(series: readonly T[], order: readonly string[]): T[] {
+  const rank = new Map<string, number>();
+  order.forEach((k, i) => {
+    if (!rank.has(k)) rank.set(k, i);
+  });
+  return series
+    .map((s, i) => ({ s, i, r: rank.get(s.key) }))
+    .sort((a, b) => (a.r ?? Infinity) - (b.r ?? Infinity) || a.i - b.i)
+    .map((x) => x.s);
 }
 
 function sortCategories(spec: ChartSpec, categories: BoundCategory[], series: BoundSeries[]): number[] {

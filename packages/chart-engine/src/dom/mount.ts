@@ -16,8 +16,9 @@ import type { GroupMark, Scene } from '@chartmaker/contracts';
 import { InteractionController } from '../interaction/controller.js';
 import type { InteractionEvent, InteractionOptions } from '../interaction/controller.js';
 import { interpolateScene } from '../interaction/transition.js';
-import type { Canvas2DLike } from '../render/canvas.js';
-import { chooseRenderer, renderToCanvas } from '../render/canvas.js';
+import { chooseRenderer, renderToCanvas, sceneImageHrefs } from '../render/canvas.js';
+import { canvasPatternFactory, decodeDataUrl } from '../render/canvas-patterns.js';
+import type { PatternContext, TileSurfaceFactory } from '../render/canvas-patterns.js';
 import { renderOverlaySvgString, renderSvgString } from '../render/svg.js';
 import { accessibleMarkList, markListHtml } from '../a11y/mark-list.js';
 
@@ -84,6 +85,7 @@ export function mountChart(container: HTMLElement, initial: Scene, opts: MountOp
   let baseDrawn: Scene | null = null;
 
   const dpr = (): number => opts.pixelRatio ?? win?.devicePixelRatio ?? 1;
+  const decodedImages = new Map<string, unknown>();
 
   const drawBase = (s: Scene): void => {
     mode = chooseRenderer(s, opts.renderer ?? s.meta.renderer);
@@ -100,8 +102,29 @@ export function mountChart(container: HTMLElement, initial: Scene, opts: MountOp
       canvas.height = Math.round(s.height * ratio);
       canvas.style.width = `${s.width}px`;
       canvas.style.height = `${s.height}px`;
-      const ctx = canvas.getContext('2d') as unknown as Canvas2DLike | null;
-      if (ctx) renderToCanvas(ctx, s, { pixelRatio: ratio });
+      const ctx = canvas.getContext('2d') as unknown as PatternContext | null;
+      if (ctx) {
+        // Patterns (incl. textures and picture fills) are drawn from tiles; pictures once decoded (then redrawn).
+        const images = (href: string): unknown => decodedImages.get(href);
+        const tile: TileSurfaceFactory = (w, h) => {
+          const c = doc.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const tctx = c.getContext('2d') as unknown as PatternContext | null;
+          return tctx ? { ctx: tctx, canvas: c } : null;
+        };
+        renderToCanvas(ctx, s, { pixelRatio: ratio, createPattern: canvasPatternFactory(ctx, tile, ratio, images), images });
+        const pending = sceneImageHrefs(s).filter((h) => !decodedImages.has(h));
+        if (pending.length) {
+          for (const h of pending) decodedImages.set(h, undefined);
+          void Promise.all(pending.map(async (h) => decodedImages.set(h, await decodeDataUrl(h)))).then(() => {
+            if (baseDrawn === s && mode === 'canvas') {
+              baseDrawn = null;
+              drawBase(s);
+            }
+          });
+        }
+      }
       // Canvas has no per-mark DOM: a visually hidden list carries the accessible names (IA-10).
       if (a11yScene !== s) {
         a11yScene = s;
