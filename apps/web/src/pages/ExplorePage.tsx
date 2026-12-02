@@ -61,6 +61,8 @@ import { withTable } from '../exports/ChartExportMenu';
 import { ChartFindingsBadge } from '../components/ChartFindings';
 import { ChartScope } from '../components/ChartScope';
 import { ChartStyleMenu } from '../explore/ChartStyleMenu';
+import { SHARE_PARAM, ShareLinkError, builderSpecOf, decodeSharedChart, sharedChartOf } from '../explore/shareLink';
+import { ShareLinkDialog, SharedChartWaiting, compatibleDataset, copyChartLink, linkFilters, restoredToast, useShareLink } from '../explore/ShareLink';
 import { loadScenario, rebalanceSourceOf } from '../templates/useTemplateData';
 
 const DND_TYPE = 'application/x-chartmaker-field';
@@ -704,6 +706,50 @@ export default function ExplorePage(): ReactElement {
     return () => setPinTarget(null);
   }, [setPinTarget]);
 
+  // Share links (QA improvement 8): ?chart=<config> is decoded, checked and kept until a compatible dataset is
+  // loaded; a damaged or unknown link is reported and changes nothing.
+  const pendingShare = useShareLink((s) => s.pending);
+  const shareError = useShareLink((s) => s.error);
+  const allDatasets = useSession((s) => s.datasets);
+  const activeId = useSession((s) => s.activeDatasetId);
+  useEffect(() => {
+    const p = params[SHARE_PARAM];
+    if (!p) return;
+    let cancel = false;
+    decodeSharedChart(p)
+      .then((c) => {
+        if (!cancel) useShareLink.getState().setPending(c);
+      })
+      .catch((e: unknown) => {
+        if (cancel) return;
+        const msg = e instanceof ShareLinkError ? e.message : 'The chart link could not be read.';
+        useShareLink.getState().setError(msg);
+        useShareLink.getState().setPending(null);
+        setParams({ [SHARE_PARAM]: undefined });
+        toast('error', 'Could not open the chart link', msg);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [params[SHARE_PARAM]]);
+  useEffect(() => {
+    if (!pendingShare) return;
+    const target = compatibleDataset(pendingShare, allDatasets, activeId);
+    if (!target) return;
+    let cancel = false;
+    void (async () => {
+      if (target.id !== useSession.getState().activeDatasetId) await useSession.getState().setActive(target.id);
+      if (cancel || useShareLink.getState().pending !== pendingShare) return;
+      useBuilder.getState().load(builderSpecOf(pendingShare));
+      useShareLink.getState().setPending(null);
+      setParams({ [SHARE_PARAM]: undefined });
+      restoredToast(pendingShare);
+    })();
+    return () => {
+      cancel = true;
+    };
+  }, [pendingShare, allDatasets, activeId]);
+
   // Deep links: ?preset=<id> (Show me) and ?open=<chart definition id>.
   useEffect(() => {
     if (params.preset) {
@@ -769,7 +815,15 @@ export default function ExplorePage(): ReactElement {
     fn(scene).catch((e: unknown) => toast('error', 'Export failed', e instanceof Error ? e.message : String(e)));
   };
 
-  if (!dataset) {
+  const shareErrorNote = shareError ? (
+    <div className="callout danger small row" role="alert" style={{ gap: 8, alignItems: 'center' }} data-testid="share-error">
+      <span className="grow">Could not open the chart link: {shareError} Nothing was changed.</span>
+      <button type="button" className="btn sm ghost" onClick={() => useShareLink.getState().setError(null)}>
+        Dismiss
+      </button>
+    </div>
+  ) : null;
+  if (!dataset || (pendingShare && !compatibleDataset(pendingShare, allDatasets, activeId))) {
     return (
       <div className="stack">
         <div className="page-header">
@@ -778,9 +832,14 @@ export default function ExplorePage(): ReactElement {
             <p>Build a chart from the loaded data.</p>
           </div>
         </div>
-        <EmptyState icon="chart" title="No data loaded" action={<a href="#/">Upload on Home</a>}>
-          Load a Planned vs Actual workbook or a P6 export to build charts. The Planned vs Actual shaded-gap chart is the first suggestion.
-        </EmptyState>
+        {shareErrorNote}
+        {pendingShare ? (
+          <SharedChartWaiting chart={pendingShare} />
+        ) : (
+          <EmptyState icon="chart" title="No data loaded" action={<a href="#/">Upload on Home</a>}>
+            Load a Planned vs Actual workbook or a P6 export to build charts. The Planned vs Actual shaded-gap chart is the first suggestion.
+          </EmptyState>
+        )}
       </div>
     );
   }
@@ -847,6 +906,14 @@ export default function ExplorePage(): ReactElement {
               { label: 'Export options…', onSelect: () => useExportPrefs.getState().setDialogOpen(true) },
             ]}
           />
+          <button
+            type="button"
+            className="btn"
+            onClick={() => void copyChartLink(sharedChartOf(spec, dataset.kind).spec, [dataset.kind], linkFilters(useFilterStore.getState().state)).catch((e: unknown) => toast('error', 'Could not make the link', e instanceof Error ? e.message : String(e)))}
+            title="Copy a link that opens this chart (type, fields, formatting, filters) – it holds no data"
+          >
+            <Icon name="copy" size="sm" /> Copy link
+          </button>
           <ChartStyleMenu />
           <button type="button" className="btn" onClick={() => setSaveOpen('template')}>
             Save as template
@@ -857,6 +924,7 @@ export default function ExplorePage(): ReactElement {
         </div>
       </div>
 
+      {shareErrorNote}
       {showMeReq ? (
         <ShowMePanel
           presetId={showMeReq.presetId}
@@ -1064,6 +1132,7 @@ export default function ExplorePage(): ReactElement {
       </InspectorContent>
 
       <SaveDialog open={saveOpen !== null} onOpenChange={(o) => !o && setSaveOpen(null)} asTemplate={saveOpen === 'template'} />
+      <ShareLinkDialog />
     </div>
   );
 }

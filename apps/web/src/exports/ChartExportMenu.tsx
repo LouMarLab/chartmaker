@@ -65,8 +65,8 @@ export function chartExportItems(instanceId: string, title: string): MenuItem[] 
   ];
 }
 
-/** A compact export menu for one chart (tile header, template chart frame). */
-export function ChartExportMenu({ instanceId, title }: { instanceId: string; title: string }): ReactElement {
+/** A compact export menu for one chart (tile header, template chart frame); `extraItems` go first (e.g. Copy link). */
+export function ChartExportMenu({ instanceId, title, extraItems }: { instanceId: string; title: string; extraItems?: MenuItem[] }): ReactElement {
   return (
     <Menu
       label={`Export ${title}`}
@@ -75,7 +75,7 @@ export function ChartExportMenu({ instanceId, title }: { instanceId: string; tit
           <Icon name="download" size="sm" />
         </button>
       }
-      items={chartExportItems(instanceId, title)}
+      items={extraItems?.length ? [...extraItems, 'separator', ...chartExportItems(instanceId, title)] : chartExportItems(instanceId, title)}
     />
   );
 }
