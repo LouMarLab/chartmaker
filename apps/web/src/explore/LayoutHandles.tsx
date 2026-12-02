@@ -131,7 +131,7 @@ export function LayoutHandles({ scene, spec, selection, onCommit }: LayoutHandle
       onPointerUp={up}
       onClick={(e) => e.stopPropagation()}
       onKeyDown={key}
-      style={{ position: 'absolute', left: box.x - 2, top: box.y - 2, width: box.width + 4, height: box.height + 4, border: '1px dashed var(--accent, #1f6feb)', cursor: 'move', boxSizing: 'border-box', touchAction: 'none' }}
+      style={{ position: 'absolute', left: box.x - 2, top: box.y - 2, width: box.width + 4, height: box.height + 4, border: '1px dashed var(--accent, #1f6feb)', cursor: 'move', boxSizing: 'border-box', touchAction: 'none', userSelect: 'none' }}
     >
       {target.kind !== 'axisTitle' ? (
         <div
