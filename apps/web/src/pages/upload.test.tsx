@@ -242,6 +242,24 @@ describe('duplicate uploads and undo (CM-08, CM-09)', () => {
     expect(useSession.getState().lastFileCount).toBe(2);
   });
 
+  it('Replace removes every loaded copy with the same content, not only the most recent (A-111)', async () => {
+    const engine = multiEngine();
+    renderUi(<DuplicateUploadDialog />);
+    await useSession.getState().uploadFiles([file('q.xlsx')]);
+    const keep = useSession.getState().uploadFiles([file('q-copy.xlsx')]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep both' }));
+    await keep;
+    expect(useSession.getState().datasets.map((d) => d.id)).toEqual(['ds1', 'ds2']);
+    const replace = useSession.getState().uploadFiles([file('q-again.xlsx')]);
+    const dialog = await screen.findByRole('dialog', { name: 'This file is already loaded' });
+    expect(within(dialog).getByText(/“q-again.xlsx” is already loaded 2 times \(last uploaded /)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Replace removes every loaded copy/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Replace' }));
+    await replace;
+    expect(engine.removeDataset.mock.calls.map((c: unknown[]) => c[0]).sort()).toEqual(['ds1', 'ds2']);
+    expect(useSession.getState().datasets.map((d) => d.id)).toEqual(['ds3']);
+  });
+
   it('Remove acts at once and Undo restores the dataset without re-reading it', async () => {
     const engine = multiEngine();
     renderUi(

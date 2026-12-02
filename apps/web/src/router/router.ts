@@ -11,6 +11,7 @@ export const ROUTES = [
   { path: '/dashboards', label: 'Dashboards', key: 'd' },
   { path: '/reports', label: 'Reports', key: 'r' },
   { path: '/checks', label: 'Checks', key: 'c' },
+  { path: '/reconcile', label: 'Reconcile', key: 'o' },
   { path: '/insights', label: 'Insights', key: 'i' },
   { path: '/rebalancing', label: 'Rebalancing', key: 'b' },
   { path: '/data', label: 'Data', key: 'a' },

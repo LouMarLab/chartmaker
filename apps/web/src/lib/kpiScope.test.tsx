@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, screen } from '@testing-library/react';
-import type { DimTeam, FilterClause } from '@chartmaker/contracts';
+import type { ChartSpec, DimTeam, FilterClause } from '@chartmaker/contracts';
+import { SpecChart } from '../components/SpecChart';
 import { compactNumber, fitFontPx, fitKpi, KPI_FONT_MAX, KPI_FONT_MIN } from './kpiFit';
 import { scopeCaption } from './scope';
 import { KpiValue } from '../components/KpiValue';
@@ -78,6 +79,34 @@ describe('KPI tile and tile badge', () => {
     await loadDemo(['p6-queries.xlsx']);
     renderUi(<KpiTile kpi={{ table: 'fact_assignment', label: 'Remaining hours', measure: { as: 'v', agg: 'sum', field: 'remaining' } }} filters={[]} />);
     expect(await screen.findByTestId('kpi-scope')).toHaveTextContent('All teams');
+  });
+
+  it('KPI-type template charts carry the scope caption too: rebalancing figures say 600-series teams (A-113)', async () => {
+    renderUi(
+      <SpecChart
+        body={{ spec: { specVersion: 1, id: 'k-rem', type: 'kpi', encodings: { y: 'remainingP6' }, options: { kpi: { label: 'Remaining in P6 (hrs)', numberFormat: '#,##0' }, dataSource: { model: 'rebalance.summary' } } } as ChartSpec }}
+        filters={[]}
+        height={120}
+        instanceId="kpi-rb"
+      />,
+    );
+    const cap = await screen.findByTestId('kpi-scope', {}, { timeout: 10_000 });
+    expect(cap).toHaveTextContent('600-series teams');
+    expect(cap.getAttribute('title')).toMatch(/^600-series teams only · /);
+  });
+
+  it('KPI-type template charts on a canonical table follow the filters in effect', async () => {
+    await loadDemo(['p6-queries.xlsx']);
+    const team: FilterClause = { id: 'v', kind: 'values', field: 'team', mode: 'include', values: ['612'] };
+    renderUi(
+      <SpecChart
+        body={{ spec: { specVersion: 1, id: 'k-t', type: 'kpi', encodings: { y: 'remaining' }, options: { kpi: { label: 'Remaining' }, dataSource: { table: 'fact_assignment' } } } as ChartSpec }}
+        filters={[team]}
+        height={120}
+        instanceId="kpi-t"
+      />,
+    );
+    expect(await screen.findByTestId('kpi-scope', {}, { timeout: 10_000 })).toHaveTextContent(/^Team 612$/);
   });
 
   it('a compact findings badge shows the count only, with the full accessible name', async () => {

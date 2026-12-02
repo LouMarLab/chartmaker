@@ -43,7 +43,7 @@ import { describeClause, mergedClauses } from '../filters/model';
 import { applyMeasureSelection, describeMeasureSelection, measureSelectionFor } from '../filters/measures';
 import { tableForKind, useActiveDataset, useSession } from '../state/sessionStore';
 import { useRouter } from '../router/router';
-import { useCommandShortcuts } from '../shell/shortcuts';
+import { useCommandShortcuts, usePanePriority } from '../shell/shortcuts';
 import { InspectorContent } from '../shell/Inspector';
 import { Icon } from '../components/Icon';
 import { Dialog, EmptyState, IconButton, Menu, Segmented } from '../components/ui';
@@ -709,6 +709,8 @@ export default function ExplorePage(): ReactElement {
     [],
   );
   useCommandShortcuts(handlers);
+  // Explore's chart settings live in the inspector: at mid widths it docks and the filter pane folds to its rail (A-114).
+  usePanePriority('inspector');
 
   const recs = recommendChartTypes(spec, fields, dataset?.kind);
   const onCross = (field: string, value: Scalar): void =>

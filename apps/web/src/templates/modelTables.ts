@@ -6,6 +6,7 @@
 import type { CheckRunSummary, DataField, DataTable, DatasetMeta, FieldType, FilterClause, LoadResult, ScenarioResult } from '@chartmaker/contracts';
 import type { ReviewData, ReviewMetrics } from '../worker/reviewData';
 import type { ModelTableId } from './dataSource';
+import { scopeText } from '../rebalancing/scope';
 
 type Row = Record<string, string | number | boolean | null>;
 
@@ -89,6 +90,8 @@ export const MODEL_SCHEMAS: Record<ModelTableId, DataField[]> = {
     f('p6HoursAfterTarget', 'number', 'P6 hours after target', H),
     f('planStatus', 'string', 'Plan status'),
     f('header', 'string', 'Basis'),
+    // The teams the figures cover (CM-21; KPI tile caption tooltip): "600-series teams only · excludes … h in 7xx teams".
+    f('scope', 'string', 'Scope'),
   ],
   'rebalance.quarters': [
     f('quarter', 'string', 'Quarter'),
@@ -321,6 +324,7 @@ export function rebalanceTable(id: ModelTableId, r: ScenarioResult): DataTable {
           p6HoursAfterTarget: s.p6HoursAfterTarget,
           planStatus: r.planStatus.text,
           header: r.header,
+          scope: r.summary.scope ? scopeText(r) : '600-series teams only',
         },
       ]);
     }

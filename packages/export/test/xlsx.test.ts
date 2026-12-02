@@ -94,6 +94,21 @@ describe('xlsx helpers', () => {
 });
 
 describe('exportXlsx', () => {
+  it('labels the "Excluding duplicate hulls" sensitivity row in the capacity cases', async () => {
+    const scenario = runScenario(fixture('synthetic-base.inputs.json') as ScenarioInputs, fixture('synthetic-data.json') as RebalanceData);
+    const base = scenario.scenarios[0]!;
+    const sens = { ...base, key: 'excludingDuplicates' as const, label: 'Excluding duplicate hulls', excludedHulls: ['T.120'], people: 12.5 };
+    const bytes = await exportXlsx({ data: { columns: ['x'], rows: [[1]] }, scenario: { ...scenario, scenarios: [...scenario.scenarios, sens] }, meta: META });
+    const cases = (await verifyXlsx(bytes)).values('Scenario capacity cases');
+    const last = cases[cases.length - 1]!;
+    expect(last[0]).toBe('Excluding duplicate hulls');
+    expect(last.at(-3)).toBe(12.5);
+    expect(String(last.at(-1))).toContain('without T.120');
+    // Without a capacity in use the standard hours are unknown: the column stays blank, like the page's "–".
+    const none = await exportXlsx({ data: { columns: ['x'], rows: [[1]] }, scenario: { ...scenario, capacity: { ...scenario.capacity, inUse: 0, inUsePeople: 0 } }, meta: META });
+    expect((await verifyXlsx(none)).values('Scenario capacity cases')[1]?.at(-3) ?? null).toBeNull();
+  });
+
   it('writes data, pivots, the check register, scenario tables and export info', async () => {
     const scenario = runScenario(fixture('synthetic-base.inputs.json') as ScenarioInputs, fixture('synthetic-data.json') as RebalanceData);
     const bytes = await exportXlsx({
@@ -150,6 +165,19 @@ describe('exportXlsx', () => {
     expect(x.sheets.find((s) => s.name === 'Scenario trades')?.rowCount).toBe(scenario.trades.rows.length + 1);
     const summary = x.values('Scenario summary');
     expect(summary.find((r) => r[0] === 'Remaining P6 hours')?.[1]).toBeCloseTo(scenario.summary.remainingP6, 6);
+
+    // QA 2026-12-02 not-done 10 (stream F, A-112): the people-equivalent and rebalanced finish per capacity case and
+    // sensitivity row, as on the Rebalancing page's Scenarios tab.
+    const cases = x.values('Scenario capacity cases');
+    expect(cases[0]?.slice(-3)).toEqual(['People-equivalent', 'Rebalanced finish', 'Note']);
+    expect(cases).toHaveLength(scenario.scenarios.length + 1);
+    scenario.scenarios.forEach((c, i) => {
+      expect(cases[i + 1]?.[0]).toBe(c.label);
+      expect(cases[i + 1]?.at(-3) as number).toBeCloseTo(c.people, 9);
+      expect(cases[i + 1]?.at(-2)).toBe(c.rebalancedFinish);
+    });
+    const inUse = scenario.scenarios.find((c) => c.key === 'inUse')!;
+    expect(inUse.people).toBeCloseTo(scenario.capacity.inUsePeople, 9);
 
     const info = x.values('Export info');
     const kv = Object.fromEntries(info.map((r) => [r[0], r[1]]));

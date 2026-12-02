@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
+import { exceljsLean } from './build/exceljsLean.ts';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -10,7 +11,8 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
  * the app falls back to a local IndexedDB definition store (see src/definitions).
  */
 export default defineConfig({
-  plugins: [react()],
+  // ExcelJS from its sources, without browserify's node polyfills (review n6; build/exceljsLean.ts).
+  plugins: [react(), exceljsLean()],
   server: {
     port: 5173,
     strictPort: false,

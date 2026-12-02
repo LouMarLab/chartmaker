@@ -14,10 +14,15 @@
  * - **Data-table view** (R-7.6.9): the engine's accessible description (`scene.meta.description`: a plain-language
  *   summary and the plotted values as a table) is rendered under every chart – visually hidden but read by screen
  *   readers, and shown on screen with the "View as table" toggle.
+ * - **Gantt** (BX-32): clicking (or Enter on) a WBS summary row collapses / expands it, per chart
+ *   (`state/ganttCollapse.ts`); "Collapse all" / "Expand all" in the toolbar. With more than
+ *   {@link GANTT_VIRTUAL_MIN} activities the chart is laid out at {@link GANTT_ROW} px per row inside a scrolling
+ *   frame and only the rows in view are put on screen (`cullScene`); exports and print get every row.
  */
 import { memo, useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import type { AccessibleDescription, ChartSpec, DataTable, DatumRef, Scalar, Scene } from '@chartmaker/contracts';
-import { compileChart, mountChart, type ChartView as MountedChart, type CompileResult, type InteractionEvent, type TooltipModel } from '@chartmaker/chart-engine';
+import { compileChart, cullScene, ganttSummaryGroup, mountChart, toggleCollapsedGroup, type ChartView as MountedChart, type CompileResult, type InteractionEvent, type TooltipModel } from '@chartmaker/chart-engine';
+import { useGanttCollapse } from '../state/ganttCollapse';
 import { prefersReducedMotion } from '../theme/themeStore';
 import { useChartPrefs } from '../state/chartPrefs';
 import { useFilterStore } from '../filters/filterStore';
@@ -103,6 +108,38 @@ const MemoTableView = memo(ChartTableView);
 
 const WEEK = /^\d{4}-W\d{2}$/;
 
+/** Gantt charts with more activities than this are virtualised on screen (BX-32). */
+export const GANTT_VIRTUAL_MIN = 150;
+/** Row height (px) of a virtualised Gantt. */
+export const GANTT_ROW = 20;
+/** Rows drawn above and below the visible band (px), so fast scrolling does not show gaps. */
+const OVERSCAN = 600;
+/** The band snaps to this step (px), so small scrolls do not redraw. */
+const BAND_STEP = 200;
+
+/** Gantt layout facts of a spec + data: the group values and how many rows a virtualised chart has. */
+function ganttInfo(spec: ChartSpec, data: DataTable, collapsed: readonly string[]): { groups: string[]; rows: number; virtual: boolean } | null {
+  if (spec.type !== 'gantt') return null;
+  const x = typeof spec.encodings.x === 'string' ? spec.encodings.x : undefined;
+  const n = x ? (data.columns[x]?.length ?? 0) : (Object.values(data.columns)[0]?.length ?? 0);
+  const g = spec.options?.gantt?.group;
+  const col = g ? data.columns[g] : undefined;
+  const groups: string[] = [];
+  let rows = n;
+  if (col) {
+    const seen = new Map<string, number>();
+    for (let i = 0; i < col.length; i++) {
+      const v = col[i];
+      const k = v === null || v === undefined || v === '' ? '(no group)' : String(v);
+      if (!seen.has(k)) groups.push(k);
+      seen.set(k, (seen.get(k) ?? 0) + 1);
+    }
+    const hidden = groups.filter((k) => collapsed.includes(k)).reduce((s, k) => s + (seen.get(k) ?? 0), 0);
+    rows = n - hidden + groups.length;
+  }
+  return { groups, rows, virtual: n > GANTT_VIRTUAL_MIN };
+}
+
 /** True when the scene has a zoomable x scale (cartesian charts). */
 function zoomable(scene: Scene | null, spec: ChartSpec): boolean {
   return !!scene && spec.interaction?.zoom?.enabled !== false && scene.meta.scales.some((s) => s.axis === 'x');
@@ -128,6 +165,16 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const overTip = useRef(false);
   const wheelZoom = useChartPrefs((s) => s.wheelZoom);
+  // Gantt (BX-32): collapsed groups of this chart, else the ones saved with the spec.
+  const storedCollapse = useGanttCollapse((s) => s.byChart[instanceId]);
+  const collapsed = useMemo(() => (spec.type === 'gantt' ? (storedCollapse ?? spec.options?.gantt?.collapsedGroups ?? []) : []), [spec, storedCollapse]);
+  const effSpec = useMemo((): ChartSpec => (spec.type === 'gantt' && storedCollapse ? { ...spec, options: { ...spec.options, gantt: { ...spec.options?.gantt, collapsedGroups: storedCollapse } } } : spec), [spec, storedCollapse]);
+  const gantt = useMemo(() => ganttInfo(spec, data, collapsed), [spec, data, collapsed]);
+  const virtual = !!gantt?.virtual;
+  const compileHeight = virtual && gantt ? Math.max(height, gantt.rows * GANTT_ROW + 120) : height;
+  const scroller = useRef<HTMLDivElement>(null);
+  const [band, setBand] = useState<[number, number]>([0, height + OVERSCAN]);
+  const [printing, setPrinting] = useState(false);
 
   useEffect(() => {
     const el = host.current;
@@ -156,9 +203,9 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
   const compiled = useMemo(() => {
     if (width < 50) return null;
     try {
-      return compileChart(spec, data, {
+      return compileChart(effSpec, data, {
         width,
-        height,
+        height: compileHeight,
         ...(theme ? { theme } : {}),
         instanceId,
         ...(headingLevel ? { headingLevel } : {}),
@@ -168,8 +215,39 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
     } catch (e) {
       return e instanceof Error ? e : new Error(String(e));
     }
-  }, [spec, data, width, height, theme, instanceId, headingLevel, viewport, hidden]);
+  }, [effSpec, data, width, compileHeight, theme, instanceId, headingLevel, viewport, hidden]);
   const scene = compiled && !(compiled instanceof Error) ? compiled.scene : null;
+  const sceneRef = useRef(scene);
+  sceneRef.current = scene;
+  // Row virtualisation: the screen gets only the marks near the visible band; exports (onScene) and print get all.
+  const shown = useMemo(() => (scene && virtual && !printing ? cullScene(scene, band[0], band[1]) : scene), [scene, virtual, printing, band]);
+  useEffect(() => {
+    if (!virtual) return;
+    const before = (): void => setPrinting(true);
+    const after = (): void => setPrinting(false);
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => {
+      window.removeEventListener('beforeprint', before);
+      window.removeEventListener('afterprint', after);
+    };
+  }, [virtual]);
+  const raf = useRef<number | null>(null);
+  const onScroll = (): void => {
+    if (raf.current !== null) return;
+    const run = (): void => {
+      raf.current = null;
+      const el = scroller.current;
+      if (!el) return;
+      const top = el.scrollTop - (host.current ? host.current.offsetTop - el.offsetTop : 0);
+      const view = el.clientHeight || height;
+      const next: [number, number] = [Math.floor((top - OVERSCAN) / BAND_STEP) * BAND_STEP, Math.ceil((top + view + OVERSCAN) / BAND_STEP) * BAND_STEP];
+      setBand((b) => (b[0] === next[0] && b[1] === next[1] ? b : next));
+    };
+    raf.current = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(run) : (run(), null);
+  };
+  useEffect(() => () => void (raf.current !== null && typeof cancelAnimationFrame === 'function' && cancelAnimationFrame(raf.current)), []);
+  const setCollapsed = (groups: string[]): void => useGanttCollapse.getState().set(instanceId, groups);
   // The accessible table follows the scene after the next frame, so a filter change redraws the chart first
   // (SPEC §5 filter-change budget); it is hidden on screen meanwhile and screen readers get it a frame later.
   const [deferredDescription, setDeferredDescription] = useState<AccessibleDescription | null>(null);
@@ -236,6 +314,16 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
           return;
         }
         case 'select': {
+          // Gantt: a summary row collapses / expands its group instead of cross-filtering (BX-32).
+          if (p.spec.type === 'gantt' && typeof p.spec.encodings.x === 'string') {
+            const group = ganttSummaryGroup(sceneRef.current, e.datum, p.spec.encodings.x);
+            if (group !== null) {
+              const cur = useGanttCollapse.getState().byChart[p.instanceId] ?? p.spec.options?.gantt?.collapsedGroups ?? [];
+              useGanttCollapse.getState().set(p.instanceId, toggleCollapsedGroup(cur, group));
+              mounted.current?.controller.clearSelection();
+              return;
+            }
+          }
           // Read the spec through the ref: the mount outlives spec changes (m10).
           const x = p.crossFilterField ?? (typeof p.spec.encodings.x === 'string' ? p.spec.encodings.x : undefined);
           const key = x && x in e.filter ? x : Object.keys(e.filter)[0];
@@ -268,15 +356,15 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
   };
   useEffect(() => {
     const el = host.current;
-    if (!el || !scene) return;
-    if (!mounted.current) mountNow(el, scene);
-    else mounted.current.update(scene);
-  }, [scene]);
+    if (!el || !shown) return;
+    if (!mounted.current) mountNow(el, shown);
+    else mounted.current.update(shown);
+  }, [shown]);
   // A different spec or wheel preference remounts (the controller keeps the spec's interaction settings).
   useEffect(() => {
-    if (!mounted.current || !scene || !host.current) return;
+    if (!mounted.current || !shown || !host.current) return;
     mounted.current.destroy();
-    mountNow(host.current, scene);
+    mountNow(host.current, shown);
   }, [wheelZoom, JSON.stringify(spec.interaction ?? null)]);
   useEffect(
     () => () => {
@@ -299,7 +387,8 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
     setSource({ subject: `${tip.model.title}${tip.model.rows.find((r) => r.active)?.label ? ` · ${tip.model.rows.find((r) => r.active)?.label}` : ''}`, datum: tip.datum });
   };
 
-  const canZoom = zoomable(scene, spec);
+  const canZoom = zoomable(scene, spec) && !virtual;
+  const groupTools = !!gantt && gantt.groups.length > 1;
   const fieldLabel = (f: string): string => data.fields.find((d) => d.name === f || d.semantic === f)?.label ?? f;
   const problems = compiled instanceof Error ? [compiled.message] : (compiled?.diagnostics ?? []).filter((d) => d.level === 'error').map((d) => d.message);
 
@@ -307,9 +396,11 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
   const tipStyle = (m: TooltipModel): CSSProperties => {
     const flipX = m.x > width * 0.6;
     const flipY = m.y > height * 0.55;
+    // A virtualised Gantt scrolls inside its frame: the scene's y is offset by the scroll.
+    const dy = virtual ? (scroller.current?.scrollTop ?? 0) : 0;
     return {
       left: m.x + (flipX ? -12 : 12),
-      top: m.y + (flipY ? -12 : 12),
+      top: m.y - dy + (flipY ? -12 : 12),
       transform: `translate(${flipX ? '-100%' : '0'}, ${flipY ? '-100%' : '0'})`,
     };
   };
@@ -317,8 +408,19 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
   return (
     <div style={{ margin: 0, minWidth: 0 }}>
       {problems.length ? <p className="callout warning small">{problems.join(' ')}</p> : null}
-      {canZoom || (withTable && scene) ? (
+      {canZoom || groupTools || (withTable && scene) ? (
         <div className="row chart-zoom" role="toolbar" aria-label={canZoom ? 'Chart zoom' : 'Chart tools'} style={{ justifyContent: 'flex-end', gap: 2 }}>
+          {groupTools && gantt ? (
+            <>
+              <span className="xs muted gantt-hint">Click a group row to collapse or expand it</span>
+              <button type="button" className="btn sm ghost" onClick={() => setCollapsed(gantt.groups)} disabled={collapsed.length >= gantt.groups.length}>
+                Collapse all
+              </button>
+              <button type="button" className="btn sm ghost" onClick={() => setCollapsed([])} disabled={collapsed.length === 0}>
+                Expand all
+              </button>
+            </>
+          ) : null}
           {withTable && scene ? (
             <IconButton icon="table" size="sm" label="View as table" aria-expanded={tableOpen} aria-controls={tableViewId} onClick={() => setTableOpen((o) => !o)} />
           ) : null}
@@ -353,7 +455,14 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
           if (el && props.onMarkClick) props.onMarkClick(el.id);
         }}
       >
-        <div ref={host} className="engine-chart" data-testid="engine-chart" style={{ minHeight: height }} />
+        {/* One stable host (the mount stays bound to it); the wrapper scrolls only for a virtualised Gantt. */}
+        <div
+          ref={scroller}
+          onScroll={virtual ? onScroll : undefined}
+          {...(virtual && compileHeight > height ? { className: 'chart-vscroll', 'data-testid': 'gantt-scroll', tabIndex: 0, role: 'region', 'aria-label': `Activities (${gantt?.rows ?? 0} rows, scrolls)`, style: { maxHeight: height, overflowY: 'auto' as const } } : {})}
+        >
+          <div ref={host} className="engine-chart" data-testid="engine-chart" {...(virtual ? { 'data-virtual': 'true' } : {})} style={{ minHeight: virtual ? compileHeight : height }} />
+        </div>
         {tip ? (
           <div
             id={tooltipId}

@@ -194,6 +194,11 @@ export default function HelpPage(): ReactElement {
         <dd>Opens the chart that demonstrates a finding with the finding’s filter pinned to it.</dd>
         <dt>Insights</dt>
         <dd>The top findings for the current filters, written as sentences from fixed templates, each with a next step.</dd>
+        <dt>Reconcile datasets</dt>
+        <dd>
+          Compares two uploads of the same table row by row – P6 assignments (by taskrsrc_id), P6 history, Planned vs Actual weekly hours or the PSR table: what is only in A, only in B, which fields differ, the
+          totals of both, and where (by team and project). Filter, sort and export the differences to CSV or Excel. It runs in this tab; nothing is sent anywhere.
+        </dd>
       </dl>
 
       <h3>Every check and its thresholds</h3>

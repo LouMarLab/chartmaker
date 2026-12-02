@@ -1,0 +1,23 @@
+{
+  "assignmentsA": 12,
+  "assignmentsB": 12,
+  "onlyInA": 1,
+  "onlyInB": 1,
+  "common": 11,
+  "changedKeys": 2,
+  "differing": {
+    "Remaining Hrs": 1,
+    "Budget Hrs": 1,
+    "Actual Hrs": 0,
+    "Status": 1
+  },
+  "removed": {
+    "id": 207,
+    "team": "648",
+    "project": "S.041",
+    "remaining": 127
+  },
+  "remainingA": 2078,
+  "remainingB": 2006,
+  "remainingDelta": -72
+}

@@ -1,5 +1,5 @@
 /**
- * @chartmaker/export — PNG, SVG, PDF, PPTX and XLSX exports in the browser, driven by the chart engine's scene
+ * @chartmaker/export — PNG, SVG, PDF, PPTX, XLSX and CSV exports in the browser, driven by the chart engine's scene
  * graph (the same scene the screen shows), offline, with provenance (dataset, data date, filters, app version) in
  * every file. See packages/export/README.md.
  *
@@ -18,6 +18,8 @@ import type { SvgExportOptions } from './svg/export-svg.js';
 import type { XlsxExportInput } from './xlsx/export-xlsx.js';
 
 export type { ExportMeta, HeaderFooterField } from './meta.js';
+export { exportCsv, csvField } from './csv/export-csv.js';
+export type { CsvExportOptions } from './csv/export-csv.js';
 export { filtersText, provenanceLine, provenanceRecord, provenanceKeywords, provenanceXml, substituteFields, PROVENANCE_NS } from './meta.js';
 export type { SvgExportOptions, SvgTextMode } from './svg/export-svg.js';
 export type { PngExportOptions } from './png/export-png.js';
@@ -103,4 +105,5 @@ export const EXPORT_FORMATS = {
   pdf: { mime: 'application/pdf', ext: 'pdf' },
   pptx: { mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', ext: 'pptx' },
   xlsx: { mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ext: 'xlsx' },
+  csv: { mime: 'text/csv;charset=utf-8', ext: 'csv' },
 } as const;

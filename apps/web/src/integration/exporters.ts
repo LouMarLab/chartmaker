@@ -6,7 +6,7 @@
  */
 import type { CheckResult, ExportRowsResult, QueryResult, ReportLayoutBody, Scene, ScenarioResult } from '@chartmaker/contracts';
 import type { ExportMeta, ReportExport, ReportExportItem, ReportExportPage } from '@chartmaker/export';
-import { EXPORT_FORMATS, exportPdf, exportPng, exportPptx, exportSvg, exportXlsx } from '@chartmaker/export';
+import { EXPORT_FORMATS, exportCsv, exportPdf, exportPng, exportPptx, exportSvg, exportXlsx } from '@chartmaker/export';
 import { paginate, renderTokens, type TokenContext } from '../reports/model';
 
 export type { ExportMeta };
@@ -146,4 +146,31 @@ export async function exportReportPdf(report: ReportExport, meta: ExportMeta): P
 export async function exportReportPptx(report: ReportExport, meta: ExportMeta): Promise<void> {
   const res = await exportPptx({ slides: report.pages.map((_, i) => ({ reportPage: { report, pageIndex: i } })), meta, title: report.title ?? 'Report' });
   download(res.bytes, `${slug(report.title ?? 'report')}.pptx`, EXPORT_FORMATS.pptx.mime);
+}
+
+/**
+ * A table of differences (Reconcile page) as CSV or Excel. Excel: the rows on a "Differences" sheet plus summary
+ * sheets (`sheets`, e.g. totals, by team, by project) and the Export info sheet; CSV: the rows only, with header
+ * labels.
+ */
+export async function exportTableFile(
+  format: 'csv' | 'xlsx',
+  table: { data: ExportRowsResult; labels: Record<string, string> },
+  meta: ExportMeta,
+  sheets: { title: string; result: QueryResult }[] = [],
+  sheetName = 'Differences',
+): Promise<void> {
+  const name = slug(meta.title ?? 'differences');
+  if (format === 'csv') {
+    download(exportCsv(table.data, { labels: table.labels }), `${name}.csv`, EXPORT_FORMATS.csv.mime);
+    return;
+  }
+  const bytes = await exportXlsx({
+    data: table.data,
+    dataSheetName: sheetName,
+    columns: table.data.columns.map((c) => ({ name: c, label: table.labels[c] ?? c, ...(c === 'team' || c === 'key' ? { type: 'string' as const } : {}) })),
+    pivots: sheets,
+    meta,
+  });
+  download(bytes, `${name}.xlsx`, EXPORT_FORMATS.xlsx.mime);
 }

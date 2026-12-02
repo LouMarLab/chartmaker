@@ -7,7 +7,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { DatasetBundle } from '@chartmaker/contracts';
-import { runAllChecks, runCheck } from '../src';
+import { reconcileBreakdown, reconcileTable, runAllChecks, runCheck } from '../src';
 import {
   golden,
   loadReadUpload,
@@ -295,6 +295,26 @@ describe.skipIf(reason !== null)(
         const hist = r.findings.find((f) => f.severity === 'review' && f.entity.key.startsWith('hist:'))!;
         expect(hist.values).toMatchObject({ onlyInA: 159, onlyInB: 831, common: 26664, 'differing: Actual Hrs': 1 });
       }
+    });
+
+    it('Reconcile page: workbook (A) vs Query2 (B) reproduces X-07 – 38 / 6 one-sided, 498 / 357 / 73 differ, +85,728 h', () => {
+      const wb = withTable(p6, 'fact_assignment')[0]!;
+      const q2 = withTable(q, 'fact_assignment')[0]!;
+      const r = reconcileTable(wb, q2, 'fact_assignment');
+      expect(r.summary).toMatchObject({
+        onlyInA: 38,
+        onlyInB: 6,
+        common: 18522,
+        differing: { 'Remaining Hrs': 498, 'Budget Hrs': 357, Status: 73, 'Actual Hrs': 2 },
+      });
+      const rem = r.summary.totals['Remaining Hrs']!;
+      expect(rem.b - rem.a).toBeCloseTo(85728.04, 1);
+      const br = reconcileBreakdown(r);
+      // Every differing row sits in exactly one team and one project group.
+      const n = r.summary.onlyInA + r.summary.onlyInB + r.summary.changedKeys;
+      expect(br.byTeam.reduce((s, g) => s + g.onlyInA + g.onlyInB + g.changed, 0)).toBe(n);
+      expect(br.byProject.reduce((s, g) => s + g.onlyInA + g.onlyInB + g.changed, 0)).toBe(n);
+      expect(br.byTeam.reduce((s, g) => s + g.deltas.remaining!, 0)).toBeCloseTo(85728.04, 1);
     });
 
     it('upload-to-upload checks: P6-27 renamed 1,072; P6-28 73 In Progress → Completed; H-09 +S.041-1', () => {

@@ -27,7 +27,7 @@ import { unitOf } from '../worker/sources';
 import { listDefinitions, useDefinitions } from '../definitions/definitionsStore';
 import type { DefinitionRecord } from '../definitions/types';
 import { EmptyState, Skeleton, Tabs } from '../components/ui';
-import { fmt1, fmt2, fmtDelta, fmtInt, fmtPct } from '../lib/format';
+import { fmt1, fmt2, fmtDelta, fmtInt, fmtPct, plural } from '../lib/format';
 import { toast } from '../state/toastStore';
 import { exportRowsXlsx, makeMeta } from '../integration/exporters';
 
@@ -694,6 +694,10 @@ export default function RebalancingPage(): ReactElement {
   // CM-11: lever values outside LEVER_BOUNDS are flagged and the model is not run on them.
   const issues = useMemo(() => leverIssues(inputs), [inputs]);
   const blocked = issues.some((i) => i.level === 'error');
+  // A scenario with an out-of-range lever cannot be saved (QA 2026-12-02 not-done 10; A-110). One loaded with such
+  // values still opens, flagged, so it can be fixed and saved again.
+  const errorCount = issues.filter((i) => i.level === 'error').length;
+  const saveBlocked = errorCount ? `${plural(errorCount, 'lever value')} out of range – fix ${errorCount === 1 ? 'it' : 'them'} to save the scenario.` : null;
   // CM-02: capacity-relevant findings of the session's check run on the upload the model uses (read-only).
   const checks = useSession((s) => s.checks);
   const unitIds = useMemo(() => (source.kind === 'engine' && p6 ? datasets.filter((d) => unitOf(d) === unitOf(p6)).map((d) => d.id) : []), [source.kind, p6, datasets]);
@@ -798,6 +802,7 @@ export default function RebalancingPage(): ReactElement {
           toBody={(d) => d}
           fromBody={(b: ScenarioDefinitionBody) => b}
           defaultName="Scenario"
+          saveBlocked={saveBlocked}
         />
       </div>
       <p className="callout">

@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import RebalancingPage, { useScenario } from './RebalancingPage';
 import { loadDemo, renderUi, resetApp } from '../test/helpers';
 import { compareLocal, loadSynthetic, runLocal } from '../integration/rebalance';
 import { defaultScenarioInputs } from '@chartmaker/contracts';
+import { useShell } from '../shell/shortcuts';
+import { useToasts } from '../state/toastStore';
 
 function kpi(label: string): string {
   const el = screen.getByText(label, { selector: '.kpi-label' }).parentElement!;
@@ -105,6 +107,32 @@ describe('rebalancing levers are bounded (CM-11) and labelled (CM-19)', () => {
     expect(await screen.findByText(/Out of range – 2 lever values outside the allowed range/)).toBeInTheDocument();
     expect(screen.getAllByText(/Capacity factor must be between 10% and 300% \(entered -100%\)/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/entered 500%/).length).toBeGreaterThan(0);
+  });
+
+  it('blocks saving a scenario with an out-of-range lever and says why; a loaded one still opens flagged (A-110)', async () => {
+    renderUi(<RebalancingPage />);
+    await screen.findByText('Capacity in use', { selector: '.kpi-label' });
+    await waitFor(() => expect(useScenario.getState().doc.inputs.projects[0]!.code).toBe('P.001'));
+    const save = (): HTMLElement => screen.getByRole('button', { name: /^Save/ });
+    expect(save()).toBeEnabled();
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Custom margin' }), { target: { value: '-50' } });
+    await waitFor(() => expect(save()).toBeDisabled());
+    expect(screen.getByTestId('save-blocked')).toHaveTextContent('Save is off: 1 lever value out of range – fix it to save the scenario.');
+    expect(save()).toHaveAccessibleDescription(/1 lever value out of range/);
+    expect(screen.getByRole('button', { name: 'Duplicate' })).toBeDisabled();
+    // Ctrl+S explains instead of saving.
+    act(() => useShell.getState().handlers.save?.());
+    expect(useToasts.getState().toasts.at(-1)).toMatchObject({ kind: 'error', title: 'Cannot save the scenario' });
+    expect(useScenario.getState().saved).toBeNull();
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Custom margin' }), { target: { value: '15' } });
+    await waitFor(() => expect(save()).toBeEnabled());
+    expect(screen.queryByTestId('save-blocked')).toBeNull();
+    // A stored scenario with an out-of-range value (the schema is wider) still opens, flagged.
+    const bad = defaultScenarioInputs();
+    bad.capacity.factor = 5;
+    act(() => useScenario.getState().load({ inputs: bad }, { id: 'sc-1', version: 1, name: 'Old scenario' }));
+    expect(await screen.findByText(/Out of range – 1 lever value outside the allowed range/)).toBeInTheDocument();
+    expect(save()).toBeDisabled();
   });
 
   it('names each Priority select and points a clash at the select on this page', async () => {
