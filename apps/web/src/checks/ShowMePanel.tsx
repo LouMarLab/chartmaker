@@ -15,6 +15,7 @@ import { withDataSource, type DataSourceSpec } from '../templates/dataSource';
 import { filterModelRows, tableOf } from '../templates/modelTables';
 import { CHART_PRESETS } from '../integration/charts';
 import { showMePreset, type CompareSide, type ShowMePreset } from './showMePresets';
+import { useShowMeContext } from './showMe';
 
 export interface ShowMePanelProps {
   presetId: string;
@@ -114,7 +115,8 @@ export function reconcileData(r: ReconcileResult, filters: readonly FilterClause
 function ReconcileView({ checkId, filters }: { checkId: string | undefined; filters: FilterClause[] }): ReactElement {
   const datasets = useSession((s) => s.datasets);
   const checks = useSession((s) => s.checks);
-  const pair = reconcilePair(filters);
+  const fromFinding = useShowMeContext((s) => s.pair);
+  const pair = reconcilePair(filters) ?? fromFinding;
   const tolerance = checks?.results.find((r) => r.checkId === (checkId ?? 'X-07'))?.thresholdsUsed['tolerance'];
   const [state, setState] = useState<{ key: string; result: ReconcileResult | null; error?: string } | null>(null);
   const key = JSON.stringify([pair, tolerance]);

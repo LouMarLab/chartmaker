@@ -11,6 +11,9 @@ import { loadDemo, renderUi, resetApp } from '../test/helpers';
 import { useSession } from '../state/sessionStore';
 import { useRouter } from '../router/router';
 import { showMePreset } from './showMePresets';
+import { showMe, useShowMeContext } from './showMe';
+import { useFilterStore } from '../filters/filterStore';
+import { EXPLORE_CHART_ID } from '../explore/builderStore';
 
 async function openFrom(group: RegExp): Promise<{ checkId: string; presetId: string }> {
   const results = useSession.getState().checks!.results;
@@ -56,6 +59,23 @@ describe('Show me from the check register', () => {
     // Close returns to the builder alone.
     fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
     expect(screen.queryByTestId('show-me')).toBeNull();
+  });
+
+  it('X-07: keeps the compared dataset pair for the diff view instead of pinning it to the Explore chart (CM-04)', () => {
+    showMe(
+      {
+        chartPresetId: 'x.reconcile.table',
+        filter: [
+          { id: 'dataset=a,b', kind: 'values', field: 'dataset', mode: 'include', values: ['a', 'b'] },
+          { id: 'team=612', kind: 'values', field: 'team', mode: 'include', values: ['612'] },
+        ],
+      },
+      'X-07',
+    );
+    expect(useShowMeContext.getState().pair).toEqual(['a', 'b']);
+    const pinned = useFilterStore.getState().state.pinned[EXPLORE_CHART_ID]?.clauses ?? [];
+    expect(pinned.map((c) => ('field' in c ? c.field : c.kind))).toEqual(['team']);
+    expect(useRouter.getState().params).toMatchObject({ preset: 'x.reconcile.table', check: 'X-07' });
   });
 
   it('shows a notice for an unknown preset id instead of drawing another chart', async () => {

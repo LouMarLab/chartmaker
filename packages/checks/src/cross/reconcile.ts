@@ -102,7 +102,7 @@ const ASG: Spec<FactAssignment> = {
 };
 
 const HIST: Spec<FactHistory> = {
-  key: (r) => `${r.project}|${r.periodStart}|${r.team}`,
+  key: (r) => `${r.project} · ${serialToIso(r.periodStart)} · ${r.team}`,
   team: (r) => r.team,
   project: (r) => r.project,
   label: (r) => serialToIso(r.periodStart),
@@ -205,7 +205,7 @@ function reconcileRows<R>(
       compareCodes(p.key, q.key),
   );
   const columns: ReconcileColumn[] = [
-    { name: 'key', label: table === 'fact_assignment' ? 'taskrsrc_id' : 'Project | period | team', type: 'string' },
+    { name: 'key', label: table === 'fact_assignment' ? 'taskrsrc_id' : 'Project · period start · team', type: 'string' },
     { name: 'team', label: 'Team', type: 'string' },
     { name: 'project', label: 'Project', type: 'string' },
     { name: 'label', label: table === 'fact_assignment' ? 'Activity' : 'Period start', type: 'string' },

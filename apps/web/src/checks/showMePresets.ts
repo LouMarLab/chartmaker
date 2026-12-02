@@ -290,7 +290,7 @@ export const SHOW_ME_PRESETS: Readonly<Record<string, ShowMePreset>> = Object.fr
       },
       {
         id: 'hist.duplicates.table',
-        name: 'P6 history – project and period table',
+        name: 'P6 history – week, team and project table',
         description: 'Rows, activities and hours of each week, team and project, sorted by week, then team, then project: a duplicated project’s rows sit directly under the rows they copy.',
         source: T('fact_history'),
         // The natural key of H-08: week → team → project, so the twins of a duplicated project are adjacent (CM-14).

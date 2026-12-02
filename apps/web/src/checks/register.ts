@@ -44,7 +44,7 @@ export function evidenceValue(key: string, v: Scalar | ThresholdValue | undefine
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
   if (typeof v !== 'number') return String(v);
   if (!Number.isFinite(v)) return String(v);
-  if (/share|pct|percent|relative|growth/i.test(key) && Math.abs(v) <= 5) return `${(v * 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
+  if (/share|pct|percent|relative|growth|swing/i.test(key) && Math.abs(v) <= 5) return `${(v * 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
   if (/ratio|multiple|z$|zscore/i.test(key)) return v.toLocaleString('en-US', { maximumFractionDigits: 2 });
   if (Number.isInteger(v)) return v.toLocaleString('en-US');
   return v.toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2 });
