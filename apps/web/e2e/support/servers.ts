@@ -31,9 +31,11 @@ export const WEB_DIR = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 /** Repository root. */
 export const REPO_ROOT = resolve(WEB_DIR, '../..');
 
-export const PREVIEW_PORT = 4174;
-export const BACKEND_PORT = 5199;
-export const HARNESS_PORT = 4175;
+/** Ports (overridable, e.g. to run two checkouts' suites side by side): CHARTMAKER_E2E_{PREVIEW,BACKEND,HARNESS}_PORT. */
+const port = (name: string, fallback: number): number => Number(process.env[`CHARTMAKER_E2E_${name}_PORT`] ?? '') || fallback;
+export const PREVIEW_PORT = port('PREVIEW', 4174);
+export const BACKEND_PORT = port('BACKEND', 5199);
+export const HARNESS_PORT = port('HARNESS', 4175);
 export const PREVIEW_URL = `http://localhost:${PREVIEW_PORT}`;
 export const BACKEND_URL = `http://127.0.0.1:${BACKEND_PORT}`;
 export const HARNESS_URL = `http://localhost:${HARNESS_PORT}`;
@@ -53,7 +55,7 @@ export const previewServer: WebServer = {
 };
 
 /** Throw-away SQLite database of the e2e backend (deleted before every start). */
-export const BACKEND_DB = join(tmpdir(), 'chartmaker-e2e-backend', 'e2e.db');
+export const BACKEND_DB = join(tmpdir(), 'chartmaker-e2e-backend', BACKEND_PORT === 5199 ? 'e2e.db' : `e2e-${BACKEND_PORT}.db`);
 
 /** The real backend (Development, dev-stub auth) serving `apps/web/dist`. */
 export const backendServer: WebServer = {
