@@ -115,7 +115,7 @@ function text(t: TextMark, opacity: number): string {
     ['transform', t.rotate ? `rotate(${num(t.rotate)},${num(t.x)},${num(t.y)})` : undefined],
   ]);
   if (lines.length === 1) return `<text${a}>${xmlEscape(lines[0] ?? '')}</text>`;
-  const spans = lines.map((l, i) => `<tspan x="${num(t.x)}"${i ? ` dy="${num(lh)}"` : ''}>${xmlEscape(l)}</tspan>`).join(' ');
+  const spans = lines.map((l, i) => `<tspan x="${num(t.x)}"${i ? ` dy="${num(lh)}"` : ''}>${xmlEscape(l)}</tspan>`).join('');
   return `<text${a}>${spans}</text>`;
 }
 
