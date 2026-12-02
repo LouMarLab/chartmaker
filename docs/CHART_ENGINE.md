@@ -369,3 +369,26 @@ only, compatible element types), `selectionFromMark(markId, scene?)` (open the i
 (solid, gradients with stops, every pattern), stroke (dash, cap, join, arrows), marker, font, opacity, corner radius,
 shadow, glow, spacing, palette editor, theme picker (light and dark together). Tests: `pnpm vitest run --project
 inspector` (jsdom + Testing Library).
+
+## 18. Styled text, title tokens and manual layout (leftovers stream H1)
+
+* **Font effects** (`FontSpec`): `underline` (17 Excel styles) + `underlineColor`, `strike` single/double,
+  `baselineShift` (superscript/subscript, %), `caps` small/all, `letterSpacing` (px), `kerningMin` (stored only).
+* **Text options** (`ElementStyle.text`): `fill` (solid/gradient), `outline`, `shadow`, `glow`, `softEdge`,
+  `reflection`, `verticalAlign`, `direction` (horizontal / rotate90 / rotate270 / stacked), `angle`, `wrap`,
+  `margins`. Applied to chart/subtitle/axis titles, tick labels (`axes.*.labels.style`), legend labels (and per entry:
+  `legend.entryStyles[key]`), data labels (incl. pie/doughnut).
+* `text/styled.ts` resolves them (`resolveTextStyle`, `resolveTextEffects`), measures (`styledWidth`, `styledBlock`,
+  `richBlock` for `TitleSpec.runs`) and builds marks (`styledTextNode`, `centredBlockNode`): one text mark per run,
+  decorations as lines/paths, effects on the group. Plain text keeps the original `textMark` (byte-identical).
+  Scene additions: `TextMark.letterSpacing`, `TextMark.stroke`, `SceneTransform.scaleY`.
+* **Tokens** (`text/tokens.ts`): `{measure}`, `{weekRange}` (engine) and `CompileOptions.textTokens` (`dataset`,
+  `team`, `hull`, `dataDate`, `filter:<field>`, `filter:*` default) in every title, resolved before layout.
+* **Manual layout** (`ManualLayoutSpec {x, y, w, h, lockAspect}`, fractions of the chart area): `TitleSpec.layout`
+  (chart, subtitle, axis titles), `LegendSpec.layout`, `DataLabelsSpec.layout` (offset + size),
+  `style.plotAreaLayout` (inner plot rectangle). Manually positioned elements reserve no space; the rest reflows.
+  `elementBounds(scene, id)` gives an element's box for drag handles.
+* **Data labels**: `showLegendKey` (series swatch in the label), direction/angle/wrap/margins per label set.
+* **Axes**: `numberFormatLinked` uses the field's `DataField.format` hint (`linkedSourceFormat`).
+* Tests: `test/text-styles.test.ts` (engine), `packages/export/test/text-styles.test.ts` (PDF/PPTX/outlines),
+  snapshot `test/__snapshots__/text-styles-showcase.svg`. Decisions: ASSUMPTIONS A-130…A-139.

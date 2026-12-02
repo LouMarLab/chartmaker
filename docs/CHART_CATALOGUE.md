@@ -232,14 +232,14 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 |---|---|---|---|
 | EL-01 | Chart title on/off | done (stream 2) | compiler, features/ |
 | EL-02 | Chart title position | done (stream 2) | compiler, features/ |
-| EL-03 | Title text: static, from cell/field (`="=Sheet!A1"` link), rich text runs | not done | field tokens in titles |
+| EL-03 | Title text: static, from cell/field (`="=Sheet!A1"` link), rich text runs | done (leftovers H1) | tokens `{measure}`, `{dataset}`, `{team}`, `{hull}`, `{weekRange}`, `{dataDate}`, `{filter:<field>}` in chart/subtitle/axis titles resolved at render time (`text/tokens.ts`, app values from the dataset and filters, A-130); rich-text runs with their own font/colour/decorations (`TitleSpec.runs`, `richBlock`); `text-styles.test.ts` › "title tokens", "rich text runs" |
 | EL-04 | Axis titles: primary horizontal, primary vertical, secondary horizontal, secondary vert… | done (stream 2) | compiler, features/ |
-| EL-05 | Title/axis title format: fill, border, effects, text options, size & position (manual l… | partial | title font/alignment/overlay; fill, border, padding, corner radius and effect of chart/axis titles drawn (`compile/title-box.ts`, final stream); manual size & position not |
+| EL-05 | Title/axis title format: fill, border, effects, text options, size & position (manual l… | done (leftovers H1) | fill, border, effects (title-box.ts); text options and font effects; manual size & position (`TitleSpec.layout`, fractions of the chart; manual position leaves the flow and the plot reflows; fixed box wraps and aligns vertically) for chart, subtitle and axis titles; inspector "Size and position" and Explore drag/resize handles (A-131); `text-styles.test.ts` › "manual layout" |
 | EL-10 | Legend on/off | done (stream 2) | compiler, features/ |
 | EL-11 | Position: Top, Bottom, Left, Right, Top Right; manual x,y,w,h | done (stream 2) | compiler, features/ |
 | EL-12 | "Show the legend without overlapping the chart" (overlay off/on) | done (stream 2) | compiler, features/ |
 | EL-13 | Delete individual legend entry (series still plotted) | done (stream 2) | compiler, features/ |
-| EL-14 | Per-entry text formatting | not done | per-legend-entry fonts |
+| EL-14 | Per-entry text formatting | done (leftovers H1) | `legend.entryStyles[key]` (font incl. effects, text options) per entry; legend label click opens "Legend entry"; `text-styles.test.ts` › "legend entries", `inspector text.test.tsx` › "legend entries" |
 | EL-15 | Order: follows series plot order; vertical legend of stacked column/bar/area lists in r… | done (stream 2) | compiler, features/ |
 | EL-16 | Legend key mirrors series format (fill/line/marker); trendline and band entries appear | done (stream 2) | compiler, features/ |
 | EL-17 | Legend entries for waterfall (Increase/Decrease/Total), surface bands, histogram none | done (stream 3) | waterfall Increase/Decrease/Total, heatmap/contour band and ramp legends |
@@ -263,7 +263,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | EL-37 | value axis: Values in reverse order | done (stream 2) | compiler, features/ |
 | EL-38 | all axis: Tick marks Major type / Minor type: None, Inside, Outside, Cross | done (stream 2) | compiler, features/ |
 | EL-39 | all axis: Labels: Label position: Next to Axis / High / Low / None | done (final stream) | next to axis (follows a moved axis line), high, low, none; `excel-parity.test.ts` |
-| EL-40 | all axis: Number: format code, category, **Linked to source** | partial | number formats yes; "linked to source" uses the field format hint only in tables |
+| EL-40 | all axis: Number: format code, category, **Linked to source** | done (leftovers H1) | `numberFormatLinked`: the axis uses the format hint of its field (x field / first measure on the value axis); unlinking writes that code as the axis format (inspector `sourceFormats`); the app sends unit formats as hints for linked charts (A-137); `text-styles.test.ts` › "linked to source", `text.test.tsx` › "linked to source" |
 | EL-41 | secondary axis: Secondary horizontal axis (top) and secondary vertical axis (right) | done (stream 2) | compiler, features/ |
 | EL-42 | all axis: Alignment: vertical alignment, text direction (Horizontal / Rotate all text 9… | done (stream 2) | compiler, features/ |
 | EL-43 | all axis: Axis line format (FO line), fill/effects of label box | done (stream 2) | compiler, features/ |
@@ -281,7 +281,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | EL-64 | Content: Percentage (pie, doughnut, pie-of-pie) | done (stream 2) | compiler, features/ |
 | EL-65 | Content: Bubble Size | done (stream 2) | compiler, features/ |
 | EL-66 | Content: Value From Cells (range) | done (stream 2) | compiler, features/ |
-| EL-67 | Content: Legend key in label | not done | legend key inside data labels |
+| EL-67 | Content: Legend key in label | done (leftovers H1) | `dataLabels.showLegendKey`: series swatch (square; short line for line/scatter/radar) before the text, turning with rotated labels (A-135); `text-styles.test.ts` › "draws the series legend key" |
 | EL-68 | Show leader lines (all types since 2013) | done (stream 2) | compiler, features/ |
 | EL-69 | Separator: `,` `;` `.` (New Line) (space) or custom text | done (stream 2) | compiler, features/ |
 | EL-70 | Label position – clustered column/bar: Center, Inside End, Inside Base, Outside End | done (stream 2) | compiler, features/ |
@@ -293,7 +293,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | EL-76 | Number format (incl. linked to source) | done (stream 2) | compiler, features/ |
 | EL-77 | Per-point label: delete, move (drag), edit text, format individually; "Reset label text" | done (stream 2) | compiler, features/ |
 | EL-78 | Label shape (2013+, ~22 callout/rectangle shapes) and resize label box; "Clone current … | done (stream 3) | 7 shapes: rect, roundRect, ellipse, wedge rect/round/ellipse, line callout |
-| EL-79 | Label text options (font, fill, border, effects, direction, angle, wrap, margins) | partial | font, fill, border, padding; no text direction/wrap per label |
+| EL-79 | Label text options (font, fill, border, effects, direction, angle, wrap, margins) | done (leftovers H1) | font, fill, border, padding; text options per label set: direction (90°/270°/stacked), custom angle, wrap (manual width or 20 % of the chart), internal margins, font effects, text fill/outline/effects (pie/doughnut labels: effects and rotation, no wrap); `text-styles.test.ts` › "rotates, stacks and wraps label text" |
 | EL-80 | Up/down bars | done (stream 2) | compiler, features/ |
 | EL-81 | High-low lines | done (stream 2) | compiler, features/ |
 | EL-82 | Drop lines | done (stream 2) | compiler, features/ |
@@ -320,13 +320,13 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | EL-103 | Change Colors: Colorful Palette 1–4, Monochromatic Palette 1–13 | done (final stream) | `colorful1–4`, `monochromatic1–13` from the Office accents, grouped in the palette picker |
 | EL-104 | Quick Layout 1–11 (per type) | app stream | chart styles / quick layouts as presets; presetIndex is the starting point |
 | EL-105 | Chart area: fill, border, **rounded corners**, effects, font for all text, size, alt text | done (stream 2) | compiler, features/ |
-| EL-106 | Plot area: fill, border, effects, manual inner layout (x, y, w, h) | partial | plot area fill/border done; manual inner layout not done |
+| EL-106 | Plot area: fill, border, effects, manual inner layout (x, y, w, h) | done (leftovers H1) | plot area fill/border; manual inner layout `style.plotAreaLayout` {x, y, w, h} (fractions of the chart area, axes drawn around it, lock aspect as an editing aid); inspector and Explore handles; `text-styles.test.ts` › "manual inner plot-area layout" |
 | EL-107 | Walls / floor (3-D only) | out of scope | 3-D only (no true 3-D) |
 | EL-108 | Chart templates (`.crtx`): save chart type + formatting + element layout; apply via Cha… | app stream | templates and dashboard tiles |
 | EL-109 | Copy chart → Paste Special → Formats (copy formatting between charts) | done (stream 3) | inspector copyStyle/pasteStyle |
 | EL-110 | Move chart to own sheet / object; size & properties | app stream | templates and dashboard tiles |
 | EL-111 | Alt text (title + description) | done (stream 3) | spec.accessibility + inspector "Accessibility" group |
-| EL-112 | Reset to match style (clears manual formatting) | partial | each inspector control resets to Default; no whole-element reset yet |
+| EL-112 | Reset to match style (clears manual formatting) | done (leftovers H1) | inspector "Reset to match style" clears an element's fills, lines, effects, fonts, text options, runs and manual layouts in one undoable step (`reset.ts`, A-138); `text.test.tsx` › "reset to match style" |
 
 ### FO – Format options
 
@@ -366,19 +366,19 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | FO-60 | Font family (Latin + East Asian) | done (stream 2) | scene/style.ts, renderers |
 | FO-61 | Size | done (stream 2) | scene/style.ts, renderers |
 | FO-62 | Style: Regular, Italic, Bold, Bold Italic; weight | done (stream 2) | scene/style.ts, renderers |
-| FO-63 | Underline style (none, single, words only, double, heavy, dotted, dotted heavy, dash, d… | not done | text decorations and manual text boxes |
-| FO-64 | Effects: Strikethrough, Double strikethrough, Superscript/Subscript (offset %), Small c… | not done | text decorations and manual text boxes |
-| FO-65 | Text fill (none/solid/gradient/picture/pattern) and text outline (line options) | not done | text decorations and manual text boxes |
-| FO-66 | Text effects: shadow, reflection, glow, soft edges, 3-D format, 3-D rotation | not done | text decorations and manual text boxes |
-| FO-67 | Character spacing: Normal / Expanded / Condensed by n pt; kerning for fonts ≥ n pt | not done | text decorations and manual text boxes |
-| FO-68 | Text box vertical alignment: Top, Middle, Bottom, Top Centered, Middle Centered, Bottom… | not done | text decorations and manual text boxes |
-| FO-69 | Text direction: Horizontal, Rotate all text 90°, Rotate all text 270°, Stacked | not done | text decorations and manual text boxes |
+| FO-63 | Underline style (none, single, words only, double, heavy, dotted, dotted heavy, dash, d… | done (leftovers H1) | all 17 Excel underline styles + colour as scene lines/paths (`text/styled.ts`); `text-styles.test.ts` › "draws every underline style" |
+| FO-64 | Effects: Strikethrough, Double strikethrough, Superscript/Subscript (offset %), Small c… | done (leftovers H1) | strikethrough, double strikethrough, superscript/subscript (offset %, drawn at 2/3 size), small caps (0.8 size), all caps (A-133); `text-styles.test.ts` |
+| FO-65 | Text fill (none/solid/gradient/picture/pattern) and text outline (line options) | done (leftovers H1) | text fill solid/gradient (patterns draw their foreground colour), text outline (`TextMark.stroke`); PDF draws gradient text in its first stop colour (A-136) |
+| FO-66 | Text effects: shadow, reflection, glow, soft edges, 3-D format, 3-D rotation | partial | shadow, glow, soft edges (centred-shadow approximations) and reflection (mirrored, faded copy) on titles, labels, legend and axis text; 3-D format / 3-D rotation of text not done (A-136) |
+| FO-67 | Character spacing: Normal / Expanded / Condensed by n pt; kerning for fonts ≥ n pt | done (leftovers H1) | character spacing expanded/condensed (`TextMark.letterSpacing`; Canvas falls back to per-character drawing, PDF to positioned tspans, PPTX `charSpacing`); kerning threshold stored but kerning stays off everywhere (A-134) |
+| FO-68 | Text box vertical alignment: Top, Middle, Bottom, Top Centered, Middle Centered, Bottom… | done (leftovers H1) | top/middle/bottom and the centred variants inside manually sized title and data-label boxes |
+| FO-69 | Text direction: Horizontal, Rotate all text 90°, Rotate all text 270°, Stacked | done (leftovers H1) | horizontal, rotate 90°, rotate 270°, stacked and custom angle for titles, axis titles and tick labels, data labels |
 | FO-70 | Custom angle −90° … 90° | done (stream 2) | scene/style.ts, renderers |
 | FO-71 | Autofit: Do not autofit / Resize shape to fit text | n/a | no rotated shapes / text boxes resize automatically |
 | FO-72 | Internal margins left/right/top/bottom | done (stream 2) | scene/style.ts, renderers |
 | FO-73 | Wrap text in shape | done (stream 2) | scene/style.ts, renderers |
 | FO-74 | Horizontal alignment (paragraph): left, centre, right, justify | done (stream 2) | scene/style.ts, renderers |
-| FO-75 | Size & position of element (manual x, y, w, h); lock aspect | not done | text decorations and manual text boxes |
+| FO-75 | Size & position of element (manual x, y, w, h); lock aspect | done (leftovers H1) | manual x, y, w, h + lock aspect for titles, axis titles (position), legend, data labels (offset + size) and the plot area; numeric fields in the inspector, drag/resize/arrow-key handles in Explore (A-131, A-132) |
 
 ### AL – Algorithms
 
