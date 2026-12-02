@@ -3,7 +3,8 @@
  *
  * - `core`: the stream-2 gallery (column, bar, line, area, scatter, combo, shaded gap) – the same entries as
  *   `packages/chart-engine/test/charts.test.ts` (that list is not exported, so it is repeated here);
- * - `family`: `familyGallery` from `packages/chart-engine/test/family-gallery.ts` (every family and variant);
+ * - `family`: `familyGallery` from `packages/chart-engine/test/family-gallery.ts` (every family and variant) and
+ *   `threeDGallery` from `packages/chart-engine/test/three-d-gallery.ts` (the true 3-D types);
  * - `preset`: `presetGallery` (workbook presets at their workbook size).
  *
  * The data are the chart engine's own deterministic test fixtures – no company data.
@@ -19,6 +20,7 @@ import {
   familyGallery,
   presetGallery,
 } from '../../../../../packages/chart-engine/test/family-gallery';
+import { threeDGallery } from '../../../../../packages/chart-engine/test/three-d-gallery';
 
 /** One gallery entry. `size` is the native size for presets (others use the harness sizes). */
 export interface VisualEntry {
@@ -229,6 +231,12 @@ const core: [string, ChartSpec, DataTable][] = [
 export const VISUAL_GALLERY: VisualEntry[] = [
   ...core.map(([name, s, data]): VisualEntry => ({ group: 'core', name, spec: s, data })),
   ...familyGallery.map(([name, s, data]): VisualEntry => ({
+    group: 'family',
+    name,
+    spec: s,
+    data,
+  })),
+  ...threeDGallery.map(([name, s, data]): VisualEntry => ({
     group: 'family',
     name,
     spec: s,
