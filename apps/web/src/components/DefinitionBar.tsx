@@ -2,7 +2,7 @@
  * Toolbar for an undoable document backed by a saved definition: open, new, save (Ctrl+S), save as / duplicate,
  * rename, delete, undo/redo. Used by Dashboards, Reports and Rebalancing scenarios.
  */
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { DefinitionType } from '@chartmaker/contracts';
 import type { UndoableDoc } from '../state/undoableDoc';
@@ -24,10 +24,15 @@ export interface DefinitionBarProps<T, B> {
   fromBody(body: B): T;
   /** Default name for new saves. */
   defaultName: string;
+  /**
+   * When set, the document cannot be saved (Save, Duplicate and Rename are disabled, Ctrl+S explains why) and this
+   * reason is shown next to the toolbar, e.g. "Out of range – 1 lever value outside the allowed range".
+   */
+  saveBlocked?: string | null;
 }
 
 /** The toolbar. */
-export function DefinitionBar<T, B>({ type, noun, store, newDoc, toBody, fromBody, defaultName }: DefinitionBarProps<T, B>): ReactElement {
+export function DefinitionBar<T, B>({ type, noun, store, newDoc, toBody, fromBody, defaultName, saveBlocked = null }: DefinitionBarProps<T, B>): ReactElement {
   const doc = store();
   const client = useDefinitions((s) => s.client);
   const revision = useDefinitions((s) => s.revision);
@@ -68,7 +73,13 @@ export function DefinitionBar<T, B>({ type, noun, store, newDoc, toBody, fromBod
     }
   }, [params.open, client]);
 
+  const blockedRef = useRef(saveBlocked);
+  blockedRef.current = saveBlocked;
   const save = async (asName?: string, asCopy = false): Promise<void> => {
+    if (blockedRef.current) {
+      toast('error', `Cannot save the ${noun}`, blockedRef.current);
+      return;
+    }
     const st = store.getState();
     try {
       const c = definitions();
@@ -124,7 +135,8 @@ export function DefinitionBar<T, B>({ type, noun, store, newDoc, toBody, fromBod
       undo: () => store.getState().undo(),
       redo: () => store.getState().redo(),
       save: () => {
-        if (store.getState().saved) void save();
+        if (blockedRef.current) toast('error', `Cannot save the ${noun}`, blockedRef.current);
+        else if (store.getState().saved) void save();
         else {
           setName(defaultName);
           setNameDialog('save');
@@ -166,7 +178,15 @@ export function DefinitionBar<T, B>({ type, noun, store, newDoc, toBody, fromBod
             </option>
           ))}
       </select>
-      <button type="button" className="btn primary" onClick={handlers.save} aria-label={doc.dirty ? 'Save (unsaved changes)' : 'Save'}>
+      <button
+        type="button"
+        className="btn primary"
+        onClick={handlers.save}
+        aria-label={doc.dirty ? 'Save (unsaved changes)' : 'Save'}
+        disabled={!!saveBlocked}
+        title={saveBlocked ? `Cannot save: ${saveBlocked}` : undefined}
+        aria-describedby={saveBlocked ? `${type}-save-blocked` : undefined}
+      >
         <Icon name="save" size="sm" /> Save
         <span aria-hidden="true" className="dirty-mark" style={{ visibility: doc.dirty ? 'visible' : 'hidden' }}>
           *
@@ -177,15 +197,20 @@ export function DefinitionBar<T, B>({ type, noun, store, newDoc, toBody, fromBod
       <button type="button" className="btn" onClick={() => store.getState().load(newDoc())}>
         <Icon name="plus" size="sm" /> New
       </button>
-      <button type="button" className="btn" onClick={() => (setName(`${doc.saved?.name ?? defaultName} (copy)`), setNameDialog('copy'))}>
+      <button type="button" className="btn" disabled={!!saveBlocked} title={saveBlocked ? `Cannot save: ${saveBlocked}` : undefined} onClick={() => (setName(`${doc.saved?.name ?? defaultName} (copy)`), setNameDialog('copy'))}>
         Duplicate
       </button>
-      <button type="button" className="btn" disabled={!doc.saved} onClick={() => (setName(doc.saved?.name ?? ''), setNameDialog('rename'))}>
+      <button type="button" className="btn" disabled={!doc.saved || !!saveBlocked} title={saveBlocked && doc.saved ? `Cannot save: ${saveBlocked}` : undefined} onClick={() => (setName(doc.saved?.name ?? ''), setNameDialog('rename'))}>
         Rename
       </button>
       <button type="button" className="btn definition-delete" disabled={!doc.saved} onClick={() => setConfirmDelete(true)}>
         Delete
       </button>
+      {saveBlocked ? (
+        <span className="xs definition-save-blocked" id={`${type}-save-blocked`} role="status" data-testid="save-blocked">
+          Save is off: {saveBlocked}
+        </span>
+      ) : null}
       <Dialog
         open={nameDialog !== null}
         onOpenChange={(o) => !o && setNameDialog(null)}

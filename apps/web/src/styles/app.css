@@ -235,6 +235,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--font-sm);
 .server-banner .grow { flex: 1; }
 .definition-bar .definition-delete { margin-left: var(--space-4); }
 .definition-bar .dirty-mark { display: inline-block; width: 0.5em; }
+.definition-bar .definition-save-blocked { flex-basis: 100%; color: var(--c-danger); }
 .th-sort { all: unset; cursor: pointer; display: inline-flex; gap: 2px; white-space: nowrap; }
 .th-sort:hover { color: var(--c-text); }
 .th-sort:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 2px; }
