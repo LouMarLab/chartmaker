@@ -28,9 +28,14 @@ export function shortName(d: Pick<DatasetMeta, 'name' | 'fileName'>): string {
   return d.name.endsWith(suffix) ? d.name.slice(0, -suffix.length) : d.name;
 }
 
-/** `Query2 · data date 2026-11-15 · uploaded 15:17:03`. */
-export function datasetLabel(d: Pick<DatasetMeta, 'name' | 'fileName' | 'uploadedAt'>): string {
-  return `${shortName(d)} · uploaded ${uploadTime(d.uploadedAt)}`;
+/**
+ * `Query2 · data date 2026-11-15 · uploaded 15:17:03`. With `all` (the loaded datasets), the file name is added when
+ * another dataset from a different file has the same name (an original and a modified copy of a workbook).
+ */
+export function datasetLabel(d: Pick<DatasetMeta, 'name' | 'fileName' | 'uploadedAt'>, all: readonly Pick<DatasetMeta, 'name' | 'fileName'>[] = []): string {
+  const name = shortName(d);
+  const clash = all.some((o) => o.fileName !== d.fileName && shortName(o) === name);
+  return `${name}${clash ? ` · ${d.fileName}` : ''} · uploaded ${uploadTime(d.uploadedAt)}`;
 }
 
 /** Full tooltip: name, kind, file and upload date-time. */

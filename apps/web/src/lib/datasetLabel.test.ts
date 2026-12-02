@@ -20,6 +20,12 @@ describe('dataset labels (CM-09)', () => {
   it('two uploads of the same file get different labels', () => {
     expect(datasetLabel(meta)).not.toBe(datasetLabel({ ...meta, uploadedAt: '2026-12-02T09:06:00' }));
   });
+
+  it('adds the file name when another file gives a dataset of the same name', () => {
+    const other = { ...meta, name: 'P6 assignments – Query2 · data date 2026-11-15 (queries-modified.xlsx)', fileName: 'queries-modified.xlsx' };
+    expect(datasetLabel(other, [meta, other])).toBe('P6 assignments – Query2 · data date 2026-11-15 · queries-modified.xlsx · uploaded 09:05:07');
+    expect(datasetLabel(meta, [meta, { ...meta, uploadedAt: 'x' }])).toBe('P6 assignments – Query2 · data date 2026-11-15 · uploaded 09:05:07');
+  });
 });
 
 describe('dataset rows (CM-10)', () => {

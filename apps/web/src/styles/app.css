@@ -466,6 +466,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--font-sm);
 .report-page .kpi-spec { gap: 0 !important; }
 .report-page .kpi-spec .small { font-size: 9px; }
 .report-page .table-wrap { max-height: none; }
+.print-scaled .chart-zoom { transform: scale(var(--unscale, 1)); transform-origin: right top; position: relative; z-index: 2; }
 .report-page .rp-grid { position: absolute; pointer-events: none; background-image: linear-gradient(to right, rgba(11,102,131,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(11,102,131,0.08) 1px, transparent 1px); }
 
 /* ── Rebalancing ──────────────────────────────────────────────────────────────────────────── */

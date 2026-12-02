@@ -34,7 +34,7 @@ function DatasetSwitcher(): ReactElement {
             <optgroup key={role} label={role === 'pva' ? 'Planned vs Actual / PSR' : 'P6 / rebalancing'}>
               {list.map((d) => (
                 <option key={d.id} value={d.id} title={datasetTitle(d, KIND_LABELS)}>
-                  {datasetLabel(d)}
+                  {datasetLabel(d, datasets)}
                   {sources[role] && unitOf(d) === unitOf(datasets.find((x) => x.id === sources[role]) ?? d) ? ' (checked)' : ''}
                 </option>
               ))}

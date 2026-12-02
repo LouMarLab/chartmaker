@@ -72,7 +72,8 @@ function PrintScaled({ widthPx, heightPx, scale, children }: { widthPx: number; 
   const width = Math.max(40, widthPx / scale);
   const height = Math.max(40, heightPx / scale);
   return (
-    <div style={{ width: widthPx, height: heightPx, overflow: 'hidden' }}>
+    // The chart's tool buttons are scaled back to their normal size (24-px targets, axe target-size).
+    <div className="print-scaled" style={{ width: widthPx, height: heightPx, overflow: 'hidden', ['--unscale' as string]: 1 / scale }}>
       <div style={{ width, height, transform: `scale(${scale})`, transformOrigin: '0 0' }}>{children({ width, height })}</div>
     </div>
   );

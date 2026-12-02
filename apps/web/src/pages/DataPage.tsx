@@ -71,7 +71,7 @@ function DatasetPreview(): ReactElement {
         <select id="dp-ds" className="select" value={ds.id} onChange={(e) => setId(e.target.value)} title={datasetTitle(ds, KIND_LABELS)} style={{ maxWidth: 420 }}>
           {datasets.map((d) => (
             <option key={d.id} value={d.id} title={datasetTitle(d, KIND_LABELS)}>
-              {datasetLabel(d)} ({KIND_LABELS[d.kind]})
+              {datasetLabel(d, datasets)} ({KIND_LABELS[d.kind]})
             </option>
           ))}
         </select>
