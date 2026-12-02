@@ -62,10 +62,13 @@ export function scopeCaption(filters: readonly FilterClause[], teams: readonly D
     const six = all.filter((t) => is600Series(t.code));
     const keptCodes = new Set(kept.map((t) => t.code));
     const same = (a: readonly DimTeam[]): boolean => a.length === kept.length && a.every((t) => keptCodes.has(t.code));
+    // Department-level codes (6100 …) are named when picked on their own or with few others.
+    const keptAny = teams.filter((t) => teamCs.every((c) => matches(c, t)));
     if (same(all)) team = 'All teams';
     else if (six.length > 0 && same(six)) team = '600-series teams';
-    else if (kept.length === 0) team = 'No teams';
-    else if (kept.length <= 3) team = `${kept.length === 1 ? 'Team' : 'Teams'} ${kept.map((t) => t.code).join(', ')}`;
+    else if (kept.length === 0 && keptAny.length === 0) team = 'No teams';
+    else if (kept.length === 0) team = `Department-level ${keptAny.length === 1 ? 'code' : 'codes'} ${keptAny.map((t) => t.code).join(', ')}`;
+    else if (keptAny.length <= 3) team = `${keptAny.length === 1 ? 'Team' : 'Teams'} ${keptAny.map((t) => t.code).join(', ')}`;
     else if (kept.every((t) => is600Series(t.code))) team = `${kept.length} of ${six.length} 600-series teams`;
     else team = `${kept.length} of ${all.length} teams`;
   }

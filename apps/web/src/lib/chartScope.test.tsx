@@ -56,6 +56,10 @@ describe('scope captions of charts', () => {
     expect(s.caption).toMatch(/^Query2 · uploaded \d\d:\d\d:\d\d · Team 612 · hull S040 · weeks 2026-W05–2026-W45 · 1 more filter$/);
     expect(s.detail).toContain('Filters: team is 612; hull is S040; Weeks 2026-W05 – 2026-W45; status is Active');
     expect(chartScope([], [], TEAMS).caption).toBe('No data loaded · All teams');
+    // A department-level code picked on its own is named, not "No teams".
+    expect(scopeCaption([{ id: 't', kind: 'tree', tree: 'org', selections: [{ path: ['6100', '61', '6100'] }] }], TEAMS).caption).toBe('Department-level code 6100');
+    expect(scopeCaption([{ id: 'v', kind: 'values', field: 'team', mode: 'include', values: ['612', '6100'] }], TEAMS).caption).toBe('Teams 612, 6100');
+    expect(scopeCaption([{ id: 'v', kind: 'values', field: 'team', mode: 'include', values: ['999'] }], TEAMS).caption).toBe('No teams');
     expect(scopeCaption([{ id: 's', kind: 'values', field: 'status', mode: 'include', values: ['Active'] }], TEAMS).caption).toBe('All teams · status is Active');
   });
 
