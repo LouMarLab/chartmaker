@@ -8,9 +8,9 @@ describe('responsive dashboard grid (CM-17)', () => {
   const halves = [kpi('k1', 0, 0), kpi('k2', 3, 0), chart('c2', 6, 2), chart('c1', 0, 2)];
   const thirds = [chart('a', 0, 0, 4), chart('b', 4, 0, 4), chart('c', 8, 0, 4), kpi('k', 0, 4)];
 
-  it('minimum widths: charts 240, text 160, KPIs (and KPI charts) 120', () => {
-    expect(minTileWidth({ kind: 'chart' })).toBe(240);
-    expect(minTileWidth({ kind: 'insights' })).toBe(240);
+  it('minimum widths: charts 220, text 160, KPIs (and KPI charts) 120', () => {
+    expect(minTileWidth({ kind: 'chart' })).toBe(220);
+    expect(minTileWidth({ kind: 'insights' })).toBe(220);
     expect(minTileWidth({ kind: 'text' })).toBe(160);
     expect(minTileWidth({ kind: 'kpi' })).toBe(120);
     expect(minTileWidth({ kind: 'chart', chart: { spec: { specVersion: 1, id: 'k', type: 'kpi', encodings: { y: 'v' } } } })).toBe(120);

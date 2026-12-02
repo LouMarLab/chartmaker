@@ -187,3 +187,83 @@ CM-19, CM-21). Figures below were computed on the real files and asserted by the
   banner, data warnings and Export button sit above both; result tabs wrap instead of truncating; the project table
   scrolls inside the levers card. Verified at 1206 px with both panes open (558 px page: no truncated tab, no page
   overflow) and at 1800 px (two columns).
+
+## QA 2026-12-02 – stream D
+
+Home, upload, Data, Dashboards, Reports, definitions toolbar and the app shell (QA log CM-07, CM-08, CM-09, CM-10,
+CM-17, CM-20, CM-21, CM-23, CM-25, CM-26, improvement idea 10 / §4 "Backend down"). Row counts below were read from
+the real files with the data engine (aggregates only).
+
+- **A-80 [data] Uploaded data does not survive a reload** (CM-23). The QA log lists "datasets survive a page reload"
+  as working, but the datasets live only in the analysis worker's memory (nothing is written to IndexedDB, OPFS or
+  any storage; only *definitions* use IndexedDB in local mode). Verified in Chromium: upload the Queries export,
+  reload → "No data loaded". The QA observation was most likely in-app navigation (hash routes keep the worker). The
+  wording is therefore made accurate rather than changed to "this device": "Data stays in this browser tab: it is
+  never uploaded to a server and is not saved – reloading or closing the tab clears it (or use Remove on Home)"
+  (upload report, Data page, Home drop zone, Settings). No persistence was added (out of scope; it would need a
+  retention/clear-data design).
+- **A-81 Files vs datasets in the upload report** (CM-08): files = files in the upload (a Queries export is one file
+  giving two datasets): "2 datasets loaded from 1 file", "1 dataset loaded from 2 files; 1 file not recognised".
+- **A-82 Duplicate uploads** (CM-09) are detected by a hash of the file's **bytes**, computed in the browser before
+  parsing (SHA-256 through Web Crypto; 64-bit FNV-1a where Web Crypto is missing, e.g. plain-HTTP intranet hosts).
+  This is a separate, UI-side hash per upload unit (`fileHashes` in the session store), not `DatasetMeta.contentHash`
+  (the data engine's per-dataset fingerprint of the canonical rows, which stream A uses for check de-duplication);
+  the same file under another name is a duplicate, a re-export with identical rows but different bytes is not.
+  Replace removes the *most recent* loaded copy of that file and reads the file again; Keep both adds a copy; Cancel
+  skips the duplicate files only (other files in the same upload load either way). Identical files within one upload
+  are read once. Dataset pickers label each dataset "name · uploaded HH:MM:SS" (the reader's "(file name)" suffix is
+  dropped there and kept in the `title` tooltip with kind and full upload date-time).
+- **A-83 Remove has Undo, not a confirm** (CM-09): Remove acts at once; the worker parks the parsed dataset
+  (`DataEngine.parkDatasetSync`) and the toast's Undo restores it at its former position without re-parsing for
+  10 s; then it is discarded.
+- **A-84 [data] "Rows" on Home = fact rows read from the sheets** (CM-10): Σ of `fact_weekly`, `fact_psr`,
+  `fact_assignment`, `fact_history`; dimension rows (teams, projects, weeks, WBS) are shown apart ("+ n dim.") and
+  itemised in the tooltip; the Rebalancing `Inputs` marker is not a row. On the real files: Query2 18,528 (+ 4,840
+  dimension rows; was shown as 23,368), Query3 26,823 (+ 290), Rebalancing workbook 46,055 = P6_Data 18,560 +
+  P6_History 27,495 (+ 4,910; was 50,966). For the PvA workbook the fact rows are the unpivoted weekly cells plus the
+  PSR long table, not the raw sheet rows.
+- **A-85 Data page table** (CM-23): all rows of the chosen dataset's fact table come to the tab's UI thread (still
+  in the browser) for client-side paging (100 rows per page), natural sort per column (blanks last) and search over
+  the formatted cells; the dataset id is shown once above the table, not as a column.
+- **A-86 Pane auto-collapse** (CM-17): the canvas keeps at least 720 px; panes are 300 px docked, 48 px as a rail.
+  The inspector collapses first (both panes dock from a 1,320-px workspace), then the filter pane
+  (from < 1068 px). A collapsed pane opened with its toggle or `[` / `]` is an **overlay drawer** over the canvas
+  (Escape or the toggle closes it; it stays open while you work on the canvas so the inspector can follow the
+  selection). An explicit collapse is remembered per viewer (localStorage, same keys as before); opening the pane
+  returns it to automatic. The old CSS rule that forced the inspector to 48 px below 1100 px (leaving its content
+  overflowing) is gone. At 1206 px the canvas is now 858 px (was ~606 px); at 900 px, 804 px. Explore's chart
+  settings live in the inspector, so at 1206 px they open as a drawer.
+- **A-87 Dashboard breakpoints follow the grid's own width** (CM-17), not the window: a tile keeps its saved
+  position while it is at least its minimum width (charts and findings 220 px, text 160 px, KPIs and KPI-type charts
+  120 px); otherwise narrow tiles widen to that minimum and all tiles flow densely in reading order; below 332 px,
+  one column. A 12-column layout of half-width tiles stays two-up at a ~527-px grid (575-px canvas). The stored
+  `layout.breakpoints` (`{'860': 1}`) is no longer read (kept in saved definitions; harmless).
+- **A-88 KPI values fit their tile** (CM-07): font size follows the tile (max 40 px, min 16 px, estimate 0.6 em per
+  character, refined by a ResizeObserver); below 16 px the value switches to compact notation with three significant
+  digits ("2.48 M", "208 k"); the exact value stays in the tooltip and as screen-reader text; the tile never scrolls.
+  Percentages and text values are never abbreviated. Report exports keep the full formatted value.
+- **A-89 KPI scope caption** (CM-21): each KPI tile says which teams it covers, from the filters in effect (panel,
+  dashboard and the KPI's own): "All teams", "600-series teams" (the kept teams are exactly those whose code starts
+  with "6", the rebalancing model's rule; department-level codes are ignored), "Team 612" / "Teams 610, 612", "n of m
+  600-series teams", plus "· hull is S040" or "· n more filters"; the tooltip lists every filter. Wording matches the
+  Rebalancing page (A-75). Template KPIs that show rebalancing results (already 600-series) carry no caption.
+- **A-90 Tile headers** (CM-20): the title takes up to two lines and has priority; the findings badge in a tile shows
+  the count only (full "n findings for …" as its accessible name and tooltip); charts in tiles and report items do
+  not draw their own title (it stays the accessible title of the SVG), and a KPI chart does not repeat a label equal
+  to the tile title.
+- **A-91 Report preview at print size** (CM-25): the preview drew charts at the preview's pixel size (≈ 58 % of the
+  printed size at zoom 2.2), so dense charts (pie of pie with 80 teams) gave the box to the legend and showed an
+  empty plot, and the PDF/PowerPoint export reused that scene. Charts are now compiled at the item's printed size
+  (pt × 96/72, as the exporters expect) and CSS-scaled into the preview. `{reportWeek}` = the PSR report index of the
+  Planned vs Actual data in scope (as before); without PvA data, the ISO week of the data date (P6 2026-11-15 →
+  "2026-W46"), else the last data week; when unknown the label is hidden ("Report week –" is dropped).
+- **A-92 Definitions toolbar** (CM-26): fixed-width picker (200 px, full name in the tooltip), then Save (reserved
+  space for the "*" dirty mark), Undo, Redo, New, Duplicate, Rename, and Delete last with extra space before it.
+  Save's accessible name is "Save" or "Save (unsaved changes)".
+- **A-93 Backend down** (improvement 10): the start-up choice between server and local store is unchanged (no
+  automatic switch mid-session, so saves never split between stores). When the server stops answering later
+  (network error, timeout, non-API answer, 5xx) the shell shows "Definitions server unavailable … your open work
+  stays in this tab, unsaved" with "Retry connection"; the next successful call clears it. A failed save, rename or
+  delete shows an error toast with **Retry**; the document stays open and dirty. 4xx answers (validation, conflict,
+  permission) keep their specific messages. In local mode the save toast adds "Saved locally in this browser – the
+  server is unavailable."

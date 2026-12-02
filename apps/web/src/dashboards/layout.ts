@@ -91,14 +91,14 @@ export interface ResponsiveGrid {
 }
 
 /**
- * Narrowest width (px) a tile is drawn at before it takes more grid columns: charts and findings 240, text 160,
+ * Narrowest width (px) a tile is drawn at before it takes more grid columns: charts and findings 220, text 160,
  * KPIs (also KPI-type charts) 120 – their value fits itself to the tile (CM-07).
  */
 export function minTileWidth(item: Pick<DashboardItem, 'kind' | 'chart'>): number {
   const kpiChart = item.kind === 'chart' && !!item.chart && 'spec' in item.chart && item.chart.spec.type === 'kpi';
   if (item.kind === 'kpi' || kpiChart) return 120;
   if (item.kind === 'text') return 160;
-  return 240;
+  return 220;
 }
 
 /**
