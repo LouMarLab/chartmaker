@@ -3,27 +3,38 @@
  * for PvA data), drag-and-drop field wells with a keyboard alternative, aggregation and window options, undo/redo,
  * copy/paste style, format painter, save as chart or template, and exports.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactElement } from 'react';
-import type { ChartDefinitionBody, ChartSpec, FieldDef, Scalar, Scene, TemplateBody, TimeBin } from '@chartmaker/contracts';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactElement } from 'react';
+import type { ChartDefinitionBody, ChartSpec, FieldDef, FilterClause, Scalar, Scene, TemplateBody, TimeBin } from '@chartmaker/contracts';
 import { useShallow } from 'zustand/react/shallow';
 import { useBuilder, EXPLORE_CHART_ID } from '../explore/builderStore';
 import { Inspector, selectionFromMark, selectionLabel, type ElementSelection } from '@chartmaker/inspector';
-import { overridesFor } from '../explore/chartSpec';
+import { autoSecondaryAxis, overridesFor } from '../explore/chartSpec';
 import { useThemeStore } from '../theme/themeStore';
 import {
+  AUTO_TOP_N,
   CHART_TYPES,
   WELLS,
   addToWell,
+  allowedAggregations,
+  chartTypeGroups,
+  deriveTitle,
+  effectiveHideEmpty,
+  effectiveTopN,
+  excludesDeptCodes,
+  isRatioMeasure,
+  mixedUnits,
   moveInWell,
   recommendChartTypes,
   removeFromWell,
+  timeAxisField,
+  unitGroupLabel,
   type BuilderAggregation,
   type BuilderSpec,
   type ChartTypeId,
   type WellId,
 } from '../explore/model';
 import { useChartQuery } from '../explore/useChartQuery';
-import { ChartView, CHART_PRESETS, fromChartSpec, presetSpec, toChartSpec } from '../integration/charts';
+import { ChartView, CHART_PRESETS, fromChartSpec, presetMissingFields, presetSpec, toChartSpec } from '../integration/charts';
 import { ShowMePanel } from '../checks/ShowMePanel';
 import { exportChart, exportChartsPptx, exportRowsXlsx, makeMeta } from '../integration/exporters';
 import { getEngine } from '../integration/engineClient';
@@ -234,31 +245,72 @@ function SaveDialog({ open, onOpenChange, asTemplate }: { open: boolean; onOpenC
   );
 }
 
+const AGG_LABELS: Record<BuilderAggregation, string> = { sum: 'Sum', avg: 'Average', min: 'Minimum', max: 'Maximum', count: 'Count' };
+
+/**
+ * Aggregations the Y well allows (CM-01): the intersection over its non-ratio measures. Ratio measures (Growth vs
+ * budget %, Planned / Worked …) are always Σ numerator ÷ Σ denominator, so they offer none.
+ */
+export function aggregationChoices(spec: BuilderSpec, fields: readonly FieldDef[]): { options: BuilderAggregation[]; ratios: string[] } {
+  const ys = spec.wells.y.filter((f) => fields.find((x) => x.name === f)?.role !== 'dimension');
+  const ratios = ys.filter((f) => isRatioMeasure(f, fields));
+  const plain = ys.filter((f) => !isRatioMeasure(f, fields));
+  if (ys.length > 0 && plain.length === 0) return { options: [], ratios };
+  const all: BuilderAggregation[] = ['sum', 'avg', 'min', 'max', 'count'];
+  return { options: all.filter((a) => plain.every((f) => allowedAggregations(f, fields).includes(a))), ratios };
+}
+
 function ChartOptions({ spec, fields }: { spec: BuilderSpec; fields: FieldDef[] }): ReactElement {
   const apply = useBuilder((s) => s.apply);
   const measures = fields.filter((f) => f.role === 'measure');
   const win = spec.window;
+  const aggs = aggregationChoices(spec, fields);
+  const label = (n: string): string => fields.find((f) => f.name === n)?.label ?? n;
+  const top = effectiveTopN(spec);
+  const category = !timeAxisField(spec, fields) && spec.wells.x.length > 0;
+  const p6Teams = (spec.table === 'fact_assignment' || spec.table === 'fact_history') && fields.some((f) => f.name === 'isDepartmentCode');
   return (
     <div className="stack">
       <div className="field">
         <label htmlFor="opt-type">Chart type</label>
+        {/* Distinct values per type (CM-06: Pie and Donut used to share "pie"), grouped by purpose. */}
         <select id="opt-type" className="select" value={spec.chartType} onChange={(e) => apply('Change chart type', (s) => ({ ...s, chartType: e.target.value as ChartTypeId }))}>
-          {CHART_TYPES.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
+          {chartTypeGroups().map((g) => (
+            <optgroup key={g.label} label={g.label}>
+              {g.types.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </div>
       <div className="field">
         <label htmlFor="opt-agg">Aggregation</label>
-        <select id="opt-agg" className="select" value={spec.aggregation} onChange={(e) => apply('Change aggregation', (s) => ({ ...s, aggregation: e.target.value as BuilderAggregation }))}>
-          <option value="sum">Sum</option>
-          <option value="avg">Average</option>
-          <option value="min">Minimum</option>
-          <option value="max">Maximum</option>
-          <option value="count">Count</option>
-        </select>
+        {aggs.options.length ? (
+          <select
+            id="opt-agg"
+            className="select"
+            value={aggs.options.includes(spec.aggregation) ? spec.aggregation : aggs.options[0]}
+            onChange={(e) => apply('Change aggregation', (s) => ({ ...s, aggregation: e.target.value as BuilderAggregation }))}
+          >
+            {aggs.options.map((a) => (
+              <option key={a} value={a}>
+                {AGG_LABELS[a]}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <select id="opt-agg" className="select" disabled value="ratio" aria-describedby="opt-agg-note">
+            <option value="ratio">Ratio of sums (Σ ÷ Σ)</option>
+          </select>
+        )}
+        {aggs.ratios.length ? (
+          <p id="opt-agg-note" className="xs muted" style={{ margin: '4px 0 0' }} data-testid="ratio-note">
+            {aggs.ratios.map(label).join(', ')} {aggs.ratios.length === 1 ? 'is' : 'are'} always computed over the group as a ratio of sums (hours-weighted), never summed or averaged per row.
+          </p>
+        ) : null}
       </div>
       <div className="field">
         <label htmlFor="opt-window">Window / derived value</label>
@@ -338,6 +390,66 @@ function ChartOptions({ spec, fields }: { spec: BuilderSpec; fields: FieldDef[] 
           <option value="year">Year</option>
         </select>
       </div>
+      {category || p6Teams ? (
+        <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }} data-testid="category-options">
+          <legend className="small" style={{ fontWeight: 600 }}>
+            Categories
+          </legend>
+          {category ? (
+            <>
+              <label htmlFor="opt-topn" className="small">
+                Top N + Other
+              </label>
+              <select
+                id="opt-topn"
+                className="select"
+                value={spec.topN === undefined ? 'auto' : String(spec.topN)}
+                onChange={(e) =>
+                  apply('Top N', (s) => {
+                    const next: BuilderSpec = { ...s };
+                    if (e.target.value === 'auto') delete next.topN;
+                    else next.topN = Number(e.target.value);
+                    return next;
+                  })
+                }
+              >
+                <option value="auto">Automatic ({top.auto && top.n ? `top ${AUTO_TOP_N} + Other above 20 categories` : 'all categories'})</option>
+                <option value="0">All categories</option>
+                {[5, 10, 15, 20, 30].map((n) => (
+                  <option key={n} value={n}>
+                    Top {n} + Other
+                  </option>
+                ))}
+              </select>
+              <label className="check small" style={{ display: 'flex', minHeight: 26 }}>
+                <input
+                  type="checkbox"
+                  checked={effectiveHideEmpty(spec, fields)}
+                  onChange={(e) => apply(e.target.checked ? 'Hide empty categories' : 'Show empty categories', (s) => ({ ...s, hideEmpty: e.target.checked }))}
+                />{' '}
+                Hide zero or blank categories
+              </label>
+            </>
+          ) : null}
+          {p6Teams ? (
+            <label className="check small" style={{ display: 'flex', minHeight: 26 }}>
+              <input
+                type="checkbox"
+                checked={!!spec.includeDeptCodes}
+                onChange={(e) =>
+                  apply(e.target.checked ? 'Include department-level codes' : 'Exclude department-level codes', (s) => {
+                    const next: BuilderSpec = { ...s };
+                    if (e.target.checked) next.includeDeptCodes = true;
+                    else delete next.includeDeptCodes;
+                    return next;
+                  })
+                }
+              />{' '}
+              Include department-level codes (6100 … 6900)
+            </label>
+          ) : null}
+        </fieldset>
+      ) : null}
       {spec.chartType === 'combo' ? (
         <label className="check small" style={{ minHeight: 26 }}>
           <input type="checkbox" checked={!spec.comboSameAxis} onChange={(e) => apply('Line axis', (s) => {
@@ -378,6 +490,126 @@ function ChartOptions({ spec, fields }: { spec: BuilderSpec; fields: FieldDef[] 
           );
         })}
       </fieldset>
+    </div>
+  );
+}
+
+/** Department-level codes left out of a team chart under the current filters (CM-15). */
+function useDeptCodeCount(spec: BuilderSpec, datasetIds: string[], filters: FilterClause[]): { codes: string[]; rows: number } | null {
+  const [out, setOut] = useState<{ codes: string[]; rows: number } | null>(null);
+  const active = excludesDeptCodes(spec) && datasetIds.length > 0;
+  const key = active ? JSON.stringify([spec.table, datasetIds, filters]) : '';
+  useEffect(() => {
+    if (!active) {
+      setOut(null);
+      return;
+    }
+    let cancel = false;
+    getEngine()
+      .query({
+        datasetIds,
+        table: spec.table,
+        filters: [...filters, { id: 'dept-codes', kind: 'values', field: 'isDepartmentCode', mode: 'include', values: [true] }],
+        groupBy: [{ field: 'team' }],
+        measures: [{ as: 'n', agg: 'count' }],
+      })
+      .then((r) => {
+        if (cancel) return;
+        const ti = r.fields.findIndex((f) => f.name === 'team');
+        const col = (r.columns[ti] ?? []) as ArrayLike<Scalar>;
+        setOut({ codes: Array.from({ length: r.rowCount }, (_, k) => String(col[k])), rows: r.matchedRows });
+      })
+      .catch(() => !cancel && setOut(null));
+    return () => {
+      cancel = true;
+    };
+    // `key` serialises the inputs.
+  }, [key]);
+  return out;
+}
+
+/** Notes and one-click fixes above the chart: mixed units on one axis (CM-22), excluded department codes (CM-15). */
+function ChartAdvice({ spec, fields, datasetIds, filters }: { spec: BuilderSpec; fields: readonly FieldDef[]; datasetIds: string[]; filters: FilterClause[] }): ReactElement | null {
+  const apply = useBuilder((s) => s.apply);
+  const dept = useDeptCodeCount(spec, datasetIds, filters);
+  const mixed = mixedUnits(spec, fields);
+  const label = (n: string): string => fields.find((f) => f.name === n)?.label ?? n;
+  const items: ReactElement[] = [];
+  if (mixed) {
+    const names = mixed.secondary.map((m) => label(m.field)).join(', ');
+    if (autoSecondaryAxis(spec)) {
+      items.push(
+        <p key="mixed" className="xs muted" style={{ margin: 0 }} data-testid="mixed-units-note">
+          {names} ({unitGroupLabel(mixed.secondary[0]!.group)}) {mixed.secondary.length === 1 ? 'is' : 'are'} drawn on the secondary axis: the units differ from {label(spec.wells.y[0]!)} ({unitGroupLabel(mixed.primary)}).
+        </p>,
+      );
+    } else {
+      items.push(
+        <div key="mixed" className="callout warning small row" style={{ gap: 8, alignItems: 'center' }} role="status" data-testid="mixed-units-warning">
+          <span className="grow">
+            {label(spec.wells.y[0]!)} ({unitGroupLabel(mixed.primary)}) and {names} ({unitGroupLabel(mixed.secondary[0]!.group)}) share one value axis – the scales are not comparable.
+          </span>
+          <button
+            type="button"
+            className="btn sm"
+            onClick={() =>
+              apply('Move to secondary axis', (s) => {
+                const next: BuilderSpec = { ...s, chartType: 'combo' };
+                delete next.comboSameAxis;
+                return next;
+              })
+            }
+          >
+            Move to secondary axis
+          </button>
+        </div>,
+      );
+    }
+  }
+  if (dept && dept.codes.length) {
+    items.push(
+      <p key="dept" className="xs muted row" style={{ margin: 0, gap: 6 }} data-testid="dept-codes-note">
+        <span>
+          {dept.codes.length} department-level {dept.codes.length === 1 ? 'code' : 'codes'} ({dept.codes.join(', ')}; {dept.rows.toLocaleString('en-US')} rows) left out – they are bookings on a department, not a team.
+        </span>
+        <button type="button" className="btn sm ghost" onClick={() => apply('Include department-level codes', (s) => ({ ...s, includeDeptCodes: true }))}>
+          Include them
+        </button>
+      </p>,
+    );
+  }
+  return items.length ? <div className="stack" style={{ gap: 4, marginBottom: 6 }}>{items}</div> : null;
+}
+
+/** A title box that wraps and grows with its text (CM-20: long titles were clipped). */
+function TitleInput({ value, onChange, auto, onReset }: { value: string; onChange(v: string): void; auto: boolean; onReset(): void }): ReactElement {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    if (el.scrollHeight) el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+  return (
+    <div className="row" style={{ gap: 6, alignItems: 'flex-start' }}>
+      <label htmlFor="chart-title" className="sr-only">
+        Chart title
+      </label>
+      <textarea
+        ref={ref}
+        id="chart-title"
+        className="input"
+        rows={1}
+        style={{ fontSize: 'var(--font-xl)', fontWeight: 600, minHeight: 40, width: '100%', resize: 'none', overflow: 'hidden', lineHeight: 1.3, paddingTop: 6, paddingBottom: 6 }}
+        value={value}
+        onChange={(e) => onChange(e.target.value.replace(/\n/g, ' '))}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.preventDefault();
+        }}
+      />
+      {!auto ? (
+        <IconButton icon="undo" label="Use the automatic title" onClick={onReset} />
+      ) : null}
     </div>
   );
 }
@@ -450,6 +682,7 @@ export default function ExplorePage(): ReactElement {
       const has = (n: string): boolean => fields.some((f) => f.name === n);
       if (table === 'fact_weekly' && has('planned') && has('actual')) st.load(presetSpec('pva.shadedGap.weekly'));
       else if (table === 'fact_assignment') st.load(presetSpec('p6.float.histogram'));
+      else if (table === 'fact_history') st.load(presetSpec('p6.history.weekly'));
       else st.load({ ...st.spec, table });
     }
   }, [dataset, table, fields]);
@@ -504,20 +737,17 @@ export default function ExplorePage(): ReactElement {
   const tableFields = fields.filter((f) => f.tables.includes(table));
   const dims = tableFields.filter((f) => f.role === 'dimension');
   const measures = tableFields.filter((f) => f.role === 'measure');
+  const aggChoices = aggregationChoices(spec, tableFields);
 
   return (
     <div className="stack" style={{ gap: 16 }}>
       <div className="page-header">
         <div className="grow">
-          <label htmlFor="chart-title" className="sr-only">
-            Chart title
-          </label>
-          <input
-            id="chart-title"
-            className="input"
-            style={{ fontSize: 'var(--font-xl)', fontWeight: 600, height: 40, width: '100%', maxWidth: 560 }}
+          <TitleInput
             value={spec.title}
-            onChange={(e) => b.apply('Rename chart', (s) => ({ ...s, title: e.target.value }), 'title')}
+            auto={!!spec.titleAuto}
+            onChange={(v) => b.apply('Rename chart', (s) => ({ ...s, title: v, titleAuto: false }), 'title')}
+            onReset={() => b.apply('Automatic title', (s) => ({ ...s, titleAuto: true, title: deriveTitle(s, fields) }))}
           />
           <p>
             {b.saved ? `Saved as “${b.saved.name}” (v${b.saved.version})` : 'Not saved yet'}
@@ -598,11 +828,16 @@ export default function ExplorePage(): ReactElement {
             }}
           >
             <option value="">Presets…</option>
-            {CHART_PRESETS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
+            {CHART_PRESETS.map((p) => {
+              // Presets whose fields the active dataset lacks are greyed out with the reason (CM-13).
+              const missing = presetMissingFields(p, fields);
+              const why = missing.length ? `Not available for this dataset – needs ${missing.map(labelOf).join(', ')}` : p.description;
+              return (
+                <option key={p.id} value={p.id} disabled={missing.length > 0} title={why} data-missing={missing.join(',') || undefined}>
+                  {missing.length ? `${p.name} (needs ${missing.map(labelOf).join(', ')})` : p.name}
+                </option>
+              );
+            })}
           </select>
         </div>
         <div className="gallery" role="group" aria-label="Recommended chart types">
@@ -654,17 +889,19 @@ export default function ExplorePage(): ReactElement {
             ))}
           </div>
           <div className="row">
-            <Segmented
-              label="Aggregation"
-              hideLabel={false}
-              value={spec.aggregation}
-              options={[
-                { value: 'sum', label: 'Sum' },
-                { value: 'avg', label: 'Avg' },
-                { value: 'count', label: 'Count' },
-              ]}
-              onChange={(v) => b.apply('Change aggregation', (s) => ({ ...s, aggregation: v as BuilderAggregation }))}
-            />
+            {aggChoices.options.some((a) => a === 'sum' || a === 'avg' || a === 'count') ? (
+              <Segmented
+                label="Aggregation"
+                hideLabel={false}
+                value={spec.aggregation}
+                options={(['sum', 'avg', 'count'] as const).filter((a) => aggChoices.options.includes(a)).map((a) => ({ value: a, label: a === 'avg' ? 'Avg' : a === 'sum' ? 'Sum' : 'Count' }))}
+                onChange={(v) => b.apply('Change aggregation', (s) => ({ ...s, aggregation: v as BuilderAggregation }))}
+              />
+            ) : aggChoices.ratios.length ? (
+              <span className="small muted" data-testid="ratio-aggregation">
+                Aggregation: ratio of sums
+              </span>
+            ) : null}
             <Segmented
               label="Window"
               hideLabel={false}
@@ -691,6 +928,7 @@ export default function ExplorePage(): ReactElement {
             {error ? <p className="callout danger">{error}</p> : null}
             {result?.unresolvedFields?.length ? <p className="callout warning small">Not on this dataset: {result.unresolvedFields.map(labelOf).join(', ')}.</p> : null}
             {viewSpec !== spec && measureSel ? <p className="xs muted" style={{ margin: '0 0 4px' }} data-testid="measure-note">Measures from the filter panel: {describeMeasureSelection(measureSel)}.</p> : null}
+            <ChartAdvice spec={viewSpec} fields={tableFields} datasetIds={datasetIds} filters={filters} />
             <ChartView spec={viewSpec} result={result} fields={fields} onCrossFilter={onCross} onScene={onScene} instanceId={EXPLORE_CHART_ID} onMarkClick={onMarkClick} />
             <ChartFindingsBadge table={spec.table} filters={filters} title={spec.title} />
             <p className="xs muted" style={{ margin: '8px 0 0' }}>

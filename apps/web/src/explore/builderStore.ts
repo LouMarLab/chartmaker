@@ -8,7 +8,7 @@ import { create } from 'zustand';
 import { copyStyle as copyElementStyle, pasteStyle as pasteElementStyle, type CopiedStyle, type ElementSelection } from '@chartmaker/inspector';
 import { overridesFor, toChartSpec } from './chartSpec';
 import { CommandStack, snapshotCommand, stackFlags, type UndoableSlice } from '../state/commandStack';
-import { emptySpec, type BuilderSpec } from './model';
+import { emptySpec, withAutoTitle, type BuilderSpec } from './model';
 
 /** The chart instance id used for pinned filters on the Explore page. */
 export const EXPLORE_CHART_ID = 'explore';
@@ -62,7 +62,8 @@ export const useBuilder = create<BuilderState>((set, get) => ({
   painterActive: false,
   ...stackFlags(stack),
   apply(label, fn, mergeKey) {
-    const spec = stack.execute(get().spec, snapshotCommand(label, fn, mergeKey));
+    // An automatic title follows the chart type and fields (QA CM-13); a typed title is kept.
+    const spec = stack.execute(get().spec, snapshotCommand(label, (s) => withAutoTitle(s, fn(s)), mergeKey));
     set({ spec, dirty: true, ...stackFlags(stack) });
   },
   undo() {

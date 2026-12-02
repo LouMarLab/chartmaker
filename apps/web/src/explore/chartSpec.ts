@@ -17,7 +17,18 @@ import type {
   TransformSpec,
 } from '@chartmaker/contracts';
 import { coreRegistry, plannedVsActualShadedGap } from '@chartmaker/chart-engine';
-import { BUILDER_TO_ENGINE, emptySpec, ratioName, type BuilderAggregation, type BuilderSpec, type ChartTypeId } from './model';
+import {
+  BUILDER_TO_ENGINE,
+  SECONDARY_AXIS_TYPES,
+  emptySpec,
+  mixedUnits,
+  primaryNumberFormat,
+  ratioName,
+  unitNumberFormat,
+  type BuilderAggregation,
+  type BuilderSpec,
+  type ChartTypeId,
+} from './model';
 
 /** True when the chart engine has a plugin for a builder chart type (else the app's simple preview draws it). */
 export function engineDraws(chartType: string): boolean {
@@ -95,6 +106,11 @@ function windowTransforms(b: BuilderSpec): TransformSpec[] {
   }
 }
 
+/** True when a spec's mixed units go to the secondary axis automatically (not on a combo the user put on one axis). */
+export function autoSecondaryAxis(b: BuilderSpec): boolean {
+  return SECONDARY_AXIS_TYPES.has(b.chartType) && !(b.chartType === 'combo' && b.comboSameAxis);
+}
+
 /** Builds the chart-engine spec for a builder spec. */
 export function toChartSpec(b: BuilderSpec, id = 'explore'): ChartSpec {
   const x = b.wells.x[0];
@@ -123,19 +139,40 @@ export function toChartSpec(b: BuilderSpec, id = 'explore'): ChartSpec {
         aggregate: AGG_TO_ENGINE[b.aggregation],
       },
       legend: { position: 'top' },
-      axes: { y: { numberFormat: b.window.kind === 'shareOfTotal' ? '0%' : '#,##0' } },
+      // Number format from the measure's unit: hours #,##0, fractions as % (0.254 → 25.4 %), ratios 0.00 (CM-01).
+      axes: { y: { numberFormat: primaryNumberFormat(b) } },
       interaction: { tooltip: { shared: true, showSource: true, ...(b.tooltipFields?.length ? { fields: [...b.tooltipFields] } : {}) }, crosshair: 'x', legendToggle: true, keyboard: true, crossFilter: { enabled: true } },
     };
     if (transforms.length) spec.transforms = transforms;
     if (b.chartType === 'stackedColumn') spec.variant = 'stacked';
     // Column + line: the line (a rate, capacity …) gets its own secondary axis so it is not flattened (m15).
     if (b.chartType === 'combo' && y.length > 1) spec.series = [{ key: y[y.length - 1]!, type: 'line', ...(b.comboSameAxis ? {} : { yAxis: 'secondary' as const }) }];
+    // Mixed units (hours and %): the other unit goes to the secondary axis, as a line on column charts (CM-22).
+    const mixed = mixedUnits(b);
+    if (mixed && autoSecondaryAxis(b)) {
+      const asLine = b.chartType !== 'line' && b.chartType !== 'area';
+      const keys = new Set(mixed.secondary.map((m) => m.field));
+      spec.series = [
+        ...(spec.series ?? []).filter((s) => !keys.has(s.key)),
+        ...mixed.secondary.map((m) => ({ key: m.field, yAxis: 'secondary' as const, ...(asLine ? { type: 'line' as const } : {}) })),
+      ];
+      spec.axes = { ...(spec.axes ?? {}), y2: { numberFormat: unitNumberFormat(mixed.secondary[0]!.group) } };
+    } else if (b.chartType === 'combo' && y.length > 1 && !b.comboSameAxis) {
+      spec.axes = { ...(spec.axes ?? {}), y2: { numberFormat: primaryNumberFormat({ ...b, wells: { ...b.wells, y: [y[y.length - 1]!] } }) } };
+    }
   }
   if (b.timeBin && b.timeBin !== 'week') spec.axes = { ...(spec.axes ?? {}), x: { ...(spec.axes?.x ?? {}), type: 'category', baseUnit: b.timeBin } };
   if (Object.keys(b.style).length) spec.style = b.style;
   if (b.chartType === 'shadedGap' && b.tooltipFields?.length) spec.interaction = { ...(spec.interaction ?? {}), tooltip: { ...(spec.interaction?.tooltip ?? {}), fields: [...b.tooltipFields] } };
   // App-level metadata the engine ignores: the builder's chart type and source table (for reloading, n3).
-  spec.app = { builderType: b.chartType, table: b.table };
+  spec.app = {
+    builderType: b.chartType,
+    table: b.table,
+    ...(b.titleAuto ? { titleAuto: true } : {}),
+    ...(b.includeDeptCodes ? { includeDeptCodes: true } : {}),
+    ...(b.topN !== undefined ? { topN: b.topN } : {}),
+    ...(b.hideEmpty !== undefined ? { hideEmpty: b.hideEmpty } : {}),
+  };
   return b.overrides ? deepMerge(spec, b.overrides) : spec;
 }
 
@@ -168,7 +205,8 @@ export function fromChartSpec(spec: ChartSpec, table?: CanonicalTableName): Buil
         : t.some((x) => x.type === 'shareOfTotal')
           ? { kind: 'shareOfTotal' }
           : { kind: 'none' };
-  const chartType: ChartTypeId = typeTag ? typeTag : spec.type === 'column' && spec.variant === 'stacked' ? 'stackedColumn' : spec.type;
+  // Charts saved before CM-06 tagged the donut as builder type `pie` (drawn by the doughnut plugin).
+  const chartType: ChartTypeId = typeTag === 'pie' && spec.type === 'doughnut' ? 'donut' : typeTag ? typeTag : spec.type === 'column' && spec.variant === 'stacked' ? 'stackedColumn' : spec.type === 'doughnut' ? 'donut' : spec.type;
   const agg = e.aggregate === 'mean' ? 'avg' : e.aggregate === 'min' || e.aggregate === 'max' || e.aggregate === 'count' ? e.aggregate : 'sum';
   const title = typeof spec.title === 'string' ? spec.title : (spec.title?.text ?? base.title);
   const out: BuilderSpec = {
@@ -189,6 +227,12 @@ export function fromChartSpec(spec: ChartSpec, table?: CanonicalTableName): Buil
   };
   const tf = spec.interaction?.tooltip?.fields;
   if (tf?.length) out.tooltipFields = [...tf];
+  const app = spec.app;
+  if (app?.titleAuto) out.titleAuto = true;
+  else delete out.titleAuto;
+  if (app?.includeDeptCodes) out.includeDeptCodes = true;
+  if (typeof app?.topN === 'number') out.topN = app.topN;
+  if (typeof app?.hideEmpty === 'boolean') out.hideEmpty = app.hideEmpty;
   // Combos saved before the secondary axis existed keep their single axis.
   if (chartType === 'combo' && spec.series?.some((s) => s.type === 'line') && !spec.series.some((s) => s.yAxis === 'secondary')) out.comboSameAxis = true;
   const bu = spec.axes?.x?.baseUnit;

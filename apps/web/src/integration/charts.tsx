@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useId, useMemo, type ReactElement } from 'react';
 import type { FieldDef, QueryResult, Scalar, Scene } from '@chartmaker/contracts';
-import { emptySpec, rowLimitNotice, type BuilderSpec, type ChartTypeId } from '../explore/model';
+import { effectiveTopN, emptySpec, rowLimitNotice, shapeInfo, type BuilderSpec, type ChartTypeId } from '../explore/model';
 import { engineDraws, toChartSpec, toDataTable } from '../explore/chartSpec';
 import { InteractiveChart } from '../components/InteractiveChart';
 import { useChartScheme } from '../theme/chartScheme';
@@ -34,7 +34,8 @@ function preset(id: string, name: string, description: string, patch: Partial<Om
     description,
     build: () => {
       const base = emptySpec(patch.table ?? 'fact_weekly');
-      return { ...base, ...patch, wells: { ...base.wells, ...(patch.wells ?? {}) }, presetId: id, title: patch.title ?? name };
+      // A preset's name is its automatic title: it is re-derived once the type or fields change (CM-13).
+      return { ...base, ...patch, wells: { ...base.wells, ...(patch.wells ?? {}) }, presetId: id, title: patch.title ?? name, titleAuto: true };
     },
   };
 }
@@ -71,19 +72,41 @@ export const CHART_PRESETS: readonly ChartPreset[] = [
     chartType: 'table',
     wells: { x: ['team'], y: ['remaining', 'budget'] },
   }),
-  preset('p6.growth.bar', 'Growth vs budget by team', 'Average growth % by team.', {
+  // Hours-weighted growth (Σ EAC ÷ Σ budget − 1) as %, never an average of per-assignment ratios (CM-01).
+  preset('p6.growth.bar', 'Growth vs budget by team', 'Hours-weighted growth of the estimate at completion over the budget (Σ EAC ÷ Σ budget − 1), by team.', {
     table: 'fact_assignment',
     chartType: 'bar',
-    aggregation: 'avg',
     wells: { x: ['team'], y: ['growthPct'] },
   }),
-  preset('p6.float.histogram', 'Remaining hours by team (float review)', 'Remaining hours on the filtered assignments.', {
+  preset('p6.growth.hours', 'Growth vs budget by team (hours)', 'EAC − budget in hours by team (positive = overrun).', {
     table: 'fact_assignment',
-    chartType: 'column',
+    chartType: 'bar',
+    wells: { x: ['team'], y: ['growthHrs'] },
+  }),
+  // A ranked bar of the teams with remaining work (zero teams hidden; the bar grows with the team count, CM-16).
+  preset('p6.float.histogram', 'Remaining hours by team (float review)', 'Remaining hours on the filtered assignments, largest first.', {
+    table: 'fact_assignment',
+    chartType: 'bar',
+    hideEmpty: true,
     wells: { x: ['team'], y: ['remaining'] },
+  }),
+  // P6 history (Query3 / P6_History): weekly actual hours on a gap-filled ISO-week axis (missing weeks break the line).
+  preset('p6.history.weekly', 'Actual hours by week (P6 history)', 'Weekly actual hours from the P6 history; weeks without data are gaps.', {
+    table: 'fact_history',
+    chartType: 'line',
+    wells: { x: ['isoWeek'], y: ['actual'] },
   }),
   preset('quality.register', 'Finding register', 'Generic table.', { chartType: 'table', wells: { x: ['team'], y: ['planned', 'actual'] } }),
 ];
+
+/** Fields a preset needs that the active dataset lacks (empty = the preset can be applied, CM-13). */
+export function presetMissingFields(p: ChartPreset, fields: readonly FieldDef[]): string[] {
+  const spec = p.build();
+  const onTable = fields.filter((f) => f.tables.includes(spec.table));
+  const needed = [...new Set(Object.values(spec.wells).flat())];
+  if (onTable.length === 0) return needed;
+  return needed.filter((n) => !onTable.some((f) => f.name === n));
+}
 
 /**
  * Builds a builder preset's spec. Unknown ids throw: "Show me" ids resolve through `checks/showMePresets.ts`, which
@@ -228,6 +251,8 @@ export function describeChart(spec: BuilderSpec, data: SeriesData): string {
 
 export interface ChartViewProps {
   spec: BuilderSpec;
+  /** Show the notes under the chart (missing weeks, hidden categories, Top-N). Default true. */
+  showNotes?: boolean;
   result: QueryResult | null;
   fields?: readonly FieldDef[];
   height?: number;
@@ -264,8 +289,56 @@ export const sceneRegistry = new Map<string, Scene>();
 /** Latest formatted KPI value per tile/item id (report exports). */
 export const kpiRegistry = new Map<string, string>();
 
+/** Smallest band per category of a horizontal bar chart before it grows taller (CM-16 e). */
+export const BAR_MIN_BAND = 18;
+/** Charts taller than this scroll inside their frame. */
+export const MAX_CHART_FRAME = 560;
+
+/**
+ * Height for a chart: horizontal bars grow with their category count (a minimum band per category, all labels
+ * shown) instead of squeezing 80 teams into the default height.
+ */
+export function chartHeight(spec: BuilderSpec, result: QueryResult | null, height: number): number {
+  if (spec.chartType !== 'bar' || !result || spec.wells.facet.length) return height;
+  const x = spec.wells.x[0];
+  const xi = result.fields.findIndex((f) => f.name === x);
+  if (xi < 0) return height;
+  const col = result.columns[xi] as ArrayLike<Scalar>;
+  const cats = new Set<string>();
+  for (let k = 0; k < result.rowCount; k++) cats.add(String(col[k]));
+  const si = spec.wells.series[0] ? result.fields.findIndex((f) => f.name === spec.wells.series[0]) : -1;
+  let perCat = 1;
+  if (si >= 0) {
+    const sc = result.columns[si] as ArrayLike<Scalar>;
+    const ss = new Set<string>();
+    for (let k = 0; k < result.rowCount; k++) ss.add(String(sc[k]));
+    perCat = Math.min(4, Math.max(1, ss.size));
+  } else perCat = Math.max(1, Math.min(4, spec.wells.y.length));
+  return Math.max(height, Math.ceil(cats.size * BAR_MIN_BAND * perCat * (perCat > 1 ? 0.75 : 1) + 110));
+}
+
+/** Plain-language notes on what the chart leaves out or fills in (CM-12, CM-16). */
+export function chartNotes(spec: BuilderSpec, result: QueryResult | null, emptyCells: string | undefined): string[] {
+  const info = shapeInfo(result);
+  if (!info) return [];
+  const notes: string[] = [];
+  if (info.missingWeeks.length) {
+    const list = info.missingWeeks.length > 6 ? `${info.missingWeeks.slice(0, 6).join(', ')} and ${info.missingWeeks.length - 6} more` : info.missingWeeks.join(', ');
+    const how = emptyCells === 'zero' ? 'drawn as zero' : emptyCells === 'connect' ? 'the line connects across them' : 'shown as gaps';
+    notes.push(`No data for ${list} – ${how} (Chart → Show empty cells as).`);
+  }
+  if (info.hiddenEmpty.length) {
+    const n = info.hiddenEmpty.length;
+    const names = info.hiddenEmpty.slice(0, 8).map((v) => fmtValue(v)).join(', ');
+    notes.push(`${n} ${n === 1 ? 'category' : 'categories'} with no value hidden (${names}${n > 8 ? ', …' : ''}).`);
+  }
+  if (info.other) notes.push(`Top ${effectiveTopN(spec).n} shown; the rest are grouped as “Other”.`);
+  return notes;
+}
+
 /** Chart-engine rendering (SVG or Canvas chosen by the engine) through the shared interactive chart. */
-function EngineChart({ spec, result, height = 320, onCrossFilter, onScene, instanceId, onMarkClick }: ChartViewProps): ReactElement {
+function EngineChart({ spec, result, height: baseHeight = 320, onCrossFilter, onScene, instanceId, onMarkClick, showNotes = true }: ChartViewProps): ReactElement {
+  const height = chartHeight(spec, result, baseHeight);
   const scheme = useChartScheme();
   const chartSpec = useMemo(() => {
     const cs = toChartSpec(spec, instanceId ?? 'chart');
@@ -293,6 +366,21 @@ function EngineChart({ spec, result, height = 320, onCrossFilter, onScene, insta
     );
   }
   const notice = rowLimitNotice(result);
+  const notes = showNotes ? chartNotes(spec, result, chartSpec.emptyCells) : [];
+  const chart = (
+    <InteractiveChart
+      spec={chartSpec}
+      data={table}
+      height={height}
+      instanceId={instanceId ?? 'chart'}
+      theme={theme}
+      onScene={register}
+      initialWidth={800}
+      {...(spec.wells.x[0] ? { crossFilterField: spec.wells.x[0] } : {})}
+      {...(onCrossFilter ? { onCrossFilter } : {})}
+      {...(onMarkClick ? { onMarkClick } : {})}
+    />
+  );
   return (
     <div style={{ margin: 0 }}>
       {notice ? (
@@ -300,18 +388,20 @@ function EngineChart({ spec, result, height = 320, onCrossFilter, onScene, insta
           {notice}
         </p>
       ) : null}
-      <InteractiveChart
-        spec={chartSpec}
-        data={table}
-        height={height}
-        instanceId={instanceId ?? 'chart'}
-        theme={theme}
-        onScene={register}
-        initialWidth={800}
-        {...(spec.wells.x[0] ? { crossFilterField: spec.wells.x[0] } : {})}
-        {...(onCrossFilter ? { onCrossFilter } : {})}
-        {...(onMarkClick ? { onMarkClick } : {})}
-      />
+      {height > MAX_CHART_FRAME && height > baseHeight ? (
+        <div className="chart-scroll" data-testid="chart-scroll" tabIndex={0} role="region" aria-label="Chart (scrolls)" style={{ maxHeight: MAX_CHART_FRAME, overflowY: 'auto' }}>
+          {chart}
+        </div>
+      ) : (
+        chart
+      )}
+      {notes.length ? (
+        <ul className="xs muted chart-notes" data-testid="chart-notes" style={{ margin: '4px 0 0', paddingLeft: 16 }}>
+          {notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

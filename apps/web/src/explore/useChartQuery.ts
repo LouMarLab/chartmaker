@@ -1,8 +1,8 @@
-/** Hook: runs a builder spec's query in the worker whenever the spec, dataset or filters change. */
+/** Hook: runs a builder spec's query in the worker whenever the spec, dataset or filters change, and shapes the result. */
 import { useEffect, useMemo, useState } from 'react';
 import type { FieldDef, FilterClause, QueryResult } from '@chartmaker/contracts';
 import { getEngine } from '../integration/engineClient';
-import { toQuerySpec, type BuilderSpec } from './model';
+import { effectiveHideEmpty, shapeResult, toQuerySpec, type BuilderSpec } from './model';
 
 export function useChartQuery(
   spec: BuilderSpec,
@@ -14,7 +14,8 @@ export function useChartQuery(
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const query = useMemo(() => toQuerySpec(spec, fields, datasetIds, filters), [spec, fields, datasetIds, filters]);
-  const key = JSON.stringify(query);
+  // The shaping options (hide empty categories) are part of the key: they change the result without the query.
+  const key = `${JSON.stringify(query)}|${String(effectiveHideEmpty(spec, fields))}`;
   useEffect(() => {
     if (datasetIds.length === 0) {
       setResult(null);
@@ -27,7 +28,8 @@ export function useChartQuery(
         .query(query)
         .then((r) => {
           if (cancelled) return;
-          setResult(r);
+          // Hidden zero categories, "Other" last, missing weeks noted (QA CM-12, CM-16).
+          setResult(shapeResult(spec, r, fields));
           setError(null);
           setLoading(false);
         })

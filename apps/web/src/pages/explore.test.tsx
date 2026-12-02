@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ExplorePage from './ExplorePage';
@@ -9,6 +9,7 @@ import { emptySpec } from '../explore/model';
 import { overridesFor, toChartSpec } from '../explore/chartSpec';
 import { useFilterStore } from '../filters/filterStore';
 import { useThemeStore } from '../theme/themeStore';
+import { useSession } from '../state/sessionStore';
 import { useRouter } from '../router/router';
 import { handleShortcut, useShell } from '../shell/shortcuts';
 
@@ -82,6 +83,45 @@ describe('Explore', () => {
     await waitFor(() => expect(screen.getByTestId('engine-chart').querySelector('polygon[data-role="band"]')).toBeNull());
     // The saved spec is untouched.
     expect(useBuilder.getState().spec.wells.y).toEqual(['planned', 'actual']);
+  });
+
+  it('renders without React key warnings and lets Pie and Donut be chosen separately (CM-06, CM-27)', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      renderUi(<ExplorePage />);
+      await waitFor(() => expect(screen.getByTestId('engine-chart').querySelector('svg')).not.toBeNull());
+      const type = screen.getByRole('combobox', { name: 'Chart type' }) as HTMLSelectElement;
+      expect(type.querySelectorAll('optgroup').length).toBeGreaterThan(3);
+      const values = [...type.options].map((o) => o.value);
+      expect(new Set(values).size).toBe(values.length);
+      fireEvent.change(type, { target: { value: 'pie' } });
+      await waitFor(() => expect(useBuilder.getState().spec.chartType).toBe('pie'));
+      expect(type.value).toBe('pie');
+      fireEvent.change(type, { target: { value: 'donut' } });
+      await waitFor(() => expect(useBuilder.getState().spec.chartType).toBe('donut'));
+      expect(type.value).toBe('donut');
+      await waitFor(() => expect(screen.getByTestId('engine-chart').querySelector('svg')).not.toBeNull());
+      const keyWarnings = errors.mock.calls.filter((c) => /same key|unique "key"/i.test(c.map(String).join(' ')));
+      expect(keyWarnings).toEqual([]);
+    } finally {
+      errors.mockRestore();
+    }
+  });
+
+  it('greys out presets whose fields the dataset lacks and opens P6 data on a ranked bar (CM-13, CM-16)', async () => {
+    const p6 = useSession.getState().datasets.find((d) => d.kind === 'p6-assignments')!;
+    await act(() => useSession.getState().setActive(p6.id));
+    renderUi(<ExplorePage />);
+    await waitFor(() => expect(useBuilder.getState().spec.presetId).toBe('p6.float.histogram'));
+    expect(useBuilder.getState().spec.chartType).toBe('bar');
+    const presets = screen.getByRole('combobox', { name: 'Open a preset' }) as HTMLSelectElement;
+    const shaded = [...presets.options].find((o) => o.value === 'pva.shadedGap.weekly')!;
+    expect(shaded.disabled).toBe(true);
+    expect(shaded.title).toMatch(/^Not available for this dataset – needs /);
+    expect([...presets.options].find((o) => o.value === 'p6.growth.bar')!.disabled).toBe(false);
+    // Changing the chart type re-derives the preset's automatic title.
+    fireEvent.change(screen.getByRole('combobox', { name: 'Chart type' }), { target: { value: 'column' } });
+    await waitFor(() => expect(useBuilder.getState().spec.title).toBe('Remaining hours by Team'));
   });
 
   it('pins filters to the chart while Explore is open', async () => {
