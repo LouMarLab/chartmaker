@@ -11,7 +11,8 @@ import { orderSeries } from '../src/data/bind.js';
 import { compoundBands, mapPath, offsetPolyline, outlinePath, signedArea } from '../src/geometry/offset.js';
 import type { Canvas2DLike } from '../src/render/canvas.js';
 import { renderToCanvas, sceneImageHrefs } from '../src/render/canvas.js';
-import { canvasPatternFactory } from '../src/render/canvas-patterns.js';
+import { canvasPatternFactory, decodeDataUrl, decodeSceneImages } from '../src/render/canvas-patterns.js';
+import { PaintRegistry } from '../src/scene/style.js';
 import { renderSvgString } from '../src/render/svg.js';
 import { colorAt, presetGradient, PRESET_GRADIENTS, tintShade } from '../src/scene/gradients.js';
 import { isEmbeddedPicture } from '../src/scene/fills.js';
@@ -434,6 +435,57 @@ describe('Canvas pattern factory', () => {
     expect(f(def)).toBe(p);
     expect(calls).toEqual([['surface', 20, 10], ['tile', 'repeat'], { a: 0.5, b: 0, c: 0, d: 0.5, e: 3, f: 4 }]);
     expect(tileLog).toContain('rect(0,0,10,5)');
+  });
+});
+
+describe('picture decoding for Canvas hosts', () => {
+  it('decodes embedded data URLs with createImageBitmap and skips the rest', async () => {
+    const g = globalThis as unknown as { createImageBitmap?: unknown };
+    const prev = g.createImageBitmap;
+    const seen: string[] = [];
+    g.createImageBitmap = (b: Blob) => (seen.push(b.type), Promise.resolve({ bitmap: b.size }));
+    try {
+      expect(await decodeDataUrl(PNG)).toEqual({ bitmap: 78 });
+      expect(await decodeDataUrl('https://example.com/a.png')).toBeUndefined();
+      const scene = compile(col({ series: [{ key: 'a', style: { fill: { type: 'picture', src: PNG, width: 2, height: 1 } } }] }));
+      const lookup = await decodeSceneImages(scene);
+      expect(lookup(PNG)).toEqual({ bitmap: 78 });
+      expect(lookup('other')).toBeUndefined();
+      expect(seen.every((t) => t === 'image/png')).toBe(true);
+      g.createImageBitmap = () => Promise.reject(new Error('bad image'));
+      expect(await decodeDataUrl(PNG)).toBeUndefined();
+    } finally {
+      g.createImageBitmap = prev;
+    }
+  });
+});
+
+describe('finishing effects on every mark kind', () => {
+  it('expands compound strokes on circles and polylines and casts silhouettes of paths', () => {
+    const paints = new PaintRegistry('fx');
+    const stroke = paints.stroke({ compound: 'double', width: 3, color: '#000000' }, { color: '#000000', width: 1 });
+    const shadow = paints.effect({ shadow: shadowPreset('perspectiveBelow') });
+    const marks: SceneNode[] = [
+      { kind: 'circle', id: 'c', role: 'marker', cx: 10, cy: 10, r: 5, fill: '#ff0000', ...(stroke ? { stroke } : {}) },
+      { kind: 'polyline', id: 'p', role: 'series-line', points: [[0, 0], [10, 5], [20, 0]], ...(stroke ? { stroke } : {}) },
+      { kind: 'path', id: 'd', role: 'series-mark', d: 'M0,0L10,0L10,10Z', fill: '#00ff00', ...(shadow ? { shadow } : {}) },
+      { kind: 'line', id: 'l', role: 'gridline', x1: 0, y1: 0, x2: 10, y2: 0, stroke: { paint: '#000', width: 1 }, ...(shadow ? { shadow } : {}) },
+      { kind: 'text', id: 't', role: 'title', x: 0, y: 0, text: 'x', font: { family: 'Inter', size: 10, weight: 400, style: 'normal' }, fill: '#000', anchor: 'start', width: 5 },
+    ];
+    const out = paints.finish(marks).flatMap(flat);
+    expect(out.filter((n) => n.id.startsWith('c-cmpd')).map((n) => (n.kind === 'circle' ? n.r : 0))).toEqual([6, 4]);
+    expect(out.filter((n) => n.id.startsWith('p-cmpd')).every((n) => n.kind === 'polyline' && n.points.length === 3)).toBe(true);
+    expect(out.find((n) => n.id === 'd-persp')).toMatchObject({ kind: 'path', role: 'shadow' });
+    // Lines cast no silhouette; text is untouched.
+    expect(out.find((n) => n.id === 'l-persp')).toBeUndefined();
+    expect(out.find((n) => n.id === 't')).toBe(marks[4]);
+  });
+
+  it('drops a deferred fill on an empty box', () => {
+    const paints = new PaintRegistry('fx');
+    const fill = paints.paint({ type: 'rectangular', stops: [{ offset: 0, color: '#000000' }] });
+    const [r] = paints.finish([{ kind: 'rect', id: 'r', role: 'x', x: 0, y: 0, width: 0, height: 10, ...(fill ? { fill } : {}) }]);
+    expect(r && 'fill' in r).toBe(false);
   });
 });
 
