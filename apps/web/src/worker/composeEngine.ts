@@ -11,6 +11,7 @@ import type {
   CheckRunSummary,
   FilterClause,
   DatasetBundle,
+  DatasetMeta,
   EngineApi,
   FilterState,
   Id,
@@ -80,6 +81,12 @@ export type WorkerEngine = EngineApi & {
   cancelChecks(): Promise<void>;
   /** The levers of an uploaded Rebalancing workbook's own `Inputs` sheet, or `null` (m3). */
   workbookScenarioInputs(datasetId: Id): Promise<ScenarioInputs | null>;
+  /** Removes a dataset but keeps it parsed for undo (`restoreDataset`) until `discardParked`. */
+  parkDataset(id: Id): Promise<boolean>;
+  /** Puts a parked dataset back without re-parsing; `null` when it is no longer parked. */
+  restoreDataset(id: Id): Promise<DatasetMeta | null>;
+  /** Frees a parked dataset (the undo window closed). */
+  discardParked(id: Id): Promise<void>;
 };
 
 let syntheticData: Promise<RebalanceData> | null = null;
@@ -127,6 +134,9 @@ export function composeEngine(runAllChecksIn?: RunAllChecks, data: DataEngine = 
   return {
     load: (files, overrides) => data.load(files, overrides),
     removeDataset: (id) => data.removeDataset(id),
+    parkDataset: async (id) => data.parkDatasetSync(id),
+    restoreDataset: async (id) => data.restoreDatasetSync(id),
+    discardParked: async (id) => data.discardParkedSync(id),
     listDatasets: () => data.listDatasets(),
     setOverrides: (o) => data.setOverrides(o),
     fields: (id) => data.fields(id),

@@ -74,6 +74,8 @@ export interface DataEngineOptions {
 /** In-memory dataset registry + query engine (runs in a Web Worker or in Node). */
 export class DataEngine implements DataEngineApi {
   private readonly datasets = new Map<Id, Loaded>();
+  /** Removed datasets kept for undo, with their former position in load order. */
+  private readonly parked = new Map<Id, { loaded: Loaded; position: number }>();
   private overrides: DataOverrides = {};
   private context: QueryContext = {};
   private version = 0;
@@ -192,7 +194,47 @@ export class DataEngine implements DataEngineApi {
 
   /** Synchronous {@link DataEngine.removeDataset}. */
   removeDatasetSync(id: Id): void {
+    this.parked.delete(id);
     if (this.datasets.delete(id)) this.changed();
+  }
+
+  /**
+   * Removes a dataset but keeps its parsed state aside so {@link DataEngine.restoreDatasetSync} can put it back
+   * without re-parsing (the UI's "Undo" after Remove). Returns `false` when the id is not loaded.
+   */
+  parkDatasetSync(id: Id): boolean {
+    const loaded = this.datasets.get(id);
+    if (!loaded) return false;
+    const position = [...this.datasets.keys()].indexOf(id);
+    this.parked.set(id, { loaded, position });
+    this.datasets.delete(id);
+    this.changed();
+    return true;
+  }
+
+  /** Puts a parked dataset back at its former position in load order. Returns its metadata, or `null`. */
+  restoreDatasetSync(id: Id): DatasetMeta | null {
+    const p = this.parked.get(id);
+    if (!p) return null;
+    this.parked.delete(id);
+    const entries = [...this.datasets.entries()];
+    entries.splice(Math.min(p.position, entries.length), 0, [id, p.loaded]);
+    this.datasets.clear();
+    for (const [k, v] of entries) this.datasets.set(k, v);
+    for (const s of p.loaded.stores.values()) s.invalidate(true);
+    this.linkHistoryDataDates();
+    this.applyOverrides();
+    return p.loaded.bundle.meta;
+  }
+
+  /** Frees a parked dataset (the undo window closed). */
+  discardParkedSync(id: Id): void {
+    this.parked.delete(id);
+  }
+
+  /** Ids of parked datasets (tests). */
+  parkedIds(): Id[] {
+    return [...this.parked.keys()];
   }
 
   /** Metadata of every loaded dataset, in load order. */
