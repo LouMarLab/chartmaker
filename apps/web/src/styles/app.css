@@ -46,7 +46,7 @@ hr { border: 0; border-top: 1px solid var(--c-border); margin: var(--space-4) 0;
 .skip-link:focus { top: var(--space-2); }
 
 /* ── App layout ────────────────────────────────────────────────────────────────────────────── */
-.app { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100vh; }
+.app { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100vh; }
 .app-header {
   display: flex; flex-direction: column; background: var(--c-surface); border-bottom: 1px solid var(--c-border);
 }
@@ -54,7 +54,10 @@ hr { border: 0; border-top: 1px solid var(--c-border); margin: var(--space-4) 0;
 .brand { display: flex; align-items: center; gap: var(--space-2); font-weight: 650; font-size: var(--font-lg); color: var(--c-text); text-decoration: none; }
 .brand-mark { width: 26px; height: 26px; border-radius: 7px; background: var(--c-accent); color: var(--c-accent-text); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
 .header-spacer { flex: 1; }
-.header-actions { display: flex; align-items: center; gap: var(--space-2); }
+.header-actions { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+/* A long dataset label shrinks (ellipsis by the select) instead of widening the page at 900 px (A-114). */
+.header-actions > .row { min-width: 0; flex: 0 1 auto; }
+.header-actions #dataset-switcher { min-width: 96px; flex: 1 1 auto; }
 .main-nav { display: flex; gap: var(--space-1); padding: 0 var(--space-3); overflow-x: auto; scrollbar-width: thin; }
 .main-nav a {
   padding: var(--space-2) var(--space-3); color: var(--c-text-muted); text-decoration: none; font-weight: 500;
