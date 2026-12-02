@@ -358,3 +358,81 @@ the real files with the data engine (aggregates only).
   delete shows an error toast with **Retry**; the document stays open and dirty. 4xx answers (validation, conflict,
   permission) keep their specific messages. In local mode the save toast adds "Saved locally in this browser – the
   server is unavailable."
+
+## Leftovers 2026-12-02 – stream F
+
+Reconcile datasets page (QA improvement idea 4), the small gaps of `docs/qa/2026-12-02-response.md` "Not done" item
+10, ExcelJS without node polyfills (review n6) and Gantt BX-32. Figures below were read from the real files with the
+data engine (aggregates only).
+
+- **A-110 Out-of-range levers block saving a scenario** (supersedes the last sentence of A-73). While any lever is
+  out of range (`leverIssues` errors), Save, Duplicate and Rename are disabled, a line under the toolbar says "Save
+  is off: 1 lever value out of range – fix it to save the scenario.", Save's accessible description carries the same
+  text and Ctrl+S shows it as an error toast instead of saving. Stored scenarios with out-of-range values (the JSON
+  Schema stays wider) still open, flagged, and can be fixed and saved. New / Delete / Undo stay available.
+- **A-111 "Replace" on a duplicate upload replaces every loaded copy** with the same bytes hash (supersedes "the most
+  recent" in A-82): after "Keep both" there can be several; all are removed before the file is read again. The
+  dialog says "… is already loaded 2 times (last uploaded …)" and "Replace removes every loaded copy".
+- **A-112 Scenario Excel export, capacity cases**: three columns at the end of "Scenario capacity cases":
+  "People-equivalent" (capacity ÷ standard hours per person-week, as on the Scenarios tab; blank when the standard
+  hours are unknown because capacity in use is 0, like the page's "–"), "Rebalanced finish" and a "Note" naming the
+  hulls left out of the "Excluding duplicate hulls" sensitivity row. Existing columns keep their order.
+- **A-113 Scope caption on KPI-type template charts** (extends A-89, replaces its last sentence). A `type: 'kpi'`
+  chart on a canonical table gets the same caption as a dashboard KPI tile (`scopeCaption` of the filters in
+  effect); one on a rebalancing model table (`rebalance.*`) says "600-series teams" with the page's scope sentence
+  as its tooltip ("600-series teams only · excludes … h in 7xx teams", from the new `scope` column of
+  `rebalance.summary`). KPIs on the live Review models (`review.*`) keep no caption: the Review has its own 610–690
+  scope, stated by the template.
+- **A-114 Explore gives the inspector priority** (refines A-86): when only one side pane fits beside a 720-px canvas,
+  Explore docks the inspector and folds the filter pane to its rail (opened as a drawer with its toggle or `[`);
+  every other page keeps the filter pane first. Measured in Chromium with the synthetic Queries + Rebalancing
+  uploads: 900 px → canvas 804 px (both rails); 1206 px → canvas 858 px, inspector docked; 1440 px → canvas
+  840 px, both docked; no page (Explore, Checks, Reconcile, Rebalancing, Dashboards, Data) scrolls horizontally at
+  900 / 1206 / 1440 px. To get there at 900 px the app grid column is `minmax(0, 1fr)` and the header's dataset
+  select shrinks (min 96 px) instead of widening the page when dataset labels are long.
+- **A-115 Reconcile datasets page** (`#/reconcile`, nav "Reconcile" after Checks, `g then o`). Tables with a stable
+  key: P6 assignments (`taskrsrc_id`), P6 history (project + period start + team, as X-07), Planned vs Actual weekly
+  hours (source + hull as found + team + report index – one row per block cell pair) and the PSR long table (report
+  + ship + node key + class; the class keeps code 699's Direct and Indirect rows of reports 26–27 apart). On the real
+  Planned vs Actual workbook both keys are unique: 19,240 weekly rows and 34,108 PSR rows, 0 repeated keys. Any two
+  uploads carrying the table can be compared (a Rebalancing workbook carries assignments and history; a Queries
+  export's two datasets one each). Default pair: the two oldest uploads (A = earlier, B = later); at an equal upload
+  time the Rebalancing workbook is A. Numbers within the tolerance (default 0.01 h, editable 0–1000) are equal; a
+  blank against a number differs; a key repeated within one upload compares its first row and the page says how many
+  repeat. Totals are Σ over all rows of each upload; the by-team / by-project breakdown sums the differing rows
+  only (a change within the tolerance is not a difference). The comparison runs in the worker
+  (`reconcileDatasets`, the same `reconcileTable` as X-07); the differing rows come to the tab's UI thread for
+  filters (change, field, team, project, search), natural sort and 100-row pages. The page's choices live in memory
+  only (no URL parameters, no storage). X-07's "Show me" has "Open in Reconcile datasets". On the real files,
+  Rebalancing workbook (A) vs Query2 (B): 38 only in A, 6 only in B, 18,522 in both, 498 Remaining / 357 Budget /
+  73 Status / 2 Actual differences, Remaining +85,728 h (B − A) – X-07's figures with the sides swapped.
+- **A-116 "Export differences"** writes what the filters show (all pages, in the table's order): CSV (new
+  `exportCsv` in `@chartmaker/export`: RFC 4180, UTF-8 BOM, CRLF, header labels, text starting with `= + - @` or a
+  tab prefixed with `'` against formula injection; no provenance lines by default) and Excel (sheets Differences,
+  Summary – per field the rows that differ and the totals of A and B –, By team, By project, Export info with A, B,
+  table, key and filters). The real-file e2e does not export (no company rows on disk); the synthetic one does.
+- **A-117 [env] ExcelJS without node polyfills** (review n6): the browser entry of `exceljs` 4.4.0 is a prebuilt
+  browserify bundle that includes crypto-browserify (elliptic, bn.js, asn1.js, browserify-sign, …), core-js and
+  regenerator-runtime; its "bare" build still has the crypto polyfills. A build-only Vite plugin
+  (`apps/web/build/exceljsLean.ts`) bundles `exceljs/lib/exceljs.bare.js` from its CommonJS sources with explicit
+  `buffer` 6.0.3 and `events` 3.3.0 (new dependencies of the web app), `stream` → ExcelJS's own `readable-stream`,
+  stubs for `crypto` (only used for password-protected sheets, never called), `fs` and ExcelJS's CSV module, local
+  `Buffer` / `process` / `global` / `setImmediate` bindings injected into the modules that use them, and the zip
+  writer patched to ask JSZip for a `uint8array` (JSZip's browser build has no `nodebuffer` without a global
+  `Buffer`). The lazy Excel chunk goes from 927 KB to 320 KB (85 KB gzipped). `scripts/check-bundle.mjs` runs after
+  `vite build` in the `build` script and fails when any chunk carries those polyfills or the Excel chunk carries
+  core-js / regenerator (core-js still ships with jsPDF's canvg, out of scope). `vite dev` and Vitest keep the
+  package's own entries; the e2e suites run against the production build.
+- **A-118 Gantt collapse and row virtualisation** (BX-32). `options.gantt.collapsedGroups` (contracts + JSON
+  Schemas): a collapsed group keeps its summary bar (min start … max finish of all its activities) with a "+n"
+  count and leaves its activities out; with nothing collapsed the scene is identical to before. In the app a click
+  or Enter on a summary row toggles it for that chart (kept per chart instance in memory while the app is open,
+  `state/ganttCollapse.ts`; a chart's saved `collapsedGroups` is its starting state; WBS names are data, so nothing
+  is written to storage); "Collapse all" / "Expand all" in the chart toolbar. Above 150 activities the chart is laid
+  out at 20 px per row inside a scrolling frame of the chart's height and only marks within 600 px of the visible
+  band are mounted (`cullScene`, which also lets the renderer stay SVG); zoom is off for such a chart. Exports
+  (the registered scene) and print (`beforeprint`) use the full scene with every row.
+- **A-119 Synthetic re-pull fixture** `fixtures/data-engine/p6-queries-changed.xlsx` (generator
+  `fixtures/data-engine/gen/changed-queries.ts`, expected differences in `p6-queries-changed.expected.json`): the
+  synthetic Queries export with one Remaining change, one Status + Budget change, one assignment removed and one
+  added, same data date. It drives the Reconcile unit and e2e tests without company data.
