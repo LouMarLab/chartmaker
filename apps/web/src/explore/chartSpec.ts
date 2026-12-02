@@ -19,7 +19,10 @@ import type {
 import { coreRegistry, plannedVsActualShadedGap } from '@chartmaker/chart-engine';
 import {
   BUILDER_TO_ENGINE,
+  OTHER_LABEL,
+  PIE_LIKE,
   SECONDARY_AXIS_TYPES,
+  effectiveTopN,
   emptySpec,
   mixedUnits,
   primaryNumberFormat,
@@ -106,6 +109,9 @@ function windowTransforms(b: BuilderSpec): TransformSpec[] {
   }
 }
 
+/** Fill of the Top-N "Other" slice (a neutral grey readable in both themes). */
+const OTHER_FILL = '#9c9c9c';
+
 /** True when a spec's mixed units go to the secondary axis automatically (not on a combo the user put on one axis). */
 export function autoSecondaryAxis(b: BuilderSpec): boolean {
   return SECONDARY_AXIS_TYPES.has(b.chartType) && !(b.chartType === 'combo' && b.comboSameAxis);
@@ -145,6 +151,10 @@ export function toChartSpec(b: BuilderSpec, id = 'explore'): ChartSpec {
     };
     if (transforms.length) spec.transforms = transforms;
     if (b.chartType === 'stackedColumn') spec.variant = 'stacked';
+    // The Top-N "Other" bucket of a part-of-whole chart is grey, not one more palette colour (CM-16).
+    if (PIE_LIKE.has(b.chartType) && effectiveTopN(b).n > 0 && y[0]) spec.series = [{ key: y[0], points: [{ match: { x: OTHER_LABEL }, style: { fill: OTHER_FILL } }] }];
+    // Horizontal bars are ranked largest first: the first category reads at the top, not the bottom (CM-16).
+    if (b.chartType === 'bar') spec.axes = { ...spec.axes, x: { ...(spec.axes?.x ?? {}), reverse: true } };
     // Column + line: the line (a rate, capacity …) gets its own secondary axis so it is not flattened (m15).
     if (b.chartType === 'combo' && y.length > 1) spec.series = [{ key: y[y.length - 1]!, type: 'line', ...(b.comboSameAxis ? {} : { yAxis: 'secondary' as const }) }];
     // Mixed units (hours and %): the other unit goes to the secondary axis, as a line on column charts (CM-22).

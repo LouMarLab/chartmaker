@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChartSpec, DataTable, SceneNode, TextMark } from '@chartmaker/contracts';
 import { compileChart, renderSvgString } from '../src/index.js';
+import { interpolateScene } from '../src/interaction/transition.js';
 
 function all(n: SceneNode): SceneNode[] {
   return n.kind === 'group' ? [n, ...n.children.flatMap(all)] : [n];
@@ -95,5 +96,22 @@ describe('text alternatives (CM-19)', () => {
     const el = /<text[^>]*>((?:<tspan[^>]*>[^<]*<\/tspan>\s?)+)<\/text>/.exec(svg)![1]!;
     const content = el.replace(/<[^>]+>/g, '');
     expect(content.replace(/\s+/g, ' ')).toBe(title);
+  });
+});
+
+describe('transitions keep arc flags whole (CM-27 console noise)', () => {
+  it('does not interpolate a pie slice whose large-arc flag flips', () => {
+    const pie = (hours: number[]): ReturnType<typeof compileChart>['scene'] =>
+      compileChart(spec('flip', { type: 'pie' }), { fields: [{ name: 'team', type: 'string' }, { name: 'hours', type: 'number' }], columns: { team: ['a', 'b'], hours } }, { width: 400, height: 300 }).scene;
+    const mid = interpolateScene(pie([30, 70]), pie([70, 30]), 0.5);
+    const paths = all(mid.root).flatMap((n) => (n.kind === 'path' ? [n.d] : []));
+    expect(paths.length).toBeGreaterThan(0);
+    for (const d of paths) {
+      for (const m of d.matchAll(/A([^A-Za-z]*)/g)) {
+        const nums = (m[1] ?? '').trim().split(/[\s,]+/);
+        expect(['0', '1']).toContain(nums[3]);
+        expect(['0', '1']).toContain(nums[4]);
+      }
+    }
   });
 });

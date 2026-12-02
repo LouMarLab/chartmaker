@@ -181,3 +181,13 @@ describe('CM-22 mixed units', () => {
     expect(mixedUnits({ ...spec, wells: wells({ x: ['team'], y: ['remaining', 'budget'] }) }, asg)).toBeNull();
   });
 });
+
+describe('CM-16 presentation', () => {
+  it('ranks horizontal bars from the top and greys the Other slice', () => {
+    expect(toChartSpec(presetSpec('p6.float.histogram')).axes?.x?.reverse).toBe(true);
+    const pie = { ...emptySpec('fact_assignment'), chartType: 'pie', wells: wells({ x: ['team'], y: ['remaining'] }) };
+    expect(toChartSpec(pie).series).toEqual([{ key: 'remaining', points: [{ match: { x: 'Other' }, style: { fill: '#9c9c9c' } }] }]);
+    expect(toChartSpec({ ...pie, topN: 0 }).series).toBeUndefined();
+    expect(fromChartSpec(toChartSpec(pie))?.overrides).toBeUndefined();
+  });
+});

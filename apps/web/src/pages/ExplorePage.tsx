@@ -534,20 +534,27 @@ function ChartAdvice({ spec, fields, datasetIds, filters }: { spec: BuilderSpec;
   const dept = useDeptCodeCount(spec, datasetIds, filters);
   const mixed = mixedUnits(spec, fields);
   const label = (n: string): string => fields.find((f) => f.name === n)?.label ?? n;
+  // "Remaining hours (hours)" reads badly: the unit is named only when the label does not already carry it.
+  const withUnit = (n: string, g: Parameters<typeof unitGroupLabel>[0]): string => {
+    const l = label(n);
+    const u = unitGroupLabel(g);
+    return l.toLowerCase().includes(u.toLowerCase()) ? l : `${l} (${u})`;
+  };
   const items: ReactElement[] = [];
   if (mixed) {
-    const names = mixed.secondary.map((m) => label(m.field)).join(', ');
+    const names = mixed.secondary.map((m) => withUnit(m.field, m.group)).join(', ');
+    const first = withUnit(spec.wells.y[0]!, mixed.primary);
     if (autoSecondaryAxis(spec)) {
       items.push(
         <p key="mixed" className="xs muted" style={{ margin: 0 }} data-testid="mixed-units-note">
-          {names} ({unitGroupLabel(mixed.secondary[0]!.group)}) {mixed.secondary.length === 1 ? 'is' : 'are'} drawn on the secondary axis: the units differ from {label(spec.wells.y[0]!)} ({unitGroupLabel(mixed.primary)}).
+          {names} {mixed.secondary.length === 1 ? 'is' : 'are'} drawn on the secondary axis: the unit differs from {first}.
         </p>,
       );
     } else {
       items.push(
         <div key="mixed" className="callout warning small row" style={{ gap: 8, alignItems: 'center' }} role="status" data-testid="mixed-units-warning">
           <span className="grow">
-            {label(spec.wells.y[0]!)} ({unitGroupLabel(mixed.primary)}) and {names} ({unitGroupLabel(mixed.secondary[0]!.group)}) share one value axis – the scales are not comparable.
+            {first} and {names} share one value axis – the scales are not comparable.
           </span>
           <button
             type="button"

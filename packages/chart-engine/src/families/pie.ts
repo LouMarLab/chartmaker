@@ -304,7 +304,7 @@ function buildPieOrDoughnut(ctx: ChartContext, series: BoundSeries[], doughnut: 
  * Default labels of the second plot: its slices are not told apart by the legend once a pie has many categories, so
  * they carry their name and share unless data labels are switched off (QA CM-16).
  */
-const SECOND_PLOT_LABEL: DataLabelsSpec = { visible: true, contents: ['categoryName', 'percentage'], position: 'outsideEnd' };
+const SECOND_PLOT_LABEL: DataLabelsSpec = { visible: true, contents: ['categoryName', 'percentage'], position: 'outsideEnd', percentFormat: '0.0%' };
 
 function buildOfPie(ctx: ChartContext, series: BoundSeries[], bar: boolean): SceneNode[] {
   const s = series[0];
