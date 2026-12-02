@@ -292,6 +292,17 @@ describe('data labels (EL-67, EL-79)', () => {
     expect(bg?.kind === 'rect' ? bg.width : 0).toBeCloseTo(tx.width + 16, 1);
   });
 
+  it('pie labels take font effects and text options too', () => {
+    const pie = (dl: ChartSpec['dataLabels']): Scene => compile({ ...labelled(dl), type: 'pie', axes: {} });
+    const plain = nodes(pie({})).filter((n) => n.role === 'data-label' && n.kind === 'text');
+    expect(plain.length).toBe(4);
+    const styled = pie({ style: { font: { underline: 'single', caps: 'all' }, text: { outline: { color: '#000', width: 0.5 } } } });
+    const groups = nodes(styled).filter((n) => n.role === 'data-label' && n.kind === 'group' && n.id.endsWith('-text')) as GroupMark[];
+    expect(groups.length).toBe(4);
+    expect(flat(groups[0] as GroupMark).some((n) => n.role === 'text-decoration')).toBe(true);
+    expect(texts(groups[0] as GroupMark)[0]?.stroke).toEqual({ paint: '#000', width: 0.5 });
+  });
+
   it('moves and sizes a label by its manual layout', () => {
     const auto = compile(labelled({}));
     const moved = compile(labelled({ layout: { x: 0, y: -0.1, w: 0.15, h: 0.1 }, style: { stroke: { color: '#000' } } }));

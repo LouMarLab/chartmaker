@@ -9,7 +9,7 @@
  *
  * @packageDocumentation
  */
-import type { DataLabelsSpec, PieOptions, SceneNode, ScenePaint } from '@chartmaker/contracts';
+import type { DataLabelsSpec, DatumRef, PieOptions, SceneFont, SceneNode, ScenePaint } from '@chartmaker/contracts';
 import { labelSpecFor } from '../compile/data-labels.js';
 import type { BoundPoint, BoundSeries } from '../data/bind.js';
 import { cellKey } from '../data/table.js';
@@ -18,6 +18,7 @@ import type { Box } from '../layout/label-placement.js';
 import { round, textMark } from '../scene/marks.js';
 import { resolveFont } from '../scene/style.js';
 import { LINE_HEIGHT, measureText, verticalMetrics } from '../text/measure.js';
+import { blockFromLines, directionRotation, resolveTextEffects, resolveTextStyle, styleHasTextOptions, styledTextNode, styledWidth } from '../text/styled.js';
 import type { ChartContext, ChartTypePlugin, LegendItem } from '../plugins/types.js';
 import { arcPath, categoryLabel, inkOn, paletteColor, pointOverrideOf, polar } from './shared.js';
 
@@ -128,7 +129,15 @@ function sliceLabels(ctx: ChartContext, slices: Slice[], area: Box): SceneNode[]
     h: number;
     y: number;
     right: boolean;
+    ls: DataLabelsSpec;
   }
+  // Font effects and text options of pie labels (FO-63…69): styled text at the same anchor; plain labels unchanged.
+  const pieLabel = (id: string, ls: DataLabelsSpec, text: string, x: number, y: number, font: SceneFont, color: string, anchor: 'start' | 'middle' | 'end', datum: DatumRef): SceneNode => {
+    if (!styleHasTextOptions(ls.style)) return textMark(id, 'data-label', text, x, y, font, color, anchor, { aria: { hidden: true }, datum });
+    const st = resolveTextStyle(ls.style?.font, ls.style?.text, { font, color }, ctx.paints);
+    const rotate = ls.style?.text?.direction === 'rotate90' || ls.style?.text?.direction === 'rotate270' || ls.style?.text?.angle ? directionRotation(ls.style.text) : 0;
+    return styledTextNode(blockFromLines([text], st), { id, role: 'data-label', x, y, anchor, ...(rotate ? { rotate } : {}), aria: { hidden: true }, datum }, resolveTextEffects(ls.style?.text, st.color, ctx.paints));
+  };
   const outside: Out[] = [];
   for (const sl of slices) {
     if (!sl.point || sl.a1 - sl.a0 <= 0) continue;
@@ -137,7 +146,7 @@ function sliceLabels(ctx: ChartContext, slices: Slice[], area: Box): SceneNode[]
     const text = labelContent(ctx, sl, ls);
     if (!text) continue;
     const { font, color } = resolveFont(ls.style?.font, { family, size: ctx.theme.fonts.label, weight: ctx.theme.fonts.weight, color: ctx.theme.colors.text });
-    const w = measureText(text, font);
+    const w = styleHasTextOptions(ls.style) ? styledWidth(text, resolveTextStyle(ls.style?.font, ls.style?.text, { font, color }, ctx.paints)) : measureText(text, font);
     const h = font.size * LINE_HEIGHT;
     const mid = (sl.a0 + sl.a1) / 2;
     const pos = ls.position ?? 'auto';
@@ -155,11 +164,11 @@ function sliceLabels(ctx: ChartContext, slices: Slice[], area: Box): SceneNode[]
     if (inside) {
       const ink = ls.style?.font?.color ?? inkOn(sl.fill, ctx.theme);
       const vm = verticalMetrics(font);
-      out.push(textMark(`${id}-text`, 'data-label', text, lx, ly + vm.capHeight / 2, font, ink, 'middle', { aria: { hidden: true }, datum: ctx.datum(sl.series, sl.point) }));
+      out.push(pieLabel(`${id}-text`, ls, text, lx, ly + vm.capHeight / 2, font, ink, 'middle', ctx.datum(sl.series, sl.point)));
       continue;
     }
     const [ox, oy] = polar(sl.cx, sl.cy, sl.r1 + 14, mid);
-    outside.push({ sl, text, font, color, w, h, y: oy - h / 2, right: sl.side === 'right' || ox >= sl.cx });
+    outside.push({ sl, text, font, color, w, h, y: oy - h / 2, right: sl.side === 'right' || ox >= sl.cx, ls });
   }
   // Outside labels: de-overlap per side (sorted by y), then draw with leader lines.
   for (const right of [true, false]) {
@@ -197,7 +206,7 @@ function sliceLabels(ctx: ChartContext, slices: Slice[], area: Box): SceneNode[]
         aria: { hidden: true },
       });
       const vm = verticalMetrics(o.font);
-      out.push(textMark(`${id}-text`, 'data-label', o.text, tx, cy + vm.capHeight / 2, o.font, o.color, right ? 'start' : 'end', { aria: { hidden: true }, datum: ctx.datum(sl.series, p) }));
+      out.push(pieLabel(`${id}-text`, o.ls, o.text, tx, cy + vm.capHeight / 2, o.font, o.color, right ? 'start' : 'end', ctx.datum(sl.series, p)));
     }
   }
   return out;
