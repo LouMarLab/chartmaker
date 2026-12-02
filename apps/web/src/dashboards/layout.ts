@@ -90,9 +90,15 @@ export interface ResponsiveGrid {
   order: string[];
 }
 
-/** Narrowest width (px) a tile of this kind is drawn at before it takes more grid columns. */
-export function minTileWidth(kind: DashboardItem['kind']): number {
-  return kind === 'chart' || kind === 'insights' ? 240 : 180;
+/**
+ * Narrowest width (px) a tile is drawn at before it takes more grid columns: charts and findings 240, text 160,
+ * KPIs (also KPI-type charts) 120 – their value fits itself to the tile (CM-07).
+ */
+export function minTileWidth(item: Pick<DashboardItem, 'kind' | 'chart'>): number {
+  const kpiChart = item.kind === 'chart' && !!item.chart && 'spec' in item.chart && item.chart.spec.type === 'kpi';
+  if (item.kind === 'kpi' || kpiChart) return 120;
+  if (item.kind === 'text') return 160;
+  return 240;
 }
 
 /**
@@ -106,12 +112,12 @@ export function responsiveGrid(items: readonly DashboardItem[], columns: number,
   const order = [...items].sort((a, b) => a.y - b.y || a.x - b.x).map((i) => i.id);
   const placements = new Map<string, TilePlacement>();
   const colW = (width - gap * (columns - 1)) / columns;
-  const need = (it: DashboardItem): number => Math.min(columns, Math.max(1, Math.ceil((minTileWidth(it.kind) + gap) / (colW + gap))));
+  const need = (it: DashboardItem): number => Math.min(columns, Math.max(1, Math.ceil((minTileWidth(it) + gap) / (colW + gap))));
   if (width <= 0 || items.every((it) => it.w >= need(it))) {
     for (const it of items) placements.set(it.id, { colStart: it.x + 1, colSpan: it.w, rowStart: it.y + 1, rowSpan: it.h });
     return { mode: 'explicit', placements, order: items.map((i) => i.id) };
   }
-  if (width < 2 * 180 + gap) {
+  if (width < 2 * 160 + gap) {
     for (const it of items) placements.set(it.id, { colSpan: columns, rowSpan: it.h });
     return { mode: 'single', placements, order };
   }
