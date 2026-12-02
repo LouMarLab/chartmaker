@@ -386,5 +386,30 @@ describe.skipIf(!available)(
       );
       expect(Object.keys(byDs)).toHaveLength(2);
     });
+
+    it('computes growth vs budget hours-weighted and sorts team codes numerically (QA CM-01, CM-15)', () => {
+      const engine = new DataEngine();
+      engine.addDatasets([g.queryAssignments!]);
+      const res = engine.querySync({
+        datasetIds: [q2.meta.id],
+        table: 'fact_assignment',
+        filters: [],
+        groupBy: [{ field: 'team' }],
+        // A "sum" of the ratio measure is still the ratio of sums.
+        measures: [
+          { as: 'g', agg: 'sum', field: 'growthPct' },
+          { as: 'h', agg: 'sum', field: 'growthHrs' },
+        ],
+      });
+      const teams = res.columns[0] as string[];
+      const at = (t: string, k: number): number => (res.columns[k] as Float64Array)[teams.indexOf(t)]!;
+      // QA log: team 613 hours-weighted growth +25.4 %, team 632 EAC − budget = +16,908 h.
+      expect(at('613', 1)).toBeCloseTo(0.2536, 4);
+      expect(Math.round(at('632', 2))).toBe(16908);
+      expect(res.fields[1]).toMatchObject({ unit: 'fraction', sourceField: 'growthPct' });
+      // Natural order: every 3-digit team before the 4-digit department-level codes.
+      expect(teams.indexOf('755')).toBeLessThan(teams.indexOf('6100'));
+      expect(teams.slice(-7)).toEqual(['6100', '6300', '6400', '6500', '6600', '6700', '6900']);
+    });
   },
 );

@@ -37,6 +37,8 @@ export interface RatioMeasureSpec {
   as: string;
   /** Discriminator. */
   agg: 'ratio';
+  /** Semantic ratio field this measure computes (`growthPct`, `ratio` …): its unit and label apply to the output. */
+  field?: string;
   /** Numerator. */
   numerator: SimpleMeasure;
   /** Denominator. */
@@ -132,6 +134,8 @@ export interface TopNSpec {
   field?: string;
   /** Fold the rest into an "Other" bucket. */
   otherBucket?: boolean;
+  /** Apply only when the ranked field has more than this many groups (e.g. 20: "Top 15 + Other" above 20 slices). */
+  onlyAbove?: number;
 }
 
 /**

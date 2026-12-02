@@ -5,16 +5,20 @@
  * `explore/chartSpec.ts` maps it to (and back from) the chart-engine `ChartSpec` stored in chart definitions.
  */
 import { coreRegistry, type ChartTypePlugin } from '@chartmaker/chart-engine';
-import type {
-  CanonicalTableName,
-  ChartStyleSpec,
-  DatasetKind,
-  FieldDef,
-  FilterClause,
-  GroupBySpec,
-  MeasureSpec,
-  QuerySpec,
-  TimeBin,
+import {
+  FIELD_CATALOGUE,
+  type CanonicalTableName,
+  type ChartStyleSpec,
+  type DatasetKind,
+  type FieldDef,
+  type FieldUnit,
+  type FilterClause,
+  type GroupBySpec,
+  type MeasureSpec,
+  type QueryResult,
+  type QuerySpec,
+  type Scalar,
+  type TimeBin,
 } from '@chartmaker/contracts';
 
 /** Chart types offered by the gallery (ids follow docs/CHART_CATALOGUE.md families). */
@@ -30,6 +34,7 @@ export type ChartTypeId =
   | 'bubble'
   | 'heatmap'
   | 'pie'
+  | 'donut'
   | 'table'
   | 'kpi'
   // Any other chart-engine plugin id (radar, waterfall, sCurve, controlChart …).
@@ -54,13 +59,17 @@ const BUILDER_TYPES: readonly ChartTypeInfo[] = [
   { id: 'scatter', name: 'Scatter', blurb: 'Relationship of two measures' },
   { id: 'bubble', name: 'Bubble', blurb: 'Three measures at once' },
   { id: 'heatmap', name: 'Heatmap', blurb: 'Two dimensions × one measure' },
-  { id: 'pie', name: 'Donut', blurb: 'Share of a total (few categories)' },
+  { id: 'pie', name: 'Pie', blurb: 'Share of a total (few categories)' },
+  { id: 'donut', name: 'Donut', blurb: 'Pie with a hole (share of a total)' },
   { id: 'table', name: 'Table', blurb: 'Exact numbers' },
   { id: 'kpi', name: 'KPI tile', blurb: 'One headline number' },
 ];
 
-/** Builder ids that are not engine plugin ids, mapped to the plugin that draws them. */
-export const BUILDER_TO_ENGINE: Readonly<Record<string, string>> = { stackedColumn: 'column', combo: 'column', pie: 'doughnut' };
+/**
+ * Builder ids that are not engine plugin ids, mapped to the plugin that draws them. `donut` is the doughnut plugin
+ * (a pie with an inner radius); `pie` is the engine's pie (QA CM-06: the two used to share the value `pie`).
+ */
+export const BUILDER_TO_ENGINE: Readonly<Record<string, string>> = { stackedColumn: 'column', combo: 'column', donut: 'doughnut' };
 
 /** Engine plugins the wells can drive (channels x, y, series, size). */
 function wellPlugins(): ChartTypePlugin[] {
@@ -71,6 +80,40 @@ function wellPlugins(): ChartTypePlugin[] {
 
 /** Every chart type of the gallery: the builder's own entries, then the other engine plugins (from their metadata). */
 export const CHART_TYPES: readonly ChartTypeInfo[] = [...BUILDER_TYPES, ...wellPlugins().map((p) => ({ id: p.id, name: p.label, blurb: p.description }))];
+
+/** Groups of the chart-type picker (QA improvement 3); types not listed fall into "More chart types". */
+const TYPE_GROUPS: readonly { label: string; ids: readonly string[] }[] = [
+  { label: 'Compare categories', ids: ['column', 'stackedColumn', 'bar', 'lollipop', 'dumbbell', 'bullet', 'variance', 'radar', 'slope', 'marimekko'] },
+  { label: 'Trends over time', ids: ['line', 'area', 'combo', 'shadedGap', 'sCurve', 'gapColumns', 'controlChart', 'sparkline', 'stock', 'calendarHeatmap'] },
+  { label: 'Part of a whole', ids: ['pie', 'donut', 'pieOfPie', 'barOfPie', 'treemap', 'sunburst', 'waterfall', 'funnel', 'sankey'] },
+  { label: 'Distribution and relationships', ids: ['scatter', 'bubble', 'histogram', 'pareto', 'boxWhisker', 'heatmap', 'severityHeatmap', 'contour'] },
+  { label: 'Planning', ids: ['gantt', 'capacityDemand'] },
+  { label: 'Tables and numbers', ids: ['table', 'pivot', 'kpi'] },
+];
+
+/** The chart types in picker groups (each type exactly once, ids unique). */
+export function chartTypeGroups(types: readonly ChartTypeInfo[] = CHART_TYPES): { label: string; types: ChartTypeInfo[] }[] {
+  const byId = new Map(types.map((t) => [t.id, t]));
+  const used = new Set<string>();
+  const groups = TYPE_GROUPS.map((g) => ({
+    label: g.label,
+    types: g.ids.flatMap((id) => {
+      const t = byId.get(id);
+      if (!t || used.has(id)) return [];
+      used.add(id);
+      return [t];
+    }),
+  }));
+  const rest = types.filter((t) => !used.has(t.id));
+  return [...groups, { label: 'More chart types', types: rest }].filter((g) => g.types.length > 0);
+}
+
+/** Part-of-whole charts: Top-N + Other and hidden zero categories are on by default (QA CM-16). */
+export const PIE_LIKE: ReadonlySet<string> = new Set(['pie', 'donut', 'pieOfPie', 'barOfPie', 'treemap', 'sunburst', 'funnel']);
+/** Automatic Top-N: keep this many categories plus "Other"… */
+export const AUTO_TOP_N = 15;
+/** …when a part-of-whole chart has more than this many categories. */
+export const AUTO_TOP_N_ABOVE = 20;
 
 /** Field wells. */
 export type WellId = 'x' | 'y' | 'series' | 'size' | 'color' | 'facet';
@@ -110,6 +153,17 @@ export interface BuilderSpec {
   tooltipFields?: string[];
   /** Column + line: draw the line on the same axis as the columns (default: its own secondary axis, m15). */
   comboSameAxis?: boolean;
+  /**
+   * The title follows the chart type and fields (re-derived when they change) until the user types one (QA CM-13).
+   * Omitted = a custom title (saved charts from before the flag).
+   */
+  titleAuto?: boolean;
+  /** Team axes on P6 tables: include the 4-digit department-level codes 6100 … 6900 (default excluded, QA CM-15). */
+  includeDeptCodes?: boolean;
+  /** Top-N + "Other" on the category axis: N, `0` = off, omitted = automatic (Top 15 + Other above 20 on pies). */
+  topN?: number;
+  /** Hide categories whose values are all zero or blank (omitted = automatic: on for part-of-whole charts). */
+  hideEmpty?: boolean;
   /** Chart style (palette, chart/plot area defaults). */
   style: ChartStyleSpec;
   /**
@@ -124,6 +178,7 @@ export function emptySpec(table: CanonicalTableName = 'fact_weekly'): BuilderSpe
   return {
     chartType: 'column',
     title: 'Untitled chart',
+    titleAuto: true,
     table,
     wells: { x: [], y: [], series: [], size: [], color: [], facet: [] },
     aggregation: 'sum',
@@ -163,6 +218,163 @@ function isTime(f: FieldDef | undefined): boolean {
   return !!f && (f.type === 'week' || f.type === 'date' || f.name === 'reportWeek');
 }
 
+const CATALOGUE = new Map(FIELD_CATALOGUE.map((f) => [f.name, f]));
+
+/** Catalogue definition of a semantic field (labels, units, allowed aggregations). */
+export function fieldDef(name: string, fields?: readonly FieldDef[]): FieldDef | undefined {
+  return fields?.find((f) => f.name === name) ?? CATALOGUE.get(name);
+}
+
+/** Display label of a field. */
+export function fieldLabel(name: string, fields?: readonly FieldDef[]): string {
+  return fieldDef(name, fields)?.label ?? name;
+}
+
+/** True for ratio measures (computed as a ratio of sums; no Sum/Avg offered, QA CM-01). */
+export function isRatioMeasure(name: string, fields?: readonly FieldDef[]): boolean {
+  const d = fieldDef(name, fields);
+  return d?.defaultAgg === 'ratio' && !!d.ratioOf;
+}
+
+/** Aggregations the builder may offer for a measure (ratio measures: none – they are always Σ ÷ Σ). */
+export function allowedAggregations(name: string, fields?: readonly FieldDef[]): BuilderAggregation[] {
+  const all: BuilderAggregation[] = ['sum', 'avg', 'min', 'max', 'count'];
+  const d = fieldDef(name, fields);
+  if (isRatioMeasure(name, fields)) return [];
+  if (!d?.allowedAggs) return all;
+  return all.filter((a) => d.allowedAggs!.includes(a));
+}
+
+/** Unit families that may share one value axis. */
+export type UnitGroup = 'hours' | 'percent' | 'ratio' | 'count' | 'weeks' | 'days' | 'other';
+
+/** Unit family of a measure (hours vs % vs ratio …), for axes and formats (QA CM-22). */
+export function unitGroup(unit: FieldUnit | undefined): UnitGroup {
+  switch (unit) {
+    case 'hours':
+    case 'hours/week':
+      return 'hours';
+    case 'fraction':
+    case 'percent':
+      return 'percent';
+    case 'ratio':
+      return 'ratio';
+    case 'count':
+      return 'count';
+    case 'weeks':
+      return 'weeks';
+    case 'days':
+      return 'days';
+    default:
+      return 'other';
+  }
+}
+
+/** Axis / label number format of a unit family. Fractions show as % (0.4 → 40 %, 0.254 → 25.4 %). */
+export function unitNumberFormat(g: UnitGroup): string {
+  switch (g) {
+    case 'percent':
+      return '#,##0.#%';
+    case 'ratio':
+      return '0.00';
+    case 'weeks':
+    case 'days':
+      return '#,##0.#';
+    default:
+      return '#,##0';
+  }
+}
+
+/** Label of a unit family (warnings). */
+export function unitGroupLabel(g: UnitGroup): string {
+  return g === 'percent' ? '%' : g === 'other' ? 'other units' : g;
+}
+
+/** The measures of the Y well (in order) with their unit families. */
+export function yUnits(spec: BuilderSpec, fields?: readonly FieldDef[]): { field: string; group: UnitGroup }[] {
+  return spec.wells.y.filter((f) => fieldDef(f, fields)?.role !== 'dimension').map((f) => ({ field: f, group: spec.aggregation === 'count' && !isRatioMeasure(f, fields) ? 'count' : unitGroup(fieldDef(f, fields)?.unit) }));
+}
+
+/** Chart families that put a second unit on a secondary value axis automatically. */
+export const SECONDARY_AXIS_TYPES: ReadonlySet<string> = new Set(['line', 'area', 'column', 'stackedColumn', 'combo']);
+
+/**
+ * Mixed units in the Y well (QA CM-22): the measures whose unit family differs from the first one. Supported
+ * families draw them on the secondary axis; others show a warning with a one-click fix.
+ */
+export function mixedUnits(spec: BuilderSpec, fields?: readonly FieldDef[]): { primary: UnitGroup; secondary: { field: string; group: UnitGroup }[] } | null {
+  if (spec.window.kind === 'ratio' || spec.window.kind === 'shareOfTotal' || spec.chartType === 'shadedGap') return null;
+  const ys = yUnits(spec, fields);
+  const first = ys[0];
+  if (!first) return null;
+  const secondary = ys.filter((y) => y.group !== first.group);
+  return secondary.length ? { primary: first.group, secondary } : null;
+}
+
+/** The Y-axis number format of a spec's first measure (or the window's). */
+export function primaryNumberFormat(spec: BuilderSpec, fields?: readonly FieldDef[]): string {
+  if (spec.window.kind === 'shareOfTotal') return '0%';
+  if (spec.window.kind === 'ratio') return '0.00';
+  const first = yUnits(spec, fields)[0];
+  return unitNumberFormat(first ? first.group : 'hours');
+}
+
+/** The X-well field when it is a week / date field (a time axis), else null. */
+export function timeAxisField(spec: BuilderSpec, fields?: readonly FieldDef[]): string | null {
+  const x = spec.wells.x[0];
+  if (!x) return null;
+  const d = fieldDef(x, fields);
+  return d?.role !== 'measure' && isTime(d) ? x : null;
+}
+
+/** Top-N actually applied (0 = none): the user's choice, else Top 15 + Other on part-of-whole charts. */
+export function effectiveTopN(spec: BuilderSpec): { n: number; auto: boolean } {
+  if (spec.topN !== undefined) return { n: Math.max(0, Math.floor(spec.topN)), auto: false };
+  return { n: PIE_LIKE.has(spec.chartType) ? AUTO_TOP_N : 0, auto: true };
+}
+
+/** Hide zero / blank categories: the user's choice, else on for part-of-whole charts (never on time axes). */
+export function effectiveHideEmpty(spec: BuilderSpec, fields?: readonly FieldDef[]): boolean {
+  if (timeAxisField(spec, fields)) return false;
+  return spec.hideEmpty ?? PIE_LIKE.has(spec.chartType);
+}
+
+/** Tables that carry the 4-digit department-level team codes (`isDepartmentCode`). */
+const DEPT_CODE_TABLES: ReadonlySet<CanonicalTableName> = new Set(['fact_assignment', 'fact_history']);
+
+/** True when a spec plots teams on a P6 table and leaves out the department-level codes (default, QA CM-15). */
+export function excludesDeptCodes(spec: BuilderSpec): boolean {
+  if (spec.includeDeptCodes || !DEPT_CODE_TABLES.has(spec.table)) return false;
+  return [...spec.wells.x, ...spec.wells.series, ...spec.wells.color, ...spec.wells.facet].includes('team');
+}
+
+/** Filter clause that leaves out the department-level codes. */
+export const DEPT_CODE_CLAUSE: FilterClause = { id: 'builder:deptCodes', kind: 'values', field: 'isDepartmentCode', mode: 'exclude', values: [true], label: 'Department-level codes excluded' };
+
+/** Default title for the wells: "Remaining hours by Team", "Planned hours and Actual hours by ISO week" (QA CM-13). */
+export function deriveTitle(spec: BuilderSpec, fields?: readonly FieldDef[]): string {
+  const label = (f: string): string => fieldLabel(f, fields);
+  const ys = spec.window.kind === 'ratio' ? [`${label(spec.window.numerator)} ÷ ${label(spec.window.denominator)}`] : spec.wells.y.map(label);
+  const what = ys.length === 0 ? 'Untitled chart' : ys.length <= 2 ? ys.join(' and ') : `${ys.slice(0, -1).join(', ')} and ${ys[ys.length - 1]!}`;
+  const win = spec.window.kind === 'cumulative' ? ' (cumulative)' : spec.window.kind === 'rolling' ? ` (rolling ${spec.window.n})` : spec.window.kind === 'shareOfTotal' ? ' (share of total)' : '';
+  const by = [...spec.wells.x, ...spec.wells.series].filter((f, i, a) => a.indexOf(f) === i).map(label);
+  return `${what}${win}${by.length ? ` by ${by.join(' and ')}` : ''}`;
+}
+
+/** What an automatic title depends on. */
+function titleKey(s: BuilderSpec): string {
+  return JSON.stringify([s.chartType, s.wells, s.window, s.aggregation, s.timeBin ?? null]);
+}
+
+/**
+ * Keeps an automatic title in step with an edit: when the chart type, wells, window or grain changed and the title
+ * was not typed by the user, it is re-derived (a preset's own name is kept until then, QA CM-13).
+ */
+export function withAutoTitle(prev: BuilderSpec, next: BuilderSpec, fields?: readonly FieldDef[]): BuilderSpec {
+  if (!next.titleAuto || next.title !== prev.title || titleKey(prev) === titleKey(next)) return next;
+  return { ...next, title: deriveTitle(next, fields) };
+}
+
 /**
  * Builds the worker query for a spec: filter, group by the dimensions in X/series/colour/facet and aggregate the
  * measures (each output column is named after its field). Windows (cumulative, rolling, share of total, ratio of
@@ -173,9 +385,12 @@ export function toQuerySpec(spec: BuilderSpec, fields: readonly FieldDef[], data
   const dims = [...spec.wells.x, ...spec.wells.series, ...spec.wells.color, ...spec.wells.facet].filter(
     (f, i, a) => a.indexOf(f) === i && byName.get(f)?.role !== 'measure',
   );
+  const timeX = timeAxisField(spec, fields);
   const groupBy: GroupBySpec[] = dims.map((f) => {
     const g: GroupBySpec = { field: f };
     if (spec.timeBin && byName.get(f)?.type === 'week') g.timeBin = spec.timeBin;
+    // A gap-filled week axis: weeks without rows come back empty and are drawn as gaps (QA CM-12).
+    if (f === timeX && byName.get(f)?.type === 'week' && !NO_DENSE.has(spec.chartType)) g.dense = true;
     return g;
   });
   const measureFields = [...spec.wells.y, ...spec.wells.size, ...spec.wells.x, ...spec.wells.color, ...(spec.tooltipFields ?? [])].filter(
@@ -186,16 +401,23 @@ export function toQuerySpec(spec: BuilderSpec, fields: readonly FieldDef[], data
   }
   const measures: MeasureSpec[] = measureFields.map((f) => {
     const def = byName.get(f);
+    // Ratio measures are always the ratio of sums (Σ numerator ÷ Σ denominator), whatever the aggregation (CM-01).
     if (def?.defaultAgg === 'ratio' && def.ratioOf) {
-      return { as: f, agg: 'ratio', numerator: { agg: 'sum', field: def.ratioOf[0] }, denominator: { agg: 'sum', field: def.ratioOf[1] } };
+      return { as: f, agg: 'ratio', field: def.name, numerator: { agg: 'sum', field: def.ratioOf[0] }, denominator: { agg: 'sum', field: def.ratioOf[1] } };
     }
     if (spec.window.kind === 'ratio' && (f === spec.window.numerator || f === spec.window.denominator)) return { as: f, agg: 'sum', field: f };
     return { as: f, agg: spec.aggregation, field: f };
   });
-  const q: QuerySpec = { datasetIds, table: spec.table, filters, groupBy, measures };
+  const q: QuerySpec = { datasetIds, table: spec.table, filters: excludesDeptCodes(spec) ? [...filters, DEPT_CODE_CLAUSE] : filters, groupBy, measures };
   const firstMeasure = measures[0];
-  if (spec.chartType === 'bar' && firstMeasure) q.sort = [{ field: firstMeasure.as, direction: 'desc' }];
+  const sortDesc = spec.chartType === 'bar' || PIE_LIKE.has(spec.chartType);
+  if (sortDesc && firstMeasure && !timeX) q.sort = [{ field: firstMeasure.as, direction: 'desc' }];
   else if (dims[0]) q.sort = [{ field: dims[0], direction: 'asc' }];
+  // High-cardinality categories: Top-N + "Other" (QA CM-16).
+  const top = effectiveTopN(spec);
+  if (top.n > 0 && dims[0] && !timeX && firstMeasure) {
+    q.topN = { n: top.n, by: firstMeasure.as, field: dims[0], otherBucket: true, ...(top.auto ? { onlyAbove: AUTO_TOP_N_ABOVE } : {}) };
+  }
   q.limit = QUERY_ROW_LIMIT;
   // Line-like charts with one row per x keep their shape on long series: LTTB in the worker, below the limit (M10).
   const x = dims[0];
@@ -211,6 +433,116 @@ export const QUERY_ROW_LIMIT = 5000;
 /** Line-like charts are LTTB-downsampled to this many points. */
 export const DOWNSAMPLE_THRESHOLD = 3000;
 const LINE_LIKE = new Set(['line', 'area', 'shadedGap', 'sCurve']);
+/** Chart types that list rows rather than plot an axis: no gap-filled weeks. */
+const NO_DENSE: ReadonlySet<string> = new Set(['table', 'pivot', 'kpi', ...PIE_LIKE]);
+
+/** Label of the Top-N bucket (the data engine's). */
+export const OTHER_LABEL = 'Other';
+
+/** What `shapeResult` changed or found (shown as notes under the chart). */
+export interface ShapeInfo {
+  /** Categories hidden because every plotted value was zero or blank. */
+  hiddenEmpty: Scalar[];
+  /** Weeks of a gap-filled time axis without data. */
+  missingWeeks: string[];
+  /** Top-N folded the rest into "Other". */
+  other: boolean;
+}
+
+const SHAPE_INFO = new WeakMap<QueryResult, ShapeInfo>();
+
+/** Notes recorded by `shapeResult` for a result. */
+export function shapeInfo(r: QueryResult | null | undefined): ShapeInfo | undefined {
+  return r ? SHAPE_INFO.get(r) : undefined;
+}
+
+/**
+ * Client-side shaping of a builder query result: hides zero / blank categories (part-of-whole default, QA CM-16),
+ * moves the Top-N "Other" bucket to the end, and records the weeks of a gap-filled axis without data (CM-12).
+ */
+export function shapeResult(spec: BuilderSpec, r: QueryResult, fields?: readonly FieldDef[]): QueryResult {
+  const dimIdx = r.fields.findIndex((f) => f.role === 'dimension');
+  const measureIdx = r.fields.map((f, i) => (f.role === 'measure' ? i : -1)).filter((i) => i >= 0);
+  const val = (c: number, k: number): Scalar => {
+    if (r.fields[c]?.nullMask?.[k]) return null;
+    const v = (r.columns[c] as ArrayLike<Scalar> | undefined)?.[k] ?? null;
+    return typeof v === 'number' && Number.isNaN(v) ? null : v;
+  };
+  const info: ShapeInfo = { hiddenEmpty: [], missingWeeks: [], other: false };
+  const timeX = timeAxisField(spec, fields);
+  const xi = timeX ? r.fields.findIndex((f) => f.name === timeX) : -1;
+  if (xi >= 0 && !spec.timeBin && measureIdx.length) {
+    const byWeek = new Map<string, boolean>();
+    for (let k = 0; k < r.rowCount; k++) {
+      const w = val(xi, k);
+      if (typeof w !== 'string' || !/^\d{4}-W\d{2}$/.test(w)) continue;
+      byWeek.set(w, (byWeek.get(w) ?? false) || measureIdx.some((c) => val(c, k) !== null));
+    }
+    info.missingWeeks = [...byWeek].filter(([, has]) => !has).map(([w]) => w).sort();
+  }
+  let keep = Array.from({ length: r.rowCount }, (_, k) => k);
+  if (dimIdx >= 0 && measureIdx.length && effectiveHideEmpty(spec, fields)) {
+    // A category is hidden when every row of it (all series) is zero or blank.
+    const allEmpty = new Map<string, boolean>();
+    for (const k of keep) {
+      const key = String(val(dimIdx, k));
+      const empty = measureIdx.every((c) => {
+        const v = val(c, k);
+        return v === null || v === 0;
+      });
+      allEmpty.set(key, (allEmpty.get(key) ?? true) && empty);
+    }
+    const hidden = new Set([...allEmpty].filter(([, e]) => e).map(([key]) => key));
+    if (hidden.size) {
+      const seen = new Set<string>();
+      for (const k of keep) {
+        const v = val(dimIdx, k);
+        if (hidden.has(String(v)) && !seen.has(String(v))) {
+          seen.add(String(v));
+          info.hiddenEmpty.push(v);
+        }
+      }
+      keep = keep.filter((k) => !hidden.has(String(val(dimIdx, k))));
+    }
+  }
+  if (dimIdx >= 0 && effectiveTopN(spec).n > 0) {
+    const isOther = (k: number): boolean => val(dimIdx, k) === OTHER_LABEL;
+    if (keep.some(isOther)) {
+      info.other = true;
+      keep = [...keep.filter((k) => !isOther(k)), ...keep.filter(isOther)];
+    }
+  }
+  const changed = keep.length !== r.rowCount || keep.some((k, i) => k !== i);
+  const out: QueryResult = changed ? selectResultRows(r, keep) : r;
+  SHAPE_INFO.set(out, info);
+  return out;
+}
+
+/** A query result restricted to (and ordered by) the given row indices. */
+function selectResultRows(r: QueryResult, keep: number[]): QueryResult {
+  const columns = r.columns.map((c) => {
+    if (c instanceof Float64Array) return Float64Array.from(keep, (k) => c[k]!);
+    if (c instanceof Int32Array) return Int32Array.from(keep, (k) => c[k]!);
+    if (c instanceof Uint8Array) return Uint8Array.from(keep, (k) => c[k]!);
+    const a = c as ReadonlyArray<Scalar>;
+    return keep.map((k) => a[k] ?? null);
+  }) as QueryResult['columns'];
+  const fields = r.fields.map((f) => (f.nullMask ? { ...f, nullMask: Uint8Array.from(keep, (k) => f.nullMask![k]!) } : f));
+  const out: QueryResult = { ...r, fields, columns, rowCount: keep.length };
+  if (r.sourceRefs) {
+    const so = r.sourceRefs;
+    const offsets: number[] = [0];
+    const ids: number[] = [];
+    for (const k of keep) {
+      const from = so.rowOffsets[k] ?? 0;
+      const to = so.rowOffsets[k + 1] ?? from;
+      for (let j = from; j < to; j++) ids.push(so.refIds[j]!);
+      offsets.push(ids.length);
+    }
+    out.sourceRefs = { ...so, rowOffsets: offsets, refIds: ids };
+  }
+  return out;
+}
 
 /** The "showing first N of M rows" notice for a truncated or downsampled result (M10), or null. */
 export function rowLimitNotice(r: { truncated?: boolean; rowCount: number; totalRows?: number; downsampledFrom?: number } | null | undefined): string | null {
@@ -265,7 +597,10 @@ export function recommendChartTypes(spec: BuilderSpec, fields: readonly FieldDef
   if (catDims.length && measures.length && !timeDims.length) {
     add('bar', 78, 'Rank categories by a measure');
     add('column', 70, 'Compare categories');
-    if (measures.length === 1) add('pie', 35, 'Share of a total');
+    if (measures.length === 1) {
+      add('pie', 35, 'Share of a total');
+      add('donut', 34, 'Share of a total');
+    }
   }
   if (measures.length >= 2 && !timeDims.length) add('scatter', measures.length === 2 ? 75 : 50, 'Relationship of two measures');
   if (measures.length >= 3) add('bubble', 72, 'Three measures: x, y and size');

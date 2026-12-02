@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import type { FactWeekly, FilterClause, QueryResult, QuerySpec } from '@chartmaker/contracts';
 import { DataEngine } from '../src/engine';
-import { defaultMeasure } from '../src/query/execute';
+import { compareNatural, compareScalars, defaultMeasure } from '../src/query/execute';
 import { lttb } from '../src/query/lttb';
 import { historyBundle, historyRows, weeklyBundle, weeklyRows } from './support/synthetic';
 
@@ -216,7 +216,7 @@ describe('query engine – group and aggregate', () => {
       ],
     });
     expect(col(h, 'weekStart')[0]).toBe('2025-09');
-    expect(h.fields.find((f) => f.name === 'hpa')!.unit).toBe('ratio');
+    expect(h.fields.find((f) => f.name === 'hpa')!.unit).toBe('hours');
     const yr = engine.querySync({
       ...base({}),
       datasetIds: ['ds-h'],
@@ -296,6 +296,29 @@ describe('query engine – group and aggregate', () => {
     expect(other.rowCount).toBe(4);
     expect(col(other, 'team')).toContain('Other');
     expect(sum(col(other, 'p') as number[])).toBe(sum(rows.map((r) => r.planned)));
+  });
+
+  it('applies top-N only above a group count (onlyAbove) and keeps Other-bucket results untruncated', () => {
+    const q = (onlyAbove: number) =>
+      engine.querySync(
+        base({
+          groupBy: [{ field: 'team' }],
+          measures: [{ as: 'p', agg: 'sum', field: 'planned' }],
+          topN: { n: 3, by: 'p', otherBucket: true, onlyAbove },
+        }),
+      );
+    const teams = new Set(rows.map((r) => r.team)).size;
+    expect(q(teams).rowCount).toBe(teams);
+    const folded = q(teams - 1);
+    expect(folded.rowCount).toBe(4);
+    expect(folded.truncated).toBeUndefined();
+  });
+
+  it('sorts strings numerically within text (natural order)', () => {
+    expect(['6100', '755', '607', '611', 'S.10', 'S.9', 'P600', null].sort(compareScalars)).toEqual(['607', '611', '755', '6100', 'P600', 'S.9', 'S.10', null]);
+    expect(compareNatural('2024-W09', '2024-W10')).toBeLessThan(0);
+    expect(compareNatural('007', '7')).not.toBe(0);
+    expect(compareNatural('a', 'a')).toBe(0);
   });
 
   it('downsamples long sorted results with LTTB before the limit (M10, n1)', () => {

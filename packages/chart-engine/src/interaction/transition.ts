@@ -15,8 +15,13 @@ function index(n: SceneNode, map: Map<string, SceneNode>): void {
 
 const lerp = (a: number, b: number, t: number): number => interpolateNumber(a, b)(t);
 
+/** The large-arc and sweep flags of every arc command (flags must never be interpolated: 0.99 is not a flag). */
+function arcFlags(d: string): string {
+  return [...d.matchAll(/A([^A-Za-z]*)/g)].map((m) => (m[1] ?? '').trim().split(/[\s,]+/).slice(3, 5).join('')).join('|');
+}
+
 function sameStructure(a: string, b: string): boolean {
-  return a.replace(/[-\d.e]+/g, '#') === b.replace(/[-\d.e]+/g, '#');
+  return a.replace(/[-\d.e]+/g, '#') === b.replace(/[-\d.e]+/g, '#') && arcFlags(a) === arcFlags(b);
 }
 
 function tween(from: SceneNode | undefined, to: SceneNode, t: number): SceneNode {

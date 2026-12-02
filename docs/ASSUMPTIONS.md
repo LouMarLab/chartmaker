@@ -137,6 +137,45 @@ Each entry: decision, reason, where it matters. Data-driven corrections to the s
    both. One-cell anchors are recorded by their top-left cell (the research converted the frame size to an end cell
    with the sheet's column widths; the audit needs only the start row).
 
+## QA 2026-12-02 – stream B
+
+60. **[data] Growth vs budget is hours-weighted** (CM-01): as a measure, `growthPct` = Σ (EAC − budget) ÷ Σ budget
+    = Σ EAC ÷ Σ budget − 1 over the group, over **all** rows of the group (rows with budget 0 add their EAC to the
+    numerator). The QA log's values come out of the raw Query2 rows this way: team 613 = +25.4 %, team 632 EAC −
+    budget = +16,908 h (golden test; synthetic twin on `p6-queries.xlsx`). Team 607 has 148 budget hours against
+    22,341 EAC hours and shows +14,995 %; that is the data, not a rounding artefact. Any simple aggregate of a ratio
+    field (`growthPct`, `ratio`, `hoursPerActivity`) is computed as the ratio of sums by the data engine, so saved
+    charts with "Avg of growth" now show the weighted value. The per-row value stays in the store for filters.
+61. **VAC in hours is offered as "Growth vs budget (hours)" = EAC − budget** (`growthHrs`, positive = overrun), the
+    sign the QA log uses; the existing `vac` field (budget − EAC, the textbook VAC sign) is kept unchanged.
+62. **Ratio measures format as `#,##0.#%`** (0.4 → 40 %, 0.254 → 25.4 %); Planned/Worked ratios keep `0.00`; hours
+    `#,##0`. The format follows the first Y measure's unit; a second unit gets the secondary axis's format.
+63. **Mixed units** (CM-22): Column, Stacked column, Line, Area and Column + line put measures whose unit differs from
+    the first Y measure on the secondary axis automatically (as a line on column charts). Other families (Bar,
+    scatter, heatmap …) keep one axis and show a warning with "Move to secondary axis" (switches to Column + line).
+64. **Week axes are gap-filled** (CM-12): an ISO-week X field is grouped densely between the first and last week with
+    data, so the 4 weeks Query3 lacks (2023-W51, 2024-W52, 2026-W04, 2026-W28) are empty points: lines break there
+    (Excel "show empty cells as gaps", the engine default), and a note under the chart names them. The inspector's
+    Chart → "Show empty cells as" (gap / zero / connect) changes the drawing and the note's wording. Tables, KPI
+    tiles and part-of-whole charts are not gap-filled.
+65. **Department-level codes are left out of team charts by default** (CM-15): on P6 tables (`fact_assignment`,
+    `fact_history`), a chart with Team on an axis, series, colour or facet excludes `isDepartmentCode` rows (the 7
+    codes 6100 … 6900 in Query2, 37 rows); Explore names the codes and rows and offers "Include them" (also a
+    checkbox under Chart → Categories). Totals of such charts are therefore team-only; KPI tiles and the other pages
+    are not affected. Text axes sort numeric-aware everywhere in the query layer (607 < 611 < 755 < 6100).
+66. **High-cardinality defaults** (CM-16): part-of-whole charts (pie, donut, pie/bar of pie, treemap, sunburst,
+    funnel) default to Top 15 + "Other" when they have more than 20 categories, and hide zero/blank categories;
+    bars and columns keep every category (the horizontal bar grows 18 px per category and scrolls inside the frame
+    above 560 px) – Top N is a per-chart choice there. The float-review preset opens as a ranked bar (largest first)
+    with zero teams hidden. The data engine's `TopNSpec.onlyAbove` carries the "above 20" rule; folding into Other is
+    not reported as truncation.
+67. **Chart titles are automatic until typed** (CM-13): a new chart or preset title follows the chart type, wells,
+    window and grain ("Remaining hours by Team"); typing a title fixes it (a reset button restores the automatic one).
+    Charts saved before this change load with a fixed title. Presets whose fields the active dataset lacks are disabled
+    in the preset list with the missing fields; Query3 opens on "Actual hours by week (P6 history)".
+68. **Pie and Donut are separate chart types** (CM-06): `pie` draws with the pie plugin, `donut` with the doughnut
+    plugin; charts saved with the old shared value (builder type `pie` drawn as a doughnut) reload as Donut.
+
 ## QA 2026-12-02 – stream C
 
 Rebalancing page and `packages/rebalance` (QA log `docs/qa/2026-12-02-stakeholder-qa.md`: CM-02, CM-11, CM-17,

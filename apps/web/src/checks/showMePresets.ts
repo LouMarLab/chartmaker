@@ -221,10 +221,26 @@ export const SHOW_ME_PRESETS: Readonly<Record<string, ShowMePreset>> = Object.fr
       {
         id: 'p6.growth.bar',
         name: 'Growth vs budget by team',
-        description: 'Average growth of the estimate at completion over the budget, by team.',
+        description: 'Hours-weighted growth of the estimate at completion over the budget (Σ EAC ÷ Σ budget − 1), by team.',
         source: T('fact_assignment'),
-        spec: () => base('p6.growth.bar', 'Average growth vs budget by team', 'bar', { x: 'team', y: 'growthPct' }, { axes: { y: { numberFormat: '0%' } } }),
+        spec: () => base('p6.growth.bar', 'Growth vs budget by team (hours-weighted)', 'bar', { x: 'team', y: 'growthPct' }, { axes: { y: { numberFormat: '#,##0.#%' } } }),
         builderPresetId: 'p6.growth.bar',
+      },
+      {
+        id: 'p6.growth.hours',
+        name: 'Growth vs budget by team (hours)',
+        description: 'EAC − budget in hours by team (positive = overrun), largest first.',
+        source: T('fact_assignment'),
+        spec: () => base('p6.growth.hours', 'Growth vs budget by team (hours)', 'bar', { x: 'team', y: 'growthHrs' }, { axes: { y: { numberFormat: '#,##0' } } }),
+        builderPresetId: 'p6.growth.hours',
+      },
+      {
+        id: 'p6.history.weekly',
+        name: 'Actual hours by week (P6 history)',
+        description: 'Weekly actual hours from the P6 history; weeks without data are gaps in the line.',
+        source: T('fact_history'),
+        spec: () => base('p6.history.weekly', 'Actual hours by week (P6 history)', 'line', { x: 'isoWeek', y: 'actual' }, { emptyCells: 'gap', axes: { y: { numberFormat: '#,##0' } } }),
+        builderPresetId: 'p6.history.weekly',
       },
       {
         id: 'p6.float.histogram',

@@ -28,7 +28,8 @@ describe('query building', () => {
   it('groups by dimensions and aggregates measures named after their fields', () => {
     const spec: BuilderSpec = { ...presetSpec('pva.shadedGap.weekly'), aggregation: 'avg' };
     const q = toQuerySpec(spec, weeklyFields, ['d1'], []);
-    expect(q.groupBy).toEqual([{ field: 'isoWeek' }]);
+    // A gap-filled week axis (CM-12).
+    expect(q.groupBy).toEqual([{ field: 'isoWeek', dense: true }]);
     expect(q.measures).toEqual([
       { as: 'planned', agg: 'avg', field: 'planned' },
       { as: 'actual', agg: 'avg', field: 'actual' },
@@ -45,7 +46,7 @@ describe('query building', () => {
 
   it('bins ISO weeks to coarser grains', () => {
     const q = toQuerySpec({ ...presetSpec('pva.zeroPlanned'), timeBin: 'quarter' }, weeklyFields, ['d1'], []);
-    expect(q.groupBy[0]).toEqual({ field: 'isoWeek', timeBin: 'quarter' });
+    expect(q.groupBy[0]).toEqual({ field: 'isoWeek', timeBin: 'quarter', dense: true });
   });
 });
 
@@ -132,7 +133,7 @@ describe('builder ⇄ ChartSpec', () => {
   it('keeps app metadata in spec.app, not in name, and still reads legacy name tags (n3)', () => {
     const b = { ...emptySpec('fact_assignment'), chartType: 'stackedColumn' as const, wells: { ...emptySpec().wells, x: ['team'], y: ['remaining'] } };
     const s = toChartSpec(b);
-    expect(s.app).toEqual({ builderType: 'stackedColumn', table: 'fact_assignment' });
+    expect(s.app).toEqual({ builderType: 'stackedColumn', table: 'fact_assignment', titleAuto: true });
     expect(s.name).toBeUndefined();
     expect(fromChartSpec(s)).toMatchObject({ chartType: 'stackedColumn', table: 'fact_assignment' });
     const { app: _a, ...legacy } = s;

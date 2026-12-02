@@ -1,6 +1,7 @@
 /**
  * Legend layout and marks. Top/bottom legends flow entries into centred rows (wrapping, max 3 rows); left/right
- * legends stack entries in a column (labels truncated to 30 % of the chart width); inside/custom positions float
+ * legends stack entries in a column (labels truncated to 30 % of the chart width, as many rows as fit the height);
+ * entries that do not fit end in a "+N more" note; inside/custom positions float
  * over the plot. Entries are ordered by `legend.order`, filtered by `legend.hidden` and relabelled by
  * `legend.labels`.
  *
@@ -47,8 +48,26 @@ interface PlacedEntry {
   width: number;
 }
 
+/** "+N more" note of a legend that could not show every entry (QA CM-16). */
+export interface LegendMore {
+  /** Entries not shown. */
+  count: number;
+  /** Position relative to the legend box (like entries). */
+  x: number;
+  y: number;
+  /** Text width. */
+  width: number;
+}
+
+/** Text of the overflow note. */
+export function moreLabel(count: number): string {
+  return `+${count} more`;
+}
+
 /** Legend layout result. */
 export interface LegendLayout {
+  /** Entries that did not fit (rendered as a "+N more" note). */
+  more?: LegendMore;
   /** Space taken from each side of the chart (0 when overlaid). */
   reserve: { top: number; right: number; bottom: number; left: number };
   /** Placement function given the final plot/chart boxes. */
@@ -83,19 +102,30 @@ export function layoutLegend(
     return { item, label, width: SWATCH + SWATCH_GAP + measureText(label, font) };
   });
   const entries: PlacedEntry[] = [];
+  let more: LegendMore | undefined;
+  const moreW = (n: number): number => measureText(moreLabel(n), font);
   let boxW: number;
   let boxH: number;
   if (vertical) {
-    boxW = Math.max(...labelled.map((l) => l.width), spec?.title ? measureText(spec.title, font) : 0);
+    // Entries that would run past the available height are summarised as "+N more" (never silently dropped).
+    const fit = Math.max(1, Math.floor((area.height - titleH + ROW_GAP) / (rowH + ROW_GAP)));
+    const shown = labelled.length > fit ? labelled.slice(0, Math.max(0, fit - 1)) : labelled;
+    const hiddenCount = labelled.length - shown.length;
+    boxW = Math.max(...shown.map((l) => l.width), spec?.title ? measureText(spec.title, font) : 0, hiddenCount ? moreW(hiddenCount) : 0);
     let y = titleH;
-    for (const l of labelled) {
+    for (const l of shown) {
       entries.push({ ...l, x: 0, y });
+      y += rowH + ROW_GAP;
+    }
+    if (hiddenCount) {
+      more = { count: hiddenCount, x: 0, y, width: moreW(hiddenCount) };
       y += rowH + ROW_GAP;
     }
     boxH = y - ROW_GAP;
   } else {
     const rows: (typeof labelled)[] = [[]];
     let rowW = 0;
+    let placed = 0;
     for (const l of labelled) {
       const cur = rows[rows.length - 1] as typeof labelled;
       if (cur.length && rowW + ITEM_GAP + l.width > area.width) {
@@ -106,8 +136,19 @@ export function layoutLegend(
         rowW += (cur.length ? ITEM_GAP : 0) + l.width;
         cur.push(l);
       }
+      placed++;
     }
-    const widths = rows.map((r) => r.reduce((s, l, i) => s + l.width + (i ? ITEM_GAP : 0), 0));
+    let hiddenCount = labelled.length - placed;
+    if (hiddenCount > 0) {
+      // Make room for the "+N more" note at the end of the last row.
+      const last = rows[rows.length - 1] as typeof labelled;
+      const width = (): number => last.reduce((s, l, i) => s + l.width + (i ? ITEM_GAP : 0), 0);
+      while (last.length > 1 && width() + ITEM_GAP + moreW(hiddenCount) > area.width) {
+        last.pop();
+        hiddenCount++;
+      }
+    }
+    const widths = rows.map((r, ri) => r.reduce((s, l, i) => s + l.width + (i ? ITEM_GAP : 0), 0) + (hiddenCount > 0 && ri === rows.length - 1 ? ITEM_GAP + moreW(hiddenCount) : 0));
     boxW = Math.max(...widths);
     rows.forEach((r, ri) => {
       let x = (boxW - (widths[ri] as number)) / 2;
@@ -115,6 +156,7 @@ export function layoutLegend(
         entries.push({ ...l, x, y: titleH + ri * (rowH + ROW_GAP) });
         x += l.width + ITEM_GAP;
       }
+      if (hiddenCount > 0 && ri === rows.length - 1) more = { count: hiddenCount, x, y: titleH + ri * (rowH + ROW_GAP), width: moreW(hiddenCount) };
     });
     boxH = titleH + rows.length * rowH + (rows.length - 1) * ROW_GAP;
   }
@@ -157,6 +199,7 @@ export function layoutLegend(
   }
   return {
     reserve,
+    ...(more ? { more: { ...more, x: more.x + pad.left, y: more.y + pad.top } } : {}),
     entries: entries.map((e) => ({ ...e, x: e.x + pad.left, y: e.y + pad.top })),
     box,
     font,
@@ -292,5 +335,14 @@ export function legendMarks(
       ],
     });
   });
+  if (layout.more) {
+    const m = layout.more;
+    const text = moreLabel(m.count);
+    children.push(
+      textMark(ids.id('legend', 'more'), 'legend-label', text, box.x + m.x, box.y + m.y + rowH / 2 + vm.capHeight / 2, { ...layout.font, style: 'italic' }, layout.color, 'start', {
+        aria: { label: `${m.count} more legend ${m.count === 1 ? 'entry' : 'entries'} not shown` },
+      }),
+    );
+  }
   return { kind: 'group', id: ids.id('legend'), role: 'legend', children, aria: { label: 'Legend' } };
 }

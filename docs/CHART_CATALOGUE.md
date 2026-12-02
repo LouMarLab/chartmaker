@@ -469,7 +469,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | BX-91 | Date axis base unit **ISO week** and **quarter** (Excel only day/month/year); W53-aware… | done (stream 2) | shaded gap, features/ |
 | BX-92 | Secondary **X** axis usable on all Cartesian types (spec §7.2) | done (stream 2) | shaded gap, features/ |
 | BX-93 | Stepped lines (CT-21) and step area | done (stream 2) | shaded gap, features/ |
-| BX-94 | Sort categories by value/label/field, asc/desc, "others" grouping (top N) | partial (stream 2) | sort yes; top-N "others" grouping not done |
+| BX-94 | Sort categories by value/label/field, asc/desc, "others" grouping (top N) | met (QA 2026-12-02) | sort in the engine; Top-N + "Other" in the query layer, Explore "Top N + Other" control (automatic Top 15 + Other above 20 slices on part-of-whole charts) |
 | BX-95 | Custom display units with custom label (e.g. "k hrs") | done (stream 2) | shaded gap, features/ |
 | BX-96 | Box plot: jittered inner points, notch, whisker rule choice (1.5 IQR / min–max / percen… | done (stream 3) | table.ts (pivot, conditional formats); BX-90 combos/axes for new types; BX-96 jitter, min–max whiskers |
 | BX-97 | Bound to semantic fields; re-bind & remap dialog (spec §7.1) | done (stream 2) | shaded gap, features/ |

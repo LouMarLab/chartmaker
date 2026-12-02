@@ -153,6 +153,19 @@ export default function HelpPage(): ReactElement {
           <strong>Large results</strong> – charts query aggregated rows. When a query would return more than 5,000 groups, the chart shows the first 5,000 and says so;
           aggregate to a coarser grain or filter to see everything.
         </li>
+        <li>
+          <strong>Ratio measures</strong> – Growth vs budget (%), Planned / Worked and Hours per activity are always computed over the group as a ratio of sums (Growth =
+          Σ EAC ÷ Σ budget − 1, hours-weighted), never summed or averaged per row, and are shown as %. Growth vs budget (hours) gives EAC − budget in hours.
+        </li>
+        <li>
+          <strong>Many categories</strong> – pies and other part-of-whole charts show the top 15 plus “Other” above 20 categories and hide zero categories; horizontal
+          bars grow with the number of categories. Change both under Chart → Categories. Team charts on P6 data leave out the department-level codes 6100 … 6900
+          unless you include them.
+        </li>
+        <li>
+          <strong>Missing weeks</strong> – week axes run through every week; weeks without data are gaps in the line and are listed under the chart (Chart → Show empty
+          cells as: gaps, zero or connect).
+        </li>
       </ul>
 
       <h2 id="checks">Checks and insights</h2>

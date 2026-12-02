@@ -82,6 +82,10 @@ interface Slice {
   fill: ScenePaint;
   explosion: number;
   id: string;
+  /** Label used when the spec shows no data labels (the second plot of a pie-of-pie names its slices, CM-16). */
+  defaultLabel?: DataLabelsSpec;
+  /** Outside labels go to this side (the second plot labels to its right, away from the series lines). */
+  side?: 'right';
 }
 
 function pieOpts(ctx: ChartContext): PieOptions {
@@ -128,7 +132,7 @@ function sliceLabels(ctx: ChartContext, slices: Slice[], area: Box): SceneNode[]
   const outside: Out[] = [];
   for (const sl of slices) {
     if (!sl.point || sl.a1 - sl.a0 <= 0) continue;
-    const ls = labelSpecFor(ctx.spec, sl.series, sl.point.xKey, sl.point.index);
+    const ls = labelSpecFor(ctx.spec, sl.series, sl.point.xKey, sl.point.index) ?? (ctx.spec.dataLabels?.visible === false ? undefined : sl.defaultLabel);
     if (!ls) continue;
     const text = labelContent(ctx, sl, ls);
     if (!text) continue;
@@ -155,7 +159,7 @@ function sliceLabels(ctx: ChartContext, slices: Slice[], area: Box): SceneNode[]
       continue;
     }
     const [ox, oy] = polar(sl.cx, sl.cy, sl.r1 + 14, mid);
-    outside.push({ sl, text, font, color, w, h, y: oy - h / 2, right: ox >= sl.cx });
+    outside.push({ sl, text, font, color, w, h, y: oy - h / 2, right: sl.side === 'right' || ox >= sl.cx });
   }
   // Outside labels: de-overlap per side (sorted by y), then draw with leader lines.
   for (const right of [true, false]) {
@@ -178,7 +182,7 @@ function sliceLabels(ctx: ChartContext, slices: Slice[], area: Box): SceneNode[]
       const [ax, ay] = polar(sl.cx, sl.cy, sl.r1, mid);
       const [bx] = polar(sl.cx, sl.cy, sl.r1 + 10, mid);
       const cy = o.y + o.h / 2;
-      const tx = right ? Math.max(bx, sl.cx) + 6 : Math.min(bx, sl.cx) - 6;
+      const tx = sl.side === 'right' ? sl.cx + sl.r1 + 10 : right ? Math.max(bx, sl.cx) + 6 : Math.min(bx, sl.cx) - 6;
       const id = ctx.ids.id('label', sl.series.key, p.index);
       const stroke = ctx.paints.stroke(undefined, { color: ctx.theme.colors.textMuted, width: 1 }) ?? { paint: ctx.theme.colors.textMuted, width: 1 };
       out.push({
@@ -296,6 +300,12 @@ function buildPieOrDoughnut(ctx: ChartContext, series: BoundSeries[], doughnut: 
   return out;
 }
 
+/**
+ * Default labels of the second plot: its slices are not told apart by the legend once a pie has many categories, so
+ * they carry their name and share unless data labels are switched off (QA CM-16).
+ */
+const SECOND_PLOT_LABEL: DataLabelsSpec = { visible: true, contents: ['categoryName', 'percentage'], position: 'outsideEnd', percentFormat: '0.0%' };
+
 function buildOfPie(ctx: ChartContext, series: BoundSeries[], bar: boolean): SceneNode[] {
   const s = series[0];
   if (!s) return [];
@@ -315,9 +325,14 @@ function buildOfPie(ctx: ChartContext, series: BoundSeries[], bar: boolean): Sce
   const gapF = Math.min(500, Math.max(0, o.gapWidth ?? 100)) / 100;
   const plot = ctx.plot;
   const reserve = labelReserve(ctx, [s]) * 0.6;
+  // Room on the right for the second plot's default name labels (when the spec shows no labels of its own).
+  const defaultSecond = labelReserve(ctx, [s]) === 0 && ctx.spec.dataLabels?.visible !== false;
+  const secondReserve = defaultSecond && secondPts.length
+    ? Math.min(plot.width * 0.3, Math.max(...secondPts.map((p) => measureText(`${categoryLabel(ctx, p)}, 100%`, ctx.font('label')))) + 16)
+    : 0;
   // Horizontal budget: 2R1 + gap·R2 + (2R2 | bar width) = W − reserves.
   const barW = (h: number): number => h * 0.35;
-  const W = plot.width - 2 * reserve;
+  const W = plot.width - 2 * reserve - secondReserve;
   const R1 = Math.max(4, Math.min(plot.height / 2 - 6, bar ? W / (2 + gapF * size + barW(2 * size)) : W / (2 + gapF * size + 2 * size)));
   const R2 = R1 * size;
   const used = 2 * R1 + gapF * R2 + (bar ? barW(2 * R2) : 2 * R2);
@@ -395,6 +410,8 @@ function buildOfPie(ctx: ChartContext, series: BoundSeries[], bar: boolean): Sce
         fill: sliceColor(ctx, s, p, vary),
         explosion: 0,
         id: ctx.ids.id('series', s.key, 'point', p.index),
+        defaultLabel: SECOND_PLOT_LABEL,
+        side: 'right',
       });
     });
     children.push(...secondSlices.map((sl) => sliceMark(ctx, sl)));
@@ -418,7 +435,7 @@ function buildOfPie(ctx: ChartContext, series: BoundSeries[], bar: boolean): Sce
         datum: ctx.datum(s, p, { share: total ? round((Math.abs(p.raw as number) / total) * 1e4) / 1e4 : 0 }),
         aria: { label: `${s.label}, ${categoryLabel(ctx, p)}: ${ctx.formatValue(s, p.raw as number)}`, focusable: true },
       });
-      const ls = labelSpecFor(ctx.spec, s, p.xKey, p.index);
+      const ls = labelSpecFor(ctx.spec, s, p.xKey, p.index) ?? (ctx.spec.dataLabels?.visible === false ? undefined : SECOND_PLOT_LABEL);
       if (ls && segH > 8) {
         const text = labelContent(ctx, { series: s, point: p, value: p.raw as number, share: total ? Math.abs(p.raw as number) / total : 0, label: categoryLabel(ctx, p) } as Slice, ls);
         const font = ctx.font('label');

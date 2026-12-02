@@ -737,6 +737,14 @@ export interface ChartAppMeta {
   builderType?: string;
   /** Canonical table the builder queried. */
   table?: string;
+  /** The title is derived from the chart type and fields (re-derived on change) rather than typed by the user. */
+  titleAuto?: boolean;
+  /** Team axes: keep the 4-digit department-level codes (6100 … 6900); default excluded. */
+  includeDeptCodes?: boolean;
+  /** Top-N + "Other" of the category axis: `0` = off; omitted = automatic (Top 15 + Other above 20 slices on pies). */
+  topN?: number;
+  /** Hide categories whose plotted values are all zero or blank; omitted = automatic (on for pie-like charts). */
+  hideEmpty?: boolean;
 }
 
 /** The chart definition. */

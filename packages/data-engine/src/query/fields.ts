@@ -1,7 +1,7 @@
 /**
  * Semantic field → column resolution per canonical table (FIELD_CATALOGUE). Handles synonyms, dimension
  * lookups (`dim_team.family` through the team code, `dim_week.quarterKey` through the ISO week), ISO date
- * strings (→ Excel serials), the virtual measures `gap` / `ratio` / `hoursPerActivity` / `rowCount`, and
+ * strings (→ Excel serials), the virtual measures `gap` / `ratio` / `growthHrs` / `hoursPerActivity` / `rowCount`, and
  * the check-computed fields `rating` / `severity` / `flagged` (from the query context).
  *
  * @packageDocumentation
@@ -187,6 +187,13 @@ function buildColumn(source: QuerySource, def: FieldDef, env: QueryEnv): Column 
         const av = a.values[i]!;
         out[i] = def.name === 'gap' ? av - pv : av === 0 ? NaN : pv / av;
       }
+      return { kind: 'num', values: out };
+    }
+    case 'growthHrs': {
+      const e = store.column('eac', 'num') as NumColumn;
+      const b = store.column('budgetHrs', 'num') as NumColumn;
+      const out = new Float64Array(n);
+      for (let i = 0; i < n; i++) out[i] = e.values[i]! - b.values[i]!;
       return { kind: 'num', values: out };
     }
     case 'hoursPerActivity': {

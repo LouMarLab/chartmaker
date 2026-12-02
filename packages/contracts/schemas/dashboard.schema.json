@@ -235,7 +235,23 @@
           "type": "string",
           "description": "The app's chart-builder type id (may differ from `type`, e.g. `stackedColumn`, `combo`)."
         },
-        "table": { "type": "string", "description": "Canonical table the builder queried." }
+        "table": { "type": "string", "description": "Canonical table the builder queried." },
+        "titleAuto": {
+          "type": "boolean",
+          "description": "The title is derived from the chart type and fields (re-derived on change) rather than typed by the user."
+        },
+        "includeDeptCodes": {
+          "type": "boolean",
+          "description": "Team axes: keep the 4-digit department-level codes (6100 … 6900); default excluded."
+        },
+        "topN": {
+          "type": "number",
+          "description": "Top-N + \"Other\" of the category axis: `0` = off; omitted = automatic (Top 15 + Other above 20 slices on pies)."
+        },
+        "hideEmpty": {
+          "type": "boolean",
+          "description": "Hide categories whose plotted values are all zero or blank; omitted = automatic (on for pie-like charts)."
+        }
       },
       "additionalProperties": false,
       "description": "Host-application metadata stored with a spec; the engine ignores it."
@@ -3069,6 +3085,10 @@
       "properties": {
         "as": { "type": "string", "description": "Output column name." },
         "agg": { "type": "string", "const": "ratio", "description": "Discriminator." },
+        "field": {
+          "type": "string",
+          "description": "Semantic ratio field this measure computes (`growthPct`, `ratio` …): its unit and label apply to the output."
+        },
         "numerator": { "$ref": "#/definitions/SimpleMeasure", "description": "Numerator." },
         "denominator": { "$ref": "#/definitions/SimpleMeasure", "description": "Denominator." }
       },
@@ -3314,6 +3334,10 @@
         "otherBucket": {
           "type": "boolean",
           "description": "Fold the rest into an \"Other\" bucket."
+        },
+        "onlyAbove": {
+          "type": "number",
+          "description": "Apply only when the ranked field has more than this many groups (e.g. 20: \"Top 15 + Other\" above 20 slices)."
         }
       },
       "required": ["n", "by"],

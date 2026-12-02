@@ -114,6 +114,10 @@ width / overlap formula (AL-01) with Excel defaults (column clustered 219 % / �
 * **Data labels** (`layout/label-placement.ts`): greedy by priority over Excel positions (outside end, inside
   end, centre, inside base; above/right/below/left for points) with a grid index; `hide`, `leader` (outward search
   + leader line) or `allow`.
+* **Legend overflow**: top/bottom legends wrap to at most 3 rows, left/right legends to the rows the height allows;
+  entries that do not fit end in an italic "+N more" note (never dropped silently, QA CM-16).
+* **Wrapped text in SVG**: the `<tspan>` lines of a wrapped text are joined by a space, so the element's text
+  content keeps its word breaks (copy, search, assistive technology; QA CM-19).
 * **Tiny sizes**: below 120 × 60 px (or `sparkline: true`) the chart renders compactly – no title, legend, axes
   or decorations – and never produces negative sizes.
 
@@ -203,7 +207,9 @@ under `prefers-reduced-motion`; `interpolateScene(a, b, t)` tweens marks matched
 Every data mark has an accessible name ("Planned, W14 2026: 1,234"), legend entries are buttons, the SVG has
 `<title>`/`<desc>`. `scene.meta.description` = auto summary (type, series, x range, min/max/last per series,
 overall trend, crossings of the first two series) + a data-table view model; `accessibility.description`
-overrides the summary.
+overrides the summary. Trend words ("rising", "falling") and crossings are used only on ordered x axes (dates,
+numbers, ISO weeks, months, quarters); categorical axes (teams, hulls) are described by highest, lowest and total
+(QA CM-19). Transitions never interpolate SVG arc flags (a slice whose large-arc flag flips is not tweened).
 
 ## 10. Themes
 
@@ -312,7 +318,7 @@ accessible mark list).
   FO-70 label angle, FO-72 padding, FO-73 wrap, FO-74 title alignment.
 * BX-01..13 shaded gap (SVG + Canvas; PDF/PPTX via the export stream), BX-50/51/52 reference lines/bands (incl.
   computed mean/median/min/max/sum), BX-53/54 annotations pinned by field values with orphan diagnostics, BX-91,
-  BX-94 (sort; no top-N "others"), BX-95, BX-97, BX-98 (LTTB transform), BX-99, BX-100.
+  BX-94 (sort; top-N "Other" in the query layer, `TopNSpec.otherBucket` / `onlyAbove`), BX-95, BX-97, BX-98 (LTTB transform), BX-99, BX-100.
 * AL-01, 10, 11, 40, 41, 50 (subset), 60..66, 70, 80, 95.
 * CU-02..11/20..22/36 on the engine side; IA-01..14 on the engine side (events, overlay, keyboard, aria,
   description, reduced motion, transitions); IA-17 via Canvas + LTTB.

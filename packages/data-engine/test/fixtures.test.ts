@@ -314,6 +314,37 @@ describe('P6 fixtures (p6-queries.xlsx, rebalancing-mini.xlsx)', () => {
     });
   });
 
+  it('computes growth vs budget as a ratio of sums and sorts team codes numerically (twin of the golden CM-01 test)', () => {
+    const engine = new DataEngine();
+    engine.addDatasets([asg]);
+    const a = asg.tables.fact_assignment!;
+    for (const agg of ['sum', 'avg', 'max'] as const) {
+      const res = engine.querySync({
+        datasetIds: [asg.meta.id],
+        table: 'fact_assignment',
+        filters: [],
+        groupBy: [{ field: 'team' }],
+        measures: [
+          { as: 'g', agg, field: 'growthPct' },
+          { as: 'h', agg: 'sum', field: 'growthHrs' },
+        ],
+      });
+      const teams = res.columns[0] as string[];
+      teams.forEach((t, k) => {
+        const mine = a.filter((r) => r.team === t);
+        const eac = mine.reduce((x, r) => x + r.eac, 0);
+        const budget = mine.reduce((x, r) => x + r.budgetHrs, 0);
+        const g = (res.columns[1] as Float64Array)[k]!;
+        if (budget === 0) expect(Number.isNaN(g) || res.fields[1]!.nullMask?.[k] === 1).toBe(true);
+        else expect(g).toBeCloseTo(eac / budget - 1, 9);
+        expect((res.columns[2] as Float64Array)[k]).toBeCloseTo(eac - budget, 9);
+      });
+      expect(res.fields[1]).toMatchObject({ unit: 'fraction', label: 'Growth vs budget (%)' });
+      const codes = teams.filter((t) => /^\d+$/.test(t));
+      expect(codes).toEqual([...codes].sort((x, y) => Number(x) - Number(y)));
+    }
+  });
+
   it('matches history columns by header (reordered + extra column) and finds content duplicates', () => {
     expect(hist.report.warnings.map((w) => w.code)).toEqual(
       expect.arrayContaining(['extra-column', 'reordered-columns']),

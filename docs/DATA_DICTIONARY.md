@@ -409,7 +409,8 @@ All 28 columns (§2.3; dates as serials, null when blank) plus:
 |---|---|
 | `hull`, `isCopy` | §1.7 (assignment projects map 1:1: S.040/S.041/S.042) |
 | `eac` | `actualHrs + remainingHrs` |
-| `growthPct` | `eac / budgetHrs − 1`; null when budget = 0 (pooled growth = Σ eac / Σ budget − 1) |
+| `growthPct` | row value `eac / budgetHrs − 1`; null when budget = 0 (filters only). As a measure it is always hours-weighted: Σ (eac − budget) / Σ budget = Σ eac / Σ budget − 1 (A-60) |
+| `growthHrs` *(query-derived)* | `eac − budgetHrs` (positive = overrun; −VAC) |
 | `vac` | `budgetHrs − eac` |
 | `floatWeeks` | `totalFloatHrs ÷ calendarHrsPerWeek` (40 when blank/0); null when float blank. (The rebalancing trade check divides by the standard 40 h instead – rebalance package.) |
 | `isOverdue` | `floor(remainingStart) ≤ floor(dataDate) + 1` (calendar days; 3,581 rows: In Progress 848 of 853, Not Started 2,733) |
@@ -492,7 +493,7 @@ exactly one field – tested). A column value `dim_team.family` means "looked up
 | `planned` | Planned (earned) hours | number | measure | hours | sum | fact_weekly, fact_psr (`periodProgress`) | Planned, planned hours, earned, earned hours, Period Progress, credited hours |
 | `actual` | Worked (actual) hours | number | measure | hours | sum | fact_weekly, fact_psr (`periodActual`), fact_history (`actualHrs`) | Actual, worked, worked hours, Period Actual, hours worked, act_qty |
 | `gap` | Worked − Planned | number | measure | hours | sum | fact_weekly, fact_psr | gap, variance, W-P, worked minus planned |
-| `ratio` | Planned / Worked | number | measure | ratio | ratio(planned, actual) | fact_weekly, fact_psr | P/W, planned/worked, productivity ratio, Planned ÷ Actual |
+| `ratio` | Planned / Worked | number | measure | ratio | ratio(planned, actual); only `ratio` allowed | fact_weekly, fact_psr | P/W, planned/worked, productivity ratio, Planned ÷ Actual |
 | `rawPlanned` | Planned cell kind | string | dimension |  | none | fact_weekly | planned cell kind |
 | `rawActual` | Actual cell kind | string | dimension |  | none | fact_weekly | actual cell kind |
 | `isBlankPlanned` | Planned blank | boolean | dimension |  | none | fact_weekly | planned blank |
@@ -546,14 +547,15 @@ exactly one field – tested). A column value `dim_team.family` means "looked up
 | `remaining` | Remaining hours | number | measure | hours | sum | fact_assignment (`remainingHrs`) | Remaining Hrs, remain_qty, remaining hours |
 | `eac` | EAC (actual + remaining) | number | measure | hours | sum | fact_assignment | estimate at completion, EAC |
 | `vac` | VAC (budget − EAC) | number | measure | hours | sum | fact_assignment | variance at completion, VAC |
-| `growthPct` | Growth vs budget | number | measure | fraction | avg | fact_assignment | growth, growth %, overrun |
+| `growthHrs` | Growth vs budget (hours) | number | measure | hours | sum | fact_assignment | growth hours, EAC − budget, overrun hours |
+| `growthPct` | Growth vs budget (%) | number | measure | fraction | ratio(growthHrs, budget); only `ratio` allowed | fact_assignment | growth, growth %, overrun |
 | `totalFloat` | Total float (hrs) | number | measure | hours | avg | fact_assignment (`totalFloatHrs`) | Total Float Hrs, total_float_hr_cnt, float hours |
 | `floatWeeks` | Float (weeks) | number | measure | weeks | avg | fact_assignment | float weeks, float |
 | `calendarHrsPerWeek` | Calendar hrs/week | number | measure | hours/week | avg | fact_assignment | Calendar Hrs/Week, week_hr_cnt |
 | `remainingDurationDays` | Remaining duration (days) | number | measure | days | avg | fact_assignment | remaining duration |
 | `slippageDays` | Slippage (days) | number | measure | days | avg | fact_assignment | slippage, finish slip |
 | `activitiesWorked` | Activities worked | number | measure | count | sum | fact_history | Activities Worked |
-| `hoursPerActivity` | Hours per activity | number | measure | hours | ratio(actual, activitiesWorked) | fact_history | hours/activity |
+| `hoursPerActivity` | Hours per activity | number | measure | hours | ratio(actual, activitiesWorked); only `ratio` allowed | fact_history | hours/activity |
 | `isAfterDataDate` | After data date | boolean | dimension |  | none | fact_history | future period |
 | `rowCount` | Rows | number | measure | count | count | fact_weekly, fact_psr, fact_assignment, fact_history | count, rows, number of rows |
 | `rating` | Data-confidence rating *(computed by checks)* | string | dimension |  | none | fact_weekly | data confidence, confidence rating, Rating |

@@ -57,6 +57,12 @@ export interface FieldDef {
   columns?: Partial<Record<CanonicalTableName, string>>;
   /** For `defaultAgg: 'ratio'`: numerator and denominator field names. */
   ratioOf?: [string, string];
+  /**
+   * Aggregations a chart builder may offer for this measure (omitted = any simple aggregation). Ratio measures list
+   * only `ratio`: they are always computed at the aggregate level (Σ numerator ÷ Σ denominator), never summed or
+   * averaged per row (QA CM-01).
+   */
+  allowedAggs?: FieldDefaultAggregation[];
   /** Derivation rule in words (derived fields). */
   derivation?: string;
   /** Alternative names and source headers the resolver accepts (unique across the catalogue). */
@@ -553,6 +559,7 @@ export const FIELD_CATALOGUE: readonly FieldDef[] = [
     unit: 'ratio',
     defaultAgg: 'ratio',
     ratioOf: ['planned', 'actual'],
+    allowedAggs: ['ratio'],
     tables: FACTS_WEEKLY_PSR,
     derivation: 'Σ planned ÷ Σ actual (n/a when Σ actual = 0).',
     synonyms: ['P/W', 'planned/worked', 'productivity ratio', 'Planned ÷ Actual'],
@@ -1005,15 +1012,28 @@ export const FIELD_CATALOGUE: readonly FieldDef[] = [
     synonyms: ['variance at completion', 'VAC'],
   },
   {
+    name: 'growthHrs',
+    label: 'Growth vs budget (hours)',
+    type: 'number',
+    role: 'measure',
+    unit: 'hours',
+    defaultAgg: 'sum',
+    tables: ASG,
+    derivation: 'eac − budgetHrs (positive = overrun; VAC with the sign flipped).',
+    synonyms: ['growth hours', 'EAC − budget', 'overrun hours'],
+  },
+  {
     name: 'growthPct',
-    label: 'Growth vs budget',
+    label: 'Growth vs budget (%)',
     type: 'number',
     role: 'measure',
     unit: 'fraction',
-    defaultAgg: 'avg',
+    defaultAgg: 'ratio',
+    ratioOf: ['growthHrs', 'budget'],
+    allowedAggs: ['ratio'],
     tables: ASG,
     derivation:
-      'eac ÷ budget − 1 per row (null when budget 0). Pooled growth = Σ eac ÷ Σ budget − 1.',
+      'Hours-weighted: Σ (eac − budget) ÷ Σ budget = Σ eac ÷ Σ budget − 1 over the group. The stored row value is eac ÷ budget − 1 (null when budget 0) and is used by filters only.',
     synonyms: ['growth', 'growth %', 'overrun'],
   },
   {
@@ -1089,6 +1109,7 @@ export const FIELD_CATALOGUE: readonly FieldDef[] = [
     unit: 'hours',
     defaultAgg: 'ratio',
     ratioOf: ['actual', 'activitiesWorked'],
+    allowedAggs: ['ratio'],
     tables: HIST,
     derivation: 'Σ actual ÷ Σ activities worked.',
     synonyms: ['hours/activity'],
