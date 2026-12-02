@@ -9,6 +9,7 @@ import { Icon } from '../components/Icon';
 import { IconButton, Menu } from '../components/ui';
 import { useShell } from './shortcuts';
 import { datasetLabel, datasetTitle } from '../lib/datasetLabel';
+import { DefinitionsBanner } from './DefinitionsBanner';
 
 /** Accepted upload types. */
 export const UPLOAD_ACCEPT = '.xlsx,.xlsm,.xls,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -160,6 +161,7 @@ export function Header(): ReactElement {
           </a>
         ))}
       </nav>
+      <DefinitionsBanner />
     </header>
   );
 }

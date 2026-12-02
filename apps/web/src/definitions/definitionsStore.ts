@@ -46,27 +46,80 @@ export async function connectDefinitions(opts: ConnectOptions = {}): Promise<{ c
   }
 }
 
+/**
+ * True when a definitions call failed because the server is not there (network error, timeout, non-API answer,
+ * 5xx) – as opposed to a refusal (validation, conflict, permission) the user must act on.
+ */
+export function isServerUnavailable(e: unknown): boolean {
+  return e instanceof DefinitionsError && (e.status === 0 || e.status >= 500);
+}
+
+/**
+ * Wraps the server client so every call reports availability: a call that fails because the server is gone sets
+ * {@link DefinitionsState.unavailable} (the shell shows a banner), the next successful call clears it. Nothing is
+ * retried or stored elsewhere silently – the failing action shows its own error with a Retry.
+ */
+export function trackAvailability(client: DefinitionsClient): DefinitionsClient {
+  return new Proxy(client, {
+    get(target, prop, receiver) {
+      const v = Reflect.get(target, prop, receiver) as unknown;
+      if (typeof v !== 'function') return v;
+      return (...args: unknown[]) => {
+        const out = (v as (...a: unknown[]) => unknown).apply(target, args);
+        if (!(out instanceof Promise)) return out;
+        return out.then(
+          (r: unknown) => {
+            if (useDefinitions.getState().unavailable) useDefinitions.setState({ unavailable: null });
+            return r;
+          },
+          (e: unknown) => {
+            if (isServerUnavailable(e)) useDefinitions.setState({ unavailable: e instanceof Error ? e.message : String(e) });
+            throw e;
+          },
+        );
+      };
+    },
+  });
+}
+
 interface DefinitionsState {
   client: DefinitionsClient | null;
   user: CurrentUser | null;
   /** Why the local store is in use (shown in the user menu / Settings). */
   reason?: string;
+  /** Set while the definitions server (remote mode) stopped answering: the last failure's message. */
+  unavailable: string | null;
   connecting: boolean;
   /** Bumped after every save so lists refresh. */
   revision: number;
   connect(opts?: ConnectOptions): Promise<void>;
+  /** Asks the server again (`/api/me`); true when it answers. */
+  retryServer(): Promise<boolean>;
   touch(): void;
 }
 
 export const useDefinitions = create<DefinitionsState>((set, get) => ({
   client: null,
   user: null,
+  unavailable: null,
   connecting: false,
   revision: 0,
   async connect(opts) {
     set({ connecting: true });
     const res = await connectDefinitions(opts);
-    set({ client: res.client, user: res.user, reason: res.reason, connecting: false, revision: get().revision + 1 });
+    const client = res.client.mode === 'remote' ? trackAvailability(res.client) : res.client;
+    set({ client, user: res.user, reason: res.reason, unavailable: null, connecting: false, revision: get().revision + 1 });
+  },
+  async retryServer() {
+    const c = get().client;
+    if (!c) return false;
+    try {
+      await c.me();
+      set({ unavailable: null, revision: get().revision + 1 });
+      return true;
+    } catch {
+      return false;
+    }
   },
   touch() {
     set({ revision: get().revision + 1 });

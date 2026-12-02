@@ -6,11 +6,11 @@ import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { DefinitionType } from '@chartmaker/contracts';
 import type { UndoableDoc } from '../state/undoableDoc';
-import { definitions, listDefinitions, useDefinitions } from '../definitions/definitionsStore';
+import { definitions, isServerUnavailable, listDefinitions, useDefinitions } from '../definitions/definitionsStore';
 import { DefinitionsError, type DefinitionRecord } from '../definitions/types';
 import { useCommandShortcuts } from '../shell/shortcuts';
 import { useUnsavedWork } from '../state/unsavedWork';
-import { toast } from '../state/toastStore';
+import { toast, useToasts } from '../state/toastStore';
 import { Dialog, IconButton } from './ui';
 import { Icon } from './Icon';
 import { useRouter } from '../router/router';
@@ -39,6 +39,7 @@ export function DefinitionBar<T, B>({ type, noun, store, newDoc, toBody, fromBod
   const [name, setName] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   useUnsavedWork(type, doc.dirty);
+  const Noun = `${noun[0]!.toUpperCase()}${noun.slice(1)}`;
 
   useEffect(() => {
     let cancel = false;
@@ -78,11 +79,44 @@ export function DefinitionBar<T, B>({ type, noun, store, newDoc, toBody, fromBod
           : await c.create({ type, name: asName ?? defaultName, body });
       st.markSaved({ id: rec.id, version: rec.version, name: rec.name });
       touch();
-      toast('success', `${noun[0]!.toUpperCase()}${noun.slice(1)} saved`, `“${rec.name}”, version ${rec.version}.`);
+      const { client: c2, reason } = useDefinitions.getState();
+      // In local mode say where it went, so "saved" is not read as "saved for the team" (backend down).
+      const where = c2?.mode === 'local' ? (reason ? ' Saved locally in this browser – the server is unavailable.' : ' Saved in this browser.') : '';
+      toast('success', `${Noun} saved`, `“${rec.name}”, version ${rec.version}.${where}`);
     } catch (e) {
+      if (isServerUnavailable(e)) {
+        // Never a silent loss: the document stays open and marked unsaved, with a Retry.
+        useToasts.getState().push({
+          kind: 'error',
+          title: `Could not save the ${noun} – server unavailable`,
+          body: 'Nothing was saved; your changes are still open here. Retry when the server is back.',
+          action: { label: 'Retry', run: () => void save(asName, asCopy) },
+        });
+        return;
+      }
       const msg = e instanceof DefinitionsError && e.isConflict ? 'A newer version was saved elsewhere. Save a copy instead.' : e instanceof Error ? e.message : String(e);
       toast('error', `Could not save the ${noun}`, msg);
     }
+  };
+
+  const remove = (s: { id: string; version: number }): void => {
+    void definitions()
+      .remove(s.id, s.version)
+      .then(() => {
+        store.getState().load(newDoc());
+        touch();
+        toast('success', `${Noun} deleted`);
+      })
+      .catch((e: unknown) =>
+        isServerUnavailable(e)
+          ? useToasts.getState().push({
+              kind: 'error',
+              title: `Could not delete the ${noun} – server unavailable`,
+              body: 'Nothing was deleted. Retry when the server is back.',
+              action: { label: 'Retry', run: () => remove(s) },
+            })
+          : toast('error', 'Could not delete', e instanceof Error ? e.message : String(e)),
+      );
   };
 
   const handlers = useMemo(
@@ -112,13 +146,16 @@ export function DefinitionBar<T, B>({ type, noun, store, newDoc, toBody, fromBod
   };
 
   return (
-    <div className="row" role="toolbar" aria-label={`${noun} actions`}>
+    // A fixed layout (CM-26): the picker has a fixed width, Save sits next to it and keeps its width when the
+    // document becomes dirty, and Delete is last, away from Save, so nothing moves under the pointer after a save.
+    <div className="row definition-bar" role="toolbar" aria-label={`${noun} actions`}>
       <select
         className="select"
         aria-label={`Open a saved ${noun}`}
         value={doc.saved?.id ?? ''}
         onChange={(e) => e.target.value && void open(e.target.value)}
-        style={{ minWidth: 180 }}
+        style={{ width: 200 }}
+        title={doc.saved ? doc.saved.name : `Unsaved ${noun}`}
       >
         <option value="">{doc.saved ? doc.saved.name : `Unsaved ${noun}`}</option>
         {items
@@ -129,22 +166,25 @@ export function DefinitionBar<T, B>({ type, noun, store, newDoc, toBody, fromBod
             </option>
           ))}
       </select>
+      <button type="button" className="btn primary" onClick={handlers.save} aria-label={doc.dirty ? 'Save (unsaved changes)' : 'Save'}>
+        <Icon name="save" size="sm" /> Save
+        <span aria-hidden="true" className="dirty-mark" style={{ visibility: doc.dirty ? 'visible' : 'hidden' }}>
+          *
+        </span>
+      </button>
       <IconButton icon="undo" label={doc.undoLabel ? `Undo ${doc.undoLabel}` : 'Undo'} shortcut="Ctrl+Z" disabled={!doc.canUndo} onClick={doc.undo} />
       <IconButton icon="redo" label={doc.redoLabel ? `Redo ${doc.redoLabel}` : 'Redo'} shortcut="Ctrl+Shift+Z" disabled={!doc.canRedo} onClick={doc.redo} />
       <button type="button" className="btn" onClick={() => store.getState().load(newDoc())}>
         <Icon name="plus" size="sm" /> New
       </button>
-      <button type="button" className="btn" disabled={!doc.saved} onClick={() => (setName(doc.saved?.name ?? ''), setNameDialog('rename'))}>
-        Rename
-      </button>
       <button type="button" className="btn" onClick={() => (setName(`${doc.saved?.name ?? defaultName} (copy)`), setNameDialog('copy'))}>
         Duplicate
       </button>
-      <button type="button" className="btn" disabled={!doc.saved} onClick={() => setConfirmDelete(true)}>
-        Delete
+      <button type="button" className="btn" disabled={!doc.saved} onClick={() => (setName(doc.saved?.name ?? ''), setNameDialog('rename'))}>
+        Rename
       </button>
-      <button type="button" className="btn primary" onClick={handlers.save}>
-        <Icon name="save" size="sm" /> Save{doc.dirty ? ' *' : ''}
+      <button type="button" className="btn definition-delete" disabled={!doc.saved} onClick={() => setConfirmDelete(true)}>
+        Delete
       </button>
       <Dialog
         open={nameDialog !== null}
@@ -184,15 +224,7 @@ export function DefinitionBar<T, B>({ type, noun, store, newDoc, toBody, fromBod
               onClick={() => {
                 const s = store.getState().saved;
                 setConfirmDelete(false);
-                if (!s) return;
-                void definitions()
-                  .remove(s.id, s.version)
-                  .then(() => {
-                    store.getState().load(newDoc());
-                    touch();
-                    toast('success', `${noun[0]!.toUpperCase()}${noun.slice(1)} deleted`);
-                  })
-                  .catch((e: unknown) => toast('error', 'Could not delete', e instanceof Error ? e.message : String(e)));
+                if (s) remove(s);
               }}
             >
               Delete
