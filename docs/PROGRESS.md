@@ -39,15 +39,21 @@
   e2e 14 passed with real data; visual 9 passed; backend 129 passed; web build green; audit clean; `pnpm perf`
   all budgets met.
 
+- **Stakeholder QA of 2026-12-02 (CM-01…CM-27):** all 27 items fixed in four streams (A checks and scope, B Explore
+  and chart engine, C Rebalancing, D shell / Home / Data / Dashboards / Reports) and merged. New check X-07 (102 checks).
+  Item-by-item status, verified numbers and the not-done list: `docs/qa/2026-12-02-response.md`. Verified on merged
+  main: typecheck, lint, 1,392 tests (97.9 % lines), e2e 14/14 on the real files, visual 9/9, all perf budgets met
+  (filter change p95 128.6 ms; checks finish 2.7 s after the parse).
+
 ## In progress
-- Nothing. All phases are complete.
+- Nothing.
 
 ## Next (optional, beyond the spec as delivered)
+- QA follow-ups not done (see `docs/qa/2026-12-02-response.md`): share links with chart config, keeping uploads
+  across a reload (needs a retention decision), a separate "Reconcile datasets" page, scope badges on chart axes.
 - The 7 partial rows in VERIFICATION.md: Excel-parity extras (true 3-D, picture fills, manual title size/position),
   Productivity Report physical output and the sub-team filter level (both need data the uploads do not contain),
   ExcelJS browser polyfills.
-- Check run after the real upload takes about 3.2 s (outside the parse budget, but worth trimming).
-- Filter-change redraw in the app: median about 114 ms against 150 ms; p95 can exceed 150 ms on a loaded machine.
 
 ## Known follow-ups for integration
 - (done) Worker passes checks only the active dataset per source.

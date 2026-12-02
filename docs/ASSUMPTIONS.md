@@ -179,6 +179,15 @@ Each entry: decision, reason, where it matters. Data-driven corrections to the s
 56. **Duplicate detection uses the existing `DatasetMeta.contentHash`** (FNV-1a over the canonical rows, computed by
    the data engine), not a hash of the file bytes: a re-saved file with identical rows is a duplicate; two different
    files with the same rows are too. No new field was added.
+57. **Rebalancing follows the check scope (integration of A and C).** After an upload, a removal or a change of the
+   P6 upload on the Checks page, the active P6 source (what Rebalancing and the live model read) is set to the P6
+   upload the checks cover, so the page's data warnings (H-08 etc.) and its figures come from the same upload. The
+   header's dataset picker can still point the model at another P6 upload; the page then says that the data checks
+   cover a different upload and its warnings are not shown, instead of implying there are none.
+58. **Uploaded data does not survive a reload.** QA §1 lists "datasets survive a page reload" as working; in the
+   build they live only in the worker's memory and a full reload clears them (checked in Chromium – an in-app route
+   change keeps them, which is probably what was seen). The wording now says so (A-80). Persisting uploads in the
+   browser (IndexedDB) was not added: it needs a retention and clearing design for company data first.
 
 ## QA 2026-12-02 – stream B
 
