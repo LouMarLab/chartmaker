@@ -22,7 +22,7 @@ import type {
 } from '@chartmaker/contracts';
 import { DataEngine } from '@chartmaker/data-engine';
 import { runAllChecksAsync, scenarioFromWorkbookInputs } from '@chartmaker/checks';
-import { compareScenarios, runScenario } from '@chartmaker/rebalance';
+import { compareScenarios, runScenario, type DuplicateHullPair } from '@chartmaker/rebalance';
 import { roleOf, unitOf, type SourceRole } from './sources';
 import { buildReviewData, type ReviewData } from './reviewData';
 
@@ -70,9 +70,10 @@ export type WorkerEngine = EngineApi & {
   review(profile?: ThresholdProfileBody, scope?: FilterClause[] | FilterState): Promise<ReviewData | null>;
   /**
    * Runs a scenario in the worker (m4) on an upload (`datasetId`) or, with `synthetic`, on the committed synthetic
-   * P6 fixture; `lpCheck` adds the LP cross-check (slower, run once the levers settle).
+   * P6 fixture; `lpCheck` adds the LP cross-check (slower, run once the levers settle). `duplicateHulls` (from
+   * check H-08) adds the "Excluding duplicate hulls" capacity sensitivity row.
    */
-  runScenarioWith(inputs: ScenarioInputs, source: { synthetic: true } | { datasetId: Id }, lpCheck: boolean): Promise<ScenarioResult>;
+  runScenarioWith(inputs: ScenarioInputs, source: { synthetic: true } | { datasetId: Id }, lpCheck: boolean, duplicateHulls?: DuplicateHullPair[]): Promise<ScenarioResult>;
   /** Compares scenarios on the synthetic fixture in the worker. */
   compareSyntheticScenarios(inputs: ScenarioInputs[]): Promise<ScenarioComparison>;
   /** Cancels running check runs (they reject with a "cancelled" error at their next chunk). */
@@ -144,9 +145,9 @@ export function composeEngine(runAllChecksIn?: RunAllChecks, data: DataEngine = 
       return compareScenarios(inputs.map((i, k) => ({ name: `Scenario ${k + 1}`, result: runScenario(i, d, { lpCheck: false }) })));
     },
     engineInfo: async () => ({ standIn: false, dataEngine: true, checks: true, rebalance: true }),
-    async runScenarioWith(inputs, source, lpCheck) {
+    async runScenarioWith(inputs, source, lpCheck, duplicateHulls) {
       const d = 'synthetic' in source ? await synthetic() : data.toRebalanceData(rebalanceId(source.datasetId));
-      return runScenario(inputs, d, { lpCheck });
+      return runScenario(inputs, d, { lpCheck, duplicateHulls });
     },
     async compareSyntheticScenarios(inputs) {
       const d = await synthetic();
