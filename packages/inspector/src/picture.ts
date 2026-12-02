@@ -1,6 +1,6 @@
 /**
  * Picture fills from a user-chosen image file (CO-06, FO-08), read and downscaled **in the browser**: the file never
- * leaves it. The result is a `data:` URL embedded in the chart definition (formatting, not data) and capped at
+ * leaves it. The result is a `data:` URL kept in this tab only (never in a saved definition, A-150) and capped at
  * {@link PICTURE_FILL_MAX_CHARS} (256 KB): larger pictures are downscaled (longest side ≤ 1024 px, then smaller) and
  * re-encoded as PNG, then JPEG, until they fit (assumption A-142).
  *
@@ -60,7 +60,7 @@ export const browserPictureCodec: PictureCodec = {
  * {@link PICTURE_MAX_SIDE}, otherwise downscaled and re-encoded until it fits. Rejects files that are not images or
  * cannot be made small enough.
  */
-export async function pictureFillFromFile(file: Blob & { name?: string }, codec: PictureCodec = browserPictureCodec, maxChars = PICTURE_FILL_MAX_CHARS): Promise<PictureFill> {
+export async function pictureFillFromFile(file: Blob & { name?: string }, codec: PictureCodec = browserPictureCodec, maxChars = PICTURE_FILL_MAX_CHARS): Promise<PictureFill & { src: string }> {
   if (file.type && !file.type.startsWith('image/')) throw new Error('Choose an image file (PNG, JPEG, GIF or WebP)');
   const img = await codec.decode(file);
   if (!(img.width > 0 && img.height > 0)) throw new Error('The picture has no size');

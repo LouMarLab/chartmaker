@@ -81,6 +81,27 @@ public class BodyValidationTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task EmbeddedPicturesAreRejectedAndPictureSettingsWithoutTheImageAreAccepted()
+    {
+        using var client = factory.ClientFor(TestApi.Unique("alice"));
+        const string Png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
+        var withPicture = new { mark = "bar", style = new { fill = new { type = "picture", src = Png, width = 1, height = 1, mode = "stretch" } } };
+        var response = await client.PostAsJsonAsync("/api/definitions", new { type = "style", name = "pic", body = withPicture });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        var problem = await TestApi.ReadNodeAsync(response);
+        Assert.Equal("picture", problem["kind"]!.GetValue<string>());
+        Assert.Equal("$.style.fill.src", problem["errors"]![0]!["path"]!.GetValue<string>());
+        Assert.DoesNotContain(factory.Logs.Entries, e => e.Message.Contains("iVBORw0KGgo", StringComparison.Ordinal));
+
+        var loose = await client.PostAsJsonAsync("/api/definitions", new { type = "style", name = "pic2", body = new { note = Png } });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, loose.StatusCode);
+
+        var settingsOnly = new { mark = "bar", style = new { fill = new { type = "picture", @ref = "pic-1a2b3c-68", width = 1, height = 1, mode = "stretch" } } };
+        var ok = await client.PostAsJsonAsync("/api/definitions", new { type = "style", name = "pic3", body = settingsOnly });
+        await TestApi.ExpectAsync(ok, HttpStatusCode.Created);
+    }
+
+    [Fact]
     public async Task LargeLegitimateDashboardIsAccepted()
     {
         using var client = factory.ClientFor(TestApi.Unique("alice"));

@@ -8,6 +8,7 @@ import type { DefinitionType } from '@chartmaker/contracts';
 import { IdbDefinitionsClient, LOCAL_USER } from './idbClient';
 import { RestDefinitionsClient } from './restClient';
 import { DefinitionsError, type CurrentUser, type DefinitionRecord, type DefinitionsClient } from './types';
+import { restorePictures, stripPictures } from '../state/tabPictures';
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -82,6 +83,28 @@ export function trackAvailability(client: DefinitionsClient): DefinitionsClient 
   });
 }
 
+/** Methods whose result is written to a file the user keeps: pictures are not put back (A-150). */
+const KEEP_STRIPPED = new Set<PropertyKey>(['exportOne']);
+
+/**
+ * Wraps a definitions client so pictures never leave the tab (A-150): every argument is passed through
+ * {@link stripPictures} (picture fills keep their settings and a `ref`, the picture stays in the tab's memory) and
+ * every result except an export file through {@link restorePictures} (the picture comes back while the tab is open).
+ */
+export function keepPicturesInTab(client: DefinitionsClient): DefinitionsClient {
+  return new Proxy(client, {
+    get(target, prop, receiver) {
+      const v = Reflect.get(target, prop, receiver) as unknown;
+      if (typeof v !== 'function') return v;
+      return (...args: unknown[]) => {
+        const out = (v as (...a: unknown[]) => unknown).apply(target, args.map((a) => stripPictures(a)));
+        if (KEEP_STRIPPED.has(prop) || !(out instanceof Promise)) return out;
+        return out.then((r: unknown) => restorePictures(r));
+      };
+    },
+  });
+}
+
 interface DefinitionsState {
   client: DefinitionsClient | null;
   user: CurrentUser | null;
@@ -107,7 +130,7 @@ export const useDefinitions = create<DefinitionsState>((set, get) => ({
   async connect(opts) {
     set({ connecting: true });
     const res = await connectDefinitions(opts);
-    const client = res.client.mode === 'remote' ? trackAvailability(res.client) : res.client;
+    const client = keepPicturesInTab(res.client.mode === 'remote' ? trackAvailability(res.client) : res.client);
     set({ client, user: res.user, reason: res.reason, unavailable: null, connecting: false, revision: get().revision + 1 });
   },
   async retryServer() {

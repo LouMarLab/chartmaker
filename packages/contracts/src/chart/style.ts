@@ -401,15 +401,19 @@ export interface PictureTile {
 }
 
 /**
- * Picture fill (CO-06, FO-08) from an image the user chose. The image is embedded in the definition as a
- * `data:image/png|jpeg|gif|webp` URL (downscaled by the editor to at most {@link PICTURE_FILL_MAX_CHARS}); other URLs
- * are never fetched (the engine falls back to a solid colour). Columns and bars can stretch, stack or
- * stack-and-scale the picture; every other element stretches or tiles it.
+ * Picture fill (CO-06, FO-08) from an image the user chose. The image lives **in the browser tab only** (product
+ * owner, 2026-12-02): on screen and in exports it is a `data:image/png|jpeg|gif|webp` URL in `src` (downscaled by
+ * the editor to at most {@link PICTURE_FILL_MAX_CHARS}); saved definitions and share links keep the fill's settings
+ * and a tab-local `ref` but never `src`, and the definitions backend refuses a body that carries one. Without `src`
+ * (a saved chart opened in another tab) the fill draws as a neutral grey. Other URLs are never fetched. Columns and
+ * bars can stretch, stack or stack-and-scale the picture; every other element stretches or tiles it.
  */
 export interface PictureFill {
   type: 'picture';
-  /** `data:image/…;base64,…` URL. */
-  src: string;
+  /** `data:image/…;base64,…` URL; present in the tab only, never in a saved definition. */
+  src?: string;
+  /** Tab-local id of the picture (a hash of its bytes), used to put `src` back while the tab is open. */
+  ref?: string;
   /** Natural size of the (downscaled) picture in px. */
   width: number;
   height: number;
@@ -427,8 +431,5 @@ export interface PictureFill {
   transparency?: number;
 }
 
-/**
- * Largest picture-fill data URL (characters) a spec may embed: 256 KB, so a chart definition with a picture stays
- * inside the backend's 512 KB body limit (assumption A-142).
- */
+/** Largest picture-fill data URL (characters) the editor produces: 256 KB (keeps on-screen and export work light). */
 export const PICTURE_FILL_MAX_CHARS = 262_144;

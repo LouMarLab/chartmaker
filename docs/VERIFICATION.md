@@ -45,12 +45,12 @@ with its reason and a next step under "Gaps and limitations" at the end.
 | Suite | Result |
 |---|---|
 | `pnpm typecheck`, `pnpm lint` | green (TypeScript 6.0.3 strict, ESLint incl. chart-library and AI import bans) |
-| Vitest (`pnpm test:coverage`, real data via `CHARTMAKER_SAMPLE_DATA`) | 140 files, 1,650 passed, 1 skipped (`packages/export/test/visual-dump.test.ts`, env-gated dump, not a check); 97.77 % lines over data-engine, checks, rebalance, chart-engine (threshold 90 %) |
-| Playwright e2e (`pnpm e2e:real`, real data enabled) | 22 passed (a11y ×4, flow ×2 synthetic/real, layout ×2, reconcile ×2, security ×2, share ×2, smoke ×6, storage ×2) |
+| Vitest (`pnpm test:coverage`, real data via `CHARTMAKER_SAMPLE_DATA`) | 142 files, 1,659 passed, 1 skipped (`packages/export/test/visual-dump.test.ts`, env-gated dump, not a check); 97.77 % lines over data-engine, checks, rebalance, chart-engine (threshold 90 %) |
+| Playwright e2e (`pnpm e2e:real`, real data enabled) | 23 passed (a11y ×4, flow ×2 synthetic/real, layout ×2, pictures ×1, reconcile ×2, security ×2, share ×2, smoke ×6, storage ×2) |
 | Visual regression (`pnpm e2e:visual`) | 9 passed, 556 baselines (synthetic data, light/dark, two sizes; new: 72 for the 3-D types, 16 for fills/effects; the 100 dashboard-template baselines updated for the scope line) |
 | Web build (`pnpm --filter @chartmaker/web build`) | green; `scripts/check-bundle.mjs`: 60 chunks without node polyfills, Excel writer chunk 320 KB |
 | `pnpm perf` | all budgets met: filter change in the app median 16.7 ms, p95 26.9 ms; parse in the browser 1,403 ms, all 102 checks 2,363 ms after it; parse in Node 1,619 ms; zoom/pan work p95 18.1 ms (R-5.13 … R-5.17) |
-| `cd server && dotnet test` | 129 passed |
+| `cd server && dotnet test` | 130 passed |
 | `pnpm audit --prod` | no known vulnerabilities |
 
 ## Environment notes

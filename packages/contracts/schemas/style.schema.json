@@ -330,7 +330,14 @@
       "type": "object",
       "properties": {
         "type": { "type": "string", "const": "picture" },
-        "src": { "type": "string", "description": "`data:image/…;base64,…` URL." },
+        "src": {
+          "type": "string",
+          "description": "`data:image/…;base64,…` URL; present in the tab only, never in a saved definition."
+        },
+        "ref": {
+          "type": "string",
+          "description": "Tab-local id of the picture (a hash of its bytes), used to put `src` back while the tab is open."
+        },
         "width": {
           "type": "number",
           "description": "Natural size of the (downscaled) picture in px."
@@ -349,9 +356,9 @@
         "tile": { "$ref": "#/definitions/PictureTile" },
         "transparency": { "type": "number", "description": "0 (opaque, default) … 1 (invisible)." }
       },
-      "required": ["type", "src", "width", "height"],
+      "required": ["type", "width", "height"],
       "additionalProperties": false,
-      "description": "Picture fill (CO-06, FO-08) from an image the user chose. The image is embedded in the definition as a `data:image/png|jpeg|gif|webp` URL (downscaled by the editor to at most  {@link  PICTURE_FILL_MAX_CHARS } ); other URLs are never fetched (the engine falls back to a solid colour). Columns and bars can stretch, stack or stack-and-scale the picture; every other element stretches or tiles it."
+      "description": "Picture fill (CO-06, FO-08) from an image the user chose. The image lives **in the browser tab only** (product owner, 2026-12-02): on screen and in exports it is a `data:image/png|jpeg|gif|webp` URL in `src` (downscaled by the editor to at most  {@link  PICTURE_FILL_MAX_CHARS } ); saved definitions and share links keep the fill's settings and a tab-local `ref` but never `src`, and the definitions backend refuses a body that carries one. Without `src` (a saved chart opened in another tab) the fill draws as a neutral grey. Other URLs are never fetched. Columns and bars can stretch, stack or stack-and-scale the picture; every other element stretches or tiles it."
     },
     "PictureTile": {
       "type": "object",

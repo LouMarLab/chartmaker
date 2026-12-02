@@ -40,9 +40,12 @@ export interface BarPlacement {
 
 const r2 = (v: number): number => Math.round(v * 100) / 100;
 
-/** True for embedded raster pictures (the only picture sources the engine draws; nothing is ever fetched). */
-export function isEmbeddedPicture(src: string): boolean {
-  return /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(src);
+/**
+ * True for embedded raster pictures (the only picture sources the engine draws; nothing is ever fetched). A picture
+ * fill without `src` (a saved chart opened outside the tab that chose the picture) is not embedded.
+ */
+export function isEmbeddedPicture(src: string | undefined): src is string {
+  return src !== undefined && /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(src);
 }
 
 /** Pattern def of a texture fill (tiled from the user-space origin, shared by every mark using it). */
@@ -89,7 +92,7 @@ function picturePattern(f: PictureFill, b: FillBox, place: BarPlacement | undefi
     y: r2(y),
     width: r2(w),
     height: r2(h),
-    href: f.src,
+    href: f.src ?? '',
     stretch: true,
     ...(flip ? { flip } : {}),
     ...(opacity < 1 ? { opacity: r2(opacity) } : {}),

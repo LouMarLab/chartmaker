@@ -12,14 +12,17 @@ export async function assertValidDefinition(envelope: { type: string; name: stri
   if (res.ok) return;
   const at = index === undefined ? '' : `Item ${index + 1}: `;
   const rowData = res.issues.some((i) => i.kind === 'rowData');
+  const picture = !rowData && res.issues.some((i) => i.kind === 'picture');
   const first = res.issues[0];
   const message = rowData
     ? `${at}this definition looks like it contains data rows. Definitions store chart settings only – never uploaded data.`
-    : `${at}the definition is not valid: ${first ? `${first.path} ${first.message}` : 'unknown problem'}.`;
+    : picture
+      ? `${at}this definition contains a picture. Pictures stay in this browser tab and are not saved with charts.`
+      : `${at}the definition is not valid: ${first ? `${first.path} ${first.message}` : 'unknown problem'}.`;
   throw new DefinitionsError(
     message,
     422,
-    rowData ? 'rowData' : (first?.kind ?? 'schema'),
+    rowData ? 'rowData' : picture ? 'picture' : (first?.kind ?? 'schema'),
     res.issues.map((i) => ({ path: i.path, message: i.message, rule: i.kind })),
   );
 }

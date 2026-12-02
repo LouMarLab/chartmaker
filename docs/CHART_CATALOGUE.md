@@ -184,7 +184,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | CO-03 | column/bar/line/pie/area/scatter single series: Vary colours by point | done (stream 2) | column, line plugins |
 | CO-04 | column/bar: Invert if negative (fill) | done (stream 3) | options.bar.invertIfNegative / invertColor |
 | CO-05 | all series (2-D Cartesian): Plot series on Primary / Secondary axis | done (stream 2) | column, line plugins |
-| CO-06 | column/bar with picture fill: Stretch / Stack / Stack and scale with N units/picture | done (stream H2) | `{ type: 'picture', mode: stretch/stack/stackScale/tile, unitsPerPicture }`, stacked from the bar base (scene/fills.ts); image read and downscaled in the browser, ≤ 256 KB embedded (A-142) |
+| CO-06 | column/bar with picture fill: Stretch / Stack / Stack and scale with N units/picture | done (stream H2) | `{ type: 'picture', mode: stretch/stack/stackScale/tile, unitsPerPicture }`, stacked from the bar base (scene/fills.ts); image read and downscaled in the browser (≤ 256 KB) and kept in the tab only, never in saved charts or links (A-142, A-150) |
 | CO-07 | depth style (3-D): Gap depth | done (stream 2) | column, line plugins |
 | CO-08 | depth style (3-D): Chart depth | done (stream 2) | column, line plugins |
 | CO-09 | depth style: 3-D rotation X / Y / perspective, right-angle axes, depth/height % of base… | done (stream G) | `options.threeD` on the true 3-D types: X/Y rotation, perspective (field of view), right-angle axes, depth % and height % of base (autoscale when unset), gap depth/width; inspector section "3-D format / 3-D rotation". The oblique depth style of `column` (options.bar.depth) is unchanged |
@@ -345,7 +345,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | FO-05 | Gradient direction presets (8 linear, 5 radial/rect from corners/centre), angle 0–359.9° | done (stream 2) | scene/style.ts, renderers |
 | FO-06 | Gradient stops (2–10): colour, position %, transparency %, brightness ±100 % | done (stream 2) | scene/style.ts, renderers |
 | FO-07 | Rotate with shape | n/a | no rotated shapes / text boxes resize automatically |
-| FO-08 | Picture or texture fill: from file/clipboard; 24 built-in textures; transparency; tile … | done (stream H2) | picture from a file (no clipboard paste): stretch / tile with offset, scale, alignment, mirror, transparency; 24 procedural textures (scene/textures.ts, A-141/142) |
+| FO-08 | Picture or texture fill: from file/clipboard; 24 built-in textures; transparency; tile … | done (stream H2) | picture from a file (no clipboard paste): stretch / tile with offset, scale, alignment, mirror, transparency; 24 procedural textures (scene/textures.ts, A-141/142); pictures stay in the tab (A-150) |
 | FO-09 | Pattern fill: foreground + background colour, patterns (UI 48; OOXML `prstPattern` 54):… | done (stream 3) | all 54 OOXML prstPattern tiles (8×8 bitmaps) + 7 simple patterns |
 | FO-10 | Automatic (style/theme-driven) | done (stream 2) | scene/style.ts, renderers |
 | FO-11 | Invert if negative (bars), vary colours by point | done (stream 3) | invert if negative, vary colours |

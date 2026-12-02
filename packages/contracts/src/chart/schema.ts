@@ -87,8 +87,10 @@ const defs: Record<string, JsonSchema> = {
       obj(
         {
           type: { const: 'picture' },
-          // Embedded pictures only (never fetched from a URL), at most 256 KB of data URL (A-142).
+          // Embedded pictures only (never fetched from a URL), at most 256 KB of data URL; in the tab only, never in a
+          // saved definition (A-150: the definition validators refuse it).
           src: str({ pattern: '^data:image/(png|jpeg|gif|webp);base64,', maxLength: PICTURE_FILL_MAX_CHARS }),
+          ref: str({ pattern: '^pic-[0-9a-z-]{1,40}$' }),
           width: num({ exclusiveMinimum: 0 }),
           height: num({ exclusiveMinimum: 0 }),
           name: str(),
@@ -104,7 +106,7 @@ const defs: Record<string, JsonSchema> = {
           }),
           transparency: num({ minimum: 0, maximum: 1 }),
         },
-        ['type', 'src', 'width', 'height'],
+        ['type', 'width', 'height'],
       ),
     ],
   },

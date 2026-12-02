@@ -96,6 +96,14 @@ function coreProps(xml: string | undefined): Record<string, string> {
   return out;
 }
 
+/** The pictures stored in an Office package (`ppt/media`, `xl/media`, `word/media`), by path. */
+export async function packageMedia(bytes: Bytes): Promise<{ path: string; bytes: Uint8Array }[]> {
+  const { default: JSZip } = await import('jszip');
+  const zip = await JSZip.loadAsync(u8(bytes));
+  const paths = Object.keys(zip.files).filter((n) => /^(ppt|xl|word)\/media\/[^/]+$/.test(n)).sort();
+  return Promise.all(paths.map(async (path) => ({ path, bytes: await zip.file(path)!.async('uint8array') })));
+}
+
 /** Reopens a PPTX package with JSZip. */
 export async function verifyPptx(bytes: Bytes): Promise<PptxSummary> {
   const { default: JSZip } = await import('jszip');

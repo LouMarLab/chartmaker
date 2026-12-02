@@ -8,7 +8,7 @@ namespace Chartmaker.Api.Validation;
 /// <summary>One problem with a submitted definition, returned in the <c>errors</c> extension of a problem response.</summary>
 public sealed record ValidationIssue(string Path, string Message, string? Rule = null);
 
-/// <summary>A rejected body: HTTP status, problem kind (<c>body</c>, <c>size</c>, <c>rowData</c>, <c>schema</c>) and issues.</summary>
+/// <summary>A rejected body: HTTP status, problem kind (<c>body</c>, <c>size</c>, <c>rowData</c>, <c>picture</c>, <c>schema</c>) and issues.</summary>
 public sealed record BodyRejection(int Status, string Kind, string Title, string Detail, IReadOnlyList<ValidationIssue> Issues);
 
 /// <summary>Outcome of <see cref="DefinitionValidator.ValidateBody"/>: either the compact JSON to store, or a rejection.</summary>
@@ -19,7 +19,8 @@ public sealed record BodyValidationResult(string? CompactJson, long SizeBytes, B
 
 /// <summary>
 /// Validates a definition body: must be a JSON object, within the per-type size limit, must not look like row data
-/// (<see cref="RowDataGuard"/>, rejections are logged without body content) and must match the type's JSON Schema.
+/// (<see cref="RowDataGuard"/>, rejections are logged without body content), must not embed a picture
+/// (<see cref="PictureGuard"/>: pictures stay in the browser tab) and must match the type's JSON Schema.
 /// </summary>
 public sealed partial class DefinitionValidator(
     SchemaCatalog schemas,
@@ -29,6 +30,7 @@ public sealed partial class DefinitionValidator(
     public const string KindBody = "body";
     public const string KindSize = "size";
     public const string KindRowData = "rowData";
+    public const string KindPicture = "picture";
     public const string KindSchema = "schema";
 
     /// <param name="type">Definition type (selects size limit and schema).</param>
@@ -70,6 +72,15 @@ public sealed partial class DefinitionValidator(
                 findings.Select(f => new ValidationIssue(f.Path, f.Message, f.Rule)).ToList());
         }
 
+        var pictures = PictureGuard.Inspect(body);
+        if (pictures.Count > 0)
+        {
+            LogPicture(logger, operation, typeName, userId, pictures[0], pictures.Count);
+            return Reject(422, KindPicture, "Body contains a picture",
+                "Pictures used as chart fills stay in the browser tab that chose them and are never stored. Save the chart without the picture.",
+                pictures.Select(p => new ValidationIssue(p, "Embedded picture: not stored.", PictureGuard.Rule)).ToList());
+        }
+
         if (validateSchema)
         {
             var errors = schemas.Validate(type, body);
@@ -107,6 +118,10 @@ public sealed partial class DefinitionValidator(
     [LoggerMessage(EventId = 4001, Level = LogLevel.Warning,
         Message = "Rejected {Operation} of {DefinitionType} definition by {UserId}: looks like row data (rule {Rule} at {Path}: {Count} > {Limit}; body {SizeBytes} bytes)")]
     private static partial void LogRowData(ILogger logger, string operation, string definitionType, string userId, string rule, string path, int count, int limit, long sizeBytes);
+
+    [LoggerMessage(EventId = 4003, Level = LogLevel.Warning,
+        Message = "Rejected {Operation} of {DefinitionType} definition by {UserId}: embedded picture at {Path} ({Count} found)")]
+    private static partial void LogPicture(ILogger logger, string operation, string definitionType, string userId, string path, int count);
 
     [LoggerMessage(EventId = 4002, Level = LogLevel.Information,
         Message = "Rejected {Operation} of {DefinitionType} definition by {UserId}: {ErrorCount} schema error(s)")]

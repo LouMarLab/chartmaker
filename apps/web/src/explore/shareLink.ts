@@ -15,6 +15,7 @@
  */
 import type { CanonicalTableName, ChartSpec, DatasetKind, FilterState } from '@chartmaker/contracts';
 import { encodeFilterState } from '../filters/model';
+import { dropPictureData, restorePictures, stripPictures } from '../state/tabPictures';
 import { fromChartSpec, toChartSpec } from './chartSpec';
 import type { BuilderSpec } from './model';
 
@@ -86,7 +87,8 @@ export function canCompress(): boolean {
 
 /** Encodes a shared chart for the `chart` parameter (`1z…` deflated, else `1j…`). */
 export async function encodeSharedChart(c: SharedChart, opts: { compress?: boolean } = {}): Promise<string> {
-  const json = JSON.stringify({ v: SHARE_VERSION, s: c.spec, k: c.datasetKinds });
+  // Pictures stay in the tab (A-150): the link keeps a picture fill's settings and ref, never the picture.
+  const json = JSON.stringify({ v: SHARE_VERSION, s: stripPictures(c.spec), k: c.datasetKinds });
   const bytes = new TextEncoder().encode(json);
   if ((opts.compress ?? true) && canCompress()) return `${SHARE_VERSION}z${bytesToBase64Url(await through(bytes, new CompressionStream('deflate-raw')))}`;
   return `${SHARE_VERSION}j${bytesToBase64Url(bytes)}`;
@@ -133,7 +135,8 @@ function checkShared(raw: unknown): SharedChart {
   const s = o.s as Partial<ChartSpec> | undefined;
   if (!s || typeof s !== 'object' || s.specVersion !== 1 || typeof s.type !== 'string' || !s.encodings || typeof s.encodings !== 'object') bad('no chart spec');
   const kinds = Array.isArray(o.k) ? o.k.filter((k): k is DatasetKind => typeof k === 'string' && KINDS.has(k)) : [];
-  const spec = s as ChartSpec;
+  // A link never brings a picture with it; a picture this tab still has comes back by its ref (A-150).
+  const spec = restorePictures(dropPictureData(s as ChartSpec));
   const table = spec.app?.table;
   if (table !== undefined && !TABLES.has(table)) bad('unknown table');
   if (!fromChartSpec(spec)) bad('unreadable chart');

@@ -48,6 +48,11 @@ function codec(width: number, height: number, bytesPerPixel = 1): PictureCodec &
 }
 
 describe('picture fills from a file (CO-06, FO-08)', () => {
+  it('a picture fill without its picture (not in this tab) asks for it again (A-150)', () => {
+    render(<FillEditor label="Fill" value={{ type: 'picture', ref: 'pic-abc-1', width: 10, height: 5, name: 'logo.png' }} onChange={() => undefined} />);
+    expect(screen.getByRole('note').textContent).toMatch(/logo\.png is not in this tab: pictures are not saved with the chart/);
+  });
+
   it('keeps a small picture as is', async () => {
     const f = await pictureFillFromFile(new File(['x'], 'logo.png', { type: 'image/png' }), codec(8, 4));
     expect(f).toEqual({ type: 'picture', src: PNG, width: 8, height: 4, mode: 'stretch', name: 'logo.png' });
@@ -83,7 +88,7 @@ describe('picture fills from a file (CO-06, FO-08)', () => {
       );
     }
     render(<P />);
-    expect(screen.getByText(/embedded in the chart, downscaled to at most 256 KB/)).toBeTruthy();
+    expect(screen.getByText(/downscaled to at most 256 KB and kept in this tab only/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Insert picture from a file'), { target: { files: [new File(['x'], 'logo.png', { type: 'image/png' })] } });
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'picture', src: PNG, width: 8, height: 4 }));

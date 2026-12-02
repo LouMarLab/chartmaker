@@ -23,6 +23,7 @@ import { memo, useCallback, useDeferredValue, useEffect, useId, useMemo, useRef,
 import type { AccessibleDescription, ChartSpec, DataTable, DatumRef, Scalar, Scene, TableSortSpec } from '@chartmaker/contracts';
 import { compileChart, cullScene, ganttSummaryGroup, mountChart, nextTableSort, tableColumnFields, tableRows, toggleCollapsedGroup, type ChartView as MountedChart, type CompileResult, type InteractionEvent, type TooltipModel } from '@chartmaker/chart-engine';
 import { useGanttCollapse } from '../state/ganttCollapse';
+import { hasMissingPicture } from '../state/tabPictures';
 import { shownTables } from '../exports/tableRegistry';
 import { prefersReducedMotion } from '../theme/themeStore';
 import { useChartPrefs } from '../state/chartPrefs';
@@ -435,6 +436,7 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
   const canZoom = zoomable(scene, spec) && !virtual;
   const groupTools = !!gantt && gantt.groups.length > 1;
   const fieldLabel = (f: string): string => data.fields.find((d) => d.name === f || d.semantic === f)?.label ?? f;
+  const missingPicture = useMemo(() => hasMissingPicture(spec), [spec]);
   const problems = compiled instanceof Error ? [compiled.message] : (compiled?.diagnostics ?? []).filter((d) => d.level === 'error').map((d) => d.message);
 
   // Tooltip placement: right/below the anchor, flipped near the right/bottom edges.
@@ -453,6 +455,12 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
   return (
     <div style={{ margin: 0, minWidth: 0 }}>
       {problems.length ? <p className="callout warning small">{problems.join(' ')}</p> : null}
+      {missingPicture ? (
+        <p className="callout info small" data-testid="picture-not-kept">
+          A picture fill is shown in grey: pictures stay in the browser tab that chose them and are not saved with the chart. Choose the picture again in the chart's
+          fill settings.
+        </p>
+      ) : null}
       {canZoom || groupTools || (withTable && scene) ? (
         <div className="row chart-zoom" role="toolbar" aria-label={canZoom ? 'Chart zoom' : 'Chart tools'} style={{ justifyContent: 'flex-end', gap: 2 }}>
           {groupTools && gantt ? (

@@ -282,16 +282,22 @@ export function PictureFillEditor({ value, onChange, codec }: { value: PictureFi
         />
       </div>
       <p id={`${id}-note`} style={{ fontSize: '0.85em', margin: '2px 0' }}>
-        The picture is read in your browser and embedded in the chart, downscaled to at most {Math.round(PICTURE_FILL_MAX_CHARS / 1024)} KB, so it is saved with the
-        chart definition like any other formatting.
+        The picture is read in your browser, downscaled to at most {Math.round(PICTURE_FILL_MAX_CHARS / 1024)} KB and kept in this tab only: exports include it,
+        but saved charts and share links keep only the fill settings, so choose the picture again after closing the tab.
       </p>
       {busy ? <p role="status">Preparing the picture…</p> : null}
       {error ? <p role="alert">{error}</p> : null}
       {value ? (
         <>
-          <p style={{ margin: '2px 0' }}>
-            {value.name ?? 'Picture'} · {value.width} × {value.height} px · {Math.round(value.src.length / 1024)} KB
-          </p>
+          {value.src ? (
+            <p style={{ margin: '2px 0' }}>
+              {value.name ?? 'Picture'} · {value.width} × {value.height} px · {Math.round(value.src.length / 1024)} KB
+            </p>
+          ) : (
+            <p role="note" style={{ margin: '2px 0' }}>
+              {value.name ?? 'The picture'} is not in this tab: pictures are not saved with the chart. Choose it again to show it.
+            </p>
+          )}
           <SelectField label="Picture layout" allowDefault={false} value={value.mode ?? 'stretch'} options={PICTURE_MODES} onChange={(m) => onChange({ ...value, mode: (m ?? 'stretch') as NonNullable<PictureFill['mode']> })} />
           {value.mode === 'stackScale' ? <NumberField label="Units per picture" min={0} value={value.unitsPerPicture} onChange={(v) => onChange(withOptional(value, 'unitsPerPicture', v !== undefined && v > 0 ? v : undefined))} /> : null}
           {value.mode === 'tile' ? (

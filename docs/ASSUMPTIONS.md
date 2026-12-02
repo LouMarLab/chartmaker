@@ -361,7 +361,7 @@ the real files with the data engine (aggregates only).
 
 ## Product-owner decisions of 2026-12-02
 
-The owner answered the three open questions of the QA response (`docs/qa/2026-12-02-response.md`):
+The owner answered the open questions of the QA response and of the follow-up round (`docs/qa/2026-12-02-response.md`):
 
 1. **Uploaded data is not kept.** It lives in the tab's memory only and is lost when the tab is closed or reloaded;
    nothing is saved to a database for now. Implemented and tested as A-108 (settles A-58 and A-80).
@@ -370,6 +370,22 @@ The owner answered the three open questions of the QA response (`docs/qa/2026-12
    warning and the "Excluding duplicate hulls" capacity row (A-70…A-72 confirmed, no code change).
 3. **Department-level codes are kept by default** in team charts on P6 tables, with "Leave them out" available
    (A-100, supersedes A-65's default).
+
+4. **Picture fills stay in the tab** (decided after the follow-up round; **A-150**, supersedes A-142's storage). A
+   picture chosen for a fill lives in the tab's memory only. On screen and in every export (PNG, SVG, PDF, PowerPoint;
+   the Excel exports carry data, not chart pictures) the chart uses it. Whatever leaves the tab's memory – a saved
+   chart, dashboard, template, report or chart style (backend or this browser's local store), a definition export
+   file, a share link – keeps the fill's settings and a `ref` (`pic-<hash>-<length>` of the picture) but never the
+   picture: `apps/web/src/state/tabPictures.ts` strips it, the definitions client wrapper (`keepPicturesInTab`) applies
+   that to every call and puts the picture back on results while the tab still has it, so a chart saved and reopened
+   in the same tab keeps its picture. After a reload or in another tab the fill draws neutral grey and the chart says
+   "pictures stay in the browser tab that chose them … choose the picture again"; the inspector says the same. Both
+   definition validators refuse a body that still embeds a picture (kind `picture`: a picture fill with `src` or any
+   `data:image/…` string): `findEmbeddedPictures` in contracts (local store and client checks) and `PictureGuard` in
+   the backend (422, logged with the path only). Links decoded from a URL drop any picture they carry. Tests:
+   `tabPictures.test.ts`, `contracts/test/pictures.test.ts`, the backend's
+   `EmbeddedPicturesAreRejectedAndPictureSettingsWithoutTheImageAreAccepted`, inspector "a picture fill without its
+   picture …", e2e `pictures.spec.ts` (all exports with the picture; nothing stored; link without it).
 
 Libraries for true 3-D and picture fills were allowed if open source and commercially viable. None was needed:
 the 3-D projection and the textures are in-house (ADR-0006, A-121, A-141), so no dependency was added for them.
@@ -700,12 +716,10 @@ unchanged. No library was added.
   generated procedurally (seeded, deterministic; specks, fibres, weave, marble veins, wood grain, droplets, flowers)
   as seamless pattern tiles of 24–64 px in Excel's colours. They are look-alikes, not copies. Textures tile from the
   user-space origin (optionally offset and scaled), not from each mark's corner.
-- **A-142 Picture fills are stored with the chart** (CO-06, FO-08) — *product owner may veto*: a picture fill is
-  formatting, so the image is embedded in the chart definition as a `data:image/png|jpeg|gif|webp;base64` URL. The
-  file is read and downscaled **in the browser** (longest side ≤ 1024 px, then smaller, re-encoded PNG → JPEG 85 % →
-  70 %) until the data URL is ≤ 256 KB (`PICTURE_FILL_MAX_CHARS`), which keeps a chart with one picture inside the
-  backend's 512 KB definition limit (two large pictures may exceed it and the save is then rejected with the usual
-  size message). The UI states the cap. The engine draws only embedded raster data URLs: any other `src` (a URL, SVG)
+- **A-142 Picture fills** (CO-06, FO-08) — *storage superseded by A-150* (the owner vetoed storing pictures): the
+  image is a `data:image/png|jpeg|gif|webp;base64` URL in the fill's `src` **while the tab is open**, never in a saved
+  definition. The file is read and downscaled **in the browser** (longest side ≤ 1024 px, then smaller, re-encoded
+  PNG → JPEG 85 % → 70 %) until the data URL is ≤ 256 KB (`PICTURE_FILL_MAX_CHARS`). The UI states the cap. The engine draws only embedded raster data URLs: any other `src` (a URL, SVG)
   is never fetched and falls back to grey; the JSON Schema rejects it. Stretch fills the mark's box; Stack repeats the
   picture at its aspect ratio from the bar's base; Stack and scale makes each picture N value units long; Tile applies
   offset, scale (%), alignment and mirroring. Non-bar marks treat Stack like Stack from the box's bottom. Transparency

@@ -12,9 +12,10 @@ import {
 } from '../definitions/envelope';
 import { BODY_SCHEMAS, ENVELOPE_SCHEMA } from './schemas';
 import { inspectRowData, type RowDataFinding, type RowDataOptions } from './row-data';
+import { findEmbeddedPictures } from './pictures';
 
 /** Which gate produced an issue. */
-export type ValidationIssueKind = 'envelope' | 'schema' | 'size' | 'rowData';
+export type ValidationIssueKind = 'envelope' | 'schema' | 'size' | 'rowData' | 'picture';
 
 /** One validation problem. */
 export interface ValidationIssue {
@@ -81,7 +82,7 @@ function isDefinitionType(v: unknown): v is DefinitionType {
 /**
  * Validates a definition envelope (stored or export-file shape) and its body:
  * 1. `definition-envelope.schema.json`; 2. `<type>.schema.json` for the body; 3. body size limit
- * (`DEFINITION_SIZE_LIMITS`); 4. `looksLikeRowData`. Never throws for bad input.
+ * (`DEFINITION_SIZE_LIMITS`); 4. `looksLikeRowData`; 5. no embedded pictures (A-150). Never throws for bad input.
  */
 export function validateDefinition(
   envelope: unknown,
@@ -117,6 +118,7 @@ export function validateDefinition(
     }
     rowData = inspectRowData(body, options.rowData);
     for (const f of rowData) issues.push({ kind: 'rowData', path: f.path, message: f.message });
+    for (const f of findEmbeddedPictures(body)) issues.push({ kind: 'picture', path: f.path, message: f.message });
   }
   return { ok: issues.length === 0, issues, rowData, bodyBytes };
 }

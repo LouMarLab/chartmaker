@@ -53,6 +53,9 @@
   named chart styles. Excel catalogue: 371 done, 1 partial, 0 not done. Verified on merged main: typecheck, lint,
   1,650 tests (97.77 % lines), e2e 22/22 on the real files, visual 9/9 (556 baselines), all perf budgets met,
   backend 129/129. Follow-up table: `docs/qa/2026-12-02-response.md`.
+- **Picture fills stay in the tab** (owner decision, A-150): never in saved definitions, share links or definition
+  files (stripped by the definitions client wrapper, refused by both validators); every export includes them
+  (e2e `pictures.spec.ts`).
 
 ## In progress
 - Nothing.
@@ -60,7 +63,6 @@
 ## Next (optional, beyond the spec as delivered)
 - Needs data the uploads do not carry: physical output for the Productivity Report (blocks, tonnes, m²) and a finer
   sub-team split (the filter level is built and data-driven).
-- Owner may veto A-142 (picture fills stored with the chart definition, ≤ 256 KB each).
 - Not planned: bevel / material / lighting presets and 3-D text (catalogue FO-46…48, FO-66).
 - Smaller limits listed in the QA response follow-up (scope line not in exports, tile table sort not saved, 3-D charts
   without secondary axes / trendlines / zoom, pictures from file only).
