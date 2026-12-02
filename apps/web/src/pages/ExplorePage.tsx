@@ -595,10 +595,11 @@ function TitleInput({ value, onChange, auto, onReset }: { value: string; onChang
     const el = ref.current;
     if (!el) return;
     el.style.height = 'auto';
-    if (el.scrollHeight) el.style.height = `${el.scrollHeight}px`;
+    // scrollHeight excludes the borders of a border-box textarea.
+    if (el.scrollHeight) el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
   }, [value]);
   return (
-    <div className="row" style={{ gap: 6, alignItems: 'flex-start' }}>
+    <div className="row" style={{ gap: 6, alignItems: 'flex-start', flexWrap: 'nowrap' }}>
       <label htmlFor="chart-title" className="sr-only">
         Chart title
       </label>
@@ -607,7 +608,7 @@ function TitleInput({ value, onChange, auto, onReset }: { value: string; onChang
         id="chart-title"
         className="input"
         rows={1}
-        style={{ fontSize: 'var(--font-xl)', fontWeight: 600, minHeight: 40, width: '100%', resize: 'none', overflow: 'hidden', lineHeight: 1.3, paddingTop: 6, paddingBottom: 6 }}
+        style={{ fontSize: 'var(--font-xl)', fontWeight: 600, minHeight: 40, flex: '1 1 auto', minWidth: 0, width: '100%', resize: 'none', overflow: 'hidden', lineHeight: 1.3, paddingTop: 6, paddingBottom: 6 }}
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/\n/g, ' '))}
         onKeyDown={(e) => {
