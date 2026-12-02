@@ -539,13 +539,17 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 
 | Status | Ids |
 |---|---|
-| done | 333 |
-| not | 24 |
-| partial | 13 |
+| done | 371 |
+| not | 0 |
+| partial | 1 |
 | app | 9 |
-| out | 7 |
+| out | 5 |
 | n/a | 2 |
 | **all** | **388** |
+
+Recounted after the leftovers round of 2026-12-02 (streams E, F, G, H1, H2). The one partial id is FO-66 (3-D format and
+3-D rotation of text); the five out-of-scope ids are the two map types and the 3-D format bevels / materials / lighting
+of FO-46…FO-48.
 
 ## 4. Out of scope
 

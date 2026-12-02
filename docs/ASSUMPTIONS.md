@@ -359,285 +359,20 @@ the real files with the data engine (aggregates only).
   permission) keep their specific messages. In local mode the save toast adds "Saved locally in this browser – the
   server is unavailable."
 
-## Leftovers 2026-12-02 – stream F
+## Product-owner decisions of 2026-12-02
 
-Reconcile datasets page (QA improvement idea 4), the small gaps of `docs/qa/2026-12-02-response.md` "Not done" item
-10, ExcelJS without node polyfills (review n6) and Gantt BX-32. Figures below were read from the real files with the
-data engine (aggregates only).
+The owner answered the three open questions of the QA response (`docs/qa/2026-12-02-response.md`):
 
-- **A-110 Out-of-range levers block saving a scenario** (supersedes the last sentence of A-73). While any lever is
-  out of range (`leverIssues` errors), Save, Duplicate and Rename are disabled, a line under the toolbar says "Save
-  is off: 1 lever value out of range – fix it to save the scenario.", Save's accessible description carries the same
-  text and Ctrl+S shows it as an error toast instead of saving. Stored scenarios with out-of-range values (the JSON
-  Schema stays wider) still open, flagged, and can be fixed and saved. New / Delete / Undo stay available.
-- **A-111 "Replace" on a duplicate upload replaces every loaded copy** with the same bytes hash (supersedes "the most
-  recent" in A-82): after "Keep both" there can be several; all are removed before the file is read again. The
-  dialog says "… is already loaded 2 times (last uploaded …)" and "Replace removes every loaded copy".
-- **A-112 Scenario Excel export, capacity cases**: three columns at the end of "Scenario capacity cases":
-  "People-equivalent" (capacity ÷ standard hours per person-week, as on the Scenarios tab; blank when the standard
-  hours are unknown because capacity in use is 0, like the page's "–"), "Rebalanced finish" and a "Note" naming the
-  hulls left out of the "Excluding duplicate hulls" sensitivity row. Existing columns keep their order.
-- **A-113 Scope caption on KPI-type template charts** (extends A-89, replaces its last sentence). A `type: 'kpi'`
-  chart on a canonical table gets the same caption as a dashboard KPI tile (`scopeCaption` of the filters in
-  effect); one on a rebalancing model table (`rebalance.*`) says "600-series teams" with the page's scope sentence
-  as its tooltip ("600-series teams only · excludes … h in 7xx teams", from the new `scope` column of
-  `rebalance.summary`). KPIs on the live Review models (`review.*`) keep no caption: the Review has its own 610–690
-  scope, stated by the template.
-- **A-114 Explore gives the inspector priority** (refines A-86): when only one side pane fits beside a 720-px canvas,
-  Explore docks the inspector and folds the filter pane to its rail (opened as a drawer with its toggle or `[`);
-  every other page keeps the filter pane first. Measured in Chromium with the synthetic Queries + Rebalancing
-  uploads: 900 px → canvas 804 px (both rails); 1206 px → canvas 858 px, inspector docked; 1440 px → canvas
-  840 px, both docked; no page (Explore, Checks, Reconcile, Rebalancing, Dashboards, Data) scrolls horizontally at
-  900 / 1206 / 1440 px. To get there at 900 px the app grid column is `minmax(0, 1fr)` and the header's dataset
-  select shrinks (min 96 px) instead of widening the page when dataset labels are long.
-- **A-115 Reconcile datasets page** (`#/reconcile`, nav "Reconcile" after Checks, `g then o`). Tables with a stable
-  key: P6 assignments (`taskrsrc_id`), P6 history (project + period start + team, as X-07), Planned vs Actual weekly
-  hours (source + hull as found + team + report index – one row per block cell pair) and the PSR long table (report
-  + ship + node key + class; the class keeps code 699's Direct and Indirect rows of reports 26–27 apart). On the real
-  Planned vs Actual workbook both keys are unique: 19,240 weekly rows and 34,108 PSR rows, 0 repeated keys. Any two
-  uploads carrying the table can be compared (a Rebalancing workbook carries assignments and history; a Queries
-  export's two datasets one each). Default pair: the two oldest uploads (A = earlier, B = later); at an equal upload
-  time the Rebalancing workbook is A. Numbers within the tolerance (default 0.01 h, editable 0–1000) are equal; a
-  blank against a number differs; a key repeated within one upload compares its first row and the page says how many
-  repeat. Totals are Σ over all rows of each upload; the by-team / by-project breakdown sums the differing rows
-  only (a change within the tolerance is not a difference). The comparison runs in the worker
-  (`reconcileDatasets`, the same `reconcileTable` as X-07); the differing rows come to the tab's UI thread for
-  filters (change, field, team, project, search), natural sort and 100-row pages. The page's choices live in memory
-  only (no URL parameters, no storage). X-07's "Show me" has "Open in Reconcile datasets". On the real files,
-  Rebalancing workbook (A) vs Query2 (B): 38 only in A, 6 only in B, 18,522 in both, 498 Remaining / 357 Budget /
-  73 Status / 2 Actual differences, Remaining +85,728 h (B − A) – X-07's figures with the sides swapped.
-- **A-116 "Export differences"** writes what the filters show (all pages, in the table's order): CSV (new
-  `exportCsv` in `@chartmaker/export`: RFC 4180, UTF-8 BOM, CRLF, header labels, text starting with `= + - @` or a
-  tab prefixed with `'` against formula injection; no provenance lines by default) and Excel (sheets Differences,
-  Summary – per field the rows that differ and the totals of A and B –, By team, By project, Export info with A, B,
-  table, key and filters). The real-file e2e does not export (no company rows on disk); the synthetic one does.
-- **A-117 [env] ExcelJS without node polyfills** (review n6): the browser entry of `exceljs` 4.4.0 is a prebuilt
-  browserify bundle that includes crypto-browserify (elliptic, bn.js, asn1.js, browserify-sign, …), core-js and
-  regenerator-runtime; its "bare" build still has the crypto polyfills. A build-only Vite plugin
-  (`apps/web/build/exceljsLean.ts`) bundles `exceljs/lib/exceljs.bare.js` from its CommonJS sources with explicit
-  `buffer` 6.0.3 and `events` 3.3.0 (new dependencies of the web app), `stream` → ExcelJS's own `readable-stream`,
-  stubs for `crypto` (only used for password-protected sheets, never called), `fs` and ExcelJS's CSV module, local
-  `Buffer` / `process` / `global` / `setImmediate` bindings injected into the modules that use them, and the zip
-  writer patched to ask JSZip for a `uint8array` (JSZip's browser build has no `nodebuffer` without a global
-  `Buffer`). The lazy Excel chunk goes from 927 KB to 320 KB (85 KB gzipped). `scripts/check-bundle.mjs` runs after
-  `vite build` in the `build` script and fails when any chunk carries those polyfills or the Excel chunk carries
-  core-js / regenerator (core-js still ships with jsPDF's canvg, out of scope). `vite dev` and Vitest keep the
-  package's own entries; the e2e suites run against the production build.
-- **A-118 Gantt collapse and row virtualisation** (BX-32). `options.gantt.collapsedGroups` (contracts + JSON
-  Schemas): a collapsed group keeps its summary bar (min start … max finish of all its activities) with a "+n"
-  count and leaves its activities out; with nothing collapsed the scene is identical to before. In the app a click
-  or Enter on a summary row toggles it for that chart (kept per chart instance in memory while the app is open,
-  `state/ganttCollapse.ts`; a chart's saved `collapsedGroups` is its starting state; WBS names are data, so nothing
-  is written to storage); "Collapse all" / "Expand all" in the chart toolbar. Above 150 activities the chart is laid
-  out at 20 px per row inside a scrolling frame of the chart's height and only marks within 600 px of the visible
-  band are mounted (`cullScene`, which also lets the renderer stay SVG); zoom is off for such a chart. Exports
-  (the registered scene) and print (`beforeprint`) use the full scene with every row.
-- **A-119 Synthetic re-pull fixture** `fixtures/data-engine/p6-queries-changed.xlsx` (generator
-  `fixtures/data-engine/gen/changed-queries.ts`, expected differences in `p6-queries-changed.expected.json`): the
-  synthetic Queries export with one Remaining change, one Status + Budget change, one assignment removed and one
-  added, same data date. It drives the Reconcile unit and e2e tests without company data.
+1. **Uploaded data is not kept.** It lives in the tab's memory only and is lost when the tab is closed or reloaded;
+   nothing is saved to a database for now. Implemented and tested as A-108 (settles A-58 and A-80).
+2. **The Rebalancing plan matches the Excel *Results* sheet** for now: the main plan keeps counting the workbook's hull
+   list as typed, including the duplicate hulls T.120 / T.121; the double counting stays visible as the H-08 High
+   warning and the "Excluding duplicate hulls" capacity row (A-70…A-72 confirmed, no code change).
+3. **Department-level codes are kept by default** in team charts on P6 tables, with "Leave them out" available
+   (A-100, supersedes A-65's default).
 
-## Leftovers 2026-12-02 – stream H1
-
-Text, titles, labels and manual layout (Excel parity; catalogue EL-03, EL-05, EL-14, EL-40, EL-67, EL-79, EL-106,
-EL-112, FO-63…FO-69, FO-75). Every option is off by default: specs without them compile to byte-identical scenes
-(all existing snapshots and visual baselines unchanged).
-
-- **A-130 Title tokens** (EL-03; Excel's "title from a cell" has no cell here, so titles take tokens). `{measure}`,
-  `{dataset}`, `{team}`, `{hull}`, `{weekRange}`, `{dataDate}` and `{filter:<field>}` are replaced at render time in
-  chart, subtitle and axis titles and in their rich-text runs. The engine computes `{measure}` (labels of the plotted
-  measures, "Planned and Actual") and `{weekRange}` (first and last ISO week of the x axis, "W14–W20 2026",
-  "W50 2025 – W03 2026" across years); the app passes the rest from the active dataset and the filters in effect
-  (`explore/titleTokens.ts`): dataset name, data date ("–" when unknown), the team scope wording of the KPI captions
-  (A-89: "All teams", "Team 610", "600-series teams" …), "Hull S040" / "Hulls S040, S050" / "All hulls", and per
-  filtered field the selected values (`{filter:hull}` → "S040"); an unfiltered `{filter:<field>}` reads "All". App
-  values override the engine's. Unknown tokens stay as typed (literal braces survive). The accessible name and
-  `scene.meta.title` use the resolved text. Automatic titles (CM-13) are untouched: tokens only appear when typed.
-  Token values come from filter selections and dataset metadata, never from rows.
-- **A-131 Manual layout semantics** (EL-05, EL-106, FO-75). `layout {x, y, w, h}` are fractions of the chart area
-  from its top-left corner. A manual *position* (x or y set) takes a title, axis title or legend out of the automatic
-  flow: it reserves no space, so the plot area and the other elements reflow into the space it used. A size alone
-  (w/h without x/y) keeps the automatic position with a fixed box. Text in a fixed box wraps to its width and is
-  aligned vertically (FO-68). Legends: `w` sets the width entries flow in (horizontal rows), without `w` a vertical
-  list; `h` limits the rows (the rest ends in "+N more", CM-16). Data labels follow OOXML: `x`/`y` move the label from
-  its automatic position (fractions of the chart size), `w`/`h` fix its box; a moved label skips collision avoidance.
-  The inner plot-area layout fixes the plot rectangle; axes, labels and titles are drawn around it and may overlap
-  other elements if placed so (as in Excel). `lockAspect` is an editing aid (inspector fields, drag handles), as in
-  Excel's Size pane; the engine does not enforce it when the chart is resized.
-- **A-132 Explore drag / resize handles** (FO-75): for the selected chart title, subtitle, axis title, legend or plot
-  area a dashed frame is drawn over the chart (`explore/LayoutHandles.tsx`, bounds from `elementBounds`): drag to
-  move, drag the corner to resize (not axis titles: Excel only moves them), arrow keys move by 1 % of the chart,
-  Shift + arrows resize. Releasing writes the layout as one undoable edit. Data labels are positioned from the
-  inspector only (no per-label handles).
-- **A-133 Font-effect geometry** (FO-63, FO-64). Decorations are scene lines/paths, so every renderer and exporter
-  draws them: underline 0.12 em below the baseline, thickness max(0.75 px, size/16), heavy × 2, double lines 2.5
-  thicknesses apart, dotted/dash patterns in multiples of the thickness, wavy = quadratic waves (amplitude = thickness,
-  wavelength 4×). Strikethrough at half the x-height (double: ± one thickness). Superscript/subscript draw at 2/3 of
-  the size, shifted by the offset in % of the size (Excel presets +30 % / −25 %). Small caps draw lowercase letters as
-  capitals at 0.8 of the size; all caps upper-case the displayed text (the accessible name keeps the typed text).
-  In rich text a space belongs to the word before it.
-- **A-134 Character spacing and kerning** (FO-67). `letterSpacing` (px) follows CSS: added after every character,
-  included in the measured width. SVG uses `letter-spacing`; Canvas uses `ctx.letterSpacing` where available, else
-  draws character by character at the measured positions; the PDF profile writes one positioned `tspan` per
-  character (svg2pdf has no letter-spacing); PPTX native text gets `charSpacing`; outlined text advances by it.
-  The kerning threshold (`kerningMin`) is stored for parity only: kerning stays off in every renderer so measured
-  and drawn widths agree (research E §7).
-- **A-135 Legend key in data labels** (EL-67): a square of 0.75 × the label font size (rounded) plus a 4-px gap before
-  the text, filled with the series (or point) fill; line, scatter and radar series show a 2-px line instead. With a
-  rotated label the key turns with the text. Pie/doughnut labels have their own layout and take font effects and
-  text options but no legend key.
-- **A-136 Text fill, outline and effects** (FO-65, FO-66). Text fill solid or gradient (a pattern draws in its
-  foreground colour); outline = glyph stroke. Shadow, glow and soft edges use the existing shadow-filter
-  approximations (FO-40/44/45) on the whole text group. Reflection = a vertically mirrored copy (`scaleY: −1`) at
-  uniform opacity (default 0.4–0.5, no fade-out gradient). Degradations: the PDF profile draws gradient text in its
-  first stop colour and omits shadows (as before); PPTX native shapes fall back to an image for gradients and
-  mirrored reflections (recorded in the slide notes). 3-D format and 3-D rotation of text are not done (FO-66 stays
-  partial).
-- **A-137 "Linked to source"** (EL-40): with `numberFormatLinked` an axis uses `DataField.format` of its field – the x
-  field for x axes, the first visible measure on a value axis – and ignores its own `numberFormat`; without a hint
-  the automatic format applies. The app's hints are the unit formats it already uses (hours `#,##0`, fractions
-  `#,##0.#%`, ratios `0.00`, weeks/days `#,##0.#`), added to the chart data only when a chart has a linked axis (other
-  charts and tables keep their current formatting). Unlinking writes the source code into `numberFormat` ("keeps the
-  current format code"); when the inspector has no source code the stored `numberFormat` stays.
-- **A-138 Reset to match style** (EL-112) clears, for the selected element, its fills, lines, effects, fonts, text
-  options, rich-text runs and manual layouts in one undoable step (`inspector/src/reset.ts`): titles keep text,
-  alignment and overlay; the legend keeps position, order and labels; a series reset also clears its points'
-  formatting; the plot-area reset clears the inner layout. Disabled when the element has nothing to reset.
-- **A-139 Text direction and the styled path** (FO-69, EL-79). Rotate all text 90° = +90° (reads top-down), 270° =
-  −90°; a custom angle applies to horizontal text only; stacked = one character per line (spaces dropped). Axis
-  titles keep their default −90° / 90° unless a direction is set. Tick labels: 90° hang from the axis, 270° and
-  angles go through the automatic tick layout. Data-label wrap breaks at the manual width, else at 20 % of the chart
-  width; margins replace the padding. Styled text is a group with the original id, role and accessible name holding
-  one text mark per run and the decoration marks; plain text stays one text mark. Clicking a legend entry's text opens
-  "Legend entry" (EL-14) in the inspector; its swatch still opens the series.
-
-## Leftovers 2026-12-02 – stream G
-
-True 3-D charts (CT-07/08/19/25/27, CO-09, EL-44, EL-107). Design and library evaluation: `docs/adr/0006-true-3d-charts.md`.
-
-- **A-120 Separate 3-D chart types, off by default**: `column3d`, `bar3d`, `line3d`, `area3d`, `pie3d` and
-  `doughnut3d` are new chart types with their options in `options.threeD`; no existing type or spec changes meaning.
-  The oblique depth style of `column` (`options.bar.depth`, R-7.2.3) stays as it was. The 3-D types use
-  `coordinates: 'none'`, so secondary axes, trendlines, error bars, reference lines / bands, annotations, the data
-  table under the plot, zoom / brush / crosshair, combos with 2-D series and log / reversed value axes are not
-  available on them (Excel's 3-D charts have no secondary axes, trendlines or error bars either).
-- **A-121 Library decision**: in-house projection maths (`geometry/projection3d.ts`), no new dependency. three.js,
-  Zdog and isomer render to their own targets (not our scene graph); d3-3d is orthographic with centroid sorting;
-  gl-matrix / math.gl are licence-compatible (MIT) but would cover only a handful of matrix operations and default
-  to single-precision `Float32Array`. Hence no `docs/THIRD_PARTY.md` entry.
-- **A-122 Excel's 3-D defaults (V)**: X rotation 20°, Y rotation 15°, perspective 15°, right-angle axes on for
-  clustered / stacked / 100 % columns and bars and off for the depth-axis column, 3-D line and 3-D area (research D
-  CO-09); 3-D pie X 0°, Y 30°. Excel's "X Rotation" is `rotationX` (about the vertical axis, 0–359.9°, the far end
-  moves right) and "Y Rotation" is `rotationY` (elevation, −90…90°; pies 0…90°). Perspective is the field of view;
-  the camera distance is `r / sin(θ/2)` from the model centre so no point crosses the camera at 120°.
-- **A-123 3-D world model**: the category extent is the "base" (100 units). Depth rows are one category pitch deep ×
-  depth % (default 100 %); a column is `pitch / (1 + gap width)` wide (default gap width 150 %) and
-  `row pitch / (1 + gap depth)` deep (default gap depth 150 %), so Excel's defaults give square footprints. 3-D
-  clustered columns sit side by side without overlap (Excel's 3-D clustered chart has no overlap setting). Height %
-  unset = autoscale: the height whose projection has the plot's aspect, never flatter than 60 % of a 2-D chart's
-  proportions (deep floors would otherwise squash the values); `heightPercent` fixes it. The value axis uses the 2-D
-  nice rules, number formats and display units (linear only).
-- **A-124 Variants**: `standard` (or no variant) = series on a depth axis (Excel "3-D Column", CT-07); `clustered`,
-  `stacked`, `stacked100` = one row (CT-04..06, CT-12). `line3d` always puts series on the depth axis; `area3d` has
-  `standard` (depth axis), `stacked` and `stacked100`. Depth-axis labels name the series along the floor's side edge;
-  `reverseSeries` reverses the rows (EL-44). Every series is labelled (no depth-axis label interval).
-- **A-125 Column shapes** (CT-08, OOXML names): `box`, `pyramid` (Full Pyramid: apex at the data value), `pyramidToMax`
-  (Partial Pyramid: a slice of one pyramid whose apex is at the value-axis end in the bar's direction), `cone`,
-  `coneToMax`, `cylinder`; `seriesShapes` sets them per series. In stacked charts a partial shape is a slice of one
-  shape standing on the zero line, a full shape is drawn per segment (V – Excel's stacked full pyramids not verified
-  against a file). Cylinders and cones are 24-gons (ellipses inscribed in the footprint).
-- **A-126 Drawing and interaction**: painter's algorithm over convex solids (separating planes + topological sort);
-  ribbons and areas are split into half-segment prisms per data point so each point owns its piece; interior faces
-  between pieces of one series are dropped and each face gets a 0.5 px hairline of its own colour (no anti-aliasing
-  seams). Shading is a Lambert term from a fixed light (upper left, in front) relative to the face that keeps the
-  series colour (fronts of columns, tops of pies); gradients / patterns fill the front face, the other faces are
-  shaded from the series colour. Each data point has one focusable silhouette (convex hull of its pieces, labelled,
-  grouped by series) beneath its faces; faces carry the same datum, so hover and click return the front-most solid.
-  No bevels, materials or lighting presets (FO-46 stays out of scope).
-- **A-127 Walls and floor** (EL-107): back wall, side wall (on the far side from the viewer) and floor are outlined in
-  the gridline colour with no fill by default (Excel 2013+); `wallColor` / `floorColor` fill them (the floor fill is
-  skipped when it is seen from below). Major value gridlines run over the back and side walls (bars: back wall and
-  floor); minor and category gridlines are not drawn. The category axis line runs along the floor's front edge; value
-  labels sit at the near edge of the side wall, category labels below the front edge (skipped by an interval when
-  they would collide), axis titles from `axes.x/y.title`.
-- **A-128 3-D pie and doughnut** (CT-27): thickness = 25 % of the radius × height % (default 100 %); `rotationX` is the
-  first-slice angle (falls back to `options.pie.firstSliceAngle`); explosion from `options.pie.explosion` and per point
-  (doughnut: outer ring only); one colour per slice unless `varyColors` is false. Data labels: best fit = inside when
-  the label fits in the slice's projected top face, else outside in a label column left / right of the pie with a
-  leader line; `outsideEnd` forces outside, `center` / `insideEnd` / `insideBase` inside. `doughnut3d` goes beyond
-  Excel (which has no 3-D doughnut): concentric rings, first series innermost, hole 50 % by default.
-- **A-129 App integration**: the chart picker lists the six types in a "3-D charts" group; 3-D pies and doughnuts get
-  the part-of-whole defaults (Top 15 + Other, hide empty categories). The inspector shows a "3-D format / 3-D
-  rotation" section, labelled from the JSON Schema `title`s of `options.threeD` (other option groups keep their
-  generated labels). The existing test that used `pie3d` as an example of an unknown series type now uses `pie4d`.
-
-## Leftovers 2026-12-02 – stream H2
-
-Series, fills, lines and shadows (Excel parity: EL-96, CO-23, CO-06, FO-03, FO-04, FO-08, FO-23, FO-41, FO-42, IA-15,
-IA-16). Every new option is off/unset by default; the default palette, existing snapshots and visual baselines are
-unchanged. No library was added.
-
-- **A-140 Series order** (EL-96): `spec.seriesOrder` lists series keys first to last (unlisted series follow in data
-  order). It sets the drawing, clustering and stacking order (first series on the base) and the default legend order;
-  `legend.order` still overrides the legend only. **Colours stay with their series** (the palette index is the data
-  order, not the plot order), so moving a series never recolours the chart. A pie shows the first primary series in
-  plot order. The inspector's "Move up / Move down / Reset order" writes the full order.
-- **A-141 Textures** (FO-08): Excel's 24 textures are photographs that cannot be bundled licence-clean, so they are
-  generated procedurally (seeded, deterministic; specks, fibres, weave, marble veins, wood grain, droplets, flowers)
-  as seamless pattern tiles of 24–64 px in Excel's colours. They are look-alikes, not copies. Textures tile from the
-  user-space origin (optionally offset and scaled), not from each mark's corner.
-- **A-142 Picture fills are stored with the chart** (CO-06, FO-08) — *product owner may veto*: a picture fill is
-  formatting, so the image is embedded in the chart definition as a `data:image/png|jpeg|gif|webp;base64` URL. The
-  file is read and downscaled **in the browser** (longest side ≤ 1024 px, then smaller, re-encoded PNG → JPEG 85 % →
-  70 %) until the data URL is ≤ 256 KB (`PICTURE_FILL_MAX_CHARS`), which keeps a chart with one picture inside the
-  backend's 512 KB definition limit (two large pictures may exceed it and the save is then rejected with the usual
-  size message). The UI states the cap. The engine draws only embedded raster data URLs: any other `src` (a URL, SVG)
-  is never fetched and falls back to grey; the JSON Schema rejects it. Stretch fills the mark's box; Stack repeats the
-  picture at its aspect ratio from the bar's base; Stack and scale makes each picture N value units long; Tile applies
-  offset, scale (%), alignment and mirroring. Non-bar marks treat Stack like Stack from the box's bottom. Transparency
-  is the image opacity; the picture is clipped by the mark's own outline (rounded bar ends included).
-- **A-143 Preset and rectangular / path gradients** (FO-03, FO-04): presets are light, medium, dark, top spotlight,
-  bottom spotlight and radial per accent (Office accents 1–6 or the fill's own colour), built from tints / shades of
-  the accent after the Office theme's gradient recipes (approximate stop colours); applying one only fills in stops,
-  which stay editable (Excel behaviour). SVG and Canvas have no rectangular or path gradients, so both are drawn as
-  24 nested colour bands in a pattern tile the size of the mark (rectangles from the centre or a corner; scaled
-  copies of the mark's outline towards its box centre). All renderers and exporters draw the same steps; PPTX native
-  shapes fall back to a picture for them (as for every pattern).
-- **A-144 Shadow presets** (FO-41, FO-42): inner presets use Office's 5 pt blur / 4 pt distance at 50 % black (centre:
-  9 pt, no offset) and are drawn as an inset SVG filter / clipped Canvas shadow. Perspective presets cast the mark's
-  silhouette on the ground at its base: upper left/right lean back (60 % height, ±45°), below is a flat 15 % shadow,
-  lower left/right fall forward (−35 %, ±40°), 6 px blur at 80 % transparency; the scale and skew are chosen to match
-  Excel's gallery icons (Excel's exact values are not in the research files) and stay editable. Outer presets (9) are
-  offered too. PDF has no filters: drop and inner shadows are omitted (as before) and perspective silhouettes are
-  drawn sharp at their opacity; PPTX native shapes omit shadow filters and note it. Canvas blurs silhouettes with
-  `ctx.filter` where the browser has it, otherwise draws them sharp.
-- **A-145 Compound lines** (FO-23): the stroke width is the total width; double = two equal lines with an equal gap;
-  thick-thin = ½ line, ¼ gap, ¼ line (thick outside on outlines); thin-thick mirrored; triple = ⅙ – ⅙ gap – ⅓ – ⅙ gap
-  – ⅙. The engine expands them into parallel strokes before rendering (offset outlines with miter joins clamped to
-  4× the offset; curves flattened to 8 steps per segment), so every renderer and PPTX native shapes draw them.
-  Arrow heads stay on the nominal centre line.
-- **A-146 Pie on the secondary axis** (CO-23): the first series plotted on the secondary axis is drawn as a second
-  pie over the first, same centre and first-slice angle, at `options.pie.secondarySize` % of the first pie's radius
-  (default **60 %**; Excel draws it at 100 % and users shrink it by exploding it — the default makes both pies
-  visible) with `options.pie.secondaryExplosion` % (and per-point explosion). A single series on the secondary axis is
-  an ordinary pie. Doughnuts are unchanged (their series are rings).
-- **A-147 Don't rely on colour alone** (IA-15): off by default, as a chart option (`accessibility.distinctPatterns`)
-  and an app setting (Settings → Appearance, per browser like the other chart preferences); the chart's own setting
-  wins. Series 1 stays solid; series 2… get a pattern (diagonal, dots, crosshatch, horizontal, vertical, reverse
-  diagonal, grid) in the series colour over a 60 % tint towards the background, lines get dashes (solid, dash, dot,
-  dash-dot, long dash, long dash-dot) and markers get shapes (circle, square, diamond, triangle, x, plus, star,
-  triangle down), by colour index. Vary-colour pies and single-series columns get one pattern per point. Explicit user
-  fills, dashes and markers win. Families that colour by value (heatmaps, treemaps, waterfalls) are unchanged.
-- **A-148 Accessible contrast palette** (IA-16): `accessibleContrast` (8 colours per theme, light
-  `#1f5fbf #b34700 #1a7a3a #8a3fbf #c0244a #00758a #8a6100 #5c5c5c`, dark `#6fa8ff #ff9a4d #4cc27a #c08cff #ff7a95
-  #3cc4d9 #e0b040 #b0b0b0`) reaches ≥ 4.5:1 against the chart background in light (#ffffff) and dark (#191919 engine,
-  #151c24 app) themes, so it also meets 3:1 for marks; adjacent colours stay ΔE ≥ 10 apart under all three CVD
-  simulations. The default `calm` palette is unchanged. The inspector's < 3:1 warning and the Settings palette offer
-  it in one click (Settings writes its colours as the per-browser palette overrides).
-- **A-149 Rendering notes**: per-mark fills (pictures, rectangular / path gradients) become one pattern def per mark;
-  a picture or banded chart-area fill is drawn by the chart-area rectangle only (the scene has no background colour
-  then). The on-screen Canvas renderer (charts above 5,000 marks) now draws pattern tiles (previously their first
-  colour) and pictures once decoded (it redraws when decoding finishes); PNG export decodes pictures before drawing.
+Libraries for true 3-D and picture fills were allowed if open source and commercially viable. None was needed:
+the 3-D projection and the textures are in-house (ADR-0006, A-121, A-141), so no dependency was added for them.
 
 ## Leftovers 2026-12-02 – stream E
 
@@ -737,3 +472,283 @@ decisions of 2026-12-02). Figures were computed on the real files and are assert
 - **A-109 e2e ports.** `CHARTMAKER_E2E_PREVIEW_PORT`, `CHARTMAKER_E2E_BACKEND_PORT` and `CHARTMAKER_E2E_HARNESS_PORT`
   override 4174 / 5199 / 4175 (and a non-default backend port gets its own SQLite file), so two checkouts can run
   their suites at once; the defaults are unchanged.
+
+## Leftovers 2026-12-02 – stream F
+
+Reconcile datasets page (QA improvement idea 4), the small gaps of `docs/qa/2026-12-02-response.md` "Not done" item
+10, ExcelJS without node polyfills (review n6) and Gantt BX-32. Figures below were read from the real files with the
+data engine (aggregates only).
+
+- **A-110 Out-of-range levers block saving a scenario** (supersedes the last sentence of A-73). While any lever is
+  out of range (`leverIssues` errors), Save, Duplicate and Rename are disabled, a line under the toolbar says "Save
+  is off: 1 lever value out of range – fix it to save the scenario.", Save's accessible description carries the same
+  text and Ctrl+S shows it as an error toast instead of saving. Stored scenarios with out-of-range values (the JSON
+  Schema stays wider) still open, flagged, and can be fixed and saved. New / Delete / Undo stay available.
+- **A-111 "Replace" on a duplicate upload replaces every loaded copy** with the same bytes hash (supersedes "the most
+  recent" in A-82): after "Keep both" there can be several; all are removed before the file is read again. The
+  dialog says "… is already loaded 2 times (last uploaded …)" and "Replace removes every loaded copy".
+- **A-112 Scenario Excel export, capacity cases**: three columns at the end of "Scenario capacity cases":
+  "People-equivalent" (capacity ÷ standard hours per person-week, as on the Scenarios tab; blank when the standard
+  hours are unknown because capacity in use is 0, like the page's "–"), "Rebalanced finish" and a "Note" naming the
+  hulls left out of the "Excluding duplicate hulls" sensitivity row. Existing columns keep their order.
+- **A-113 Scope caption on KPI-type template charts** (extends A-89, replaces its last sentence). A `type: 'kpi'`
+  chart on a canonical table gets the same caption as a dashboard KPI tile (`scopeCaption` of the filters in
+  effect); one on a rebalancing model table (`rebalance.*`) says "600-series teams" with the page's scope sentence
+  as its tooltip ("600-series teams only · excludes … h in 7xx teams", from the new `scope` column of
+  `rebalance.summary`). KPIs on the live Review models (`review.*`) keep no caption: the Review has its own 610–690
+  scope, stated by the template.
+- **A-114 Explore gives the inspector priority** (refines A-86): when only one side pane fits beside a 720-px canvas,
+  Explore docks the inspector and folds the filter pane to its rail (opened as a drawer with its toggle or `[`);
+  every other page keeps the filter pane first. Measured in Chromium with the synthetic Queries + Rebalancing
+  uploads: 900 px → canvas 804 px (both rails); 1206 px → canvas 858 px, inspector docked; 1440 px → canvas
+  840 px, both docked; no page (Explore, Checks, Reconcile, Rebalancing, Dashboards, Data) scrolls horizontally at
+  900 / 1206 / 1440 px. To get there at 900 px the app grid column is `minmax(0, 1fr)` and the header's dataset
+  select shrinks (min 96 px) instead of widening the page when dataset labels are long.
+- **A-115 Reconcile datasets page** (`#/reconcile`, nav "Reconcile" after Checks, `g then o`). Tables with a stable
+  key: P6 assignments (`taskrsrc_id`), P6 history (project + period start + team, as X-07), Planned vs Actual weekly
+  hours (source + hull as found + team + report index – one row per block cell pair) and the PSR long table (report
+  + ship + node key + class; the class keeps code 699's Direct and Indirect rows of reports 26–27 apart). On the real
+  Planned vs Actual workbook both keys are unique: 19,240 weekly rows and 34,108 PSR rows, 0 repeated keys. Any two
+  uploads carrying the table can be compared (a Rebalancing workbook carries assignments and history; a Queries
+  export's two datasets one each). Default pair: the two oldest uploads (A = earlier, B = later); at an equal upload
+  time the Rebalancing workbook is A. Numbers within the tolerance (default 0.01 h, editable 0–1000) are equal; a
+  blank against a number differs; a key repeated within one upload compares its first row and the page says how many
+  repeat. Totals are Σ over all rows of each upload; the by-team / by-project breakdown sums the differing rows
+  only (a change within the tolerance is not a difference). The comparison runs in the worker
+  (`reconcileDatasets`, the same `reconcileTable` as X-07); the differing rows come to the tab's UI thread for
+  filters (change, field, team, project, search), natural sort and 100-row pages. The page's choices live in memory
+  only (no URL parameters, no storage). X-07's "Show me" has "Open in Reconcile datasets". On the real files,
+  Rebalancing workbook (A) vs Query2 (B): 38 only in A, 6 only in B, 18,522 in both, 498 Remaining / 357 Budget /
+  73 Status / 2 Actual differences, Remaining +85,728 h (B − A) – X-07's figures with the sides swapped.
+- **A-116 "Export differences"** writes what the filters show (all pages, in the table's order): CSV (new
+  `exportCsv` in `@chartmaker/export`: RFC 4180, UTF-8 BOM, CRLF, header labels, text starting with `= + - @` or a
+  tab prefixed with `'` against formula injection; no provenance lines by default) and Excel (sheets Differences,
+  Summary – per field the rows that differ and the totals of A and B –, By team, By project, Export info with A, B,
+  table, key and filters). The real-file e2e does not export (no company rows on disk); the synthetic one does.
+- **A-117 [env] ExcelJS without node polyfills** (review n6): the browser entry of `exceljs` 4.4.0 is a prebuilt
+  browserify bundle that includes crypto-browserify (elliptic, bn.js, asn1.js, browserify-sign, …), core-js and
+  regenerator-runtime; its "bare" build still has the crypto polyfills. A build-only Vite plugin
+  (`apps/web/build/exceljsLean.ts`) bundles `exceljs/lib/exceljs.bare.js` from its CommonJS sources with explicit
+  `buffer` 6.0.3 and `events` 3.3.0 (new dependencies of the web app), `stream` → ExcelJS's own `readable-stream`,
+  stubs for `crypto` (only used for password-protected sheets, never called), `fs` and ExcelJS's CSV module, local
+  `Buffer` / `process` / `global` / `setImmediate` bindings injected into the modules that use them, and the zip
+  writer patched to ask JSZip for a `uint8array` (JSZip's browser build has no `nodebuffer` without a global
+  `Buffer`). The lazy Excel chunk goes from 927 KB to 320 KB (85 KB gzipped). `scripts/check-bundle.mjs` runs after
+  `vite build` in the `build` script and fails when any chunk carries those polyfills or the Excel chunk carries
+  core-js / regenerator (core-js still ships with jsPDF's canvg, out of scope). `vite dev` and Vitest keep the
+  package's own entries; the e2e suites run against the production build.
+- **A-118 Gantt collapse and row virtualisation** (BX-32). `options.gantt.collapsedGroups` (contracts + JSON
+  Schemas): a collapsed group keeps its summary bar (min start … max finish of all its activities) with a "+n"
+  count and leaves its activities out; with nothing collapsed the scene is identical to before. In the app a click
+  or Enter on a summary row toggles it for that chart (kept per chart instance in memory while the app is open,
+  `state/ganttCollapse.ts`; a chart's saved `collapsedGroups` is its starting state; WBS names are data, so nothing
+  is written to storage); "Collapse all" / "Expand all" in the chart toolbar. Above 150 activities the chart is laid
+  out at 20 px per row inside a scrolling frame of the chart's height and only marks within 600 px of the visible
+  band are mounted (`cullScene`, which also lets the renderer stay SVG); zoom is off for such a chart. Exports
+  (the registered scene) and print (`beforeprint`) use the full scene with every row.
+- **A-119 Synthetic re-pull fixture** `fixtures/data-engine/p6-queries-changed.xlsx` (generator
+  `fixtures/data-engine/gen/changed-queries.ts`, expected differences in `p6-queries-changed.expected.json`): the
+  synthetic Queries export with one Remaining change, one Status + Budget change, one assignment removed and one
+  added, same data date. It drives the Reconcile unit and e2e tests without company data.
+
+## Leftovers 2026-12-02 – stream G
+
+True 3-D charts (CT-07/08/19/25/27, CO-09, EL-44, EL-107). Design and library evaluation: `docs/adr/0006-true-3d-charts.md`.
+
+- **A-120 Separate 3-D chart types, off by default**: `column3d`, `bar3d`, `line3d`, `area3d`, `pie3d` and
+  `doughnut3d` are new chart types with their options in `options.threeD`; no existing type or spec changes meaning.
+  The oblique depth style of `column` (`options.bar.depth`, R-7.2.3) stays as it was. The 3-D types use
+  `coordinates: 'none'`, so secondary axes, trendlines, error bars, reference lines / bands, annotations, the data
+  table under the plot, zoom / brush / crosshair, combos with 2-D series and log / reversed value axes are not
+  available on them (Excel's 3-D charts have no secondary axes, trendlines or error bars either).
+- **A-121 Library decision**: in-house projection maths (`geometry/projection3d.ts`), no new dependency. three.js,
+  Zdog and isomer render to their own targets (not our scene graph); d3-3d is orthographic with centroid sorting;
+  gl-matrix / math.gl are licence-compatible (MIT) but would cover only a handful of matrix operations and default
+  to single-precision `Float32Array`. Hence no `docs/THIRD_PARTY.md` entry.
+- **A-122 Excel's 3-D defaults (V)**: X rotation 20°, Y rotation 15°, perspective 15°, right-angle axes on for
+  clustered / stacked / 100 % columns and bars and off for the depth-axis column, 3-D line and 3-D area (research D
+  CO-09); 3-D pie X 0°, Y 30°. Excel's "X Rotation" is `rotationX` (about the vertical axis, 0–359.9°, the far end
+  moves right) and "Y Rotation" is `rotationY` (elevation, −90…90°; pies 0…90°). Perspective is the field of view;
+  the camera distance is `r / sin(θ/2)` from the model centre so no point crosses the camera at 120°.
+- **A-123 3-D world model**: the category extent is the "base" (100 units). Depth rows are one category pitch deep ×
+  depth % (default 100 %); a column is `pitch / (1 + gap width)` wide (default gap width 150 %) and
+  `row pitch / (1 + gap depth)` deep (default gap depth 150 %), so Excel's defaults give square footprints. 3-D
+  clustered columns sit side by side without overlap (Excel's 3-D clustered chart has no overlap setting). Height %
+  unset = autoscale: the height whose projection has the plot's aspect, never flatter than 60 % of a 2-D chart's
+  proportions (deep floors would otherwise squash the values); `heightPercent` fixes it. The value axis uses the 2-D
+  nice rules, number formats and display units (linear only).
+- **A-124 Variants**: `standard` (or no variant) = series on a depth axis (Excel "3-D Column", CT-07); `clustered`,
+  `stacked`, `stacked100` = one row (CT-04..06, CT-12). `line3d` always puts series on the depth axis; `area3d` has
+  `standard` (depth axis), `stacked` and `stacked100`. Depth-axis labels name the series along the floor's side edge;
+  `reverseSeries` reverses the rows (EL-44). Every series is labelled (no depth-axis label interval).
+- **A-125 Column shapes** (CT-08, OOXML names): `box`, `pyramid` (Full Pyramid: apex at the data value), `pyramidToMax`
+  (Partial Pyramid: a slice of one pyramid whose apex is at the value-axis end in the bar's direction), `cone`,
+  `coneToMax`, `cylinder`; `seriesShapes` sets them per series. In stacked charts a partial shape is a slice of one
+  shape standing on the zero line, a full shape is drawn per segment (V – Excel's stacked full pyramids not verified
+  against a file). Cylinders and cones are 24-gons (ellipses inscribed in the footprint).
+- **A-126 Drawing and interaction**: painter's algorithm over convex solids (separating planes + topological sort);
+  ribbons and areas are split into half-segment prisms per data point so each point owns its piece; interior faces
+  between pieces of one series are dropped and each face gets a 0.5 px hairline of its own colour (no anti-aliasing
+  seams). Shading is a Lambert term from a fixed light (upper left, in front) relative to the face that keeps the
+  series colour (fronts of columns, tops of pies); gradients / patterns fill the front face, the other faces are
+  shaded from the series colour. Each data point has one focusable silhouette (convex hull of its pieces, labelled,
+  grouped by series) beneath its faces; faces carry the same datum, so hover and click return the front-most solid.
+  No bevels, materials or lighting presets (FO-46 stays out of scope).
+- **A-127 Walls and floor** (EL-107): back wall, side wall (on the far side from the viewer) and floor are outlined in
+  the gridline colour with no fill by default (Excel 2013+); `wallColor` / `floorColor` fill them (the floor fill is
+  skipped when it is seen from below). Major value gridlines run over the back and side walls (bars: back wall and
+  floor); minor and category gridlines are not drawn. The category axis line runs along the floor's front edge; value
+  labels sit at the near edge of the side wall, category labels below the front edge (skipped by an interval when
+  they would collide), axis titles from `axes.x/y.title`.
+- **A-128 3-D pie and doughnut** (CT-27): thickness = 25 % of the radius × height % (default 100 %); `rotationX` is the
+  first-slice angle (falls back to `options.pie.firstSliceAngle`); explosion from `options.pie.explosion` and per point
+  (doughnut: outer ring only); one colour per slice unless `varyColors` is false. Data labels: best fit = inside when
+  the label fits in the slice's projected top face, else outside in a label column left / right of the pie with a
+  leader line; `outsideEnd` forces outside, `center` / `insideEnd` / `insideBase` inside. `doughnut3d` goes beyond
+  Excel (which has no 3-D doughnut): concentric rings, first series innermost, hole 50 % by default.
+- **A-129 App integration**: the chart picker lists the six types in a "3-D charts" group; 3-D pies and doughnuts get
+  the part-of-whole defaults (Top 15 + Other, hide empty categories). The inspector shows a "3-D format / 3-D
+  rotation" section, labelled from the JSON Schema `title`s of `options.threeD` (other option groups keep their
+  generated labels). The existing test that used `pie3d` as an example of an unknown series type now uses `pie4d`.
+
+## Leftovers 2026-12-02 – stream H1
+
+Text, titles, labels and manual layout (Excel parity; catalogue EL-03, EL-05, EL-14, EL-40, EL-67, EL-79, EL-106,
+EL-112, FO-63…FO-69, FO-75). Every option is off by default: specs without them compile to byte-identical scenes
+(all existing snapshots and visual baselines unchanged).
+
+- **A-130 Title tokens** (EL-03; Excel's "title from a cell" has no cell here, so titles take tokens). `{measure}`,
+  `{dataset}`, `{team}`, `{hull}`, `{weekRange}`, `{dataDate}` and `{filter:<field>}` are replaced at render time in
+  chart, subtitle and axis titles and in their rich-text runs. The engine computes `{measure}` (labels of the plotted
+  measures, "Planned and Actual") and `{weekRange}` (first and last ISO week of the x axis, "W14–W20 2026",
+  "W50 2025 – W03 2026" across years); the app passes the rest from the active dataset and the filters in effect
+  (`explore/titleTokens.ts`): dataset name, data date ("–" when unknown), the team scope wording of the KPI captions
+  (A-89: "All teams", "Team 610", "600-series teams" …), "Hull S040" / "Hulls S040, S050" / "All hulls", and per
+  filtered field the selected values (`{filter:hull}` → "S040"); an unfiltered `{filter:<field>}` reads "All". App
+  values override the engine's. Unknown tokens stay as typed (literal braces survive). The accessible name and
+  `scene.meta.title` use the resolved text. Automatic titles (CM-13) are untouched: tokens only appear when typed.
+  Token values come from filter selections and dataset metadata, never from rows.
+- **A-131 Manual layout semantics** (EL-05, EL-106, FO-75). `layout {x, y, w, h}` are fractions of the chart area
+  from its top-left corner. A manual *position* (x or y set) takes a title, axis title or legend out of the automatic
+  flow: it reserves no space, so the plot area and the other elements reflow into the space it used. A size alone
+  (w/h without x/y) keeps the automatic position with a fixed box. Text in a fixed box wraps to its width and is
+  aligned vertically (FO-68). Legends: `w` sets the width entries flow in (horizontal rows), without `w` a vertical
+  list; `h` limits the rows (the rest ends in "+N more", CM-16). Data labels follow OOXML: `x`/`y` move the label from
+  its automatic position (fractions of the chart size), `w`/`h` fix its box; a moved label skips collision avoidance.
+  The inner plot-area layout fixes the plot rectangle; axes, labels and titles are drawn around it and may overlap
+  other elements if placed so (as in Excel). `lockAspect` is an editing aid (inspector fields, drag handles), as in
+  Excel's Size pane; the engine does not enforce it when the chart is resized.
+- **A-132 Explore drag / resize handles** (FO-75): for the selected chart title, subtitle, axis title, legend or plot
+  area a dashed frame is drawn over the chart (`explore/LayoutHandles.tsx`, bounds from `elementBounds`): drag to
+  move, drag the corner to resize (not axis titles: Excel only moves them), arrow keys move by 1 % of the chart,
+  Shift + arrows resize. Releasing writes the layout as one undoable edit. Data labels are positioned from the
+  inspector only (no per-label handles).
+- **A-133 Font-effect geometry** (FO-63, FO-64). Decorations are scene lines/paths, so every renderer and exporter
+  draws them: underline 0.12 em below the baseline, thickness max(0.75 px, size/16), heavy × 2, double lines 2.5
+  thicknesses apart, dotted/dash patterns in multiples of the thickness, wavy = quadratic waves (amplitude = thickness,
+  wavelength 4×). Strikethrough at half the x-height (double: ± one thickness). Superscript/subscript draw at 2/3 of
+  the size, shifted by the offset in % of the size (Excel presets +30 % / −25 %). Small caps draw lowercase letters as
+  capitals at 0.8 of the size; all caps upper-case the displayed text (the accessible name keeps the typed text).
+  In rich text a space belongs to the word before it.
+- **A-134 Character spacing and kerning** (FO-67). `letterSpacing` (px) follows CSS: added after every character,
+  included in the measured width. SVG uses `letter-spacing`; Canvas uses `ctx.letterSpacing` where available, else
+  draws character by character at the measured positions; the PDF profile writes one positioned `tspan` per
+  character (svg2pdf has no letter-spacing); PPTX native text gets `charSpacing`; outlined text advances by it.
+  The kerning threshold (`kerningMin`) is stored for parity only: kerning stays off in every renderer so measured
+  and drawn widths agree (research E §7).
+- **A-135 Legend key in data labels** (EL-67): a square of 0.75 × the label font size (rounded) plus a 4-px gap before
+  the text, filled with the series (or point) fill; line, scatter and radar series show a 2-px line instead. With a
+  rotated label the key turns with the text. Pie/doughnut labels have their own layout and take font effects and
+  text options but no legend key.
+- **A-136 Text fill, outline and effects** (FO-65, FO-66). Text fill solid or gradient (a pattern draws in its
+  foreground colour); outline = glyph stroke. Shadow, glow and soft edges use the existing shadow-filter
+  approximations (FO-40/44/45) on the whole text group. Reflection = a vertically mirrored copy (`scaleY: −1`) at
+  uniform opacity (default 0.4–0.5, no fade-out gradient). Degradations: the PDF profile draws gradient text in its
+  first stop colour and omits shadows (as before); PPTX native shapes fall back to an image for gradients and
+  mirrored reflections (recorded in the slide notes). 3-D format and 3-D rotation of text are not done (FO-66 stays
+  partial).
+- **A-137 "Linked to source"** (EL-40): with `numberFormatLinked` an axis uses `DataField.format` of its field – the x
+  field for x axes, the first visible measure on a value axis – and ignores its own `numberFormat`; without a hint
+  the automatic format applies. The app's hints are the unit formats it already uses (hours `#,##0`, fractions
+  `#,##0.#%`, ratios `0.00`, weeks/days `#,##0.#`), added to the chart data only when a chart has a linked axis (other
+  charts and tables keep their current formatting). Unlinking writes the source code into `numberFormat` ("keeps the
+  current format code"); when the inspector has no source code the stored `numberFormat` stays.
+- **A-138 Reset to match style** (EL-112) clears, for the selected element, its fills, lines, effects, fonts, text
+  options, rich-text runs and manual layouts in one undoable step (`inspector/src/reset.ts`): titles keep text,
+  alignment and overlay; the legend keeps position, order and labels; a series reset also clears its points'
+  formatting; the plot-area reset clears the inner layout. Disabled when the element has nothing to reset.
+- **A-139 Text direction and the styled path** (FO-69, EL-79). Rotate all text 90° = +90° (reads top-down), 270° =
+  −90°; a custom angle applies to horizontal text only; stacked = one character per line (spaces dropped). Axis
+  titles keep their default −90° / 90° unless a direction is set. Tick labels: 90° hang from the axis, 270° and
+  angles go through the automatic tick layout. Data-label wrap breaks at the manual width, else at 20 % of the chart
+  width; margins replace the padding. Styled text is a group with the original id, role and accessible name holding
+  one text mark per run and the decoration marks; plain text stays one text mark. Clicking a legend entry's text opens
+  "Legend entry" (EL-14) in the inspector; its swatch still opens the series.
+
+## Leftovers 2026-12-02 – stream H2
+
+Series, fills, lines and shadows (Excel parity: EL-96, CO-23, CO-06, FO-03, FO-04, FO-08, FO-23, FO-41, FO-42, IA-15,
+IA-16). Every new option is off/unset by default; the default palette, existing snapshots and visual baselines are
+unchanged. No library was added.
+
+- **A-140 Series order** (EL-96): `spec.seriesOrder` lists series keys first to last (unlisted series follow in data
+  order). It sets the drawing, clustering and stacking order (first series on the base) and the default legend order;
+  `legend.order` still overrides the legend only. **Colours stay with their series** (the palette index is the data
+  order, not the plot order), so moving a series never recolours the chart. A pie shows the first primary series in
+  plot order. The inspector's "Move up / Move down / Reset order" writes the full order.
+- **A-141 Textures** (FO-08): Excel's 24 textures are photographs that cannot be bundled licence-clean, so they are
+  generated procedurally (seeded, deterministic; specks, fibres, weave, marble veins, wood grain, droplets, flowers)
+  as seamless pattern tiles of 24–64 px in Excel's colours. They are look-alikes, not copies. Textures tile from the
+  user-space origin (optionally offset and scaled), not from each mark's corner.
+- **A-142 Picture fills are stored with the chart** (CO-06, FO-08) — *product owner may veto*: a picture fill is
+  formatting, so the image is embedded in the chart definition as a `data:image/png|jpeg|gif|webp;base64` URL. The
+  file is read and downscaled **in the browser** (longest side ≤ 1024 px, then smaller, re-encoded PNG → JPEG 85 % →
+  70 %) until the data URL is ≤ 256 KB (`PICTURE_FILL_MAX_CHARS`), which keeps a chart with one picture inside the
+  backend's 512 KB definition limit (two large pictures may exceed it and the save is then rejected with the usual
+  size message). The UI states the cap. The engine draws only embedded raster data URLs: any other `src` (a URL, SVG)
+  is never fetched and falls back to grey; the JSON Schema rejects it. Stretch fills the mark's box; Stack repeats the
+  picture at its aspect ratio from the bar's base; Stack and scale makes each picture N value units long; Tile applies
+  offset, scale (%), alignment and mirroring. Non-bar marks treat Stack like Stack from the box's bottom. Transparency
+  is the image opacity; the picture is clipped by the mark's own outline (rounded bar ends included).
+- **A-143 Preset and rectangular / path gradients** (FO-03, FO-04): presets are light, medium, dark, top spotlight,
+  bottom spotlight and radial per accent (Office accents 1–6 or the fill's own colour), built from tints / shades of
+  the accent after the Office theme's gradient recipes (approximate stop colours); applying one only fills in stops,
+  which stay editable (Excel behaviour). SVG and Canvas have no rectangular or path gradients, so both are drawn as
+  24 nested colour bands in a pattern tile the size of the mark (rectangles from the centre or a corner; scaled
+  copies of the mark's outline towards its box centre). All renderers and exporters draw the same steps; PPTX native
+  shapes fall back to a picture for them (as for every pattern).
+- **A-144 Shadow presets** (FO-41, FO-42): inner presets use Office's 5 pt blur / 4 pt distance at 50 % black (centre:
+  9 pt, no offset) and are drawn as an inset SVG filter / clipped Canvas shadow. Perspective presets cast the mark's
+  silhouette on the ground at its base: upper left/right lean back (60 % height, ±45°), below is a flat 15 % shadow,
+  lower left/right fall forward (−35 %, ±40°), 6 px blur at 80 % transparency; the scale and skew are chosen to match
+  Excel's gallery icons (Excel's exact values are not in the research files) and stay editable. Outer presets (9) are
+  offered too. PDF has no filters: drop and inner shadows are omitted (as before) and perspective silhouettes are
+  drawn sharp at their opacity; PPTX native shapes omit shadow filters and note it. Canvas blurs silhouettes with
+  `ctx.filter` where the browser has it, otherwise draws them sharp.
+- **A-145 Compound lines** (FO-23): the stroke width is the total width; double = two equal lines with an equal gap;
+  thick-thin = ½ line, ¼ gap, ¼ line (thick outside on outlines); thin-thick mirrored; triple = ⅙ – ⅙ gap – ⅓ – ⅙ gap
+  – ⅙. The engine expands them into parallel strokes before rendering (offset outlines with miter joins clamped to
+  4× the offset; curves flattened to 8 steps per segment), so every renderer and PPTX native shapes draw them.
+  Arrow heads stay on the nominal centre line.
+- **A-146 Pie on the secondary axis** (CO-23): the first series plotted on the secondary axis is drawn as a second
+  pie over the first, same centre and first-slice angle, at `options.pie.secondarySize` % of the first pie's radius
+  (default **60 %**; Excel draws it at 100 % and users shrink it by exploding it — the default makes both pies
+  visible) with `options.pie.secondaryExplosion` % (and per-point explosion). A single series on the secondary axis is
+  an ordinary pie. Doughnuts are unchanged (their series are rings).
+- **A-147 Don't rely on colour alone** (IA-15): off by default, as a chart option (`accessibility.distinctPatterns`)
+  and an app setting (Settings → Appearance, per browser like the other chart preferences); the chart's own setting
+  wins. Series 1 stays solid; series 2… get a pattern (diagonal, dots, crosshatch, horizontal, vertical, reverse
+  diagonal, grid) in the series colour over a 60 % tint towards the background, lines get dashes (solid, dash, dot,
+  dash-dot, long dash, long dash-dot) and markers get shapes (circle, square, diamond, triangle, x, plus, star,
+  triangle down), by colour index. Vary-colour pies and single-series columns get one pattern per point. Explicit user
+  fills, dashes and markers win. Families that colour by value (heatmaps, treemaps, waterfalls) are unchanged.
+- **A-148 Accessible contrast palette** (IA-16): `accessibleContrast` (8 colours per theme, light
+  `#1f5fbf #b34700 #1a7a3a #8a3fbf #c0244a #00758a #8a6100 #5c5c5c`, dark `#6fa8ff #ff9a4d #4cc27a #c08cff #ff7a95
+  #3cc4d9 #e0b040 #b0b0b0`) reaches ≥ 4.5:1 against the chart background in light (#ffffff) and dark (#191919 engine,
+  #151c24 app) themes, so it also meets 3:1 for marks; adjacent colours stay ΔE ≥ 10 apart under all three CVD
+  simulations. The default `calm` palette is unchanged. The inspector's < 3:1 warning and the Settings palette offer
+  it in one click (Settings writes its colours as the per-browser palette overrides).
+- **A-149 Rendering notes**: per-mark fills (pictures, rectangular / path gradients) become one pattern def per mark;
+  a picture or banded chart-area fill is drawn by the chart-area rectangle only (the scene has no background colour
+  then). The on-screen Canvas renderer (charts above 5,000 marks) now draws pattern tiles (previously their first
+  colour) and pictures once decoded (it redraws when decoding finishes); PNG export decodes pictures before drawing.
