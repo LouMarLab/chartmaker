@@ -63,16 +63,41 @@ function keyOf(v: Scalar): string {
   }
 }
 
-/** Natural comparison: nulls last, numbers numerically, booleans false < true, strings by code unit. */
+/**
+ * Natural comparison: nulls last, numbers numerically, booleans false < true, strings numeric-aware (digit runs
+ * compare by value, so team `755` < `6100` and `S.9` < `S.10`; QA CM-15), then by code unit.
+ */
 export function compareScalars(a: Scalar, b: Scalar): number {
   if (a === b) return 0;
   if (a === null) return 1;
   if (b === null) return -1;
   if (typeof a === 'number' && typeof b === 'number') return a - b;
   if (typeof a === 'boolean' && typeof b === 'boolean') return a ? 1 : -1;
-  const sa = String(a);
-  const sb = String(b);
-  return sa < sb ? -1 : sa > sb ? 1 : 0;
+  return compareNatural(String(a), String(b));
+}
+
+const DIGIT_RUN = /(\d+)/;
+
+/** Numeric-aware string comparison (digit runs by value, other text by code unit); ties fall back to code units. */
+export function compareNatural(sa: string, sb: string): number {
+  if (sa === sb) return 0;
+  const pa = sa.split(DIGIT_RUN);
+  const pb = sb.split(DIGIT_RUN);
+  const n = Math.min(pa.length, pb.length);
+  for (let i = 0; i < n; i++) {
+    const x = pa[i]!;
+    const y = pb[i]!;
+    if (x === y) continue;
+    // Odd parts are digit runs (split with a capture group).
+    if (i % 2 === 1) {
+      const d = Number(x) - Number(y);
+      if (d !== 0) return d;
+      continue;
+    }
+    return x < y ? -1 : 1;
+  }
+  if (pa.length !== pb.length) return pa.length - pb.length;
+  return sa < sb ? -1 : 1;
 }
 
 /** A materialised result table before conversion to {@link QueryResult}. */
@@ -863,6 +888,7 @@ export function defaultMeasure(field: string, as = field): MeasureSpec {
     return {
       as,
       agg: 'ratio',
+      field: def.name,
       numerator: { agg: 'sum', field: def.ratioOf[0] },
       denominator: { agg: 'sum', field: def.ratioOf[1] },
     };
@@ -947,7 +973,27 @@ function rawTable(
 /**
  * Executes a query over `sources` (one canonical table of one or more datasets).
  */
-export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: QueryEnv): QueryResult {
+/**
+ * Ratio measures are first-class (QA CM-01): a simple aggregate (`sum`/`avg`/`min`/`max`/`median`) of a catalogue
+ * field whose default aggregation is `ratio` is computed as the ratio of the sums of its `ratioOf` fields, never as a
+ * sum or mean of per-row ratios. `count`/`distinct` keep counting rows.
+ */
+export function normaliseRatioMeasure(m: MeasureSpec): MeasureSpec {
+  if (m.agg === 'ratio' || m.agg === 'share-of-total' || m.agg === 'count' || m.agg === 'distinct' || !m.field) return m;
+  const def = findFieldDef(m.field);
+  if (def?.defaultAgg !== 'ratio' || !def.ratioOf) return m;
+  const where = m.where ? { where: m.where } : {};
+  return {
+    as: m.as,
+    agg: 'ratio',
+    field: def.name,
+    numerator: { agg: 'sum', field: def.ratioOf[0], ...where },
+    denominator: { agg: 'sum', field: def.ratioOf[1], ...where },
+  };
+}
+
+export function executeQuery(input: QuerySpec, sources: QuerySource[], env: QueryEnv): QueryResult {
+  const spec: QuerySpec = { ...input, measures: input.measures.map(normaliseRatioMeasure) };
   const unresolved = new Set<string>();
   const unresolvedPerSource: string[][] = [];
   const warnings: string[] = [];
@@ -1087,8 +1133,10 @@ export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: Query
         out = new Float64Array(a.g);
         for (let i = 0; i < a.g; i++)
           out[i] = den[i] === 0 || Number.isNaN(den[i]!) ? NaN : num[i]! / den[i]!;
-        f.unit = 'ratio';
-        f.label = m.as;
+        const def = m.field ? findFieldDef(m.field) : undefined;
+        f.unit = def?.unit ?? 'ratio';
+        f.label = def?.label ?? m.as;
+        if (def) f.sourceField = def.name;
       } else if (m.agg === 'share-of-total') {
         const v = a.values.get(simpleKey(m.of))!.values;
         const within = (m.within ?? [])
@@ -1144,8 +1192,10 @@ export function executeQuery(spec: QuerySpec, sources: QuerySource[], env: Query
           (desc ? b[1] - a[1] : a[1] - b[1]) ||
           compareScalars(dims[di]!.values[a[0]]!, dims[di]!.values[b[0]]!),
       );
-      const top = new Set(ranked.slice(0, Math.max(0, tn.n)).map(([c]) => c));
-      if (ranked.length > top.size) truncated = true;
+      const applies = tn.onlyAbove === undefined || ranked.length > tn.onlyAbove;
+      const top = new Set(ranked.slice(0, applies ? Math.max(0, tn.n) : ranked.length).map(([c]) => c));
+      // Folding the rest into "Other" keeps every row's value, so the result is not truncated.
+      if (ranked.length > top.size && !tn.otherBucket) truncated = true;
       if (tn.otherBucket && ranked.length > top.size) {
         const d = dims[di]!;
         const otherCode = d.values.length;
