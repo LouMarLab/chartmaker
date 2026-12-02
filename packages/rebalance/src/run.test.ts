@@ -114,6 +114,10 @@ describe('runScenario – end to end on a hand-made dataset', () => {
     expect(r.plan).toBeNull();
     expect(r.scenarios).toEqual([]);
     expect(r.planStatus.code).toBe('blocked');
+    // CM-11: the lever is on the Rebalancing page, so the status does not send the user to "Inputs".
+    expect(r.planStatus.text).toBe(
+      'Priorities clash – use each priority 1, 2, 3 once; the plan is blocked until every hull has its own priority',
+    );
     expect(r.margin.priorityCheck).toBe('Use each of 1, 2, 3 once');
     expect(r.dataChecks[6]!.status).toBe('Fix on Inputs');
     expect(r.summary.rebalancedFinish).toBe('');

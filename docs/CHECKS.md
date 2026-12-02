@@ -853,7 +853,8 @@ project list.
 
 #### RB-07 Priorities 1, 2, 3 each used once
 * **Logic**: each priority 1…n used exactly once (workbook D9 text). **Status**: `IF(value="OK","OK","Fix on Inputs")`;
-  the app blocks the plan while it fails.
+  the app blocks the plan while it fails. On the Rebalancing page (where the priorities are levers) the status is
+  shown as "Fix the priorities under Levers" with a button to the select (ASSUMPTIONS A-74).
 * **Expected**: OK → OK. · **Show me**: `rb.results.columns`.
 
 #### RB-08 Hours not scheduled within 12 quarters

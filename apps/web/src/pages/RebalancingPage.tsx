@@ -13,7 +13,10 @@ import {
 } from '@chartmaker/contracts';
 import { useScenario } from '../rebalancing/scenarioStore';
 import { DefinitionBar } from '../components/DefinitionBar';
-import { Levers } from '../rebalancing/levers';
+import { Levers, leverInputId, priorityInputId } from '../rebalancing/levers';
+import { capacityWarnings, duplicateHullPairs } from '../rebalancing/capacityFindings';
+import { CapacityWarnings, ScopeNote, StatusBanner } from '../rebalancing/status';
+import { leverIssues, type LeverIssue } from '@chartmaker/rebalance';
 import { compareOn, loadSyntheticInputs, runOn, type RebalanceSource } from '../integration/rebalance';
 import { getEngine } from '../integration/engineClient';
 import { SeriesChart } from '../integration/charts';
@@ -23,7 +26,7 @@ import { useSession } from '../state/sessionStore';
 import { unitOf } from '../worker/sources';
 import { listDefinitions, useDefinitions } from '../definitions/definitionsStore';
 import type { DefinitionRecord } from '../definitions/types';
-import { EmptyState, SeverityBadge, Skeleton, Tabs } from '../components/ui';
+import { EmptyState, Skeleton, Tabs } from '../components/ui';
 import { fmt1, fmt2, fmtDelta, fmtInt, fmtPct } from '../lib/format';
 import { toast } from '../state/toastStore';
 import { exportRowsXlsx, makeMeta } from '../integration/exporters';
@@ -36,20 +39,6 @@ function Kpi({ label, value, hint }: { label: string; value: string; hint?: stri
       <div className="kpi-label">{label}</div>
       <div className="kpi-v">{value}</div>
       {hint ? <div className="xs muted">{hint}</div> : null}
-    </div>
-  );
-}
-
-function StatusLine({ r }: { r: ScenarioResult }): ReactElement {
-  const sev = r.planStatus.code === 'optimal' ? 'ok' : r.planStatus.code === 'unscheduled' ? 'review' : 'high';
-  return (
-    <div className="stack" style={{ gap: 4 }}>
-      <p className="status-line" role="status" aria-live="polite" style={{ margin: 0 }}>
-        <SeverityBadge severity={sev} /> {r.planStatus.text}
-      </p>
-      <p className="xs muted" style={{ margin: 0 }}>
-        {r.header} · Data checks: {r.dataChecksStatus}
-      </p>
     </div>
   );
 }
@@ -71,8 +60,9 @@ function ResultsTab({ r }: { r: ScenarioResult }): ReactElement {
   const s = r.summary;
   return (
     <div className="stack" style={{ gap: 16 }}>
+      <ScopeNote r={r} />
       <div className="kpis">
-        <Kpi label="Remaining in P6" value={fmtInt(s.remainingP6)} hint="hours" />
+        <Kpi label="Remaining in P6" value={fmtInt(s.remainingP6)} hint="hours · 600-series teams" />
         <Kpi label="Margin applied" value={fmtPct(s.marginApplied)} hint={`historical overrun ${fmtPct(r.margin.historicalOverrun, 3)}`} />
         <Kpi label="Remaining incl. margin" value={fmtInt(s.remainingInclMargin)} hint="hours" />
         <Kpi label="Capacity in use" value={fmtInt(s.capacityInUse)} hint={`hrs/week · ${fmt1(r.capacity.inUsePeople)} people`} />
@@ -171,23 +161,35 @@ function ResultsTab({ r }: { r: ScenarioResult }): ReactElement {
   );
 }
 
-function ScenariosTab({ r }: { r: ScenarioResult }): ReactElement {
+/** Why the "Excluding duplicate hulls" row is missing (or null when it is shown). */
+export type DuplicateRowNote = 'no-checks' | 'no-duplicates' | 'manual' | null;
+
+function ScenariosTab({ r, duplicateNote }: { r: ScenarioResult; duplicateNote: DuplicateRowNote }): ReactElement {
   if (!r.scenarios.length) return <p className="callout warning">The plan is blocked – fix the priorities first.</p>;
   const projects = r.demand.byProject.map((p) => p.project);
+  const inUse = r.scenarios.find((s) => s.key === 'inUse');
+  const excl = r.scenarios.find((s) => s.key === 'excludingDuplicates');
+  const recent = r.scenarios.find((s) => s.key === 'recent26');
+  const best = r.scenarios.find((s) => s.key === 'best13');
+  const std = r.capacity.inUse > 0 && r.capacity.inUsePeople > 0 ? r.capacity.inUse / r.capacity.inUsePeople : null;
+  const vsInUse = (c: number): string => (inUse && inUse.capacity > 0 ? ` (${fmtPct(c / inUse.capacity - 1)} vs capacity in use)` : '');
   return (
     <div className="stack">
-      <p className="small muted">The same plan worked out for each capacity basis, so the range is always visible.</p>
+      <p className="small muted">The same plan worked out for each capacity basis, so the range is always visible. Sensitivity rows re-run the model with that capacity.</p>
       <div className="table-wrap" tabIndex={0}>
-        <table className="table">
+        <table className="table rb-scenarios-table" data-testid="rb-scenarios">
+          <caption className="sr-only">Capacity scenarios and sensitivity rows</caption>
           <thead>
             <tr>
               <th scope="col">Scenario</th>
               <th scope="col" className="num">Capacity (hrs/wk)</th>
+              <th scope="col" className="num">People-equivalent</th>
               {projects.map((p) => (
                 <th key={p} scope="col">
                   {p} finish
                 </th>
               ))}
+              <th scope="col">Rebalanced finish</th>
               <th scope="col" className="num">Longest lag</th>
               <th scope="col" className="num">Peak backlog</th>
               <th scope="col" className="num">Not scheduled</th>
@@ -195,12 +197,17 @@ function ScenariosTab({ r }: { r: ScenarioResult }): ReactElement {
           </thead>
           <tbody>
             {r.scenarios.map((s) => (
-              <tr key={s.key}>
-                <td>{s.label}</td>
+              <tr key={s.key} data-key={s.key}>
+                <th scope="row" className="rb-row-head">
+                  {s.label}
+                  {s.key === 'excludingDuplicates' ? <span className="badge review"> sensitivity</span> : null}
+                </th>
                 <td className="num">{fmtInt(s.capacity)}</td>
+                <td className="num">{std ? fmt1(s.people) : '–'}</td>
                 {s.finish.map((f, i) => (
                   <td key={i}>{f || '–'}</td>
                 ))}
+                <td>{s.rebalancedFinish || '–'}</td>
                 <td className="num">{s.longestLag}</td>
                 <td className="num">{fmtInt(s.peakBacklog)}</td>
                 <td className="num">{fmtInt(s.notScheduled)}</td>
@@ -209,6 +216,26 @@ function ScenariosTab({ r }: { r: ScenarioResult }): ReactElement {
           </tbody>
         </table>
       </div>
+      <ul className="small rb-notes">
+        {excl ? (
+          <li data-testid="rb-excl-note">
+            <strong>Excluding duplicate hulls:</strong> {r.capacity.basisUsed === 'recent26' ? 'the Recent 26-week average' : 'the Best 13-week average'} re-measured without {excl.excludedHulls?.join(', ')}, whose capacity history duplicates another counted hull (check H-08) – {fmtInt(excl.capacity)} hrs/week{vsInUse(excl.capacity)}, peak backlog {fmtInt(excl.peakBacklog)} h, rebalanced finish {excl.rebalancedFinish || '–'}.
+          </li>
+        ) : (
+          <li className="muted" data-testid="rb-excl-note">
+            {duplicateNote === 'no-checks'
+              ? 'Excluding duplicate hulls: run the data checks on the uploaded P6 history to find counted hulls that duplicate each other (check H-08).'
+              : duplicateNote === 'manual'
+                ? 'Excluding duplicate hulls: not shown – a manual capacity is used as typed, so the counted hulls do not change it.'
+                : 'Excluding duplicate hulls: no counted hull duplicates another counted hull (check H-08), so no capacity is double counted.'}
+          </li>
+        )}
+        {recent && best ? (
+          <li>
+            <strong>Recent 26-week vs best 13-week:</strong> the recent rate gives {fmtInt(recent.capacity)} hrs/week against {fmtInt(best.capacity)} ({best.capacity > 0 ? fmtPct(recent.capacity / best.capacity - 1) : '–'}), rebalanced finish {recent.rebalancedFinish || '–'} vs {best.rebalancedFinish || '–'}, peak backlog {fmtInt(recent.peakBacklog)} vs {fmtInt(best.peakBacklog)} h.
+          </li>
+        ) : null}
+      </ul>
     </div>
   );
 }
@@ -428,7 +455,7 @@ function CapacityWindows({ r }: { r: ScenarioResult }): ReactElement | null {
   );
 }
 
-function DataChecksTab({ r }: { r: ScenarioResult }): ReactElement {
+function DataChecksTab({ r, onFixPriorities }: { r: ScenarioResult; onFixPriorities(): void }): ReactElement {
   return (
     <div className="table-wrap" tabIndex={0}>
       <table className="table">
@@ -447,7 +474,17 @@ function DataChecksTab({ r }: { r: ScenarioResult }): ReactElement {
               <td>{c.check}</td>
               <td>{typeof c.value === 'number' ? (Math.abs(c.value) < 1 && c.value !== 0 ? fmtPct(c.value) : fmtInt(c.value)) : c.value}</td>
               <td>
-                <span className={`badge ${c.level === 'ok' ? 'ok' : c.level === 'info' ? 'review' : 'high'}`}>{c.status}</span>
+                {c.id === 7 && c.level !== 'ok' ? (
+                  // The workbook says "Fix on Inputs"; here the priorities are the Levers on this page.
+                  <span className="row" style={{ gap: 6 }}>
+                    <span className="badge high">Fix the priorities under Levers</span>
+                    <button type="button" className="btn sm" onClick={onFixPriorities}>
+                      Go to priorities
+                    </button>
+                  </span>
+                ) : (
+                  <span className={`badge ${c.level === 'ok' ? 'ok' : c.level === 'info' ? 'review' : 'high'}`}>{c.status}</span>
+                )}
               </td>
             </tr>
           ))}
@@ -654,6 +691,28 @@ export default function RebalancingPage(): ReactElement {
   const [runError, setRunError] = useState<string | null>(null);
   const [tab, setTab] = useState('results');
 
+  // CM-11: lever values outside LEVER_BOUNDS are flagged and the model is not run on them.
+  const issues = useMemo(() => leverIssues(inputs), [inputs]);
+  const blocked = issues.some((i) => i.level === 'error');
+  // CM-02: capacity-relevant findings of the session's check run on the upload the model uses (read-only).
+  const checks = useSession((s) => s.checks);
+  const unitIds = useMemo(() => (source.kind === 'engine' && p6 ? datasets.filter((d) => unitOf(d) === unitOf(p6)).map((d) => d.id) : []), [source.kind, p6, datasets]);
+  const warnings = useMemo(() => (source.kind === 'engine' ? capacityWarnings(checks, unitIds) : []), [source.kind, checks, unitIds]);
+  const pairs = useMemo(() => (source.kind === 'engine' ? duplicateHullPairs(checks, unitIds) : []), [source.kind, checks, unitIds]);
+  const h08Ran = !!checks?.results.some((x) => x.checkId === 'H-08' && x.status !== 'not-enough-data' && x.datasetIds.some((d) => unitIds.includes(d)));
+  const focusById = (id: string): void => {
+    const el = document.getElementById(id);
+    el?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    el?.focus();
+  };
+  const focusLever = (i: LeverIssue): void => focusById(leverInputId(i.lever));
+  const fixPriorities = (): void => {
+    const seen = new Map<number, number>();
+    for (const p of inputs.projects) seen.set(p.priority, (seen.get(p.priority) ?? 0) + 1);
+    const i = Math.max(0, inputs.projects.findIndex((p) => (seen.get(p.priority) ?? 0) > 1 || p.priority < 1 || p.priority > inputs.projects.length));
+    focusById(priorityInputId(i));
+  };
+
   // Synthetic data: the first time, start from its base scenario.
   useEffect(() => {
     if (source.kind !== 'synthetic') return;
@@ -693,11 +752,12 @@ export default function RebalancingPage(): ReactElement {
 
   // Recalculation in the worker (m4): a quick run without the LP check shortly after a lever moves (debounced),
   // then the LP-verified run once the levers settle ("plan is current and optimal").
-  const inputsKey = JSON.stringify([source, inputs]);
+  const inputsKey = JSON.stringify([source, inputs, pairs]);
   useEffect(() => {
+    if (blocked) return;
     let cancel = false;
     const quick = setTimeout(() => {
-      void runOn(source, inputs, false)
+      void runOn(source, inputs, false, pairs)
         .then((r) => {
           if (cancel) return;
           setRunError(null);
@@ -706,7 +766,7 @@ export default function RebalancingPage(): ReactElement {
         .catch((e: unknown) => !cancel && setRunError(e instanceof Error ? e.message : String(e)));
     }, 120);
     const settled = setTimeout(() => {
-      void runOn(source, inputs, true)
+      void runOn(source, inputs, true, pairs)
         .then((r) => !cancel && setEngineResult({ key: inputsKey, result: r }))
         .catch(() => undefined);
     }, 450);
@@ -715,13 +775,14 @@ export default function RebalancingPage(): ReactElement {
       clearTimeout(quick);
       clearTimeout(settled);
     };
-  }, [inputsKey]);
+  }, [inputsKey, blocked]);
 
-  const result: ScenarioResult | null = engineResult?.result ?? null;
+  const result: ScenarioResult | null = blocked ? null : (engineResult?.result ?? null);
+  const duplicateNote = source.kind !== 'engine' || !h08Ran ? 'no-checks' : result?.capacity.basisUsed === 'manual' ? 'manual' : 'no-duplicates';
   const apply = (label: string, fn: (i: typeof inputs) => typeof inputs, mergeKey?: string): void => scenario.apply(label, (d) => ({ ...d, inputs: fn(d.inputs) }), mergeKey);
 
   return (
-    <div className="stack" style={{ gap: 16 }}>
+    <div className="stack rb-page" style={{ gap: 16 }}>
       <div className="page-header">
         <div className="grow">
           <h1>Rebalancing</h1>
@@ -758,58 +819,70 @@ export default function RebalancingPage(): ReactElement {
           </button>
         </p>
       ) : null}
+      {/* The verdict sits above the levers and results so it stays in view however narrow the page is (CM-17). */}
+      <section className="rb-summary stack" aria-label="Plan status" style={{ gap: 12 }}>
+        {runError ? <p className="callout danger">{runError}</p> : null}
+        {blocked ? (
+          <div className="callout danger" data-testid="rb-out-of-range">
+            <StatusBanner result={null} issues={issues} warnings={warnings} onFocusLever={focusLever} onFixPriorities={fixPriorities} />
+          </div>
+        ) : result ? (
+          <>
+            <div className="rb-status-row">
+              <StatusBanner result={result} issues={issues} warnings={warnings} onFocusLever={focusLever} onFixPriorities={fixPriorities} />
+              <button
+                type="button"
+                className="btn sm rb-export"
+                onClick={() =>
+                  void exportRowsXlsx(
+                    {
+                      columns: ['Quarter', 'Working weeks', 'Capacity', 'Demand', 'Rebalanced', 'Backlog'],
+                      rows: result.quarters.map((q, i) => [q.label, q.workingWeeks, q.capacityHours, result.demand.totalByQuarter[i] ?? null, result.plan?.totalByQuarter[i] ?? null, result.plan?.backlog[i] ?? null]),
+                    },
+                    makeMeta({ datasetName: source.kind === 'engine' ? p6?.name : 'Synthetic P6 data', dataDate: result.dates.dataDateIso, filters: [], title: scenario.saved?.name ?? 'Rebalancing scenario' }),
+                    { scenario: result },
+                  ).catch((e: unknown) => toast('error', 'Export failed', e instanceof Error ? e.message : String(e)))
+                }
+              >
+                Export tables (Excel)
+              </button>
+            </div>
+            <CapacityWarnings groups={warnings} result={result} onShowSensitivity={() => setTab('scenarios')} />
+          </>
+        ) : null}
+      </section>
       <div className="rb-layout">
-        <section className="card" aria-labelledby="levers-h">
+        <section className="card rb-levers" aria-labelledby="levers-h">
           <div className="card-title">
             <h2 id="levers-h">Levers</h2>
             <span className="xs muted">recalculates instantly</span>
           </div>
-          <Levers inputs={inputs} apply={apply} />
+          <Levers inputs={inputs} apply={apply} issues={issues} />
         </section>
-        <section className="stack" aria-labelledby="results-h" style={{ minWidth: 0 }}>
+        <section className="stack rb-results" aria-labelledby="results-h" style={{ minWidth: 0 }}>
           <h2 id="results-h" className="sr-only">
             Results
           </h2>
-          {runError ? <p className="callout danger">{runError}</p> : null}
-          {!result ? (
+          {blocked ? (
+            <p className="small muted">Results are hidden until every lever is back in range.</p>
+          ) : !result ? (
             <Skeleton count={6} height={32} />
           ) : (
-            <>
-              <div className="row between">
-                <StatusLine r={result} />
-                <button
-                  type="button"
-                  className="btn sm"
-                  onClick={() =>
-                    void exportRowsXlsx(
-                      {
-                        columns: ['Quarter', 'Working weeks', 'Capacity', 'Demand', 'Rebalanced', 'Backlog'],
-                        rows: result.quarters.map((q, i) => [q.label, q.workingWeeks, q.capacityHours, result.demand.totalByQuarter[i] ?? null, result.plan?.totalByQuarter[i] ?? null, result.plan?.backlog[i] ?? null]),
-                      },
-                      makeMeta({ datasetName: source.kind === 'engine' ? p6?.name : 'Synthetic P6 data', dataDate: result.dates.dataDateIso, filters: [], title: scenario.saved?.name ?? 'Rebalancing scenario' }),
-                      { scenario: result },
-                    ).catch((e: unknown) => toast('error', 'Export failed', e instanceof Error ? e.message : String(e)))
-                  }
-                >
-                  Export tables (Excel)
-                </button>
-              </div>
-              <Tabs
-                label="Rebalancing results"
-                value={tab}
-                onValueChange={setTab}
-                tabs={[
-                  { value: 'results', label: 'Results', content: <ResultsTab r={result} /> },
-                  { value: 'scenarios', label: 'Capacity scenarios', content: <ScenariosTab r={result} /> },
-                  { value: 'bottlenecks', label: 'Bottlenecks', content: <BottlenecksTab r={result} /> },
-                  { value: 'capacity', label: 'Capacity history', content: <CapacityTab r={result} /> },
-                  { value: 'checks', label: 'Data checks', content: <DataChecksTab r={result} /> },
-                  { value: 'compare', label: 'Compare scenarios', content: <CompareTab source={source} current={scenario.doc} /> },
-                ]}
-              />
-            </>
+            <Tabs
+              label="Rebalancing results"
+              value={tab}
+              onValueChange={setTab}
+              tabs={[
+                { value: 'results', label: 'Results', content: <ResultsTab r={result} /> },
+                { value: 'scenarios', label: 'Capacity scenarios', content: <ScenariosTab r={result} duplicateNote={duplicateNote} /> },
+                { value: 'bottlenecks', label: 'Bottlenecks', content: <BottlenecksTab r={result} /> },
+                { value: 'capacity', label: 'Capacity history', content: <CapacityTab r={result} /> },
+                { value: 'checks', label: 'Data checks', content: <DataChecksTab r={result} onFixPriorities={fixPriorities} /> },
+                { value: 'compare', label: 'Compare scenarios', content: <CompareTab source={source} current={scenario.doc} /> },
+              ]}
+            />
           )}
-          {!result && source.kind === 'engine' && !engineResult ? <EmptyState title="Waiting for the engine">Running the model on {p6?.name}…</EmptyState> : null}
+          {!blocked && !result && source.kind === 'engine' && !engineResult ? <EmptyState title="Waiting for the engine">Running the model on {p6?.name}…</EmptyState> : null}
           {result ? <p className="xs muted">Capacity needed for target {fmt2(result.summary.capacityNeededForTarget)} hrs/week; plan start {result.dates.planStartIso}; target {result.dates.targetIso}.</p> : null}
         </section>
       </div>

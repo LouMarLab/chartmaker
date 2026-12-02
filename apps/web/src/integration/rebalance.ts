@@ -5,7 +5,7 @@
  * labelled, so the levers can be explored before an upload.
  */
 import type { RebalanceData, ScenarioComparison, ScenarioInputs, ScenarioResult } from '@chartmaker/contracts';
-import { compareScenarios, runScenario } from '@chartmaker/rebalance';
+import { compareScenarios, runScenario, type DuplicateHullPair } from '@chartmaker/rebalance';
 import { getEngine } from './engineClient';
 
 /** Where the P6 rows come from. */
@@ -43,9 +43,12 @@ export function compareLocal(entries: { name: string; inputs: ScenarioInputs }[]
   return compareScenarios(entries.map((e) => ({ name: e.name, result: runScenario(e.inputs, data, { lpCheck: false }) })));
 }
 
-/** Runs a scenario on the chosen source, in the worker (m4); `lpCheck` adds the LP cross-check. */
-export async function runOn(source: RebalanceSource, inputs: ScenarioInputs, lpCheck = true): Promise<ScenarioResult> {
-  return getEngine().runScenarioWith(inputs, source.kind === 'engine' ? { datasetId: source.datasetId } : { synthetic: true }, lpCheck);
+/**
+ * Runs a scenario on the chosen source, in the worker (m4); `lpCheck` adds the LP cross-check, `duplicateHulls`
+ * (check H-08 pairs) the "Excluding duplicate hulls" capacity sensitivity row.
+ */
+export async function runOn(source: RebalanceSource, inputs: ScenarioInputs, lpCheck = true, duplicateHulls: DuplicateHullPair[] = []): Promise<ScenarioResult> {
+  return getEngine().runScenarioWith(inputs, source.kind === 'engine' ? { datasetId: source.datasetId } : { synthetic: true }, lpCheck, duplicateHulls);
 }
 
 /** Compares scenarios on the chosen source (names are applied here: the worker API takes inputs only). */

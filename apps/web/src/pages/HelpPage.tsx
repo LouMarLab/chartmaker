@@ -241,7 +241,15 @@ export default function HelpPage(): ReactElement {
           schedules after that date; capacity cannot bring it forward.
         </dd>
         <dt>Capacity scenarios</dt>
-        <dd>The same plan worked out for the Recent and Best 13-week capacity bases, so the range is always visible.</dd>
+        <dd>
+          The same plan worked out for the Recent and Best 13-week capacity bases, so the range is always visible, with the people-equivalent of each capacity. When check H-08
+          finds a counted hull whose history duplicates another counted hull (double counting), a sensitivity row “Excluding duplicate hulls” re-runs the plan without the
+          duplicates. High findings of the capacity checks (H-04, H-08, H-14, RB-xx) are shown under the status line.
+        </dd>
+        <dt>Remaining in P6</dt>
+        <dd>600-series teams on the modelled hulls only. The scope note says how many hours other teams (for example 7xx) hold, which the all-team “Remaining hours” elsewhere includes.</dd>
+        <dt>Lever ranges</dt>
+        <dd>Each lever has an allowed range (shown under it, e.g. margin 0–100 %, capacity factor 10–300 %). A value outside it is flagged “Out of range” and the model is not recalculated until it is fixed.</dd>
         <dt>Trade check</dt>
         <dd>
           The main plan treats all 600s labour as one crew. The trade check shows which trade families cannot keep pace on their own measured capacity; these are the

@@ -221,16 +221,43 @@ export interface ResultsSummary {
   gapToTargetPeople: number;
   /** Demand P6 places after the target quarter. */
   p6HoursAfterTarget: number;
+  /** What `remainingP6` covers compared with all remaining P6 hours (the scope note of the Rebalancing page). */
+  scope: RemainingScope;
 }
 
-/** Capacity scenario keys. */
-export type CapacityScenarioKey = 'inUse' | 'recent26' | 'best13';
+/**
+ * Scope of `remainingP6`: the model counts 600-series teams on the modelled hulls only. These figures explain the
+ * difference to "Remaining hours" over every P6 row (all teams, all projects) shown elsewhere in the app.
+ */
+export interface RemainingScope {
+  /** Σ Remaining over every P6 row (all teams, all projects). */
+  remainingAllRows: number;
+  /** Σ Remaining of teams that do not start with "6" (all projects). */
+  remainingOtherTeams: number;
+  /** Distinct first characters of those teams' codes, sorted (e.g. `["7"]` → "7xx teams"). */
+  otherTeamPrefixes: string[];
+  /** Σ Remaining of 600-series teams on projects that are not modelled (data check 4). */
+  remainingUnmodelledProjects: number;
+}
 
-/** One capacity scenario (Results rows 23–25). */
+/**
+ * Capacity scenario keys. `excludingDuplicates` is an app sensitivity row (not in the workbook): the basis in use
+ * re-measured without the counted hulls whose history duplicates another counted hull (check H-08).
+ */
+export type CapacityScenarioKey = 'inUse' | 'recent26' | 'best13' | 'excludingDuplicates';
+
+/** One capacity scenario (Results rows 23–25, plus the app's sensitivity rows). */
 export interface CapacityScenario {
   key: CapacityScenarioKey;
   label: string;
+  /** Capacity in hrs/week. */
   capacity: number;
+  /** Capacity ÷ standard hours per person-week (people-equivalent). */
+  people: number;
+  /** Quarter label of the latest finish over all hulls ("After Q3 2029" when hours are left unscheduled). */
+  rebalancedFinish: string;
+  /** Counted hulls left out of the capacity history for this row (`excludingDuplicates` only). */
+  excludedHulls?: string[];
   /** Finish label per project (input order). */
   finish: string[];
   finishIndex: number[];

@@ -136,3 +136,54 @@ Each entry: decision, reason, where it matters. Data-driven corrections to the s
    630–690 *and* the sheet-700 weekly chart without a series name (`pva-chart-inventory.csv`); the check reports
    both. One-cell anchors are recorded by their top-left cell (the research converted the frame size to an end cell
    with the sheet's column widths; the audit needs only the start row).
+
+## QA 2026-12-02 – stream C
+
+Rebalancing page and `packages/rebalance` (QA log `docs/qa/2026-12-02-stakeholder-qa.md`: CM-02, CM-11, CM-17,
+CM-19, CM-21). Figures below were computed on the real files and asserted by the env-gated golden test
+`apps/web/src/worker/rebalanceSensitivity.test.ts` (synthetic twin in the same file and in
+`packages/rebalance/src/sensitivity.test.ts`).
+
+- **A-70 [data] "Capacity excluding duplicate hulls" drops T.120 and T.121, not ST02.** The hulls come from check
+  H-08's pairs (`a` duplicates `b`), not from a hard-coded list: a duplicate is left out of the counted list while it
+  and its original are both counted in the scenario's own list. On the files H-08 names T.120 as the copy of S.040
+  (94.68 %) and T.121 as the copy of ST02 (100 %), so T.120 and T.121 go; ST02 stays (dropping both halves of a pair
+  would remove real hours; the pair holds 31 h in all, under 2.4 hrs/week on any 13-week average). QA's "about
+  59,860 − 4,000 ≈ 55,860 h/wk" is confirmed: Best 13-week 59,861.74, **in use 55,861.74 hrs/week, 1,396.54 people**
+  (−26.9 %, 513 fewer people-equivalents than 1,909.50), finish per hull and Q1 2028 unchanged, longest lag 1, **peak
+  backlog 552,216.73 h** (vs 208,199.52). Cross-checked with `tools/research/C/rebalance_ref.py` run with T.120/T.121
+  removed from the counted list (identical). The row uses the basis in use (factor and reservation applied) and is
+  not shown for a Manual capacity (used as typed). The main plan keeps the workbook's counted list (parity); the
+  sensitivity row and the inline H-08 warnings make the double counting visible instead of silently changing it.
+- **A-71 Recent 26-week vs best 13-week** (QA improvement idea 6) uses the existing Capacity-scenario rows, now with
+  people-equivalent and the overall rebalanced finish: Recent 32,461.58 hrs/week (811.54 people), finish Q2 2028,
+  lag 3, peak backlog 1,133,961.00; Best = in use 76,379.84 (1,909.50 people), Q1 2028, peak 208,199.52. No separate
+  "recent excluding duplicates" row: T.120 has no hours in the last 26 weeks (H-14: Recent unchanged at 36,461.58).
+- **A-72 Which check findings the Rebalancing page shows.** Read-only from the session's check run
+  (`useSession().checks`), limited to the datasets of the upload the model runs on: checks H-04, H-08, H-14 and every
+  RB-xx. **High** findings are the "data warnings that affect capacity" counted in the banner ("Plan OK on the current
+  assumptions – 2 data warnings affect capacity"); Review findings are listed folded ("51 more findings to review
+  (H-08 × 13, H-04 × 31, H-14 × 7)"); Info findings are not repeated (RB-12 is Info on these files and stays in the
+  Data checks tab with its workbook status). The banner never says "Data checks: OK" while High or Review findings
+  exist; it then says "Data checks: 2 High findings affect capacity, 51 items to review; the model's own 12 checks:
+  OK – 3 item(s) for information below". On the real files the two High findings are H-08 T.120 ~ S.040 and
+  T.121 ~ ST02.
+- **A-73 Lever bounds** (docs/REBALANCING_SPEC.md §3): margin, floor and cap 0–100 %; capacity factor 10–300 %;
+  reserved 0–100,000 hrs/wk; manual 0–500,000 hrs/wk; standard hours 10–80; Bell σ 0.05–1. Out-of-range values are
+  kept as typed and flagged; the page does not run the model on them and hides the results ("Out of range – 1 lever
+  value outside the allowed range; the model was not recalculated."). An empty number field no longer stores 0. Manual
+  capacity and Bell σ are checked only when they are used. The saved-definition JSON Schema is unchanged (wider), so
+  stored scenarios still load and are flagged instead of rejected; saving an out-of-range scenario is not blocked.
+- **A-74 Duplicate-priority wording.** The plan status (app text) now reads "Priorities clash – use each priority 1,
+  2, 3 once; …" with a "Fix the priorities" button that focuses the first clashing Priority select; the Data checks
+  tab shows check 7 as "Fix the priorities under Levers". Check RB-07 keeps the workbook's verbatim "Fix on Inputs" in
+  the check register (golden parity). The Priority selects are named "Priority for S.040" etc. (CM-19).
+- **A-75 Scope of "Remaining in P6"** (CM-21): the figure is 600-series teams on the modelled hulls. The page shows
+  "600-series teams only · excludes 315,068 h in 7xx teams" with the all-team total (2,478,919 h) and the model's
+  2,163,851 h, computed from the data (`summary.scope`; the "7xx" comes from the teams' first digit). Wording
+  "600-series teams" matches stream D's KPI scope label.
+- **A-76 Rebalancing layout** (CM-17) uses container queries on the page's own width (panes change it, the window
+  does not): below 980 px the levers stack above the results and scroll inside their card (max 30 rem); the status
+  banner, data warnings and Export button sit above both; result tabs wrap instead of truncating; the project table
+  scrolls inside the levers card. Verified at 1206 px with both panes open (558 px page: no truncated tab, no page
+  overflow) and at 1800 px (two columns).
