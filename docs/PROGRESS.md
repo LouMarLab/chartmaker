@@ -1,6 +1,6 @@
 # Progress log
 
-## Done (merged to main, pushed to TheKaylohh/chartmaker)
+## Done (merged to main, pushed to LouMarLab/chartmaker)
 - Scaffold: pnpm workspace, TS 6.0.3 strict, ESLint (chart/AI import bans), Prettier, Vitest projects (globbed).
 - .NET 10 SDK in the dev container (Microsoft Debian packages; see ASSUMPTIONS).
 - Phase 0 research A–E (docs/research/*, golden/*.json, tools/research/*).
@@ -45,15 +45,25 @@
   main: typecheck, lint, 1,392 tests (97.9 % lines), e2e 14/14 on the real files, visual 9/9, all perf budgets met
   (filter change p95 128.6 ms; checks finish 2.7 s after the parse).
 
+- **Leftovers round of 2026-12-02** (five streams, owner decisions recorded in `docs/ASSUMPTIONS.md` "Product-owner
+  decisions of 2026-12-02", A-100…A-149): share links, scope on every chart and on Home, chart-type gating,
+  department codes included by default, no keeping of uploaded data (asserted by e2e), Reconcile datasets page,
+  scenario save/export gaps, docked inspector at 1206 px, lean ExcelJS chunk, Gantt collapse/virtualisation, true 3-D
+  charts (ADR-0006, no new dependency), text/title/layout parity, series/fill/line/shadow parity, table sort/export,
+  named chart styles. Excel catalogue: 371 done, 1 partial, 0 not done. Verified on merged main: typecheck, lint,
+  1,650 tests (97.77 % lines), e2e 22/22 on the real files, visual 9/9 (556 baselines), all perf budgets met,
+  backend 129/129. Follow-up table: `docs/qa/2026-12-02-response.md`.
+
 ## In progress
 - Nothing.
 
 ## Next (optional, beyond the spec as delivered)
-- QA follow-ups not done (see `docs/qa/2026-12-02-response.md`): share links with chart config, keeping uploads
-  across a reload (needs a retention decision), a separate "Reconcile datasets" page, scope badges on chart axes.
-- The 7 partial rows in VERIFICATION.md: Excel-parity extras (true 3-D, picture fills, manual title size/position),
-  Productivity Report physical output and the sub-team filter level (both need data the uploads do not contain),
-  ExcelJS browser polyfills.
+- Needs data the uploads do not carry: physical output for the Productivity Report (blocks, tonnes, m²) and a finer
+  sub-team split (the filter level is built and data-driven).
+- Owner may veto A-142 (picture fills stored with the chart definition, ≤ 256 KB each).
+- Not planned: bevel / material / lighting presets and 3-D text (catalogue FO-46…48, FO-66).
+- Smaller limits listed in the QA response follow-up (scope line not in exports, tile table sort not saved, 3-D charts
+  without secondary axes / trendlines / zoom, pictures from file only).
 
 ## Known follow-ups for integration
 - (done) Worker passes checks only the active dataset per source.
