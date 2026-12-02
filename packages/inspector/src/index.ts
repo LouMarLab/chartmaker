@@ -32,7 +32,12 @@ export {
   TextField,
 } from './editors.js';
 export type { EditorProps } from './editors.js';
-export { ChartStyleGallery, PALETTE_GROUPS, PaletteEditor, ThemePicker } from './palette.js';
+export { ACCESSIBLE_PALETTE_ID, ChartStyleGallery, PALETTE_GROUPS, PaletteEditor, ThemePicker } from './palette.js';
+export { PictureFillEditor, PresetGradientPicker, TextureEditor } from './editors.js';
+export { PICTURE_MAX_SIDE, browserPictureCodec, pictureFillFromFile } from './picture.js';
+export type { DecodedPicture, PictureCodec } from './picture.js';
+export { SeriesOrderControl, moveSeries, seriesKeysOf } from './series-order.js';
+export type { SeriesOrderControlProps } from './series-order.js';
 export type { ChartStyleGalleryProps, PaletteEditorProps, ThemePickerProps } from './palette.js';
 export { INSPECTABLE_ELEMENTS, familyOptionPaths, humanize, propertyFromSchema, propertySchemaFor, styleProperties } from './schema.js';
 export type { ControlKind, ControlOption, PropertyDef, PropertyGroup, StyleSlots } from './schema.js';

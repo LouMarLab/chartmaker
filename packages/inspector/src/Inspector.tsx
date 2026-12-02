@@ -6,7 +6,8 @@
  */
 import { useId } from 'react';
 import type { ReactElement } from 'react';
-import type { ChartSpec } from '@chartmaker/contracts';
+import type { ChartSpec, Scene } from '@chartmaker/contracts';
+import { SeriesOrderControl, seriesKeysOf } from './series-order.js';
 import type { PluginRegistry } from '@chartmaker/chart-engine';
 import { coreRegistry, lightTheme, darkTheme } from '@chartmaker/chart-engine';
 import { PropertyEditor } from './editors.js';
@@ -29,6 +30,11 @@ export interface InspectorProps {
   mode?: 'light' | 'dark';
   /** Optional heading level override (default h2). */
   headingLevel?: 2 | 3 | 4;
+  /**
+   * The rendered chart, if any: its series keys drive the series-order control (EL-96) when series come from a
+   * field rather than the spec.
+   */
+  scene?: Scene;
 }
 
 function summarize(v: unknown): string {
@@ -44,7 +50,7 @@ export function applyPropertyChange(spec: ChartSpec, selection: ElementSelection
 }
 
 /** The inspector panel for the selected element. */
-export function Inspector({ spec, selection, onChange, registry = coreRegistry, mode = 'light', headingLevel = 2 }: InspectorProps): ReactElement {
+export function Inspector({ spec, selection, onChange, registry = coreRegistry, mode = 'light', headingLevel = 2, scene }: InspectorProps): ReactElement {
   const headingId = useId();
   const { spec: ensured, base } = ensureElement(spec, selection);
   const groups = propertySchemaFor(ensured, selection, base, registry);
@@ -65,6 +71,9 @@ export function Inspector({ spec, selection, onChange, registry = coreRegistry, 
         />
       ) : null}
       {selection.element === 'chart' ? <ChartStyleGallery spec={spec} onChange={onChange} /> : null}
+      {selection.element === 'series' && selection.seriesKey !== undefined ? (
+        <SeriesOrderControl spec={spec} seriesKey={selection.seriesKey} keys={seriesKeysOf(spec, scene)} onChange={onChange} />
+      ) : null}
       {groups.map((g) => (
         <fieldset key={g.id} className="chartmaker-inspector-group">
           <legend>{g.label}</legend>

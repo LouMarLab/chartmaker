@@ -16,13 +16,20 @@ import type {
   GradientStop,
   MarkerSpec,
   PatternName,
+  PictureFill,
   ShadowSpec,
   SpacingSpec,
   StrokeSpec,
+  TextureFill,
+  TextureName,
 } from '@chartmaker/contracts';
-import { EXCEL_PATTERNS } from '@chartmaker/chart-engine';
+import { PICTURE_FILL_MAX_CHARS } from '@chartmaker/contracts';
+import { EXCEL_PATTERNS, PRESET_GRADIENTS, SHADOW_PRESETS, TEXTURE_LABELS, TEXTURE_NAMES, presetGradient, shadowPreset } from '@chartmaker/chart-engine';
+import type { PresetGradientVariant } from '@chartmaker/chart-engine';
 import type { ControlOption, PropertyDef } from './schema.js';
 import { PaletteEditor } from './palette.js';
+import { pictureFillFromFile } from './picture.js';
+import type { PictureCodec } from './picture.js';
 
 /** Props shared by every editor. */
 export interface EditorProps<T> {
@@ -173,11 +180,144 @@ export function OpacityField({ label, value, onChange }: EditorProps<number>): R
 
 const PATTERNS: PatternName[] = ['diagonal', 'diagonalReverse', 'crosshatch', 'horizontal', 'vertical', 'grid', 'dots', ...(Object.keys(EXCEL_PATTERNS) as PatternName[])];
 
+const FILL_TYPES: ControlOption[] = [
+  { value: 'none', label: 'No fill' },
+  { value: 'solid', label: 'Solid' },
+  { value: 'linear', label: 'Linear gradient' },
+  { value: 'radial', label: 'Radial gradient' },
+  { value: 'rectangular', label: 'Rectangular gradient' },
+  { value: 'path', label: 'Path gradient' },
+  { value: 'pattern', label: 'Pattern' },
+  { value: 'texture', label: 'Texture' },
+  { value: 'picture', label: 'Picture' },
+];
+
+const RECT_ORIGINS: ControlOption[] = [
+  { value: 'center', label: 'From centre' },
+  { value: 'topLeft', label: 'From top left' },
+  { value: 'topRight', label: 'From top right' },
+  { value: 'bottomLeft', label: 'From bottom left' },
+  { value: 'bottomRight', label: 'From bottom right' },
+];
+
+/** Office accents 1–6 offered by the preset-gradient picker (plus the fill's own colour). */
+const ACCENTS = ['#4472C4', '#ED7D31', '#A5A5A5', '#FFC000', '#5B9BD5', '#70AD47'];
+
+/** Preset gradients (FO-03): a variant on an accent colour fills in editable stops. */
+export function PresetGradientPicker({ accent, onPick }: { accent: string; onPick(fill: ReturnType<typeof presetGradient>): void }): ReactElement {
+  const [variant, setVariant] = useState<PresetGradientVariant>('light');
+  const [color, setColor] = useState(/^#[0-9a-f]{6}$/i.test(accent) ? accent : (ACCENTS[0] as string));
+  return (
+    <div style={row} role="group" aria-label="Preset gradients">
+      <SelectField label="Preset gradient" allowDefault={false} value={variant} options={PRESET_GRADIENTS.map((p) => ({ value: p.id, label: p.label }))} onChange={(v) => setVariant((v ?? 'light') as PresetGradientVariant)} />
+      <SelectField label="Accent" allowDefault={false} value={color} options={[...new Set([color, ...ACCENTS])].map((c, i) => ({ value: c, label: ACCENTS.indexOf(c) >= 0 ? `Accent ${ACCENTS.indexOf(c) + 1} (${c})` : i === 0 ? `Current (${c})` : c }))} onChange={(c) => setColor(c ?? color)} />
+      <button type="button" onClick={() => onPick(presetGradient(color, variant))}>
+        Apply preset
+      </button>
+    </div>
+  );
+}
+
+/** Texture fill editor (FO-08): the 24 built-in textures, scale, offset and transparency. */
+export function TextureEditor({ value, onChange }: { value: TextureFill; onChange(next: FillSpec): void }): ReactElement {
+  return (
+    <>
+      <SelectField label="Texture" allowDefault={false} value={value.texture} options={TEXTURE_NAMES.map((t) => ({ value: t, label: TEXTURE_LABELS[t] }))} onChange={(t) => onChange({ ...value, texture: (t ?? 'papyrus') as TextureName })} />
+      <NumberField label="Texture scale" unit="×" min={0.1} max={10} step={0.1} value={value.scale} onChange={(v) => onChange(withOptional(value, 'scale', v))} />
+      <NumberField label="Texture offset x" unit="px" value={value.offsetX} onChange={(v) => onChange(withOptional(value, 'offsetX', v))} />
+      <NumberField label="Texture offset y" unit="px" value={value.offsetY} onChange={(v) => onChange(withOptional(value, 'offsetY', v))} />
+      <NumberField label="Texture transparency" unit="%" min={0} max={100} step={5} value={value.transparency === undefined ? undefined : Math.round(value.transparency * 100)} onChange={(v) => onChange(withOptional(value, 'transparency', v === undefined ? undefined : v / 100))} />
+    </>
+  );
+}
+
+function withOptional<T extends object, K extends keyof T>(obj: T, key: K, v: T[K] | undefined): T {
+  const next = { ...obj };
+  if (v === undefined) delete next[key];
+  else next[key] = v;
+  return next;
+}
+
+const PICTURE_MODES: ControlOption[] = [
+  { value: 'stretch', label: 'Stretch' },
+  { value: 'stack', label: 'Stack' },
+  { value: 'stackScale', label: 'Stack and scale' },
+  { value: 'tile', label: 'Tile picture as texture' },
+];
+
+/**
+ * Picture fill editor (CO-06, FO-08): pick an image file (read and downscaled in the browser, never uploaded), then
+ * stretch / stack / stack and scale with N units per picture (columns and bars) or tile it with offset, scale,
+ * alignment and mirroring; transparency.
+ */
+export function PictureFillEditor({ value, onChange, codec }: { value: PictureFill | undefined; onChange(next: FillSpec): void; codec?: PictureCodec }): ReactElement {
+  const id = useId();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const tile = value?.tile ?? {};
+  const setTile = (k: keyof NonNullable<PictureFill['tile']>, v: unknown): void => {
+    if (!value) return;
+    const next = withOptional({ ...tile } as Record<string, unknown>, k, v);
+    onChange(Object.keys(next).length ? { ...value, tile: next as PictureFill['tile'] } : withOptional(value, 'tile', undefined));
+  };
+  return (
+    <div role="group" aria-label="Picture fill">
+      <div style={row}>
+        <label htmlFor={id}>{value ? 'Replace picture' : 'Insert picture from a file'}</label>
+        <input
+          id={id}
+          type="file"
+          accept="image/png,image/jpeg,image/gif,image/webp"
+          aria-describedby={`${id}-note`}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            setBusy(true);
+            setError(null);
+            pictureFillFromFile(file, codec)
+              .then((p) => onChange(value ? { ...value, src: p.src, width: p.width, height: p.height, ...(p.name ? { name: p.name } : {}) } : p))
+              .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
+              .finally(() => setBusy(false));
+          }}
+        />
+      </div>
+      <p id={`${id}-note`} style={{ fontSize: '0.85em', margin: '2px 0' }}>
+        The picture is read in your browser and embedded in the chart, downscaled to at most {Math.round(PICTURE_FILL_MAX_CHARS / 1024)} KB, so it is saved with the
+        chart definition like any other formatting.
+      </p>
+      {busy ? <p role="status">Preparing the picture…</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
+      {value ? (
+        <>
+          <p style={{ margin: '2px 0' }}>
+            {value.name ?? 'Picture'} · {value.width} × {value.height} px · {Math.round(value.src.length / 1024)} KB
+          </p>
+          <SelectField label="Picture layout" allowDefault={false} value={value.mode ?? 'stretch'} options={PICTURE_MODES} onChange={(m) => onChange({ ...value, mode: (m ?? 'stretch') as NonNullable<PictureFill['mode']> })} />
+          {value.mode === 'stackScale' ? <NumberField label="Units per picture" min={0} value={value.unitsPerPicture} onChange={(v) => onChange(withOptional(value, 'unitsPerPicture', v !== undefined && v > 0 ? v : undefined))} /> : null}
+          {value.mode === 'tile' ? (
+            <>
+              <NumberField label="Tile offset x" unit="px" value={tile.offsetX} onChange={(v) => setTile('offsetX', v)} />
+              <NumberField label="Tile offset y" unit="px" value={tile.offsetY} onChange={(v) => setTile('offsetY', v)} />
+              <NumberField label="Scale x" unit="%" min={1} max={1000} value={tile.scaleX} onChange={(v) => setTile('scaleX', v)} />
+              <NumberField label="Scale y" unit="%" min={1} max={1000} value={tile.scaleY} onChange={(v) => setTile('scaleY', v)} />
+              <SelectField label="Alignment" value={tile.align} options={['topLeft', 'top', 'topRight', 'left', 'center', 'right', 'bottomLeft', 'bottom', 'bottomRight'].map((a) => ({ value: a, label: a }))} onChange={(a) => setTile('align', a)} />
+              <SelectField label="Mirror type" value={tile.mirror} options={['none', 'horizontal', 'vertical', 'both'].map((a) => ({ value: a, label: a }))} onChange={(m) => setTile('mirror', m)} />
+            </>
+          ) : null}
+          <NumberField label="Picture transparency" unit="%" min={0} max={100} step={5} value={value.transparency === undefined ? undefined : Math.round(value.transparency * 100)} onChange={(v) => onChange(withOptional(value, 'transparency', v === undefined ? undefined : v / 100))} />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 /** Fill editor (CU-02, FO-01..09): none, solid, linear or radial gradient with stops, pattern. */
 export function FillEditor({ label, value, onChange }: EditorProps<FillSpec>): ReactElement {
   const kind = value === undefined ? '' : typeof value === 'string' ? (value === 'none' ? 'none' : 'solid') : value.type;
   const solidColor = typeof value === 'string' ? value : value && value.type === 'solid' ? value.color : '#4472C4';
-  const stops: GradientStop[] = value && typeof value === 'object' && (value.type === 'linear' || value.type === 'radial') ? value.stops : [{ offset: 0, color: solidColor }, { offset: 1, color: '#ffffff' }];
+  const [picking, setPicking] = useState(false);
+  const stops: GradientStop[] =
+    value && typeof value === 'object' && (value.type === 'linear' || value.type === 'radial' || value.type === 'rectangular' || value.type === 'path') ? value.stops : [{ offset: 0, color: solidColor }, { offset: 1, color: '#ffffff' }];
   const setKind = (k: string | undefined): void => {
     switch (k) {
       case 'none':
@@ -188,24 +328,40 @@ export function FillEditor({ label, value, onChange }: EditorProps<FillSpec>): R
         return onChange({ type: 'linear', angle: 90, stops });
       case 'radial':
         return onChange({ type: 'radial', stops });
+      case 'rectangular':
+        return onChange({ type: 'rectangular', origin: 'center', stops });
+      case 'path':
+        return onChange({ type: 'path', stops });
       case 'pattern':
         return onChange({ type: 'pattern', pattern: 'diagonal', foreground: solidColor, background: '#ffffff' });
+      case 'texture':
+        return onChange({ type: 'texture', texture: 'papyrus' });
+      case 'picture':
+        // The picture is chosen with the file picker below; until then the fill stays as it was.
+        return setPicking(true);
       default:
         return onChange(undefined);
     }
   };
   const obj = typeof value === 'object' ? value : undefined;
+  const gradient = obj && (obj.type === 'linear' || obj.type === 'radial' || obj.type === 'rectangular' || obj.type === 'path') ? obj : undefined;
   return (
     <fieldset>
       <legend>{label}</legend>
-      <SelectField label="Fill type" value={kind || undefined} onChange={setKind} options={[{ value: 'none', label: 'No fill' }, { value: 'solid', label: 'Solid' }, { value: 'linear', label: 'Linear gradient' }, { value: 'radial', label: 'Radial gradient' }, { value: 'pattern', label: 'Pattern' }]} />
+      <SelectField label="Fill type" value={picking && kind !== 'picture' ? 'picture' : kind || undefined} onChange={(k) => (setPicking(false), setKind(k))} options={FILL_TYPES} />
       {kind === 'solid' ? (
         <>
           <ColorField label="Colour" value={solidColor} onChange={(c) => onChange(c === undefined ? undefined : { type: 'solid', color: c, ...(obj?.type === 'solid' && obj.opacity !== undefined ? { opacity: obj.opacity } : {}) })} />
           <OpacityField label="Fill opacity" value={obj?.type === 'solid' ? obj.opacity : undefined} onChange={(o) => onChange({ type: 'solid', color: solidColor, ...(o !== undefined ? { opacity: o } : {}) })} />
         </>
       ) : null}
-      {obj && (obj.type === 'linear' || obj.type === 'radial') ? (
+      {gradient ? <PresetGradientPicker accent={gradient.stops[Math.floor(gradient.stops.length / 2)]?.color ?? solidColor} onPick={(f) => onChange(gradient.type === 'rectangular' || gradient.type === 'path' ? { ...gradient, stops: f.stops } : f)} /> : null}
+      {gradient && gradient.type === 'rectangular' ? (
+        <SelectField label="Direction" allowDefault={false} value={gradient.origin ?? 'center'} options={RECT_ORIGINS} onChange={(o) => onChange({ ...gradient, origin: (o ?? 'center') as NonNullable<typeof gradient.origin> })} />
+      ) : null}
+      {obj?.type === 'texture' ? <TextureEditor value={obj} onChange={onChange} /> : null}
+      {obj?.type === 'picture' || picking ? <PictureFillEditor value={obj?.type === 'picture' ? obj : undefined} onChange={(f) => (setPicking(false), onChange(f))} /> : null}
+      {obj && (obj.type === 'linear' || obj.type === 'radial' || obj.type === 'rectangular' || obj.type === 'path') ? (
         <>
           {obj.type === 'linear' ? <NumberField label="Angle" unit="°" min={0} max={360} value={obj.angle} onChange={(a) => onChange({ ...obj, ...(a !== undefined ? { angle: a } : {}) })} /> : null}
           {obj.type === 'radial' ? (
@@ -249,6 +405,13 @@ export function FillEditor({ label, value, onChange }: EditorProps<FillSpec>): R
 
 const DASHES: ControlOption[] = ['solid', 'dot', 'dash', 'dashDot', 'longDash', 'longDashDot'].map((d) => ({ value: d, label: d }));
 const ARROWS: ControlOption[] = ['none', 'arrow', 'open', 'stealth', 'diamond', 'oval'].map((d) => ({ value: d, label: d }));
+const COMPOUNDS: ControlOption[] = [
+  { value: 'simple', label: 'Simple' },
+  { value: 'double', label: 'Double' },
+  { value: 'thickThin', label: 'Thick thin' },
+  { value: 'thinThick', label: 'Thin thick' },
+  { value: 'triple', label: 'Triple' },
+];
 
 function patch<T extends object>(value: T | undefined, key: keyof T, v: unknown): T | undefined {
   const next = { ...(value ?? {}) } as Record<string, unknown>;
@@ -269,6 +432,7 @@ export function StrokeEditor({ label, value, onChange }: EditorProps<StrokeSpec>
       <NumberField label="Width" unit="px" min={0} max={20} step={0.25} value={value?.width} onChange={(w) => set('width', w)} />
       <SelectField label="Dash" value={custom ? 'custom' : (value?.dash as string | undefined)} options={[...DASHES, { value: 'custom', label: 'custom' }]} onChange={(d) => set('dash', d === 'custom' ? [6, 3] : (d as DashSpec | undefined))} />
       {custom ? <ListField label="Dash pattern (px)" numeric value={value?.dash as number[]} onChange={(d) => set('dash', d)} /> : null}
+      <SelectField label="Compound type" value={value?.compound} options={COMPOUNDS} onChange={(c) => set('compound', c === 'simple' ? undefined : c)} />
       <SelectField label="Cap" value={value?.cap} options={['butt', 'round', 'square'].map((c) => ({ value: c, label: c }))} onChange={(c) => set('cap', c)} />
       <SelectField label="Join" value={value?.join} options={['miter', 'round', 'bevel'].map((c) => ({ value: c, label: c }))} onChange={(c) => set('join', c)} />
       <OpacityField label="Line opacity" value={value?.opacity} onChange={(o) => set('opacity', o)} />
@@ -314,20 +478,39 @@ export function FontEditor({ label, value, onChange }: EditorProps<FontSpec>): R
   );
 }
 
-/** Drop-shadow editor (CU-08). */
+const SHADOW_TYPES: ControlOption[] = [
+  { value: 'outer', label: 'Outer' },
+  { value: 'inner', label: 'Inner' },
+  { value: 'perspective', label: 'Perspective' },
+];
+
+/** Shadow editor (CU-08, FO-40..43): Excel presets (outer, inner, perspective) and every parameter. */
 export function ShadowEditor({ label, value, onChange }: EditorProps<ShadowSpec>): ReactElement {
   const set = (k: keyof ShadowSpec, v: unknown): void => onChange(patch(value ?? {}, k, v) ?? {});
   return (
     <fieldset>
       <legend>{label}</legend>
       <BooleanField label={`Enable ${label.toLowerCase()}`} value={value !== undefined} onChange={(on) => onChange(on ? { dx: 0, dy: 2, blur: 4, opacity: 0.25 } : undefined)} />
+      <SelectField
+        label="Presets"
+        value={value?.preset}
+        options={SHADOW_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+        onChange={(id) => onChange(id ? shadowPreset(id) : value ? withOptional(value, 'preset', undefined) : undefined)}
+      />
       {value ? (
         <>
+          <SelectField label="Shadow type" allowDefault={false} value={value.type ?? 'outer'} options={SHADOW_TYPES} onChange={(t) => onChange(withOptional(withOptional(value, 'preset', undefined), 'type', t === 'outer' ? undefined : (t as ShadowSpec['type'])))} />
           <ColorField label="Shadow colour" value={value.color} onChange={(c) => set('color', c)} />
           <NumberField label="Offset x" unit="px" value={value.dx} onChange={(v) => set('dx', v)} />
           <NumberField label="Offset y" unit="px" value={value.dy} onChange={(v) => set('dy', v)} />
           <NumberField label="Blur" unit="px" min={0} value={value.blur} onChange={(v) => set('blur', v)} />
           <OpacityField label="Shadow opacity" value={value.opacity} onChange={(v) => set('opacity', v)} />
+          {value.type === 'perspective' ? (
+            <>
+              <NumberField label="Perspective height" unit="%" min={-100} max={100} value={value.scaleY === undefined ? undefined : Math.round(value.scaleY * 100)} onChange={(v) => set('scaleY', v === undefined ? undefined : v / 100)} />
+              <NumberField label="Perspective angle" unit="°" min={-80} max={80} value={value.skewX} onChange={(v) => set('skewX', v)} />
+            </>
+          ) : null}
         </>
       ) : null}
     </fieldset>

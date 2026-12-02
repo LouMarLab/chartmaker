@@ -12,6 +12,9 @@ import { CHART_STYLES, PALETTES, applyChartStyle, createThemePair, resolvePalett
 import type { ChartSpec } from '@chartmaker/contracts';
 import { contrastRatio, paletteIssues, parseColorList, simulateCvd } from './color.js';
 
+/** Id of the palette that meets text 4.5:1 and marks 3:1 in both themes (IA-16); the contrast warning points to it. */
+export const ACCESSIBLE_PALETTE_ID = 'accessibleContrast';
+
 /** Palette groups of the picker: colour-blind-safe first, then Office and Excel's Colorful / Monochromatic sets. */
 export const PALETTE_GROUPS: readonly { id: NonNullable<PaletteDef['group']>; label: string }[] = [
   { id: 'accessible', label: 'Colour-blind safe' },
@@ -162,6 +165,15 @@ export function PaletteEditor({ label, value, onChange, background }: PaletteEdi
             ))}
           </ul>
         )}
+        {issues.some((i) => i.kind === 'contrast') && value !== ACCESSIBLE_PALETTE_ID ? (
+          <p>
+            The <strong>{PALETTES[ACCESSIBLE_PALETTE_ID]?.name ?? 'Accessible contrast'}</strong> palette meets 4.5:1 for text and 3:1 for marks in light and dark
+            themes.{' '}
+            <button type="button" onClick={() => onChange(ACCESSIBLE_PALETTE_ID)}>
+              Use the accessible contrast palette
+            </button>
+          </p>
+        ) : null}
       </div>
     </fieldset>
   );
