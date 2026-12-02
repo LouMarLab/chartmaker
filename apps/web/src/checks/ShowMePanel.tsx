@@ -16,6 +16,8 @@ import { filterModelRows, tableOf } from '../templates/modelTables';
 import { CHART_PRESETS } from '../integration/charts';
 import { showMePreset, type CompareSide, type ShowMePreset } from './showMePresets';
 import { useShowMeContext } from './showMe';
+import { NO_FILTERS, useReconcileUi } from '../reconcile/store';
+import { useRouter } from '../router/router';
 
 export interface ShowMePanelProps {
   presetId: string;
@@ -147,6 +149,19 @@ function ReconcileView({ checkId, filters }: { checkId: string | undefined; filt
         {n !== s.onlyInA + s.onlyInB + s.changedKeys ? ` (${n.toLocaleString('en-US')} for the finding’s team)` : ''}.
       </p>
       {n ? <SpecTable spec={{ specVersion: 1, id: 'showme-reconcile', type: 'table', encodings: {} }} data={data} caption="Differences between the two sources" /> : <p className="small muted">No differing rows for this filter.</p>}
+      <p className="small" style={{ margin: 0 }}>
+        <button
+          type="button"
+          className="btn sm"
+          onClick={() => {
+            useReconcileUi.getState().set({ table: state.result!.table, a: pair[0], b: pair[1], filters: NO_FILTERS, sort: null, page: 0 });
+            useRouter.getState().navigate('/reconcile', { preset: undefined, check: undefined });
+          }}
+        >
+          Open in Reconcile datasets
+        </button>{' '}
+        <span className="xs muted">summary per field, breakdown by team and project, filters and CSV / Excel export</span>
+      </p>
     </div>
   );
 }

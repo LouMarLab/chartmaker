@@ -238,6 +238,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--font-sm);
 .definition-bar .definition-save-blocked { flex-basis: 100%; color: var(--c-danger); }
 .th-sort { all: unset; cursor: pointer; display: inline-flex; gap: 2px; white-space: nowrap; }
 .th-sort:hover { color: var(--c-text); }
+.link-button { all: unset; cursor: pointer; color: var(--c-accent); text-decoration: underline; text-underline-offset: 2px; }
+.link-button:hover { color: var(--c-accent-hover); }
+.link-button:focus-visible { outline: 2px solid var(--c-focus, var(--c-accent)); outline-offset: 2px; }
 .th-sort:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 2px; }
 .table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .table tbody tr:hover { background: var(--c-surface-2); }

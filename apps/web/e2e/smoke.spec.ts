@@ -13,6 +13,7 @@ const PAGES = [
   { path: '/templates', heading: 'Templates' },
   { path: '/settings', heading: 'Settings' },
   { path: '/help', heading: 'Help' },
+  { path: '/reconcile', heading: 'Reconcile datasets' },
 ] as const;
 
 async function loadDemo(page: Page): Promise<void> {

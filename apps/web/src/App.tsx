@@ -21,6 +21,7 @@ const ExplorePage = lazy(() => import('./pages/ExplorePage'));
 const DashboardsPage = lazy(() => import('./pages/DashboardsPage'));
 const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const ChecksPage = lazy(() => import('./pages/ChecksPage'));
+const ReconcilePage = lazy(() => import('./pages/ReconcilePage'));
 const InsightsPage = lazy(() => import('./pages/InsightsPage'));
 const RebalancingPage = lazy(() => import('./pages/RebalancingPage'));
 const DataPage = lazy(() => import('./pages/DataPage'));
@@ -34,6 +35,7 @@ const PAGES: Record<string, () => ReactElement> = {
   '/dashboards': () => <DashboardsPage />,
   '/reports': () => <ReportsPage />,
   '/checks': () => <ChecksPage />,
+  '/reconcile': () => <ReconcilePage />,
   '/insights': () => <InsightsPage />,
   '/rebalancing': () => <RebalancingPage />,
   '/data': () => <DataPage />,
