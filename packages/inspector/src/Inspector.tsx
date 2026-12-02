@@ -6,10 +6,11 @@
  */
 import { useId } from 'react';
 import type { ReactElement } from 'react';
-import type { ChartSpec } from '@chartmaker/contracts';
+import type { AxisId, ChartSpec, TextRunSpec } from '@chartmaker/contracts';
 import type { PluginRegistry } from '@chartmaker/chart-engine';
 import { coreRegistry, lightTheme, darkTheme } from '@chartmaker/chart-engine';
-import { PropertyEditor } from './editors.js';
+import { ExtendedPropertyEditor } from './text-editors.js';
+import { hasManualFormatting, resetElementFormatting } from './reset.js';
 import { ChartStyleGallery, ThemePicker } from './palette.js';
 import { ensureElement, getIn, setIn } from './paths.js';
 import type { PropertyDef } from './schema.js';
@@ -29,6 +30,11 @@ export interface InspectorProps {
   mode?: 'light' | 'dark';
   /** Optional heading level override (default h2). */
   headingLevel?: 2 | 3 | 4;
+  /**
+   * Source format codes per axis (the format hint of the field on the axis, EL-40). Unlinking an axis from its
+   * source writes this code as the axis's own number format ("unlinking keeps the current format code").
+   */
+  sourceFormats?: Partial<Record<AxisId, string>>;
 }
 
 function summarize(v: unknown): string {
@@ -38,13 +44,35 @@ function summarize(v: unknown): string {
 }
 
 /** Applies one property edit: returns the next spec and its undo description. */
-export function applyPropertyChange(spec: ChartSpec, selection: ElementSelection, def: PropertyDef, value: unknown): { spec: ChartSpec; description: string } {
+export function applyPropertyChange(
+  spec: ChartSpec,
+  selection: ElementSelection,
+  def: PropertyDef,
+  value: unknown,
+  context: { sourceFormats?: Partial<Record<AxisId, string>> } = {},
+): { spec: ChartSpec; description: string } {
   const { spec: ensured } = ensureElement(spec, selection);
-  return { spec: setIn(ensured, def.path, value), description: `${selectionLabel(selection)}: ${def.label} → ${summarize(value)}` };
+  const description = `${selectionLabel(selection)}: ${def.label} → ${summarize(value)}`;
+  const parent = def.path.slice(0, -1);
+  if (def.control === 'linkedFormat') {
+    // Linked to source (EL-40): unlinking keeps the source's format code as the axis's own.
+    if (value === true) return { spec: setIn(ensured, def.path, true), description };
+    const code = selection.axis ? context.sourceFormats?.[selection.axis] : undefined;
+    let s = setIn(ensured, def.path, undefined);
+    if (code !== undefined) s = setIn(s, [...parent, 'numberFormat'], code);
+    return { spec: s, description };
+  }
+  let s = setIn(ensured, def.path, value);
+  // Rich-text runs keep the plain `text` in step (accessible name, older readers; EL-03).
+  if (def.control === 'runs' && Array.isArray(value)) {
+    const text = (value as TextRunSpec[]).map((r) => r.text).join('');
+    if (text.trim()) s = setIn(s, [...parent, 'text'], text);
+  }
+  return { spec: s, description };
 }
 
 /** The inspector panel for the selected element. */
-export function Inspector({ spec, selection, onChange, registry = coreRegistry, mode = 'light', headingLevel = 2 }: InspectorProps): ReactElement {
+export function Inspector({ spec, selection, onChange, registry = coreRegistry, mode = 'light', headingLevel = 2, sourceFormats }: InspectorProps): ReactElement {
   const headingId = useId();
   const { spec: ensured, base } = ensureElement(spec, selection);
   const groups = propertySchemaFor(ensured, selection, base, registry);
@@ -53,6 +81,16 @@ export function Inspector({ spec, selection, onChange, registry = coreRegistry, 
   return (
     <section aria-labelledby={headingId} className="chartmaker-inspector">
       <H id={headingId}>{selectionLabel(selection)}</H>
+      {selection.element !== 'chart' && selection.element !== 'theme' ? (
+        <button
+          type="button"
+          className="chartmaker-inspector-reset"
+          disabled={!hasManualFormatting(spec, selection)}
+          onClick={() => onChange(resetElementFormatting(spec, selection), `${selectionLabel(selection)}: Reset to match style`)}
+        >
+          Reset to match style
+        </button>
+      ) : null}
       {selection.element === 'theme' ? (
         <ThemePicker
           theme={spec.style?.theme}
@@ -69,13 +107,13 @@ export function Inspector({ spec, selection, onChange, registry = coreRegistry, 
         <fieldset key={g.id} className="chartmaker-inspector-group">
           <legend>{g.label}</legend>
           {g.properties.map((def) => (
-            <PropertyEditor
+            <ExtendedPropertyEditor
               key={def.id}
               def={def}
               value={getIn(ensured, def.path)}
               background={background}
               onChange={(v) => {
-                const r = applyPropertyChange(spec, selection, def, v);
+                const r = applyPropertyChange(spec, selection, def, v, sourceFormats ? { sourceFormats } : {});
                 onChange(r.spec, r.description);
               }}
             />

@@ -22,10 +22,14 @@ export function hasTokens(text: string | undefined): boolean {
   return !!text && /\{[A-Za-z][^{}]*\}/.test(text);
 }
 
-/** Replaces every known `{token}`; unknown tokens stay as typed. */
+/**
+ * Replaces every known `{token}`; unknown tokens stay as typed. `filter:*` in the token map is the value of any
+ * `{filter:<field>}` without its own entry (e.g. "All" for unfiltered fields).
+ */
 export function resolveTokens(text: string, tokens: TextTokens): string {
   return text.replace(TOKEN, (m, name: string) => {
-    const v = tokens[name] ?? tokens[name.trim()];
+    const key = name.trim();
+    const v = tokens[key] ?? (key.startsWith('filter:') ? tokens['filter:*'] : undefined);
     return v === undefined ? m : v;
   });
 }

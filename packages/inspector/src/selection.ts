@@ -29,7 +29,8 @@ export type ElementType =
   | 'referenceLine'
   | 'referenceBand'
   | 'annotation'
-  | 'theme';
+  | 'theme'
+  | 'legendEntry';
 
 /** The selected element. Only the fields relevant to the element type are used. */
 export interface ElementSelection {
@@ -98,6 +99,8 @@ export function selectionLabel(sel: ElementSelection): string {
       return `Reference band ${(sel.index ?? 0) + 1}`;
     case 'annotation':
       return `Annotation ${sel.id ?? ''}`.trim();
+    case 'legendEntry':
+      return `Legend entry ${sel.seriesKey ?? ''}`.trim();
     default:
       return 'Theme and palette';
   }
@@ -148,6 +151,8 @@ export function selectionFromMark(sceneMarkId: string, scene?: Scene): ElementSe
     case 'subtitle':
       return { element: 'subtitle' };
     case 'legend':
+      // The entry's text formats that legend entry (EL-14); its swatch and hit area open the series.
+      if (a === 'item' && b && c === 'label') return { element: 'legendEntry', seriesKey: b };
       if (a === 'item' && b && !b.includes(':')) return { element: 'series', seriesKey: datumKey ?? b };
       return { element: 'legend' };
     case 'axis':

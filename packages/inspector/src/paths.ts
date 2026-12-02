@@ -157,5 +157,7 @@ export function ensureElement(spec: ChartSpec, sel: ElementSelection): { spec: C
       const i = (s.annotations ?? []).findIndex((a) => a.id === sel.id);
       return { spec: s, base: ['annotations', Math.max(0, i)] };
     }
+    case 'legendEntry':
+      return { spec: s, base: ['legend', 'entryStyles', sel.seriesKey ?? ''] };
   }
 }
