@@ -14,6 +14,9 @@ function spec(id: string, over: Partial<ChartSpec>): ChartSpec {
   return { specVersion: 1, id, type: 'column', encodings: {}, ...over };
 }
 
+/** Synthetic 8 × 4 px PNG (blue | orange halves) for picture-fill entries. */
+const H2_PICTURE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAFUlEQVR42mNQrX0AR+9yteGIgXoSAHjrMIFEeh1BAAAAAElFTkSuQmCC';
+
 export const familyGallery: GalleryEntry[] = [
   ['pie', spec('pie', { type: 'pie', title: 'Hours by trade family', encodings: { x: 'family', y: 'hours' }, dataLabels: { visible: true, contents: ['percentage'] } }), F.familyShares()],
   [
@@ -161,6 +164,56 @@ export const familyGallery: GalleryEntry[] = [
   ],
 
   ['gap-columns', spec('gap-columns', { type: 'gapColumns', encodings: { x: 'week', y: ['cumPlanned', 'cumActual'] } }), F.weeklyCumulative()],
+  // Stream H2 (Excel parity): textures and picture fills (FO-08, CO-06), gradients (FO-03/04), compound lines
+  // (FO-23), inner / perspective shadows (FO-41/42), series order (EL-96), secondary pie (CO-23), distinct patterns (IA-15).
+  [
+    'h2-textures-pictures',
+    spec('h2-textures-pictures', {
+      type: 'column',
+      encodings: { x: 'family', y: ['plan', 'hours'] },
+      seriesOrder: ['hours', 'plan'],
+      series: [
+        { key: 'plan', style: { fill: { type: 'texture', texture: 'mediumWood' }, stroke: { color: '#5b3a24', width: 3, compound: 'double' } } },
+        { key: 'hours', style: { fill: { type: 'picture', src: H2_PICTURE, width: 2, height: 1, mode: 'stackScale', unitsPerPicture: 1000 } } },
+      ],
+      style: { plotArea: { fill: { type: 'texture', texture: 'parchment', transparency: 0.5 } } },
+    }),
+    F.familyShares(),
+  ],
+  [
+    'h2-gradients-shadows',
+    spec('h2-gradients-shadows', {
+      type: 'bar',
+      encodings: { x: 'family', y: ['plan', 'hours'] },
+      series: [
+        { key: 'plan', style: { fill: { type: 'rectangular', origin: 'topLeft', stops: [{ offset: 0, color: '#ffffff' }, { offset: 1, color: '#1f5fbf' }] }, shadow: { type: 'inner', preset: 'innerTop', dx: 0, dy: 5.33, blur: 6.67, opacity: 0.5, color: '#000000' } } },
+        { key: 'hours', style: { fill: { type: 'linear', angle: 90, stops: [{ offset: 0, color: '#f6b59a' }, { offset: 0.5, color: '#ee6d2b' }, { offset: 1, color: '#a54c1e' }] }, shadow: { type: 'perspective', preset: 'perspectiveUpperRight', scaleY: 0.6, skewX: -45, blur: 6, opacity: 0.2, color: '#000000' } } },
+      ],
+      axes: { y: { line: { color: '#666666', width: 4, compound: 'triple' } } },
+    }),
+    F.familyShares(),
+  ],
+  [
+    'h2-pie-secondary',
+    spec('h2-pie-secondary', {
+      type: 'pie',
+      encodings: { x: 'family', y: ['hours', 'plan'] },
+      series: [{ key: 'plan', yAxis: 'secondary', style: { stroke: { color: '#191919', width: 1.5 } } }],
+      options: { pie: { secondarySize: 55, secondaryExplosion: 10 } },
+    }),
+    F.familyShares(),
+  ],
+  [
+    'h2-distinct-patterns',
+    spec('h2-distinct-patterns', {
+      type: 'line',
+      encodings: { x: 'week', y: ['planned', 'actual', 'cumPlanned'] },
+      options: { line: { markers: true } },
+      accessibility: { distinctPatterns: true },
+      style: { palette: 'accessibleContrast' },
+    }),
+    F.weeklyCumulative(),
+  ],
 ];
 
 /** Workbook / gallery presets with synthetic data (sizes from the workbook where known). */
