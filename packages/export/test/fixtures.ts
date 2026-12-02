@@ -156,3 +156,39 @@ export function chartReport(): ReportExport {
     ],
   };
 }
+
+/** A true 3-D column chart with series on a depth axis, cylinders (ADR-0006). */
+export function column3dScene(width = 480, height = 300): Scene {
+  const spec: ChartSpec = { specVersion: 1, id: 'col3d', type: 'column3d', title: 'Hours by quarter and team', encodings: { x: 'quarter', y: 'hours', series: 'team' }, options: { threeD: { shape: 'cylinder' } } };
+  return compileChart(spec, teamQuarters(), { width, height, theme: 'light', instanceId: 'col3d' }).scene;
+}
+
+/** A 3-D pie with an exploded slice and outside labels. */
+export function pie3dScene(width = 480, height = 300): Scene {
+  const spec: ChartSpec = {
+    specVersion: 1,
+    id: 'pie3d',
+    type: 'pie3d',
+    title: 'Hours by team',
+    encodings: { x: 'team', y: 'hours', aggregate: 'sum' },
+    series: [{ key: 'hours', points: [{ match: { x: '630' }, explosion: 15 }] }],
+    dataLabels: { visible: true, contents: ['categoryName', 'percentage'], position: 'outsideEnd' },
+  };
+  return compileChart(spec, teamQuarters(), { width, height, theme: 'light', instanceId: 'pie3d' }).scene;
+}
+
+/** A report page with the 3-D charts (browser only). */
+export function threeDReport(): ReportExport {
+  return {
+    layout: reportLayout(),
+    title: '3-D charts',
+    pages: [
+      {
+        items: [
+          { kind: 'chart', title: '3-D column', cell: { x: 0, y: 0, w: 6, h: 6 }, scene: column3dScene() },
+          { kind: 'chart', title: '3-D pie', cell: { x: 6, y: 0, w: 6, h: 6 }, scene: pie3dScene() },
+        ],
+      },
+    ],
+  };
+}
