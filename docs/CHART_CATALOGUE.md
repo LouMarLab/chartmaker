@@ -466,7 +466,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | BX-52 | Data-date line preset; milestone markers on date axis | done (stream 2) | shaded gap, features/ |
 | BX-53 | Annotations: text, arrow, callout, rectangle/ellipse highlight | done (stream 2) | shaded gap, features/ |
 | BX-54 | Annotation anchoring: to data point (by semantic key: series + category values, not ind… | done (stream 2) | shaded gap, features/ |
-| BX-55 | Tables as visuals: sort, totals and subtotals, frozen headers, column formats, export | partial | table visual with formats, totals, subtotals, frozen header, scrollRow; sorting/export are app features |
+| BX-55 | Tables as visuals: sort, totals and subtotals, frozen headers, column formats, export | done (stream E, 2026-12-02) | table visual with formats, totals, subtotals, frozen header, scrollRow; in-visual sort (`options.table.sort`: header click asc → desc → none, ▲/▼ and aria-sort, numeric-aware text, blanks last; kept in Explore charts, per view on tiles and template tables); Export table to CSV and Excel from the tile / chart menu (rows as shown, in the sort) – A-105 |
 | BX-56 | Pivot tables as visuals: rows/cols/values, aggregations (sum, mean, count, min, max, di… | done (stream 3) | table.ts (pivot, conditional formats); BX-90 combos/axes for new types; BX-96 jitter, min–max whiskers |
 | BX-57 | Conditional formatting – colour scales: 2- and 3-colour, min/mid/max by number, percent… | done (stream 3) | table.ts (pivot, conditional formats); BX-90 combos/axes for new types; BX-96 jitter, min–max whiskers |
 | BX-58 | Conditional formatting – data bars: solid/gradient, negative bar colour & axis (auto/mi… | done (stream 3) | table.ts (pivot, conditional formats); BX-90 combos/axes for new types; BX-96 jitter, min–max whiskers |
@@ -508,7 +508,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | CU-32 | Format painter (pick element style → apply to another element) | done (stream 3) | copyStyle / pasteStyle |
 | CU-33 | Keyboard shortcuts (undo, redo, copy/paste style, delete element, nudge, cycle selectio… | app stream | inspector emits (nextSpec, description) for undo/redo; live preview and shortcuts in the app |
 | CU-34 | Live preview while editing (≤ 16 ms per frame for style changes, no re-aggregation) | app stream | inspector emits (nextSpec, description) for undo/redo; live preview and shortcuts in the app |
-| CU-35 | Save style as named chart style; save chart as template (EL-108); reset element to theme | partial / app | reset per property; named styles and templates are app features |
+| CU-35 | Save style as named chart style; save chart as template (EL-108); reset element to theme | done (stream E, 2026-12-02) | reset per property; save chart as template (Explore); named chart styles: Explore → Chart style → Save as chart style / Apply, stored as `style` definitions holding the formatting without data bindings (A-106) |
 | CU-36 | Depth style toggle (off by default) | done (stream 2) – engine side | ElementStyle, themes |
 
 ### IA – Interaction and accessibility

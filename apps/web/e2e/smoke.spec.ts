@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { PREVIEW_URL } from './support/servers';
 
 const PAGES = [
   { path: '/', heading: 'Welcome to Chartmaker' },
@@ -36,7 +37,7 @@ test.beforeEach(async ({ page }) => {
   // The worker must never send data anywhere: fail on any request that is not same-origin static or /api.
   page.on('request', (req) => {
     const url = new URL(req.url());
-    if (url.origin !== 'http://localhost:4174' && !url.protocol.startsWith('data') && !url.protocol.startsWith('blob')) {
+    if (url.origin !== new URL(PREVIEW_URL).origin && !url.protocol.startsWith('data') && !url.protocol.startsWith('blob')) {
       throw new Error(`Unexpected request to ${req.url()}`);
     }
   });

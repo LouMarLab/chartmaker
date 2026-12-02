@@ -17,7 +17,10 @@ import { describeClause, mergedClauses } from '../filters/model';
 import { useBuilder } from '../explore/builderStore';
 import { pasteStyle } from '@chartmaker/inspector';
 import { toChartSpec } from '../integration/charts';
-import { listDefinitions, useDefinitions } from '../definitions/definitionsStore';
+import { definitions, listDefinitions, useDefinitions } from '../definitions/definitionsStore';
+import { toast } from '../state/toastStore';
+import { emptyFilterState } from '../filters/model';
+import { ShareLinkDialog, copyChartLink, linkFilters } from '../explore/ShareLink';
 import type { DefinitionRecord } from '../definitions/types';
 import { tableForKind, useActiveDataset } from '../state/sessionStore';
 import { uid } from '../lib/format';
@@ -38,6 +41,28 @@ function tileTable(item: DashboardItem): CanonicalTableName {
 }
 
 export { useDashboard };
+
+/**
+ * "Copy link to this chart" on a chart tile (QA improvement 8): the tile's chart (inline or saved) as an Explore
+ * link with the dashboard's filters and the tile's pinned ones. Template charts read a model or template data
+ * source that Explore does not open, so they get a message instead.
+ */
+async function copyTileLink(item: DashboardItem, ignoreShared?: boolean): Promise<void> {
+  try {
+    const chart = item.chart;
+    if (!chart) return;
+    const body: ChartDefinitionBody = 'spec' in chart ? chart : (await definitions().get<ChartDefinitionBody>(chart.ref)).body;
+    if (dataSourceOf(body.spec)) {
+      toast('info', 'This tile is a template chart', 'Template charts cannot be opened in Explore from a link; share the dashboard instead.');
+      return;
+    }
+    const state = ignoreShared ? { ...emptyFilterState() } : useFilterStore.getState().state;
+    const pinned = body.pinnedFilters?.length ? { clauses: body.pinnedFilters, mode: body.pinnedMode ?? 'merge' } : undefined;
+    await copyChartLink(body.spec, body.datasetKinds ?? [], linkFilters(state, pinned));
+  } catch (e) {
+    toast('error', 'Could not make the link', e instanceof Error ? e.message : String(e));
+  }
+}
 
 function Tile({ item, d, selected, onSelect, filters, place }: { item: DashboardItem; d: DashboardBody; selected: boolean; onSelect(): void; filters: ReturnType<typeof mergedClauses>; place: TilePlacement }): ReactElement {
   const apply = useDashboard((s) => s.apply);
@@ -119,7 +144,7 @@ function Tile({ item, d, selected, onSelect, filters, place }: { item: Dashboard
         <Icon name="drag" size="sm" />
         <h3 title={item.title ?? item.kind}>{item.title ?? item.kind}</h3>
         {item.kind === 'chart' ? <ChartFindingsBadge table={tileTable(item)} filters={item.ignoreSharedFilters ? [] : filters} title={item.title ?? 'Chart'} compact /> : null}
-        {item.kind === 'chart' ? <ChartExportMenu instanceId={item.id} title={item.title ?? 'Chart'} /> : null}
+        {item.kind === 'chart' ? <ChartExportMenu instanceId={item.id} title={item.title ?? 'Chart'} extraItems={[{ label: 'Copy link to this chart', icon: 'copy', onSelect: () => void copyTileLink(item, item.ignoreSharedFilters) }]} /> : null}
         <IconButton icon="x" size="sm" label={`Remove ${item.title ?? 'tile'}`} onClick={() => apply('Remove tile', (doc) => removeTile(doc, item.id))} />
       </div>
       <div className={`dash-tile-body${item.kind === 'kpi' ? ' kpi-body' : ''}`} {...(item.kind === 'insights' || item.kind === 'text' ? { tabIndex: 0, role: 'region', 'aria-label': item.title ?? item.kind } : {})}>
@@ -182,6 +207,7 @@ export default function DashboardsPage(): ReactElement {
           <h1>Dashboards</h1>
           <p>Arrange charts, KPIs, text and findings on a grid. Drag a tile by its title bar, resize from the corner, or use the arrow keys.</p>
         </div>
+        <ShareLinkDialog />
         <DefinitionBar type="dashboard" noun="dashboard" store={useDashboard} newDoc={newDashboard} toBody={(x) => x} fromBody={(b: DashboardBody) => b} defaultName={origin?.name ?? 'Dashboard'} />
       </div>
       {origin && !dash.saved ? <TemplateBanner origin={origin} onDismiss={() => useTemplateOrigin.getState().set('dashboard', null)} /> : null}

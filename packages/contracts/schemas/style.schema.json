@@ -16,6 +16,11 @@
           "type": "array",
           "items": { "type": "string" },
           "description": "Chart families the style applies to (`line`, `bar` …; omit = all)."
+        },
+        "formatting": {
+          "type": "object",
+          "additionalProperties": {},
+          "description": "Element formatting of a named chart style (CU-35): a deep patch over a chart spec – title / subtitle / axis / legend / data-label / data-table / line formats, family options, and `series` formats in drawing order – with every data binding removed (no fields, text, filters, per-point overrides or values). Configuration only."
         }
       },
       "required": ["style"],

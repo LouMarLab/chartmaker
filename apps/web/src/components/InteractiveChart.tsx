@@ -20,9 +20,10 @@
  *   frame and only the rows in view are put on screen (`cullScene`); exports and print get every row.
  */
 import { memo, useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import type { AccessibleDescription, ChartSpec, DataTable, DatumRef, Scalar, Scene } from '@chartmaker/contracts';
-import { compileChart, cullScene, ganttSummaryGroup, mountChart, toggleCollapsedGroup, type ChartView as MountedChart, type CompileResult, type InteractionEvent, type TooltipModel } from '@chartmaker/chart-engine';
+import type { AccessibleDescription, ChartSpec, DataTable, DatumRef, Scalar, Scene, TableSortSpec } from '@chartmaker/contracts';
+import { compileChart, cullScene, ganttSummaryGroup, mountChart, nextTableSort, tableColumnFields, tableRows, toggleCollapsedGroup, type ChartView as MountedChart, type CompileResult, type InteractionEvent, type TooltipModel } from '@chartmaker/chart-engine';
 import { useGanttCollapse } from '../state/ganttCollapse';
+import { shownTables } from '../exports/tableRegistry';
 import { prefersReducedMotion } from '../theme/themeStore';
 import { useChartPrefs } from '../state/chartPrefs';
 import { useFilterStore } from '../filters/filterStore';
@@ -59,6 +60,20 @@ export interface InteractiveChartProps {
   textTokens?: Record<string, string>;
   /** Extra layer over the chart in chart coordinates (Explore's drag / resize handles, EL-05). */
   overlay?(scene: Scene): ReactNode;
+  /**
+   * Table visuals: the user changed the in-visual sort (header click or the "Sort table" select). When given, the
+   * sort is the caller's (Explore keeps it in the chart, so it is saved and shared); otherwise it is kept here for
+   * the view (dashboard tiles, template views).
+   */
+  onTableSort?(sort: TableSortSpec | undefined): void;
+}
+
+/** A spec with the table visual's sort replaced (undefined = the data's order). */
+export function withTableSort(spec: ChartSpec, sort: TableSortSpec | undefined): ChartSpec {
+  const table = { ...(spec.options?.table ?? {}) };
+  if (sort) table.sort = sort;
+  else delete table.sort;
+  return { ...spec, options: { ...(spec.options ?? {}), table } };
 }
 
 /**
@@ -151,7 +166,21 @@ function zoomable(scene: Scene | null, spec: ChartSpec): boolean {
 
 /** A mounted, interactive engine chart that follows the container width. */
 export function InteractiveChart(props: InteractiveChartProps): ReactElement {
-  const { spec, data, height, instanceId, theme, headingLevel, textTokens } = props;
+  const { data, height, instanceId, theme, headingLevel, textTokens } = props;
+  const isTable = props.spec.type === 'table';
+  // In-visual sort of a table (BX-55): the caller's (in the spec) or this view's own.
+  const [localSort, setLocalSort] = useState<TableSortSpec | undefined>(props.spec.options?.table?.sort);
+  useEffect(() => setLocalSort(props.spec.options?.table?.sort), [props.spec.id, JSON.stringify(props.spec.options?.table?.sort ?? null)]);
+  const controlled = !!props.onTableSort;
+  const tableSort = controlled ? props.spec.options?.table?.sort : localSort;
+  const spec = useMemo(() => (isTable && !controlled && tableSort !== props.spec.options?.table?.sort ? withTableSort(props.spec, tableSort) : props.spec), [props.spec, isTable, controlled, tableSort]);
+  const latestSort = useRef(props.onTableSort);
+  latestSort.current = props.onTableSort;
+  const setSort = useCallback((next: TableSortSpec | undefined) => {
+    const cb = latestSort.current;
+    if (cb) cb(next);
+    else setLocalSort(next);
+  }, []);
   const host = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const mounted = useRef<MountedChart | null>(null);
@@ -277,6 +306,14 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
     latest.current.onScene?.(scene);
     latest.current.onCompiled?.(compiled);
   }, [scene, compiled]);
+
+  // The rows as shown, for "Export table" (BX-55): a table visual in its sort, any other chart's plotted data.
+  useEffect(() => {
+    shownTables.set(instanceId, () => tableRows(spec, data));
+  }, [instanceId, spec, data]);
+  useEffect(() => () => void shownTables.delete(instanceId), [instanceId]);
+  const sortFields = useMemo(() => (isTable ? tableColumnFields(spec, data.fields) : []), [isTable, spec, data]);
+  const fieldLabelOf = (f: string): string => spec.options?.table?.columns?.find((c) => c.field === f)?.label ?? data.fields.find((d) => d.name === f)?.label ?? f;
 
   const hideSoon = useCallback(() => {
     if (hideTimer.current) clearTimeout(hideTimer.current);
@@ -429,6 +466,29 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
               </button>
             </>
           ) : null}
+          {isTable && scene && sortFields.length ? (
+            // Keyboard alternative to clicking a column header (BX-55).
+            <select
+              className="select sm"
+              aria-label="Sort table"
+              value={tableSort ? `${tableSort.field}:${tableSort.direction}` : ''}
+              onChange={(e) => {
+                const [f, d] = e.target.value.split(':');
+                setSort(f && (d === 'asc' || d === 'desc') ? { field: f, direction: d } : undefined);
+              }}
+              style={{ width: 'auto', maxWidth: 220 }}
+            >
+              <option value="">Data order</option>
+              {sortFields.flatMap((f) => [
+                <option key={`${f}:asc`} value={`${f}:asc`}>
+                  {fieldLabelOf(f)} ▲ ascending
+                </option>,
+                <option key={`${f}:desc`} value={`${f}:desc`}>
+                  {fieldLabelOf(f)} ▼ descending
+                </option>,
+              ])}
+            </select>
+          ) : null}
           {withTable && scene ? (
             <IconButton icon="table" size="sm" label="View as table" aria-expanded={tableOpen} aria-controls={tableViewId} onClick={() => setTableOpen((o) => !o)} />
           ) : null}
@@ -460,6 +520,13 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
         }}
         onClick={(e) => {
           const el = (e.target as Element).closest?.('[id^="c-"]');
+          // A table header click cycles that column's sort: ascending, descending, none (BX-55).
+          const header = isTable && el ? /-table-header-(\d+)$/.exec(el.id) : null;
+          const field = header ? sortFields[Number(header[1])] : undefined;
+          if (field) {
+            setSort(nextTableSort(tableSort, field));
+            return;
+          }
           if (el && props.onMarkClick) props.onMarkClick(el.id);
         }}
       >

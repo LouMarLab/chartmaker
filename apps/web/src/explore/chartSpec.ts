@@ -172,6 +172,8 @@ export function toChartSpec(b: BuilderSpec, id = 'explore'): ChartSpec {
       spec.axes = { ...(spec.axes ?? {}), y2: { numberFormat: primaryNumberFormat({ ...b, wells: { ...b.wells, y: [y[y.length - 1]!] } }) } };
     }
   }
+  // Table visual: the in-visual sort chosen by a header click (BX-55).
+  if (b.chartType === 'table' && b.tableSort) spec.options = { ...(spec.options ?? {}), table: { ...(spec.options?.table ?? {}), sort: { ...b.tableSort } } };
   if (b.timeBin && b.timeBin !== 'week') spec.axes = { ...(spec.axes ?? {}), x: { ...(spec.axes?.x ?? {}), type: 'category', baseUnit: b.timeBin } };
   if (Object.keys(b.style).length) spec.style = b.style;
   if (b.chartType === 'shadedGap' && b.tooltipFields?.length) spec.interaction = { ...(spec.interaction ?? {}), tooltip: { ...(spec.interaction?.tooltip ?? {}), fields: [...b.tooltipFields] } };
@@ -180,7 +182,7 @@ export function toChartSpec(b: BuilderSpec, id = 'explore'): ChartSpec {
     builderType: b.chartType,
     table: b.table,
     ...(b.titleAuto ? { titleAuto: true } : {}),
-    ...(b.includeDeptCodes ? { includeDeptCodes: true } : {}),
+    ...(b.excludeDeptCodes ? { excludeDeptCodes: true } : {}),
     ...(b.topN !== undefined ? { topN: b.topN } : {}),
     ...(b.hideEmpty !== undefined ? { hideEmpty: b.hideEmpty } : {}),
   };
@@ -241,11 +243,14 @@ export function fromChartSpec(spec: ChartSpec, table?: CanonicalTableName): Buil
   const app = spec.app;
   if (app?.titleAuto) out.titleAuto = true;
   else delete out.titleAuto;
-  if (app?.includeDeptCodes) out.includeDeptCodes = true;
+  // `includeDeptCodes` (saved before 2026-12-02) needs nothing: department-level codes are included by default now.
+  if (app?.excludeDeptCodes) out.excludeDeptCodes = true;
   if (typeof app?.topN === 'number') out.topN = app.topN;
   if (typeof app?.hideEmpty === 'boolean') out.hideEmpty = app.hideEmpty;
   // Combos saved before the secondary axis existed keep their single axis.
   if (chartType === 'combo' && spec.series?.some((s) => s.type === 'line') && !spec.series.some((s) => s.yAxis === 'secondary')) out.comboSameAxis = true;
+  const sort = spec.options?.table?.sort;
+  if (chartType === 'table' && sort) out.tableSort = { field: sort.field, direction: sort.direction };
   const bu = spec.axes?.x?.baseUnit;
   if (spec.axes?.x?.type === 'category' && (bu === 'month' || bu === 'quarter' || bu === 'year')) out.timeBin = bu;
   const overrides = overridesFor(out, spec);

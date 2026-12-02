@@ -4,9 +4,11 @@
  * engine scene of the same table compiled in the background for PDF/PowerPoint exports.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import type { ChartDefinitionBody, ChartSpec, DataField, DataTable, FilterClause, Scalar, TableColumnSpec } from '@chartmaker/contracts';
+import type { ChartDefinitionBody, ChartSpec, DataField, DataTable, FilterClause, Scalar, TableColumnSpec, TableSortSpec } from '@chartmaker/contracts';
 import { DATA_CONFIDENCE_COLOURS, type DataConfidenceRating } from '@chartmaker/contracts';
-import { compileChart, createFormatter } from '@chartmaker/chart-engine';
+import { compileChart, createFormatter, nextTableSort, sortRowIndices, tableRows } from '@chartmaker/chart-engine';
+import { shownTables } from '../exports/tableRegistry';
+import { withTableSort } from './InteractiveChart';
 import { dataSourceOf, describeSource } from '../templates/dataSource';
 import { useTemplateData } from '../templates/useTemplateData';
 import { SceneView } from './SceneView';
@@ -88,11 +90,24 @@ function columnsOf(spec: ChartSpec, data: DataTable): TableColumnSpec[] {
  * HTML table for `type: 'table'` specs. On screen it shows {@link PAGE_SIZE} rows per page with a page control and the
  * row count (never thousands of rows at once, CM-14); dense report tables keep every row (they fit their print box).
  */
-export function SpecTable({ spec, data, dense, caption }: { spec: ChartSpec; data: DataTable; dense?: boolean; caption?: string }): ReactElement {
+export function SpecTable({ spec, data, dense, caption, instanceId }: { spec: ChartSpec; data: DataTable; dense?: boolean; caption?: string; instanceId?: string }): ReactElement {
   const cols = columnsOf(spec, data);
   const n = data.fields[0] ? (data.columns[data.fields[0].name]?.length ?? 0) : 0;
   const [page, setPage] = useState(0);
-  useEffect(() => setPage(0), [data]);
+  // In-visual sort (BX-55): a header click cycles ascending, descending, data order. Kept for the view.
+  const [sort, setSort] = useState<TableSortSpec | undefined>(spec.options?.table?.sort);
+  useEffect(() => setPage(0), [data, sort]);
+  const order = useMemo(() => {
+    const all = Array.from({ length: n }, (_, i) => i);
+    const f = sort ? fieldOf(data, sort.field) : undefined;
+    return sort && f ? sortRowIndices(all, data.columns[f.name], sort.direction) : all;
+  }, [data, n, sort]);
+  // Rows as shown for "Export table".
+  useEffect(() => {
+    if (!instanceId) return;
+    shownTables.set(instanceId, () => tableRows(withTableSort(spec, sort), data));
+    return () => void shownTables.delete(instanceId);
+  }, [instanceId, spec, data, sort]);
   const paged = !dense && n > PAGE_SIZE;
   const first = paged ? Math.min(page, Math.ceil(n / PAGE_SIZE) - 1) * PAGE_SIZE : 0;
   const shown = paged ? Math.min(PAGE_SIZE, n - first) : n;
@@ -119,16 +134,25 @@ export function SpecTable({ spec, data, dense, caption }: { spec: ChartSpec; dat
           <tr>
             {cols.map((c) => {
               const fd = fieldOf(data, c.field);
+              const label = c.label ?? fd?.label ?? c.field;
+              const dir = sort?.field === c.field ? sort.direction : undefined;
               return (
-                <th key={c.field} scope="col" className={fd?.type === 'number' ? 'num' : undefined}>
-                  {c.label ?? fd?.label ?? c.field}
+                <th key={c.field} scope="col" className={fd?.type === 'number' ? 'num' : undefined} aria-sort={dense ? undefined : dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none'}>
+                  {dense ? (
+                    label
+                  ) : (
+                    <button type="button" className="th-sort" onClick={() => setSort(nextTableSort(sort, c.field))} title={`Sort by ${label}`}>
+                      {label}
+                      <span aria-hidden="true">{dir === 'asc' ? ' ▲' : dir === 'desc' ? ' ▼' : ''}</span>
+                    </button>
+                  )}
                 </th>
               );
             })}
           </tr>
         </thead>
         <tbody>
-          {Array.from({ length: shown }, (_, k) => first + k).map((i) => (
+          {Array.from({ length: shown }, (_, k) => order[first + k]!).map((i) => (
             <tr key={i}>
               {cols.map((c, ci) => {
                 const fd = fieldOf(data, c.field);
@@ -277,7 +301,7 @@ export function SpecChart({ body, filters, height, instanceId, showTitle = false
       <>
         {/* Zero-height probe: the table keeps its own parent (dense tables fit to it). */}
         <div ref={tableBox} aria-hidden="true" style={{ height: 0 }} />
-        <SpecTable spec={spec} data={data} {...(dense ? { dense } : {})} caption={typeof body.spec.title === 'string' ? body.spec.title : body.spec.title?.text ?? 'Table'} />
+        <SpecTable spec={spec} data={data} instanceId={instanceId} {...(dense ? { dense } : {})} caption={typeof body.spec.title === 'string' ? body.spec.title : body.spec.title?.text ?? 'Table'} />
       </>
     );
   if (spec.type === 'kpi') return <SpecKpi spec={body.spec} data={data} instanceId={instanceId} scope={kpiScope} {...(hideKpiLabel ? { hideLabel: true } : {})} />;

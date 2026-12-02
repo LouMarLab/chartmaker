@@ -6,7 +6,8 @@
  */
 import type { CheckResult, ExportRowsResult, QueryResult, ReportLayoutBody, Scene, ScenarioResult } from '@chartmaker/contracts';
 import type { ExportMeta, ReportExport, ReportExportItem, ReportExportPage } from '@chartmaker/export';
-import { EXPORT_FORMATS, exportCsv, exportPdf, exportPng, exportPptx, exportSvg, exportXlsx } from '@chartmaker/export';
+import { EXPORT_FORMATS, exportCsv, exportPdf, exportPng, exportPptx, exportSvg, exportXlsx, toCsv } from '@chartmaker/export';
+import type { TableRows } from '@chartmaker/chart-engine';
 import { paginate, renderTokens, type TokenContext } from '../reports/model';
 
 export type { ExportMeta };
@@ -70,6 +71,21 @@ export async function exportChartsPptx(slides: { title: string; scene: Scene }[]
 export async function exportRowsXlsx(rows: ExportRowsResult, meta: ExportMeta, extras: { checks?: CheckResult[]; scenario?: ScenarioResult; pivots?: QueryResult[] } = {}): Promise<void> {
   const bytes = await exportXlsx({ data: rows, meta, ...(extras.checks ? { checks: extras.checks } : {}), ...(extras.scenario ? { scenario: extras.scenario } : {}), ...(extras.pivots?.length ? { pivots: extras.pivots } : {}) });
   download(bytes, `${slug(meta.title ?? 'data')}.xlsx`, EXPORT_FORMATS.xlsx.mime);
+}
+
+/**
+ * A table visual (or a chart's data) as shown – columns and rows in the on-screen sort – to CSV or Excel (BX-55).
+ * Values are written raw; the Excel file carries the provenance on its "Export info" sheet.
+ */
+export async function exportTable(rows: TableRows, format: 'csv' | 'xlsx', meta: ExportMeta): Promise<void> {
+  const data = { columns: rows.columns, rows: rows.rows };
+  const name = slug(meta.title ?? 'table');
+  if (format === 'csv') {
+    download(toCsv(data), `${name}.csv`, EXPORT_FORMATS.csv.mime);
+    return;
+  }
+  const bytes = await exportXlsx({ data, meta, dataSheetName: 'Table', columns: rows.columns.map((c, i) => ({ name: c, type: rows.numeric[i] ? 'number' : 'string' })) });
+  download(bytes, `${name}.xlsx`, EXPORT_FORMATS.xlsx.mime);
 }
 
 /** Item content the report exporter cannot read from the layout alone (scenes, KPI values, rendered text). */

@@ -5,6 +5,7 @@
 import type { ReactElement } from 'react';
 import { useShell } from '../shell/shortcuts';
 import { ChecksReference, ShortcutsReference, TemplatesReference } from './HelpExtras';
+import { DATA_LOCATION_NOTE } from '../shell/ParseReportDialog';
 
 const TOC: { id: string; label: string }[] = [
   { id: 'start', label: 'Getting started' },
@@ -159,12 +160,29 @@ export default function HelpPage(): ReactElement {
         </li>
         <li>
           <strong>Many categories</strong> – pies and other part-of-whole charts show the top 15 plus “Other” above 20 categories and hide zero categories; horizontal
-          bars grow with the number of categories. Change both under Chart → Categories. Team charts on P6 data leave out the department-level codes 6100 … 6900
-          unless you include them.
+          bars grow with the number of categories. Change both under Chart → Categories. Team charts on P6 data include the department-level codes 6100 … 6900 (bookings on a
+          department, not a team); the note under the chart names them and “Leave them out” (or Chart → Categories) removes them.
         </li>
         <li>
           <strong>Missing weeks</strong> – week axes run through every week; weeks without data are gaps in the line and are listed under the chart (Chart → Show empty
           cells as: gaps, zero or connect).
+        </li>
+        <li>
+          <strong>Chart types</strong> – types the loaded data cannot draw are greyed out in Chart type with what they need (e.g. Scatter needs two numeric
+          measures); when the wells are not yet enough, the chart says which field each well still needs.
+        </li>
+        <li>
+          <strong>Scope</strong> – the line under every chart names the upload it reads, the teams it covers (All teams, 600-series teams, Team 612) and the hull and
+          week filters; hover it for every filter. Home lists the same scope for each loaded dataset.
+        </li>
+        <li>
+          <strong>Tables</strong> – click a column header to sort (ascending, descending, data order) or use Sort table; Table (CSV) and Table (Excel) in the
+          chart’s export menu save the rows as shown.
+        </li>
+        <li>
+          <strong>Share and reuse</strong> – Copy link copies a link that opens the chart with its filters; the recipient loads their own file to see it (the
+          link holds no data). Chart style → Save as chart style keeps the formatting (colours, fonts, axes, legend, labels) without fields or data; Apply puts
+          it on another chart.
         </li>
       </ul>
 
@@ -373,10 +391,15 @@ export default function HelpPage(): ReactElement {
       <ShortcutsReference />
 
       <h2 id="privacy">Your data</h2>
+      <p data-testid="data-location">
+        Uploaded files are read in your browser and kept in memory for this tab only. {DATA_LOCATION_NOTE} Nothing from them – no rows, no values computed from
+        them – is written to the browser’s storage (local or session storage, IndexedDB, caches, cookies) or sent to the server.
+      </p>
       <p>
-        Uploaded files are read in your browser and kept in memory for this tab only. They are never sent to or stored on the server. The server stores definitions
-        only – charts, templates, dashboards, reports, filter sets, threshold profiles, scenarios, team-master edits and preferences. When the server cannot be reached,
-        definitions are saved in this browser instead. Closing the tab with data loaded or unsaved changes asks for confirmation first.
+        The server stores definitions only – charts, chart styles, templates, dashboards, reports, filter sets, threshold profiles, scenarios, team-master edits
+        and preferences: configuration, never data. When the server cannot be reached at start-up, definitions are saved in this browser instead. A chart link
+        (Explore → Copy link) holds the chart’s configuration and filters, never data; the recipient loads their own file to see the chart. Closing or reloading
+        the tab with data loaded or unsaved changes asks for confirmation first.
       </p>
     </article>
   );

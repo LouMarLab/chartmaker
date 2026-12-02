@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import type { ChartDefinitionBody, DataField, DataTable, FilterClause } from '@chartmaker/contracts';
 import type { ReconcileResult } from '@chartmaker/checks';
 import { SpecChart, SpecTable } from '../components/SpecChart';
+import { SpecChartScope } from '../components/ChartScope';
 import { SceneView } from '../components/SceneView';
 import { getEngine } from '../integration/engineClient';
 import { useSession } from '../state/sessionStore';
@@ -220,7 +221,10 @@ export function ShowMePanel({ presetId, checkId, filters, onClose, onEditInBuild
           ) : preset.source.kind === 'reconcile' ? (
             <ReconcileView checkId={checkId} filters={filters} />
           ) : body ? (
-            <SpecChart body={body} filters={filters} height={340} instanceId="show-me" showTitle rowClauses={rowClauses} />
+            <>
+              <SpecChart body={body} filters={filters} height={340} instanceId="show-me" showTitle rowClauses={rowClauses} />
+              <SpecChartScope body={body} filters={filters} />
+            </>
           ) : null}
         </>
       )}

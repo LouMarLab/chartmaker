@@ -48,7 +48,7 @@ describe('export options (M5)', () => {
   });
 
   it('every chart gets PNG / SVG / PowerPoint exports and the options entry', async () => {
-    expect(chartExportItems('x', 'T').map((i) => i.label)).toEqual(['PNG image', 'SVG image', 'PowerPoint slide', 'Export options…']);
+    expect(chartExportItems('x', 'T').map((i) => i.label)).toEqual(['PNG image', 'SVG image', 'PowerPoint slide', 'Table (CSV)', 'Table (Excel)', 'Export options…']);
     const user = userEvent.setup();
     renderUi(<ChartExportMenu instanceId="nope" title="Weekly gap" />);
     await user.click(screen.getByRole('button', { name: 'Export Weekly gap' }));

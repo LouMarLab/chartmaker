@@ -552,6 +552,12 @@ export interface StyleDefinitionBody {
   style: StyleRef;
   /** Chart families the style applies to (`line`, `bar` …; omit = all). */
   appliesTo?: string[];
+  /**
+   * Element formatting of a named chart style (CU-35): a deep patch over a chart spec – title / subtitle / axis /
+   * legend / data-label / data-table / line formats, family options, and `series` formats in drawing order – with
+   * every data binding removed (no fields, text, filters, per-point overrides or values). Configuration only.
+   */
+  formatting?: Record<string, unknown>;
 }
 
 /** Body of a `scenario` definition (rebalancing levers; opaque until the rebalance contracts merge). */

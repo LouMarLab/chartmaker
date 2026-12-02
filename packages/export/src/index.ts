@@ -18,8 +18,8 @@ import type { SvgExportOptions } from './svg/export-svg.js';
 import type { XlsxExportInput } from './xlsx/export-xlsx.js';
 
 export type { ExportMeta, HeaderFooterField } from './meta.js';
-export { exportCsv, csvField } from './csv/export-csv.js';
-export type { CsvExportOptions } from './csv/export-csv.js';
+export { exportCsv, toCsv, csvField } from './csv/export-csv.js';
+export type { CsvExportOptions, CsvOptions } from './csv/export-csv.js';
 export { filtersText, provenanceLine, provenanceRecord, provenanceKeywords, provenanceXml, substituteFields, PROVENANCE_NS } from './meta.js';
 export type { SvgExportOptions, SvgTextMode } from './svg/export-svg.js';
 export type { PngExportOptions } from './png/export-png.js';

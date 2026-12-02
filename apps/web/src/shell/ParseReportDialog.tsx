@@ -131,9 +131,12 @@ function ReportBlock({ fileName, report }: { fileName: string; report: ParseRepo
   );
 }
 
-/** Where uploaded data lives (CM-23): accurate wording, shared by the upload report, Home, Data and Settings. */
+/**
+ * Where uploaded data lives (CM-23; product owner 2026-12-02: no keeping of uploaded data): one wording shared by the
+ * upload report, Home, Data, Settings and Help.
+ */
 export const DATA_LOCATION_NOTE =
-  'Data stays in this browser tab: it is never uploaded to a server and is not saved – reloading or closing the tab clears it (or use Remove on Home).';
+  'Data stays in this tab only: it is never sent to a server or saved – not on the server, not in this browser – and it is cleared when you close or reload the tab (or use Remove on Home).';
 
 /**
  * Upload summary (CM-08): datasets and files counted separately – a Queries export yields two datasets from one

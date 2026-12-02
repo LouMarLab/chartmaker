@@ -1,5 +1,5 @@
 /** Home: drag-and-drop upload, loaded datasets, recent definitions. */
-import { useEffect, useState, type DragEvent, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type DragEvent, type ReactElement } from 'react';
 import { KIND_LABELS, useSession } from '../state/sessionStore';
 import { useDefinitions, listDefinitions } from '../definitions/definitionsStore';
 import type { DefinitionRecord } from '../definitions/types';
@@ -9,6 +9,10 @@ import { EmptyState, Skeleton } from '../components/ui';
 import { fmtBytes, fmtInt } from '../lib/format';
 import { useRouter } from '../router/router';
 import { datasetRows, shortName, uploadDateTime } from '../lib/datasetLabel';
+import { datasetScope } from '../lib/scope';
+import { DATA_LOCATION_NOTE } from '../shell/ParseReportDialog';
+import { useFilterStore } from '../filters/filterStore';
+import { mergedClauses } from '../filters/model';
 
 const TYPE_ROUTE: Record<string, string> = {
   chart: '/explore',
@@ -49,7 +53,7 @@ function Dropzone(): ReactElement {
       <h2 style={{ margin: '8px 0 4px' }}>Drop workbooks here</h2>
       <p className="muted">
         Planned vs Actual PSR workbook, Manhour Rebalancing workbook, or the raw P6 query exports (Query2 / Query3). Several files at once are fine. Files
-        are read in your browser and never uploaded to a server; the data stays in this tab until you reload or close it.
+        are read in your browser. {DATA_LOCATION_NOTE}
       </p>
       <div className="row" style={{ justifyContent: 'center' }}>
         <UploadButton label="Choose files" />
@@ -70,6 +74,12 @@ function Datasets(): ReactElement | null {
   const remove = useSession((s) => s.removeDataset);
   const setReportOpen = useSession((s) => s.setReportOpen);
   const lastLoad = useSession((s) => s.lastLoad);
+  const teams = useSession((s) => s.teams);
+  const filterState = useFilterStore((s) => s.state);
+  const scopes = useMemo(() => {
+    const filters = mergedClauses(filterState);
+    return datasets.map((d) => datasetScope(d, filters, teams));
+  }, [datasets, filterState, teams]);
   if (!datasets.length) return null;
   return (
     <section className="card" aria-labelledby="ds-h">
@@ -92,11 +102,14 @@ function Datasets(): ReactElement | null {
               <th scope="col" className="num" title="Fact rows read from the sheets; dimension rows (teams, projects, weeks, WBS) are in each row's tooltip">
                 Rows
               </th>
+              <th scope="col" title="What a chart on this dataset covers under the current filters (teams, hulls, weeks) – the same label charts show under the plot">
+                Scope
+              </th>
               <th scope="col"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
-            {datasets.map((d) => {
+            {datasets.map((d, i) => {
               const rows = datasetRows(d.rowCounts);
               return (
               <tr key={d.id}>
@@ -112,6 +125,10 @@ function Datasets(): ReactElement | null {
                 <td className="num" title={rows.detail}>
                   {fmtInt(rows.source)}
                   <div className="xs muted">+ {fmtInt(rows.dimensions)} dim.</div>
+                </td>
+                <td title={scopes[i]!.detail} data-testid="dataset-scope">
+                  {scopes[i]!.caption}
+                  {scopes[i]!.covers ? <div className="xs muted">{scopes[i]!.covers}</div> : null}
                 </td>
                 <td>
                   <button type="button" className="btn sm ghost" onClick={() => void remove(d.id)} aria-label={`Remove ${d.name}`} title="Remove (Undo is offered for 10 seconds)">

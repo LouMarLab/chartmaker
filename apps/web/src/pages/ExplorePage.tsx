@@ -13,6 +13,7 @@ import { useThemeStore } from '../theme/themeStore';
 import {
   AUTO_TOP_N,
   CHART_TYPES,
+  DEPT_CODE_CLAUSE,
   WELLS,
   addToWell,
   allowedAggregations,
@@ -22,12 +23,16 @@ import {
   effectiveTopN,
   excludesDeptCodes,
   isRatioMeasure,
+  plotsTeamsOnP6,
   mixedUnits,
   moveInWell,
   recommendChartTypes,
   removeFromWell,
   timeAxisField,
+  typeUnavailableReason,
+  UNAVAILABLE_TYPES,
   unitGroupLabel,
+  wellsShortfall,
   type BuilderAggregation,
   type BuilderSpec,
   type ChartTypeId,
@@ -54,7 +59,12 @@ import { toast } from '../state/toastStore';
 import { useUnsavedWork } from '../state/unsavedWork';
 import { DefinitionsError } from '../definitions/types';
 import { useExportPrefs, type ExportOptions } from '../exports/exportPrefs';
+import { withTable } from '../exports/ChartExportMenu';
 import { ChartFindingsBadge } from '../components/ChartFindings';
+import { ChartScope } from '../components/ChartScope';
+import { ChartStyleMenu } from '../explore/ChartStyleMenu';
+import { SHARE_PARAM, ShareLinkError, builderSpecOf, decodeSharedChart, sharedChartOf } from '../explore/shareLink';
+import { ShareLinkDialog, SharedChartWaiting, compatibleDataset, copyChartLink, linkFilters, restoredToast, useShareLink } from '../explore/ShareLink';
 import { loadScenario, rebalanceSourceOf } from '../templates/useTemplateData';
 
 const DND_TYPE = 'application/x-chartmaker-field';
@@ -277,13 +287,17 @@ function ChartOptions({ spec, fields }: { spec: BuilderSpec; fields: FieldDef[] 
         <label htmlFor="opt-type">Chart type</label>
         {/* Distinct values per type (CM-06: Pie and Donut used to share "pie"), grouped by purpose. */}
         <select id="opt-type" className="select" value={spec.chartType} onChange={(e) => apply('Change chart type', (s) => ({ ...s, chartType: e.target.value as ChartTypeId }))}>
-          {chartTypeGroups().map((g) => (
+          {chartTypeGroups([...CHART_TYPES, ...UNAVAILABLE_TYPES]).map((g) => (
             <optgroup key={g.label} label={g.label}>
-              {g.types.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
+              {g.types.map((t) => {
+                // Types this dataset cannot draw whatever the wells are disabled with the reason (QA improvement 3).
+                const why = typeUnavailableReason(t.id, fields);
+                return (
+                  <option key={t.id} value={t.id} disabled={why !== null && t.id !== spec.chartType} title={why ? `${t.name} ${why}` : t.blurb} data-needs={why ?? undefined}>
+                    {why ? `${t.name} (${why})` : t.name}
+                  </option>
+                );
+              })}
             </optgroup>
           ))}
         </select>
@@ -437,12 +451,12 @@ function ChartOptions({ spec, fields }: { spec: BuilderSpec; fields: FieldDef[] 
             <label className="check small" style={{ display: 'flex', minHeight: 26 }}>
               <input
                 type="checkbox"
-                checked={!!spec.includeDeptCodes}
+                checked={!spec.excludeDeptCodes}
                 onChange={(e) =>
-                  apply(e.target.checked ? 'Include department-level codes' : 'Exclude department-level codes', (s) => {
+                  apply(e.target.checked ? 'Include department-level codes' : 'Leave out department-level codes', (s) => {
                     const next: BuilderSpec = { ...s };
-                    if (e.target.checked) next.includeDeptCodes = true;
-                    else delete next.includeDeptCodes;
+                    if (e.target.checked) delete next.excludeDeptCodes;
+                    else next.excludeDeptCodes = true;
                     return next;
                   })
                 }
@@ -496,10 +510,13 @@ function ChartOptions({ spec, fields }: { spec: BuilderSpec; fields: FieldDef[] 
   );
 }
 
-/** Department-level codes left out of a team chart under the current filters (CM-15). */
+/**
+ * Department-level codes on a team chart under the current filters (CM-15): the codes and their rows, whether the
+ * chart includes them (default since 2026-12-02) or leaves them out.
+ */
 function useDeptCodeCount(spec: BuilderSpec, datasetIds: string[], filters: FilterClause[]): { codes: string[]; rows: number } | null {
   const [out, setOut] = useState<{ codes: string[]; rows: number } | null>(null);
-  const active = excludesDeptCodes(spec) && datasetIds.length > 0;
+  const active = plotsTeamsOnP6(spec) && datasetIds.length > 0;
   const key = active ? JSON.stringify([spec.table, datasetIds, filters]) : '';
   useEffect(() => {
     if (!active) {
@@ -543,6 +560,16 @@ function ChartAdvice({ spec, fields, datasetIds, filters }: { spec: BuilderSpec;
     return l.toLowerCase().includes(u.toLowerCase()) ? l : `${l} (${u})`;
   };
   const items: ReactElement[] = [];
+  // The chart type needs more fields in the wells than they hold (QA improvement 3): say which, per well.
+  const short = wellsShortfall(spec, fields);
+  if (short) {
+    const name = [...CHART_TYPES, ...UNAVAILABLE_TYPES].find((t) => t.id === spec.chartType)?.name ?? spec.chartType;
+    items.push(
+      <p key="needs" className="callout info small" role="status" style={{ margin: 0 }} data-testid="type-needs">
+        {name} needs more fields: {short}.
+      </p>,
+    );
+  }
   if (mixed) {
     const names = mixed.secondary.map((m) => withUnit(m.field, m.group)).join(', ');
     const first = withUnit(spec.wells.y[0]!, mixed.primary);
@@ -576,14 +603,30 @@ function ChartAdvice({ spec, fields, datasetIds, filters }: { spec: BuilderSpec;
     }
   }
   if (dept && dept.codes.length) {
+    const what = `${dept.codes.length} department-level ${dept.codes.length === 1 ? 'code' : 'codes'} (${dept.codes.join(', ')}; ${dept.rows.toLocaleString('en-US')} rows)`;
+    const left = excludesDeptCodes(spec);
     items.push(
       <p key="dept" className="xs muted row" style={{ margin: 0, gap: 6 }} data-testid="dept-codes-note">
-        <span>
-          {dept.codes.length} department-level {dept.codes.length === 1 ? 'code' : 'codes'} ({dept.codes.join(', ')}; {dept.rows.toLocaleString('en-US')} rows) left out – they are bookings on a department, not a team.
-        </span>
-        <button type="button" className="btn sm ghost" onClick={() => apply('Include department-level codes', (s) => ({ ...s, includeDeptCodes: true }))}>
-          Include them
-        </button>
+        <span>{left ? `${what} left out – they are bookings on a department, not a team.` : `Includes ${what} – bookings on a department, not a team.`}</span>
+        {left ? (
+          <button
+            type="button"
+            className="btn sm ghost"
+            onClick={() =>
+              apply('Include department-level codes', (s) => {
+                const next: BuilderSpec = { ...s };
+                delete next.excludeDeptCodes;
+                return next;
+              })
+            }
+          >
+            Include them
+          </button>
+        ) : (
+          <button type="button" className="btn sm ghost" onClick={() => apply('Leave out department-level codes', (s) => ({ ...s, excludeDeptCodes: true }))}>
+            Leave them out
+          </button>
+        )}
       </p>,
     );
   }
@@ -693,12 +736,58 @@ export default function ExplorePage(): ReactElement {
       ) : null,
     [selection],
   );
+  // What the chart covers (QA improvement 5): the filters plus the department-code exclusion when chosen.
+  const scopeFilters = useMemo(() => (excludesDeptCodes(viewSpec) ? [...filters, DEPT_CODE_CLAUSE] : filters), [viewSpec, filters]);
   useUnsavedWork('explore', b.dirty);
 
   useEffect(() => {
     setPinTarget(EXPLORE_CHART_ID);
     return () => setPinTarget(null);
   }, [setPinTarget]);
+
+  // Share links (QA improvement 8): ?chart=<config> is decoded, checked and kept until a compatible dataset is
+  // loaded; a damaged or unknown link is reported and changes nothing.
+  const pendingShare = useShareLink((s) => s.pending);
+  const shareError = useShareLink((s) => s.error);
+  const allDatasets = useSession((s) => s.datasets);
+  const activeId = useSession((s) => s.activeDatasetId);
+  useEffect(() => {
+    const p = params[SHARE_PARAM];
+    if (!p) return;
+    let cancel = false;
+    decodeSharedChart(p)
+      .then((c) => {
+        if (!cancel) useShareLink.getState().setPending(c);
+      })
+      .catch((e: unknown) => {
+        if (cancel) return;
+        const msg = e instanceof ShareLinkError ? e.message : 'The chart link could not be read.';
+        useShareLink.getState().setError(msg);
+        useShareLink.getState().setPending(null);
+        setParams({ [SHARE_PARAM]: undefined });
+        toast('error', 'Could not open the chart link', msg);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [params[SHARE_PARAM]]);
+  useEffect(() => {
+    if (!pendingShare) return;
+    const target = compatibleDataset(pendingShare, allDatasets, activeId);
+    if (!target) return;
+    let cancel = false;
+    void (async () => {
+      if (target.id !== useSession.getState().activeDatasetId) await useSession.getState().setActive(target.id);
+      if (cancel || useShareLink.getState().pending !== pendingShare) return;
+      useBuilder.getState().load(builderSpecOf(pendingShare));
+      useShareLink.getState().setPending(null);
+      setParams({ [SHARE_PARAM]: undefined });
+      restoredToast(pendingShare);
+    })();
+    return () => {
+      cancel = true;
+    };
+  }, [pendingShare, allDatasets, activeId]);
 
   // Deep links: ?preset=<id> (Show me) and ?open=<chart definition id>.
   useEffect(() => {
@@ -767,7 +856,15 @@ export default function ExplorePage(): ReactElement {
     fn(scene).catch((e: unknown) => toast('error', 'Export failed', e instanceof Error ? e.message : String(e)));
   };
 
-  if (!dataset) {
+  const shareErrorNote = shareError ? (
+    <div className="callout danger small row" role="alert" style={{ gap: 8, alignItems: 'center' }} data-testid="share-error">
+      <span className="grow">Could not open the chart link: {shareError} Nothing was changed.</span>
+      <button type="button" className="btn sm ghost" onClick={() => useShareLink.getState().setError(null)}>
+        Dismiss
+      </button>
+    </div>
+  ) : null;
+  if (!dataset || (pendingShare && !compatibleDataset(pendingShare, allDatasets, activeId))) {
     return (
       <div className="stack">
         <div className="page-header">
@@ -776,9 +873,14 @@ export default function ExplorePage(): ReactElement {
             <p>Build a chart from the loaded data.</p>
           </div>
         </div>
-        <EmptyState icon="chart" title="No data loaded" action={<a href="#/">Upload on Home</a>}>
-          Load a Planned vs Actual workbook or a P6 export to build charts. The Planned vs Actual shaded-gap chart is the first suggestion.
-        </EmptyState>
+        {shareErrorNote}
+        {pendingShare ? (
+          <SharedChartWaiting chart={pendingShare} />
+        ) : (
+          <EmptyState icon="chart" title="No data loaded" action={<a href="#/">Upload on Home</a>}>
+            Load a Planned vs Actual workbook or a P6 export to build charts. The Planned vs Actual shaded-gap chart is the first suggestion.
+          </EmptyState>
+        )}
       </div>
     );
   }
@@ -823,6 +925,9 @@ export default function ExplorePage(): ReactElement {
               { label: 'SVG (fonts embedded)', onSelect: withScene((sc) => exportChart(sc, 'svg', exportMeta())) },
               { label: 'SVG (text outlined, for Office)', onSelect: withScene((sc) => exportChart(sc, 'svg-outlined', exportMeta())) },
               { label: 'PowerPoint slide', onSelect: withScene((sc) => exportChartsPptx([{ title: spec.title, scene: sc }], exportMeta(), xo().pptxMode)) },
+              // The chart's table as shown (a table visual in its sort), BX-55.
+              { label: 'Table (CSV)', onSelect: withTable(EXPLORE_CHART_ID, 'csv', spec.title) },
+              { label: 'Table (Excel)', onSelect: withTable(EXPLORE_CHART_ID, 'xlsx', spec.title) },
               {
                 label: 'Filtered data + check register (Excel)',
                 onSelect: () =>
@@ -842,6 +947,15 @@ export default function ExplorePage(): ReactElement {
               { label: 'Export options…', onSelect: () => useExportPrefs.getState().setDialogOpen(true) },
             ]}
           />
+          <button
+            type="button"
+            className="btn"
+            onClick={() => void copyChartLink(sharedChartOf(spec, dataset.kind).spec, [dataset.kind], linkFilters(useFilterStore.getState().state)).catch((e: unknown) => toast('error', 'Could not make the link', e instanceof Error ? e.message : String(e)))}
+            title="Copy a link that opens this chart (type, fields, formatting, filters) – it holds no data"
+          >
+            <Icon name="copy" size="sm" /> Copy link
+          </button>
+          <ChartStyleMenu />
           <button type="button" className="btn" onClick={() => setSaveOpen('template')}>
             Save as template
           </button>
@@ -851,6 +965,7 @@ export default function ExplorePage(): ReactElement {
         </div>
       </div>
 
+      {shareErrorNote}
       {showMeReq ? (
         <ShowMePanel
           presetId={showMeReq.presetId}
@@ -978,7 +1093,26 @@ export default function ExplorePage(): ReactElement {
             {result?.unresolvedFields?.length ? <p className="callout warning small">Not on this dataset: {result.unresolvedFields.map(labelOf).join(', ')}.</p> : null}
             {viewSpec !== spec && measureSel ? <p className="xs muted" style={{ margin: '0 0 4px' }} data-testid="measure-note">Measures from the filter panel: {describeMeasureSelection(measureSel)}.</p> : null}
             <ChartAdvice spec={viewSpec} fields={tableFields} datasetIds={datasetIds} filters={filters} />
-            <ChartView spec={viewSpec} result={result} fields={fields} onCrossFilter={onCross} onScene={onScene} instanceId={EXPLORE_CHART_ID} onMarkClick={onMarkClick} textTokens={textTokens} overlay={layoutOverlay} />
+            <ChartView
+              spec={viewSpec}
+              result={result}
+              fields={fields}
+              onCrossFilter={onCross}
+              onScene={onScene}
+              instanceId={EXPLORE_CHART_ID}
+              onMarkClick={onMarkClick}
+              textTokens={textTokens}
+              overlay={layoutOverlay}
+              onTableSort={(sort) =>
+                b.apply(sort ? `Sort table by ${labelOf(sort.field)} (${sort.direction === 'asc' ? 'ascending' : 'descending'})` : 'Table in data order', (s) => {
+                  const next: BuilderSpec = { ...s };
+                  if (sort) next.tableSort = sort;
+                  else delete next.tableSort;
+                  return next;
+                })
+              }
+            />
+            <ChartScope dataset={dataset} filters={scopeFilters} />
             <ChartFindingsBadge table={spec.table} filters={filters} title={spec.title} />
             <p className="xs muted" style={{ margin: '8px 0 0' }}>
               Click an element to format it in the inspector; click a data mark to cross-filter.
@@ -1043,6 +1177,7 @@ export default function ExplorePage(): ReactElement {
       </InspectorContent>
 
       <SaveDialog open={saveOpen !== null} onOpenChange={(o) => !o && setSaveOpen(null)} asTemplate={saveOpen === 'template'} />
+      <ShareLinkDialog />
     </div>
   );
 }

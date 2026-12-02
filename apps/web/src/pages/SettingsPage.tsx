@@ -16,6 +16,7 @@ import { Segmented, Tabs } from '../components/ui';
 import { toast } from '../state/toastStore';
 import { APP_VERSION } from '../integration/exporters';
 import { useChartPrefs, type BrushAction, type WheelZoom } from '../state/chartPrefs';
+import { DATA_LOCATION_NOTE } from '../shell/ParseReportDialog';
 
 /** Sets one threshold in a profile body (only changed values are stored). */
 export function setThreshold(body: ThresholdProfileBody, checkId: string, key: string, value: ThresholdValue): ThresholdProfileBody {
@@ -419,7 +420,7 @@ function Connection(): ReactElement {
       </div>
       <div>
         <dt className="muted">Version</dt>
-        <dd style={{ margin: 0 }}>Chartmaker {APP_VERSION}. Uploaded data stays in this browser tab and is never sent to a server; reloading or closing the tab clears it. Only definitions are saved.</dd>
+        <dd style={{ margin: 0 }}>Chartmaker {APP_VERSION}. {DATA_LOCATION_NOTE} Only definitions (configuration) are saved.</dd>
       </div>
     </dl>
   );

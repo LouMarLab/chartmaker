@@ -8,7 +8,7 @@
  */
 import { interpolateRgb, piecewise } from 'd3-interpolate';
 import { rgb } from 'd3-color';
-import type { AggregateOp, CellConditionalFormat, CellValue, CfThreshold, ChartTheme, DatumRef, PivotOptions, SceneNode, TableColumnSpec } from '@chartmaker/contracts';
+import type { AggregateOp, CellConditionalFormat, CellValue, CfThreshold, ChartTheme, DataTable, DatumRef, PivotOptions, SceneNode, TableColumnSpec, TableSortSpec } from '@chartmaker/contracts';
 import type { WorkTable } from '../data/table.js';
 import { cellKey, compareCells, isMissing, toNumber } from '../data/table.js';
 import { createFormatter, createTextFormatter } from '../format/number-format.js';
@@ -48,7 +48,7 @@ export interface GridRow {
 
 /** A table-like grid (headers + rows). */
 export interface GridModel {
-  headers: { label: string; align: 'start' | 'center' | 'end'; width?: number }[];
+  headers: { label: string; align: 'start' | 'center' | 'end'; width?: number; field?: string; sort?: 'ascending' | 'descending' }[];
   rows: GridRow[];
   /** Number of rows pinned at the bottom (totals). */
   pinnedBottom: number;
@@ -273,7 +273,10 @@ export function gridMarks(ctx: ChartContext, model: GridModel, scrollRow = 0, ro
     const x = xs[c] as number;
     const w = widths[c] as number;
     const tx = h.align === 'end' ? x + w - padX : h.align === 'center' ? x + w / 2 : x + padX;
-    header.push(textMark(ctx.ids.id('table', 'header', c), 'axis-title', fitText(h.label, bold, w - 2 * padX), tx, box.y + rowH / 2 + vm.capHeight / 2, bold, ctx.theme.colors.text, anchorOf(h.align), { aria: { role: 'columnheader', label: h.label } }));
+    // A sorted column shows ▲ / ▼ after its label (BX-55); aria-sort on that one header carries it for screen readers.
+    const arrow = h.sort === 'ascending' ? ' ▲' : h.sort === 'descending' ? ' ▼' : '';
+    const label = arrow ? `${fitText(h.label, bold, w - 2 * padX - textWidth(arrow, bold))}${arrow}` : fitText(h.label, bold, w - 2 * padX);
+    header.push(textMark(ctx.ids.id('table', 'header', c), 'axis-title', label, tx, box.y + rowH / 2 + vm.capHeight / 2, bold, ctx.theme.colors.text, anchorOf(h.align), { aria: { role: 'columnheader', label: h.label, ...(h.sort ? { sort: h.sort } : {}) } }));
   });
   header.push({ kind: 'line', id: ctx.ids.id('table', 'header', 'rule'), role: 'axis-line', x1: round(box.x), y1: round(box.y + rowH) - 0.5, x2: round(box.x + box.width), y2: round(box.y + rowH) - 0.5, stroke: { paint: ctx.theme.colors.axis, width: 1.5 }, aria: { hidden: true } });
   out.push({ kind: 'group', id: ctx.ids.id('table', 'header'), role: 'table-header', children: header, aria: { label: 'Column headers' } });
@@ -287,6 +290,68 @@ export function gridMarks(ctx: ChartContext, model: GridModel, scrollRow = 0, ro
 function colAlign(t: WorkTable, field: string): 'start' | 'end' {
   const f = t.field(field);
   return f?.type === 'number' ? 'end' : 'start';
+}
+
+/** Text order for table sorting: numeric-aware (`607 < 611 < 6100`), case-insensitive. */
+const TEXT_ORDER = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+
+/**
+ * Compares two cells for a table sort (BX-55): numbers by value, text numeric-aware, booleans false < true; blanks
+ * always last whatever the direction.
+ */
+export function compareForSort(a: CellValue | undefined, b: CellValue | undefined, direction: 'asc' | 'desc' = 'asc'): number {
+  const ma = isMissing(a);
+  const mb = isMissing(b);
+  if (ma || mb) return ma === mb ? 0 : ma ? 1 : -1;
+  const d = typeof a === 'number' && typeof b === 'number' ? a - b : typeof a === 'boolean' && typeof b === 'boolean' ? Number(a) - Number(b) : TEXT_ORDER.compare(cellKey(a), cellKey(b));
+  return direction === 'desc' ? -d : d;
+}
+
+/** Row indices of `rows` ordered by `field` (stable: ties keep their order). */
+export function sortRowIndices(rows: readonly number[], col: ArrayLike<CellValue> | undefined, direction: 'asc' | 'desc'): number[] {
+  if (!col) return [...rows];
+  return rows.map((r, i) => ({ r, i })).sort((x, y) => compareForSort(col[x.r], col[y.r], direction) || x.i - y.i).map((x) => x.r);
+}
+
+/** The next state of a header click: none → ascending → descending → none (BX-55). */
+export function nextTableSort(current: TableSortSpec | undefined, field: string): TableSortSpec | undefined {
+  if (!current || current.field !== field) return { field, direction: 'asc' };
+  return current.direction === 'asc' ? { field, direction: 'desc' } : undefined;
+}
+
+/** The columns a table visual shows (its `columns` option, else every non-internal field of the table). */
+export function tableColumnFields(spec: { options?: { table?: { columns?: readonly TableColumnSpec[] } } }, fields: readonly { name: string }[]): string[] {
+  const cols = spec.options?.table?.columns;
+  const names = new Set(fields.map((f) => f.name));
+  return (cols?.length ? cols.map((c) => c.field) : fields.map((f) => f.name).filter((n) => !n.startsWith('__'))).filter((f) => names.has(f));
+}
+
+/** A table visual's rows as shown (columns, in the visual's sort), for "Export table" (BX-55). */
+export interface TableRows {
+  fields: string[];
+  columns: string[];
+  rows: CellValue[][];
+  numeric: boolean[];
+}
+
+/**
+ * The rows of a table visual as shown: its columns (labels from the column spec, else the field label) in its sort
+ * order (`options.table.sort`). Values stay raw (numbers as numbers) so CSV / Excel keep them exact.
+ */
+export function tableRows(spec: { options?: { table?: { columns?: readonly TableColumnSpec[]; sort?: TableSortSpec } } }, data: DataTable): TableRows {
+  const fields = tableColumnFields(spec, data.fields);
+  const byName = new Map(data.fields.map((f) => [f.name, f]));
+  const colSpec = new Map((spec.options?.table?.columns ?? []).map((c) => [c.field, c]));
+  const n = fields[0] ? (data.columns[fields[0]]?.length ?? 0) : 0;
+  const sort = spec.options?.table?.sort;
+  const all = Array.from({ length: n }, (_, i) => i);
+  const order = sort && byName.has(sort.field) ? sortRowIndices(all, data.columns[sort.field], sort.direction) : all;
+  return {
+    fields,
+    columns: fields.map((f) => colSpec.get(f)?.label ?? byName.get(f)?.label ?? f),
+    rows: order.map((r) => fields.map((f) => data.columns[f]?.[r] ?? null)),
+    numeric: fields.map((f) => byName.get(f)?.type === 'number'),
+  };
 }
 
 /** Builds the grid model of a plain table (BX-55). */
@@ -332,6 +397,8 @@ export function tableModel(ctx: ChartContext): GridModel {
       return { text: ci === 0 && v === null ? label : v === null ? '' : text(ci, v), value: v, align: aligns[ci] as 'start' | 'end' };
     }),
   });
+  const sort = o.sort && t.field(o.sort.field) ? o.sort : undefined;
+  const ordered = (idx: number[]): number[] => (sort ? sortRowIndices(idx, t.col(sort.field), sort.direction) : idx);
   const all = Array.from({ length: t.rowCount }, (_, i) => i);
   const rows: GridRow[] = [];
   if (o.subtotalsBy && t.field(o.subtotalsBy)) {
@@ -341,10 +408,20 @@ export function tableModel(ctx: ChartContext): GridModel {
       const k = cellKey(g[r]);
       groups.set(k, [...(groups.get(k) ?? []), r]);
     }
-    for (const [k, idx] of groups) rows.push(...rowsOf(idx), totalRow(idx, 'subtotal', `${k} subtotal`));
-  } else rows.push(...rowsOf(all));
+    for (const [k, idx] of groups) rows.push(...rowsOf(ordered(idx)), totalRow(idx, 'subtotal', `${k} subtotal`));
+  } else rows.push(...rowsOf(ordered(all)));
   if (o.totals) rows.push(totalRow(all, 'total', 'Total'));
-  return { headers: columns.map((c, ci) => ({ label: c.label ?? t.field(c.field)?.label ?? c.field, align: aligns[ci] as 'start' | 'end', ...(c.width ? { width: c.width } : {}) })), rows, pinnedBottom: o.totals ? 1 : 0 };
+  return {
+    headers: columns.map((c, ci) => ({
+      label: c.label ?? t.field(c.field)?.label ?? c.field,
+      align: aligns[ci] as 'start' | 'end',
+      field: c.field,
+      ...(sort?.field === c.field ? { sort: sort.direction === 'asc' ? ('ascending' as const) : ('descending' as const) } : {}),
+      ...(c.width ? { width: c.width } : {}),
+    })),
+    rows,
+    pinnedBottom: o.totals ? 1 : 0,
+  };
 }
 
 /** Pivot matrix: row keys (one per row-field combination), column keys and aggregated values. */
@@ -480,7 +557,7 @@ export const tablePlugin: ChartTypePlugin = {
   coordinates: 'none',
   measuresOptional: true,
   fieldRequirements: [{ channel: 'x', required: false, types: ['string', 'number', 'date', 'boolean'], multiple: true, description: 'Columns (options.table.columns)' }],
-  supportedOptions: ['columns', 'totals', 'subtotalsBy', 'scrollRow', 'zebra', 'rowHeight'].map((k) => `options.table.${k}`),
+  supportedOptions: ['columns', 'totals', 'subtotalsBy', 'scrollRow', 'zebra', 'rowHeight', 'sort'].map((k) => `options.table.${k}`),
   gallery: { group: 'Tables', ids: ['BX-55', 'BX-57', 'BX-58', 'BX-59'] },
   legendItems: () => [],
   buildMarks: (ctx) => {

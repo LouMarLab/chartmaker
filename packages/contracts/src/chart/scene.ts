@@ -75,6 +75,8 @@ export interface MarkAria {
   hidden?: boolean;
   /** Part of the keyboard navigation order. */
   focusable?: boolean;
+  /** Sort state of a `columnheader` (rendered as `aria-sort`). */
+  sort?: 'ascending' | 'descending' | 'none';
 }
 
 /** A colour (CSS string) or a reference to a gradient/pattern def. */

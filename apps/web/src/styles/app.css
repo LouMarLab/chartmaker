@@ -247,6 +247,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--font-sm);
 .link-button:hover { color: var(--c-accent-hover); }
 .link-button:focus-visible { outline: 2px solid var(--c-focus, var(--c-accent)); outline-offset: 2px; }
 .th-sort:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 2px; }
+.engine-chart [role="columnheader"] { cursor: pointer; }
 .table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .table tbody tr:hover { background: var(--c-surface-2); }
 .table .delta-pos { color: var(--c-danger); }
@@ -443,6 +444,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--font-sm);
 /* KPI tiles (CM-07): the value is fitted to its box by KpiValue; nothing clips into a scrollbar. */
 .kpi-tile { display: flex; flex-direction: column; gap: 2px; height: 100%; min-height: 0; min-width: 0; overflow: hidden; }
 .kpi-tile .kpi-label, .kpi-tile .kpi-scope { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.chart-scope { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .kpi-fit { flex: 1 1 auto; min-height: 1.2em; min-width: 0; display: flex; align-items: center; overflow: hidden; }
 .kpi-fit .kpi-value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .dash-tile-body.kpi-body { overflow: hidden; display: flex; flex-direction: column; }

@@ -67,7 +67,7 @@ describe('scope captions (CM-21)', () => {
     const vals: FilterClause = { id: 'v', kind: 'values', field: 'team', mode: 'include', values: ['612'] };
     const hull: FilterClause = { id: 'h', kind: 'values', field: 'hull', mode: 'include', values: ['S040'] };
     const s = scopeCaption([vals, hull], TEAMS);
-    expect(s.caption).toBe('Team 612 · hull is S040');
+    expect(s.caption).toBe('Team 612 · hull S040');
     expect(s.detail).toBe('Filters: team is 612; hull is S040');
   });
 });

@@ -14,7 +14,9 @@ import {
   deriveTitle,
   effectiveHideEmpty,
   emptySpec,
+  excludesDeptCodes,
   mixedUnits,
+  plotsTeamsOnP6,
   shapeInfo,
   shapeResult,
   toQuerySpec,
@@ -123,12 +125,18 @@ describe('CM-13 presets and titles', () => {
 });
 
 describe('CM-15 department-level codes', () => {
-  it('leaves the 6x00 codes out of team charts on P6 tables unless included', () => {
+  it('includes the 6x00 codes in team charts on P6 tables by default and leaves them out on request (PO 2026-12-02)', () => {
     const spec = presetSpec('p6.float.histogram');
-    expect(toQuerySpec(spec, asg, ['d'], []).filters).toEqual([DEPT_CODE_CLAUSE]);
-    expect(toQuerySpec({ ...spec, includeDeptCodes: true }, asg, ['d'], []).filters).toEqual([]);
-    expect(toQuerySpec({ ...spec, wells: wells({ x: ['status'], y: ['remaining'] }) }, asg, ['d'], []).filters).toEqual([]);
-    expect(fromChartSpec(toChartSpec({ ...spec, includeDeptCodes: true }))?.includeDeptCodes).toBe(true);
+    expect(plotsTeamsOnP6(spec)).toBe(true);
+    expect(toQuerySpec(spec, asg, ['d'], []).filters).toEqual([]);
+    expect(toQuerySpec({ ...spec, excludeDeptCodes: true }, asg, ['d'], []).filters).toEqual([DEPT_CODE_CLAUSE]);
+    expect(toQuerySpec({ ...spec, excludeDeptCodes: true, wells: wells({ x: ['status'], y: ['remaining'] }) }, asg, ['d'], []).filters).toEqual([]);
+    expect(fromChartSpec(toChartSpec({ ...spec, excludeDeptCodes: true }))?.excludeDeptCodes).toBe(true);
+    expect(fromChartSpec(toChartSpec(spec))?.excludeDeptCodes).toBeUndefined();
+    // Charts saved before the decision carry `includeDeptCodes: true`; they keep including the codes.
+    const legacy = toChartSpec(spec);
+    legacy.app = { ...legacy.app, includeDeptCodes: true };
+    expect(excludesDeptCodes(fromChartSpec(legacy)!)).toBe(false);
   });
 });
 
