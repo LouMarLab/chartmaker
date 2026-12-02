@@ -85,6 +85,8 @@ export const familyOptionSchemas: Record<string, JsonSchema> = {
     gapWidth: gap,
     seriesLines: bool,
     otherLabel: str(),
+    secondarySize: num({ minimum: 10, maximum: 100 }),
+    secondaryExplosion: pct(400),
   }),
   bubble: obj({
     scale: num({ minimum: 0, maximum: 300 }),

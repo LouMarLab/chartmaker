@@ -35,6 +35,13 @@ export interface PieOptions {
   seriesLines?: boolean;
   /** Label of the aggregated slice (CO-37). Default "Other". */
   otherLabel?: string;
+  /**
+   * Pie with a series on the secondary axis (CO-23): size of the second pie, drawn over the first, in % of the
+   * first pie's radius, 10..100. Default 60 (Excel draws it at 100 % and shrinks it only through explosion).
+   */
+  secondarySize?: number;
+  /** Explosion of every slice of the secondary pie in % of its radius (CO-23). Default 0. */
+  secondaryExplosion?: number;
 }
 
 /** Bubble options (CT-38/39, AL-22). */

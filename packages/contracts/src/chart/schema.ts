@@ -6,6 +6,7 @@
  * @packageDocumentation
  */
 import { CHART_SPEC_VERSION } from './spec.js';
+import { PICTURE_FILL_MAX_CHARS } from './style.js';
 import { familyOptionSchemas } from './schema-families.js';
 
 /** A JSON Schema node (structural; Ajv does the real checking). */
@@ -62,6 +63,48 @@ const defs: Record<string, JsonSchema> = {
         ['type', 'pattern', 'foreground'],
       ),
       obj({ type: { const: 'none' } }, ['type']),
+      obj(
+        { type: { const: 'rectangular' }, origin: enumOf('center', 'topLeft', 'topRight', 'bottomLeft', 'bottomRight'), stops: arr(ref('gradientStop')) },
+        ['type', 'stops'],
+      ),
+      obj({ type: { const: 'path' }, stops: arr(ref('gradientStop')) }, ['type', 'stops']),
+      obj(
+        {
+          type: { const: 'texture' },
+          texture: enumOf(
+            'papyrus', 'canvas', 'denim', 'wovenMat', 'waterDroplets', 'paperBag', 'fishFossil', 'sand', 'greenMarble',
+            'whiteMarble', 'brownMarble', 'granite', 'newsprint', 'recycledPaper', 'parchment', 'stationery',
+            'blueTissuePaper', 'pinkTissuePaper', 'purpleMesh', 'bouquet', 'cork', 'walnut', 'oak', 'mediumWood',
+          ),
+          scale: num({ exclusiveMinimum: 0, maximum: 10 }),
+          offsetX: num(),
+          offsetY: num(),
+          transparency: num({ minimum: 0, maximum: 1 }),
+        },
+        ['type', 'texture'],
+      ),
+      obj(
+        {
+          type: { const: 'picture' },
+          // Embedded pictures only (never fetched from a URL), at most 256 KB of data URL (A-142).
+          src: str({ pattern: '^data:image/(png|jpeg|gif|webp);base64,', maxLength: PICTURE_FILL_MAX_CHARS }),
+          width: num({ exclusiveMinimum: 0 }),
+          height: num({ exclusiveMinimum: 0 }),
+          name: str(),
+          mode: enumOf('stretch', 'stack', 'stackScale', 'tile'),
+          unitsPerPicture: num({ exclusiveMinimum: 0 }),
+          tile: obj({
+            offsetX: num(),
+            offsetY: num(),
+            scaleX: num({ exclusiveMinimum: 0, maximum: 1000 }),
+            scaleY: num({ exclusiveMinimum: 0, maximum: 1000 }),
+            align: enumOf('topLeft', 'top', 'topRight', 'left', 'center', 'right', 'bottomLeft', 'bottom', 'bottomRight'),
+            mirror: enumOf('none', 'horizontal', 'vertical', 'both'),
+          }),
+          transparency: num({ minimum: 0, maximum: 1 }),
+        },
+        ['type', 'src', 'width', 'height'],
+      ),
     ],
   },
   stroke: obj({
@@ -74,6 +117,7 @@ const defs: Record<string, JsonSchema> = {
     visible: bool,
     startArrow: ref('arrow'),
     endArrow: ref('arrow'),
+    compound: enumOf('simple', 'double', 'thickThin', 'thinThick', 'triple'),
   }),
   arrow: obj(
     {
@@ -107,7 +151,17 @@ const defs: Record<string, JsonSchema> = {
     font: ref('font'),
     opacity: num({ minimum: 0, maximum: 1 }),
     cornerRadius: num({ minimum: 0 }),
-    shadow: obj({ color: str(), dx: num(), dy: num(), blur: num({ minimum: 0 }), opacity: num() }),
+    shadow: obj({
+      color: str(),
+      dx: num(),
+      dy: num(),
+      blur: num({ minimum: 0 }),
+      opacity: num(),
+      type: enumOf('outer', 'inner', 'perspective'),
+      preset: str(),
+      scaleY: num({ minimum: -1, maximum: 1 }),
+      skewX: num({ minimum: -80, maximum: 80 }),
+    }),
     glow: obj({ color: str(), size: num({ minimum: 0 }), opacity: num({ minimum: 0, maximum: 1 }) }),
     softEdge: num({ minimum: 0 }),
     padding: ref('spacing'),
@@ -539,6 +593,7 @@ export const chartSpecSchema: JsonSchema = {
     }),
     renderer: enumOf('auto', 'svg', 'canvas'),
     sparkline: bool,
-    accessibility: obj({ title: str(), description: str() }),
+    accessibility: obj({ title: str(), description: str(), distinctPatterns: bool }),
+    seriesOrder: arr(str()),
   },
 };

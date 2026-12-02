@@ -88,6 +88,11 @@ export interface SceneStroke {
   cap?: 'butt' | 'round' | 'square';
   join?: 'miter' | 'round' | 'bevel';
   opacity?: number;
+  /**
+   * Compound line type (FO-23). The engine expands compound strokes into parallel strokes before it returns a
+   * scene, so renderers never see this field.
+   */
+  compound?: 'double' | 'thickThin' | 'thinThick' | 'triple';
 }
 
 /** Resolved font (always measurable). */
@@ -204,6 +209,10 @@ export interface ImageMark extends MarkBase {
   width: number;
   height: number;
   href: string;
+  /** Mirror the image horizontally (`x`), vertically (`y`) or both, within its box (picture-fill tiles). */
+  flip?: 'x' | 'y' | 'xy';
+  /** Stretch the image to the box, ignoring its aspect ratio (SVG `preserveAspectRatio="none"`). */
+  stretch?: boolean;
 }
 
 /** Any scene node. */
@@ -232,6 +241,12 @@ export interface PatternDef {
   size: number;
   background?: string;
   children: SceneNode[];
+  /** Tile width / height in px when the tile is not square (default `size`). */
+  width?: number;
+  height?: number;
+  /** User-space origin of the tile grid (default 0, 0); children are in tile-local coordinates. */
+  x?: number;
+  y?: number;
 }
 
 /** Clip-path definition (rectangle). */
@@ -253,6 +268,10 @@ export interface ShadowDef {
   blur: number;
   color: string;
   opacity: number;
+  /** Inner shadow: drawn inside the shape, offset by `dx`/`dy` (FO-41). */
+  inset?: boolean;
+  /** Draw only the shadow, not the mark itself (blurred silhouettes of perspective shadows, FO-42). */
+  knockout?: boolean;
 }
 
 /** Any def. */

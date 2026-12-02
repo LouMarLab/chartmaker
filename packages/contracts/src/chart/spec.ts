@@ -729,6 +729,11 @@ export interface AccessibilitySpec {
   title?: string;
   /** Replaces the auto-generated description. */
   description?: string;
+  /**
+   * "Don't rely on colour alone" (IA-15): every series gets its own pattern (filled marks), dash (lines) and marker
+   * shape, on top of its colour. Unset follows the app setting (`CompileOptions.distinctPatterns`); default off.
+   */
+  distinctPatterns?: boolean;
 }
 
 /** Host-application metadata stored with a spec; the engine ignores it. */
@@ -782,4 +787,10 @@ export interface ChartSpec {
   /** Compact sparkline rendering (no axes, legend or title). Auto for tiny sizes. */
   sparkline?: boolean;
   accessibility?: AccessibilitySpec;
+  /**
+   * Series plot order (EL-96, Excel "Select Data → move up/down"): series keys first to last. It sets the drawing,
+   * clustering and stacking order and the default legend order; unlisted series follow in data order. Colours stay
+   * with their series.
+   */
+  seriesOrder?: string[];
 }
