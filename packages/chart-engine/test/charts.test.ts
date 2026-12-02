@@ -273,7 +273,7 @@ describe('compiler behaviour', () => {
     const r = compileChart(spec('bad', { type: 'nope', encodings: { x: 'team', y: 'missing' } }), teamQuarters(), { width: 300, height: 200 });
     expect(r.diagnostics.map((d) => d.code)).toEqual(expect.arrayContaining(['unknown-chart-type', 'field-missing']));
     expect(r.diagnostics.find((d) => d.code === 'field-missing')?.message).toContain('did you mean');
-    const unknownSeries = compileChart(spec('us', { type: 'column', encodings: { x: 'team', y: 'hours' }, series: [{ key: 'hours', type: 'pie3d' }] }), teamQuarters(), { width: 300, height: 200 });
+    const unknownSeries = compileChart(spec('us', { type: 'column', encodings: { x: 'team', y: 'hours' }, series: [{ key: 'hours', type: 'pie4d' }] }), teamQuarters(), { width: 300, height: 200 });
     expect(unknownSeries.diagnostics.map((d) => d.code)).toContain('unknown-series-type');
     const empty = compileChart(spec('e', { type: 'line', encodings: { x: 'team', y: 'hours' } }), { fields: [], columns: {} }, { width: 300, height: 200, registry: new PluginRegistry() });
     expect(empty.scene.root.children.length).toBeGreaterThan(0);

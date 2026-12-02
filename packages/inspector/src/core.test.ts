@@ -261,3 +261,42 @@ describe('colour checks', () => {
     expect(parseColorList('#aabbcc, 112233\n#abc')).toEqual(['#AABBCC', '#112233', '#ABC']);
   });
 });
+
+describe('3-D format / 3-D rotation (true 3-D types)', () => {
+  it('lists the 3-D section with Excel labels for every 3-D type, and edits it immutably', () => {
+    for (const type of ['column3d', 'bar3d', 'line3d', 'area3d', 'pie3d', 'doughnut3d']) {
+      const groups = propertySchemaFor({ ...base, type }, { element: 'chart' }, []);
+      const g = groups.find((x) => x.id === 'options.threeD');
+      expect(g?.label, type).toBe('3-D format / 3-D rotation');
+      expect(g?.properties.map((p) => p.label)).toEqual(expect.arrayContaining(['X rotation (°)', 'Y rotation (°)', 'Perspective (°)', 'Height (% of base)']));
+    }
+    const col = propertySchemaFor({ ...base, type: 'column3d' }, { element: 'chart' }, []);
+    const props = col.flatMap((g) => g.properties);
+    expect(props.find((p) => p.id === 'options.threeD.rotationY')).toMatchObject({ control: 'number', min: -90, max: 90 });
+    expect(props.find((p) => p.id === 'options.threeD.rightAngleAxes')).toMatchObject({ control: 'boolean', label: 'Right-angle axes' });
+    expect(props.find((p) => p.id === 'options.threeD.shape')?.options?.map((o) => o.value)).toEqual(['box', 'pyramid', 'pyramidToMax', 'cone', 'coneToMax', 'cylinder']);
+    expect(props.map((p) => p.label)).toEqual(expect.arrayContaining(['Depth (% of base)', 'Gap depth (%)', 'Gap width (%)', 'Column shape', 'Wall colour', 'Floor colour']));
+    expect(props.find((p) => p.id === 'options.threeD.wallColor')?.control).toBe('color');
+    expect(col.find((g) => g.id === 'type')?.properties.some((p) => p.id === 'variant')).toBe(true);
+    // Pies have no shape / right-angle axes; the 3-D line has no variant.
+    const pie = propertySchemaFor({ ...base, type: 'pie3d' }, { element: 'chart' }, []).flatMap((g) => g.properties);
+    expect(pie.find((p) => p.id === 'options.threeD.shape')).toBeUndefined();
+    expect(pie.find((p) => p.id === 'options.threeD.rightAngleAxes')).toBeUndefined();
+    expect(propertySchemaFor({ ...base, type: 'line3d' }, { element: 'chart' }, []).find((g) => g.id === 'type')?.properties.some((p) => p.id === 'variant')).toBe(false);
+    const rot = props.find((p) => p.id === 'options.threeD.rotationX') as NonNullable<(typeof props)[number]>;
+    const r = applyPropertyChange({ ...base, type: 'column3d' }, { element: 'chart' }, rot, 40);
+    expect(r.spec.options?.threeD?.rotationX).toBe(40);
+    expect(validateChartSpec(r.spec).valid).toBe(true);
+    // Other family groups keep their humanized labels.
+    expect(propertySchemaFor({ ...base, type: 'doughnut' }, { element: 'chart' }, []).find((g) => g.id === 'options.pie')?.label).toBe('Pie options');
+  });
+
+  it('opens a clicked 3-D face as its data point', () => {
+    const data: DataTable = { fields: [{ name: 'team', type: 'string' }, { name: 'hours', type: 'number' }], columns: { team: ['610', '620'], hours: [5, 7] } };
+    const spec: ChartSpec = { specVersion: 1, id: 'c3', type: 'column3d', variant: 'clustered', encodings: { x: 'team', y: 'hours' } };
+    const { scene } = compileChart(spec, data, { width: 300, height: 200 });
+    const face = /"id":"(c-c3-series-hours-point-1-solid-[^"]+)"/.exec(JSON.stringify(scene.root))?.[1] as string;
+    expect(face).toBeTruthy();
+    expect(selectionFromMark(face, scene)).toMatchObject({ element: 'point', seriesKey: 'hours' });
+  });
+});

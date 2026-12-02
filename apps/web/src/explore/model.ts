@@ -89,6 +89,7 @@ const TYPE_GROUPS: readonly { label: string; ids: readonly string[] }[] = [
   { label: 'Distribution and relationships', ids: ['scatter', 'bubble', 'histogram', 'pareto', 'boxWhisker', 'heatmap', 'severityHeatmap', 'contour'] },
   { label: 'Planning', ids: ['gantt', 'capacityDemand'] },
   { label: 'Tables and numbers', ids: ['table', 'pivot', 'kpi'] },
+  { label: '3-D charts', ids: ['column3d', 'bar3d', 'line3d', 'area3d', 'pie3d', 'doughnut3d'] },
 ];
 
 /** The chart types in picker groups (each type exactly once, ids unique). */
@@ -109,7 +110,7 @@ export function chartTypeGroups(types: readonly ChartTypeInfo[] = CHART_TYPES): 
 }
 
 /** Part-of-whole charts: Top-N + Other and hidden zero categories are on by default (QA CM-16). */
-export const PIE_LIKE: ReadonlySet<string> = new Set(['pie', 'donut', 'pieOfPie', 'barOfPie', 'treemap', 'sunburst', 'funnel']);
+export const PIE_LIKE: ReadonlySet<string> = new Set(['pie', 'donut', 'pieOfPie', 'barOfPie', 'treemap', 'sunburst', 'funnel', 'pie3d', 'doughnut3d']);
 /** Automatic Top-N: keep this many categories plus "Other"… */
 export const AUTO_TOP_N = 15;
 /** …when a part-of-whole chart has more than this many categories. */

@@ -39,6 +39,7 @@ import type {
   VarianceOptions,
   WaterfallOptions,
 } from './families.js';
+import type { ThreeDChartType, ThreeDOptions } from './three-d.js';
 
 /** Current spec version. Bump together with a migration step in `migrateChartSpec`. */
 export const CHART_SPEC_VERSION = 1 as const;
@@ -84,7 +85,7 @@ export type FamilyChartType =
   | 'gapColumns';
 
 /** Chart type id: a core type, a family type or any registered plugin id. */
-export type ChartTypeId = CoreChartType | FamilyChartType | (string & {});
+export type ChartTypeId = CoreChartType | FamilyChartType | ThreeDChartType | (string & {});
 
 /** Grouping variant (Excel "clustered / stacked / 100 % stacked"). */
 export type ChartVariant = 'standard' | 'clustered' | 'stacked' | 'stacked100';
@@ -688,6 +689,8 @@ export interface ChartOptions {
   kpi?: KpiOptions;
   table?: TableOptions;
   pivot?: PivotOptions;
+  /** 3-D format / 3-D rotation of the true 3-D types (`column3d`, `bar3d`, `line3d`, `area3d`, `pie3d`, `doughnut3d`). */
+  threeD?: ThreeDOptions;
   [pluginKey: string]: unknown;
 }
 

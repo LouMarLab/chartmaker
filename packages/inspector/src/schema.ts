@@ -266,7 +266,8 @@ function schemaAt(path: readonly string[]): JsonSchema | undefined {
 /** Derives a property definition from a JSON Schema node (enum → select, number → number, colour-like keys …). */
 export function propertyFromSchema(path: readonly string[], schema: JsonSchema | undefined): PropertyDef {
   const key = path[path.length - 1] ?? '';
-  const label = humanize(key);
+  // A schema `title` (e.g. the 3-D options' "X rotation (°)") wins over the humanized key.
+  const label = typeof schema?.['title'] === 'string' ? schema['title'] : humanize(key);
   const id = path.join('.');
   const base = { id, label, path: [...path] };
   if (!schema) return { ...base, control: 'json' };
@@ -304,7 +305,10 @@ function familyGroups(spec: ChartSpec, registry: PluginRegistry): PropertyGroup[
     } else list.push(propertyFromSchema(parts, schemaAt(parts)));
     byKey.set(key, list);
   }
-  return [...byKey.entries()].map(([key, properties]) => ({ id: `options.${key}`, label: `${humanize(key)} options`, properties }));
+  return [...byKey.entries()].map(([key, properties]) => {
+    const title = schemaAt(['options', key])?.['title'];
+    return { id: `options.${key}`, label: typeof title === 'string' ? title : `${humanize(key)} options`, properties };
+  });
 }
 
 /** The property groups of a selection (CU-01: every element has an inspector). */

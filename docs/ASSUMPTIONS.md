@@ -510,3 +510,63 @@ EL-112, FO-63…FO-69, FO-75). Every option is off by default: specs without the
   width; margins replace the padding. Styled text is a group with the original id, role and accessible name holding
   one text mark per run and the decoration marks; plain text stays one text mark. Clicking a legend entry's text opens
   "Legend entry" (EL-14) in the inspector; its swatch still opens the series.
+
+## Leftovers 2026-12-02 – stream G
+
+True 3-D charts (CT-07/08/19/25/27, CO-09, EL-44, EL-107). Design and library evaluation: `docs/adr/0006-true-3d-charts.md`.
+
+- **A-120 Separate 3-D chart types, off by default**: `column3d`, `bar3d`, `line3d`, `area3d`, `pie3d` and
+  `doughnut3d` are new chart types with their options in `options.threeD`; no existing type or spec changes meaning.
+  The oblique depth style of `column` (`options.bar.depth`, R-7.2.3) stays as it was. The 3-D types use
+  `coordinates: 'none'`, so secondary axes, trendlines, error bars, reference lines / bands, annotations, the data
+  table under the plot, zoom / brush / crosshair, combos with 2-D series and log / reversed value axes are not
+  available on them (Excel's 3-D charts have no secondary axes, trendlines or error bars either).
+- **A-121 Library decision**: in-house projection maths (`geometry/projection3d.ts`), no new dependency. three.js,
+  Zdog and isomer render to their own targets (not our scene graph); d3-3d is orthographic with centroid sorting;
+  gl-matrix / math.gl are licence-compatible (MIT) but would cover only a handful of matrix operations and default
+  to single-precision `Float32Array`. Hence no `docs/THIRD_PARTY.md` entry.
+- **A-122 Excel's 3-D defaults (V)**: X rotation 20°, Y rotation 15°, perspective 15°, right-angle axes on for
+  clustered / stacked / 100 % columns and bars and off for the depth-axis column, 3-D line and 3-D area (research D
+  CO-09); 3-D pie X 0°, Y 30°. Excel's "X Rotation" is `rotationX` (about the vertical axis, 0–359.9°, the far end
+  moves right) and "Y Rotation" is `rotationY` (elevation, −90…90°; pies 0…90°). Perspective is the field of view;
+  the camera distance is `r / sin(θ/2)` from the model centre so no point crosses the camera at 120°.
+- **A-123 3-D world model**: the category extent is the "base" (100 units). Depth rows are one category pitch deep ×
+  depth % (default 100 %); a column is `pitch / (1 + gap width)` wide (default gap width 150 %) and
+  `row pitch / (1 + gap depth)` deep (default gap depth 150 %), so Excel's defaults give square footprints. 3-D
+  clustered columns sit side by side without overlap (Excel's 3-D clustered chart has no overlap setting). Height %
+  unset = autoscale: the height whose projection has the plot's aspect, never flatter than 60 % of a 2-D chart's
+  proportions (deep floors would otherwise squash the values); `heightPercent` fixes it. The value axis uses the 2-D
+  nice rules, number formats and display units (linear only).
+- **A-124 Variants**: `standard` (or no variant) = series on a depth axis (Excel "3-D Column", CT-07); `clustered`,
+  `stacked`, `stacked100` = one row (CT-04..06, CT-12). `line3d` always puts series on the depth axis; `area3d` has
+  `standard` (depth axis), `stacked` and `stacked100`. Depth-axis labels name the series along the floor's side edge;
+  `reverseSeries` reverses the rows (EL-44). Every series is labelled (no depth-axis label interval).
+- **A-125 Column shapes** (CT-08, OOXML names): `box`, `pyramid` (Full Pyramid: apex at the data value), `pyramidToMax`
+  (Partial Pyramid: a slice of one pyramid whose apex is at the value-axis end in the bar's direction), `cone`,
+  `coneToMax`, `cylinder`; `seriesShapes` sets them per series. In stacked charts a partial shape is a slice of one
+  shape standing on the zero line, a full shape is drawn per segment (V – Excel's stacked full pyramids not verified
+  against a file). Cylinders and cones are 24-gons (ellipses inscribed in the footprint).
+- **A-126 Drawing and interaction**: painter's algorithm over convex solids (separating planes + topological sort);
+  ribbons and areas are split into half-segment prisms per data point so each point owns its piece; interior faces
+  between pieces of one series are dropped and each face gets a 0.5 px hairline of its own colour (no anti-aliasing
+  seams). Shading is a Lambert term from a fixed light (upper left, in front) relative to the face that keeps the
+  series colour (fronts of columns, tops of pies); gradients / patterns fill the front face, the other faces are
+  shaded from the series colour. Each data point has one focusable silhouette (convex hull of its pieces, labelled,
+  grouped by series) beneath its faces; faces carry the same datum, so hover and click return the front-most solid.
+  No bevels, materials or lighting presets (FO-46 stays out of scope).
+- **A-127 Walls and floor** (EL-107): back wall, side wall (on the far side from the viewer) and floor are outlined in
+  the gridline colour with no fill by default (Excel 2013+); `wallColor` / `floorColor` fill them (the floor fill is
+  skipped when it is seen from below). Major value gridlines run over the back and side walls (bars: back wall and
+  floor); minor and category gridlines are not drawn. The category axis line runs along the floor's front edge; value
+  labels sit at the near edge of the side wall, category labels below the front edge (skipped by an interval when
+  they would collide), axis titles from `axes.x/y.title`.
+- **A-128 3-D pie and doughnut** (CT-27): thickness = 25 % of the radius × height % (default 100 %); `rotationX` is the
+  first-slice angle (falls back to `options.pie.firstSliceAngle`); explosion from `options.pie.explosion` and per point
+  (doughnut: outer ring only); one colour per slice unless `varyColors` is false. Data labels: best fit = inside when
+  the label fits in the slice's projected top face, else outside in a label column left / right of the pie with a
+  leader line; `outsideEnd` forces outside, `center` / `insideEnd` / `insideBase` inside. `doughnut3d` goes beyond
+  Excel (which has no 3-D doughnut): concentric rings, first series innermost, hole 50 % by default.
+- **A-129 App integration**: the chart picker lists the six types in a "3-D charts" group; 3-D pies and doughnuts get
+  the part-of-whole defaults (Top 15 + Other, hide empty categories). The inspector shows a "3-D format / 3-D
+  rotation" section, labelled from the JSON Schema `title`s of `options.threeD` (other option groups keep their
+  generated labels). The existing test that used `pie3d` as an example of an unknown series type now uses `pie4d`.

@@ -55,6 +55,12 @@ app / export), **out of scope** (with reason).
 | `table` | Table | Tables | BX-55, BX-57, BX-58, BX-59 | families/table |
 | `pivot` | Pivot table | Tables | BX-56, BX-57, BX-58, BX-59, BX-40 | families/pivot (+dark) |
 | `gapColumns` | Cumulative gap columns | Planned vs Actual | BX-01, BX-12 | families/gap-columns |
+| `column3d` | 3-D column | 3-D | CT-04..08, CO-07..09, EL-44, EL-107 | three-d/column3d-clustered, -stacked, -stacked100, -depth (+dark), -cylinder, -shapes, -partial-pyramid, -partial-cone, -perspective |
+| `bar3d` | 3-D bar | 3-D | CT-08, CT-12, CO-07..09 | three-d/bar3d-clustered, bar3d-stacked |
+| `line3d` | 3-D line | 3-D | CT-19, CO-07..09, EL-44, EL-107 | three-d/line3d |
+| `area3d` | 3-D area | 3-D | CT-25, CO-07..09, EL-44, EL-107 | three-d/area3d, area3d-stacked, area3d-stacked100 |
+| `pie3d` | 3-D pie | 3-D | CT-27, CT-28, CO-09 | three-d/pie3d (+dark), pie3d-exploded |
+| `doughnut3d` | 3-D doughnut | 3-D | CT-27, CO-09, CO-22 (beyond Excel) | three-d/doughnut3d |
 
 Element/gap snapshots (families/): `multi-level-categories` (EL-28), `invert-if-negative` (CO-04), `excel-patterns`
 (FO-09, FO-44), `arrows-callouts` (FO-27/28, EL-78), `small-multiples`, `small-multiples-independent` (BX-37).
@@ -111,8 +117,8 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | CT-04 | 3-D clustered column | done (stream 2) | column/bar/line/area/scatter plugins |
 | CT-05 | 3-D stacked column | done (stream 2) | column/bar/line/area/scatter plugins |
 | CT-06 | 3-D 100 % stacked column | done (stream 2) | column/bar/line/area/scatter plugins |
-| CT-07 | 3-D column (series on depth axis) | not done (P2) | true 3-D variants; the column depth style covers CT-04..06/12 |
-| CT-08 | Column shape: box / full pyramid / partial pyramid / full cone / partial cone / cylinder | not done (P2) | true 3-D variants; the column depth style covers CT-04..06/12 |
+| CT-07 | 3-D column (series on depth axis) | done (stream G) | `column3d` (variant `standard`/unset): one row per series on a depth axis with series labels; true 3-D projection (families/three-d.ts, ADR-0006); snapshot three-d/column3d-depth |
+| CT-08 | Column shape: box / full pyramid / partial pyramid / full cone / partial cone / cylinder | done (stream G) | `options.threeD.shape` + per-series `seriesShapes` (box, pyramid, pyramidToMax, cone, coneToMax, cylinder) on `column3d` / `bar3d`; snapshots three-d/column3d-shapes, -cylinder, -partial-pyramid, -partial-cone |
 | CT-09 | Clustered bar | done (stream 2) | column/bar/line/area/scatter plugins |
 | CT-10 | Stacked bar | done (stream 2) | column/bar/line/area/scatter plugins |
 | CT-11 | 100 % stacked bar | done (stream 2) | column/bar/line/area/scatter plugins |
@@ -123,15 +129,15 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | CT-16 | Line with markers | done (stream 2) | column/bar/line/area/scatter plugins |
 | CT-17 | Stacked line with markers | done (stream 2) | column/bar/line/area/scatter plugins |
 | CT-18 | 100 % stacked line with markers | done (stream 2) | column/bar/line/area/scatter plugins |
-| CT-19 | 3-D line (ribbon) | not done (P2) | true 3-D variants; the column depth style covers CT-04..06/12 |
+| CT-19 | 3-D line (ribbon) | done (stream G) | `line3d`: one ribbon per series on a depth axis; snapshot three-d/line3d |
 | CT-20 | Smoothed line (series option "Smoothed line") | done (stream 2) | column/bar/line/area/scatter plugins |
 | CT-21 | Stepped line (step-after / step-before / step-mid) | done (stream 2) | column/bar/line/area/scatter plugins |
 | CT-22 | Area | done (stream 2) | column/bar/line/area/scatter plugins |
 | CT-23 | Stacked area | done (stream 2) | column/bar/line/area/scatter plugins |
 | CT-24 | 100 % stacked area | done (stream 2) | column/bar/line/area/scatter plugins |
-| CT-25 | 3-D area / 3-D stacked / 3-D 100 % area | not done (P2) | true 3-D variants; the column depth style covers CT-04..06/12 |
+| CT-25 | 3-D area / 3-D stacked / 3-D 100 % area | done (stream G) | `area3d` variants standard (depth axis), stacked, stacked100; snapshots three-d/area3d, -stacked, -stacked100 |
 | CT-26 | Pie | done (stream 3) | families/pie.ts |
-| CT-27 | 3-D pie | partial | 2-D pie only; no depth style for pies (P2) |
+| CT-27 | 3-D pie | done (stream G) | `pie3d` (thickness, tilt, rotation, perspective, exploded slices, best-fit labels) and `doughnut3d` (beyond Excel); snapshots three-d/pie3d, pie3d-exploded, doughnut3d |
 | CT-28 | Exploded pie / exploded 3-D pie (legacy subtype) | done (stream 3) | families/pie.ts |
 | CT-29 | Pie of pie | done (stream 3) | families/pie.ts |
 | CT-30 | Bar of pie | done (stream 3) | families/pie.ts |
@@ -181,7 +187,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | CO-06 | column/bar with picture fill: Stretch / Stack / Stack and scale with N units/picture | not done | picture fills (stretch/stack) need image assets; P2 |
 | CO-07 | depth style (3-D): Gap depth | done (stream 2) | column, line plugins |
 | CO-08 | depth style (3-D): Chart depth | done (stream 2) | column, line plugins |
-| CO-09 | depth style: 3-D rotation X / Y / perspective, right-angle axes, depth/height % of base… | not done (P2) | depth style has fixed oblique offset; no X/Y rotation or perspective |
+| CO-09 | depth style: 3-D rotation X / Y / perspective, right-angle axes, depth/height % of base… | done (stream G) | `options.threeD` on the true 3-D types: X/Y rotation, perspective (field of view), right-angle axes, depth % and height % of base (autoscale when unset), gap depth/width; inspector section "3-D format / 3-D rotation". The oblique depth style of `column` (options.bar.depth) is unchanged |
 | CO-10 | line: Smoothed line | done (stream 2) | column, line plugins |
 | CO-11 | line/scatter/radar: Marker: Automatic / None / Built-in (type, size 2–72) / picture | done (stream 2) | column, line plugins |
 | CO-12 | line: Drop lines, high-low lines, up/down bars | done (stream 2) | column, line plugins |
@@ -267,7 +273,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | EL-41 | secondary axis: Secondary horizontal axis (top) and secondary vertical axis (right) | done (stream 2) | compiler, features/ |
 | EL-42 | all axis: Alignment: vertical alignment, text direction (Horizontal / Rotate all text 9… | done (stream 2) | compiler, features/ |
 | EL-43 | all axis: Axis line format (FO line), fill/effects of label box | done (stream 2) | compiler, features/ |
-| EL-44 | depth (series) axis (3-D only) axis: Series in reverse order, interval | out of scope | 3-D only (no true 3-D) |
+| EL-44 | depth (series) axis (3-D only) axis: Series in reverse order, interval | done (stream G) | depth-axis labels on `column3d`/`bar3d`/`line3d`/`area3d`; `options.threeD.reverseSeries` (interval: every series is labelled) |
 | EL-50 | Primary major horizontal | done (stream 2) | compiler, features/ |
 | EL-51 | Primary major vertical | done (stream 2) | compiler, features/ |
 | EL-52 | Primary minor horizontal / vertical | done (stream 2) | compiler, features/ |
@@ -321,7 +327,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | EL-104 | Quick Layout 1–11 (per type) | app stream | chart styles / quick layouts as presets; presetIndex is the starting point |
 | EL-105 | Chart area: fill, border, **rounded corners**, effects, font for all text, size, alt text | done (stream 2) | compiler, features/ |
 | EL-106 | Plot area: fill, border, effects, manual inner layout (x, y, w, h) | done (leftovers H1) | plot area fill/border; manual inner layout `style.plotAreaLayout` {x, y, w, h} (fractions of the chart area, axes drawn around it, lock aspect as an editing aid); inspector and Explore handles; `text-styles.test.ts` › "manual inner plot-area layout" |
-| EL-107 | Walls / floor (3-D only) | out of scope | 3-D only (no true 3-D) |
+| EL-107 | Walls / floor (3-D only) | done (stream G) | back and side walls and floor with value gridlines; `options.threeD.wallColor` / `floorColor` (default no fill, Excel 2013+) |
 | EL-108 | Chart templates (`.crtx`): save chart type + formatting + element layout; apply via Cha… | app stream | templates and dashboard tiles |
 | EL-109 | Copy chart → Paste Special → Formats (copy formatting between charts) | done (stream 3) | inspector copyStyle/pasteStyle |
 | EL-110 | Move chart to own sheet / object; size & properties | app stream | templates and dashboard tiles |
@@ -544,7 +550,9 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 ## 4. Out of scope
 
 * Map charts (CT-62 filled map, CT-63 3D Maps): the data has no geography (SPEC §7.2).
-* True 3-D (CT-07/08/19/25, EL-44/107, FO-46..48): delivered as the optional oblique depth style for columns/bars only.
+* 3-D format bevels, materials and lighting presets (FO-46) and 3-D text effects (FO-48, FO-66): not rendered. True 3-D
+  chart types (CT-07/08/19/25/27, CO-09, EL-44/107) are done as `column3d`, `bar3d`, `line3d`, `area3d`, `pie3d` and
+  `doughnut3d` (stream G, ADR-0006); the oblique depth style of `column` stays as an option.
 
 ## 5. Inspector coverage
 
