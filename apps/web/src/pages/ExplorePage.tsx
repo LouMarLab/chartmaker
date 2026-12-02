@@ -60,6 +60,7 @@ import { useExportPrefs, type ExportOptions } from '../exports/exportPrefs';
 import { withTable } from '../exports/ChartExportMenu';
 import { ChartFindingsBadge } from '../components/ChartFindings';
 import { ChartScope } from '../components/ChartScope';
+import { ChartStyleMenu } from '../explore/ChartStyleMenu';
 import { loadScenario, rebalanceSourceOf } from '../templates/useTemplateData';
 
 const DND_TYPE = 'application/x-chartmaker-field';
@@ -846,6 +847,7 @@ export default function ExplorePage(): ReactElement {
               { label: 'Export options…', onSelect: () => useExportPrefs.getState().setDialogOpen(true) },
             ]}
           />
+          <ChartStyleMenu />
           <button type="button" className="btn" onClick={() => setSaveOpen('template')}>
             Save as template
           </button>
