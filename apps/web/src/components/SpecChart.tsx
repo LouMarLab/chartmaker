@@ -19,6 +19,9 @@ import { useFilterStore } from '../filters/filterStore';
 import { applyMeasureSelectionToSpec, measureSelectionFor } from '../filters/measures';
 import { KpiValue } from './KpiValue';
 import { compactNumber } from '../lib/kpiFit';
+import { scopeCaption, type ScopeCaption } from '../lib/scope';
+import { REBALANCE_SCOPE_CAPTION } from '../rebalancing/scope';
+import { useSession } from '../state/sessionStore';
 
 export interface SpecChartProps {
   body: ChartDefinitionBody;
@@ -178,7 +181,7 @@ export function SpecTable({ spec, data, dense, caption }: { spec: ChartSpec; dat
 }
 
 /** KPI tile for `type: 'kpi'` specs (the first row of the first y field). */
-export function SpecKpi({ spec, data, instanceId, hideLabel }: { spec: ChartSpec; data: DataTable; instanceId: string; hideLabel?: boolean }): ReactElement {
+export function SpecKpi({ spec, data, instanceId, hideLabel, scope }: { spec: ChartSpec; data: DataTable; instanceId: string; hideLabel?: boolean; scope?: ScopeCaption | null }): ReactElement {
   const y = Array.isArray(spec.encodings.y) ? spec.encodings.y[0] : spec.encodings.y;
   const fd = y ? fieldOf(data, y) : undefined;
   const v = fd ? data.columns[fd.name]?.[0] : null;
@@ -197,6 +200,11 @@ export function SpecKpi({ spec, data, instanceId, hideLabel }: { spec: ChartSpec
       )}
       <KpiValue full={text} compact={typeof v === 'number' && !text.includes('%') ? compactNumber(v) : null} label={label} />
       {spec.subtitle ? <span className="xs muted">{typeof spec.subtitle === 'string' ? spec.subtitle : spec.subtitle.text}</span> : null}
+      {scope ? (
+        <span className="xs muted kpi-scope" title={scope.detail} data-testid="kpi-scope">
+          {scope.caption}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -228,6 +236,18 @@ export function SpecChart({ body, filters, height, instanceId, showTitle = false
     return { ...rest, accessibility: { ...(rest.accessibility ?? {}), title: text } } as ChartSpec;
   }, [baseSpec, showTitle]);
   const isHtml = spec.type === 'table' || spec.type === 'kpi';
+  // KPI scope caption (CM-21): canonical tables follow the filters in effect, like the dashboard KPI tiles;
+  // rebalancing figures are the model's 600-series teams (A-113). The Review models keep their own 610–690 scope.
+  const teams = useSession((s) => s.teams);
+  const kpiScope = useMemo((): ScopeCaption | null => {
+    if (spec.type !== 'kpi' || !ds) return null;
+    if ('table' in ds) return scopeCaption(all, teams);
+    if (ds.model.startsWith('rebalance.')) {
+      const note = data?.columns['scope']?.[0];
+      return { caption: REBALANCE_SCOPE_CAPTION, detail: typeof note === 'string' && note ? note : '600-series teams only' };
+    }
+    return null;
+  }, [spec.type, ds, all, teams, data]);
   const tableBox = useRef<HTMLDivElement>(null);
   // Export scene of HTML-rendered tables (PDF / PowerPoint read the scene registry), compiled at the size the table
   // occupies on screen so the export matches the preview (m7).
@@ -260,7 +280,7 @@ export function SpecChart({ body, filters, height, instanceId, showTitle = false
         <SpecTable spec={spec} data={data} {...(dense ? { dense } : {})} caption={typeof body.spec.title === 'string' ? body.spec.title : body.spec.title?.text ?? 'Table'} />
       </>
     );
-  if (spec.type === 'kpi') return <SpecKpi spec={body.spec} data={data} instanceId={instanceId} {...(hideKpiLabel ? { hideLabel: true } : {})} />;
+  if (spec.type === 'kpi') return <SpecKpi spec={body.spec} data={data} instanceId={instanceId} scope={kpiScope} {...(hideKpiLabel ? { hideLabel: true } : {})} />;
   const view = <SceneView spec={spec} data={data} height={height} instanceId={instanceId} {...(headingLevel ? { headingLevel } : {})} {...(onCrossFilter ? { onCrossFilter } : {})} />;
   return notice ? (
     <>
