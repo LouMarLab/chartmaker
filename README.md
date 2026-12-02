@@ -24,7 +24,7 @@ Requirements live in [`docs/SPEC.md`](docs/SPEC.md); how they are met, and what 
 | `packages/data-engine` | Own XLSX reader, parsers for every source, ISO-week calendar, columnar store, query engine, worker RPC. |
 | `packages/chart-engine` | The chart engine: spec → layout → scene graph → SVG/Canvas, interaction, every Excel chart type plus Gantt, Sankey, control charts and more (see docs/CHART_CATALOGUE.md), presets. |
 | `packages/inspector` | React inspector that edits every chart element. |
-| `packages/checks` | 101 checks, data-confidence ratings, threshold profiles, rule-based insights. |
+| `packages/checks` | 102 checks, data-confidence ratings, threshold profiles, rule-based insights. |
 | `packages/rebalance` | Manhour rebalancing model, scenario runner and comparison, LP optimality check. |
 | `packages/export` | PNG, SVG, PDF, PowerPoint and Excel exporters driven by the scene graph. |
 | `apps/web` | The React single-page app (Vite). Built-in templates in `apps/web/src/templates/builtin/`. |

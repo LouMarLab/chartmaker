@@ -84,7 +84,7 @@ test('synthetic 203,840-row Planned vs Actual workbook: upload → parse report'
         pass: t.parse < BUDGET,
       },
       {
-        name: '  then all 101 checks finished',
+        name: '  then all 102 checks finished',
         budget: BUDGET,
         unit: 'ms',
         value: t.checks,
@@ -112,7 +112,7 @@ test('real PvA workbook + P6 Queries export: upload → parse report', async ({ 
       pass: t.parse < BUDGET,
     },
     {
-      name: '  then all 101 checks finished',
+      name: '  then all 102 checks finished',
       budget: BUDGET,
       unit: 'ms',
       value: t.checks,

@@ -5,7 +5,7 @@
 - .NET 10 SDK in the dev container (Microsoft Debian packages; see ASSUMPTIONS).
 - Phase 0 research A–E (docs/research/*, golden/*.json, tools/research/*).
 - Phase 1 contracts: data, query, checks, definitions, validation, DatasetBundle, EngineApi; JSON Schemas (draft-07,
-  generated); DATA_DICTIONARY.md; CHECKS.md (101 checks).
+  generated); DATA_DICTIONARY.md; CHECKS.md (101 checks; 102 since QA 2026-12-02 added X-07).
 - Stream 8 backend (server/): definitions API, auth hook, row-data guard; 129 xUnit tests.
 - Stream 5 rebalance: all 2,803 golden values; 130 tests; REBALANCING_SPEC.md.
 - Stream 2 chart-engine core: spec v1, layout, scene graph, SVG/Canvas, interaction, bar/line/area/scatter/combo,
