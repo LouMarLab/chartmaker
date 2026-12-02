@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElemen
 import type { ChartDefinitionBody, ChartSpec, DataField, DataTable, FilterClause, Scalar, TableColumnSpec, TableSortSpec } from '@chartmaker/contracts';
 import { DATA_CONFIDENCE_COLOURS, type DataConfidenceRating } from '@chartmaker/contracts';
 import { compileChart, createFormatter, nextTableSort, sortRowIndices, tableRows } from '@chartmaker/chart-engine';
-import { tableRegistry } from '../exports/tableRegistry';
+import { shownTables } from '../exports/tableRegistry';
 import { withTableSort } from './InteractiveChart';
 import { dataSourceOf, describeSource } from '../templates/dataSource';
 import { useTemplateData } from '../templates/useTemplateData';
@@ -102,8 +102,8 @@ export function SpecTable({ spec, data, dense, caption, instanceId }: { spec: Ch
   // Rows as shown for "Export table".
   useEffect(() => {
     if (!instanceId) return;
-    tableRegistry.set(instanceId, tableRows(withTableSort(spec, sort), data));
-    return () => void tableRegistry.delete(instanceId);
+    shownTables.set(instanceId, () => tableRows(withTableSort(spec, sort), data));
+    return () => void shownTables.delete(instanceId);
   }, [instanceId, spec, data, sort]);
   const paged = !dense && n > PAGE_SIZE;
   const first = paged ? Math.min(page, Math.ceil(n / PAGE_SIZE) - 1) * PAGE_SIZE : 0;

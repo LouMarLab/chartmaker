@@ -9,7 +9,7 @@ import { Menu, type MenuItem } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { kpiRegistry, sceneRegistry } from '../integration/charts';
 import { APP_VERSION, exportChart, exportChartsPptx, exportReportPdf, exportReportPptx, exportTable, makeMeta, toReportExport, type ExportMeta } from '../integration/exporters';
-import { tableRegistry } from './tableRegistry';
+import { shownTables } from './tableRegistry';
 import { useSession } from '../state/sessionStore';
 import { useFilterStore } from '../filters/filterStore';
 import { describeClause, mergedClauses } from '../filters/model';
@@ -42,7 +42,7 @@ function withScene(instanceId: string, fn: (scene: Scene) => Promise<void>): () 
 /** Runs a table export of the rows registered under `instanceId` (as shown: columns and sort). */
 export function withTable(instanceId: string, format: 'csv' | 'xlsx', title: string): () => void {
   return () => {
-    const rows = tableRegistry.get(instanceId);
+    const rows = shownTables.get(instanceId)?.();
     if (!rows || rows.rows.length === 0) {
       toast('warning', 'Nothing to export yet', 'The chart has no rows to export.');
       return;

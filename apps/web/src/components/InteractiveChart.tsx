@@ -18,7 +18,7 @@
 import { memo, useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import type { AccessibleDescription, ChartSpec, DataTable, DatumRef, Scalar, Scene, TableSortSpec } from '@chartmaker/contracts';
 import { compileChart, mountChart, nextTableSort, tableColumnFields, tableRows, type ChartView as MountedChart, type CompileResult, type InteractionEvent, type TooltipModel } from '@chartmaker/chart-engine';
-import { tableRegistry } from '../exports/tableRegistry';
+import { shownTables } from '../exports/tableRegistry';
 import { prefersReducedMotion } from '../theme/themeStore';
 import { useChartPrefs } from '../state/chartPrefs';
 import { useFilterStore } from '../filters/filterStore';
@@ -223,9 +223,9 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
 
   // The rows as shown, for "Export table" (BX-55): a table visual in its sort, any other chart's plotted data.
   useEffect(() => {
-    tableRegistry.set(instanceId, tableRows(spec, data));
+    shownTables.set(instanceId, () => tableRows(spec, data));
   }, [instanceId, spec, data]);
-  useEffect(() => () => void tableRegistry.delete(instanceId), [instanceId]);
+  useEffect(() => () => void shownTables.delete(instanceId), [instanceId]);
   const sortFields = useMemo(() => (isTable ? tableColumnFields(spec, data.fields) : []), [isTable, spec, data]);
   const fieldLabelOf = (f: string): string => spec.options?.table?.columns?.find((c) => c.field === f)?.label ?? data.fields.find((d) => d.name === f)?.label ?? f;
 

@@ -12,7 +12,7 @@ import { emptySpec } from '../explore/model';
 import { fromChartSpec, toChartSpec } from '../explore/chartSpec';
 import { presetSpec } from '../integration/charts';
 import { ChartTile } from '../components/ChartTile';
-import { tableRegistry } from '../exports/tableRegistry';
+import { shownTables } from '../exports/tableRegistry';
 import { withTable } from '../exports/ChartExportMenu';
 import { useSession } from '../state/sessionStore';
 import { SpecTable } from '../components/SpecChart';
@@ -78,7 +78,7 @@ describe('table visual: in-visual sort and Export table (BX-55)', () => {
     fireEvent.click(header());
     await waitFor(() => expect(header()).toHaveAttribute('aria-sort', 'descending'));
     // Rows as shown are registered for "Export table": largest remaining first.
-    const rows = tableRegistry.get('explore')!;
+    const rows = shownTables.get('explore')!();
     const values = rows.rows.map((r) => r[1]).filter((v): v is number => typeof v === 'number');
     expect(values).toEqual([...values].sort((a, b) => b - a));
     fireEvent.click(header());
@@ -112,7 +112,7 @@ describe('table visual: in-visual sort and Export table (BX-55)', () => {
       const text = await blobs[0]!.text();
       const lines = text.replace(/^﻿/, '').trim().split('\r\n');
       expect(lines[0]).toBe('Team,Remaining hours (sum),Budget hours (sum)');
-      expect(lines.slice(1).map((l) => l.split(',')[0])).toEqual(tableRegistry.get('tile')!.rows.map((r) => String(r[0] ?? '')));
+      expect(lines.slice(1).map((l) => l.split(',')[0])).toEqual(shownTables.get('tile')!().rows.map((r) => String(r[0] ?? '')));
       expect(lines.slice(1, 1 + shown.length).map((l) => l.split(',')[0])).toEqual(shown);
     } finally {
       url.createObjectURL = saved.create;
@@ -137,7 +137,7 @@ describe('table visual: in-visual sort and Export table (BX-55)', () => {
     expect(teamCells()).toEqual(['607', '612', '6100']);
     fireEvent.click(screen.getByRole('button', { name: /Team/ }));
     expect(teamCells()).toEqual(['6100', '612', '607']);
-    expect(tableRegistry.get('tt')!.rows.map((r) => r[0])).toEqual(['6100', '612', '607']);
+    expect(shownTables.get('tt')!().rows.map((r) => r[0])).toEqual(['6100', '612', '607']);
     fireEvent.click(screen.getByRole('button', { name: /Team/ }));
     expect(screen.getByRole('columnheader', { name: /Team/ })).toHaveAttribute('aria-sort', 'none');
     expect(teamCells()).toEqual(['612', '6100', '607']);
