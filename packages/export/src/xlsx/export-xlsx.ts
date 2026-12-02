@@ -240,7 +240,9 @@ function checksSheet(wb: ExcelJS.Workbook, checks: CheckResult[], names: Record<
   for (const c of checks) {
     const name = names[c.checkId] ?? '';
     if (!c.findings.length) {
-      rows.push([c.checkId, name, c.status, c.severity, '', '', '', c.summary ?? c.error ?? '', c.hoursInvolved || null, scalarText(c.counts), scalarText(c.thresholdsUsed), '']);
+      // A check without the data it needs did not run: "Not run" with no severity, never "ok" (QA CM-03).
+      const notRun = c.status === 'not-enough-data';
+      rows.push([c.checkId, name, notRun ? 'Not run' : c.status, notRun ? '' : c.severity, '', '', '', c.summary ?? c.error ?? '', c.hoursInvolved || null, scalarText(c.counts), scalarText(c.thresholdsUsed), '']);
       continue;
     }
     for (const f of c.findings) {

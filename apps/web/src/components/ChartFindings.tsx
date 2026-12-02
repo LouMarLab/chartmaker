@@ -59,7 +59,18 @@ export function ChartFindingsBadge({ table, filters, title }: { table: Canonical
   if (!checks) return null;
   const list = findingsForChart(checks.results.flatMap((r) => r.findings), table, filters);
   const sev = highest(list);
-  if (!list.length || !sev) return null;
+  if (!list.length || !sev) {
+    // No findings is only "clean" when the checks for this table ran (QA CM-03).
+    const groups = GROUPS_BY_TABLE[table] ?? [];
+    const relevant = checks.results.filter((r) => groups.includes(r.checkId.split('-')[0] ?? ''));
+    if (relevant.length && relevant.every((r) => r.status === 'not-enough-data'))
+      return (
+        <span className="badge neutral chart-findings" data-testid="chart-findings-not-run" title="The checks for this chart’s data did not run: the data they need is not in the check scope.">
+          Checks not run
+        </span>
+      );
+    return null;
+  }
   const teams = teamsOf(filters);
   const group = (GROUPS_BY_TABLE[table] ?? [])[0];
   return (
