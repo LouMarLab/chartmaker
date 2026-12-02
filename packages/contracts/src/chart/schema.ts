@@ -96,6 +96,36 @@ const defs: Record<string, JsonSchema> = {
     color: str(),
     style: enumOf('normal', 'italic'),
     tabularNumbers: bool,
+    underline: enumOf(
+      'none', 'single', 'words', 'double', 'heavy', 'dotted', 'dottedHeavy', 'dash', 'dashHeavy', 'dashLong',
+      'dashLongHeavy', 'dotDash', 'dotDashHeavy', 'dotDotDash', 'dotDotDashHeavy', 'wavy', 'wavyHeavy', 'wavyDouble',
+    ),
+    underlineColor: str(),
+    strike: enumOf('none', 'single', 'double'),
+    baselineShift: num({ minimum: -100, maximum: 100 }),
+    caps: enumOf('none', 'small', 'all'),
+    letterSpacing: num({ minimum: -20, maximum: 100 }),
+    kerningMin: num({ minimum: 0 }),
+  }),
+  manualLayout: obj({
+    x: num(),
+    y: num(),
+    w: num({ minimum: 0 }),
+    h: num({ minimum: 0 }),
+    lockAspect: bool,
+  }),
+  textOptions: obj({
+    fill: ref('fill'),
+    outline: ref('stroke'),
+    shadow: obj({ color: str(), dx: num(), dy: num(), blur: num({ minimum: 0 }), opacity: num() }),
+    glow: obj({ color: str(), size: num({ minimum: 0 }), opacity: num({ minimum: 0, maximum: 1 }) }),
+    softEdge: num({ minimum: 0 }),
+    reflection: obj({ opacity: num({ minimum: 0, maximum: 1 }), distance: num({ minimum: 0 }) }),
+    verticalAlign: enumOf('top', 'middle', 'bottom', 'topCentered', 'middleCentered', 'bottomCentered'),
+    direction: enumOf('horizontal', 'rotate90', 'rotate270', 'stacked'),
+    angle: num({ minimum: -90, maximum: 90 }),
+    wrap: bool,
+    margins: ref('spacing'),
   }),
   spacing: {
     anyOf: [num(), obj({ top: num(), right: num(), bottom: num(), left: num() })],
@@ -113,6 +143,7 @@ const defs: Record<string, JsonSchema> = {
     padding: ref('spacing'),
     margin: ref('spacing'),
     visible: bool,
+    text: ref('textOptions'),
   }),
   title: {
     anyOf: [
@@ -124,6 +155,8 @@ const defs: Record<string, JsonSchema> = {
           style: ref('style'),
           align: enumOf('start', 'center', 'end'),
           overlay: bool,
+          runs: arr(obj({ text: str(), font: ref('font') }, ['text'])),
+          layout: ref('manualLayout'),
         },
         ['text'],
       ),
@@ -164,6 +197,7 @@ const defs: Record<string, JsonSchema> = {
     line: ref('stroke'),
     categoryPosition: enumOf('between', 'onTicks'),
     tickMarkInterval: num({ minimum: 1 }),
+    numberFormatLinked: bool,
   }),
   legend: obj({
     visible: bool,
@@ -180,6 +214,8 @@ const defs: Record<string, JsonSchema> = {
     reverse: bool,
     title: str(),
     style: ref('style'),
+    entryStyles: { type: 'object', additionalProperties: ref('style') },
+    layout: ref('manualLayout'),
   }),
   dataLabels: obj({
     visible: bool,
@@ -195,6 +231,7 @@ const defs: Record<string, JsonSchema> = {
     only: enumOf('all', 'first', 'last', 'minMax'),
     shape: enumOf('rect', 'roundRect', 'ellipse', 'wedgeRect', 'wedgeRoundRect', 'wedgeEllipse', 'lineCallout'),
     style: ref('style'),
+    layout: ref('manualLayout'),
   }),
   trendline: obj(
     {
@@ -527,6 +564,7 @@ export const chartSpecSchema: JsonSchema = {
       font: ref('font'),
       series: ref('style'),
       chartStyle: str(),
+      plotAreaLayout: ref('manualLayout'),
     }),
     interaction: obj({
       tooltip: obj({ enabled: bool, fields: arr(fieldRef), showSource: bool, shared: bool, numberFormat: str() }),
