@@ -4,7 +4,22 @@
  * Main entry points: {@link runScenario} and {@link compareScenarios}. The building blocks are exported for the
  * UI (help, what-if widgets) and for tests.
  */
-export { runScenario, PLAN_OK_TEXT, type RunOptions } from './run';
+export {
+  runScenario,
+  duplicateHullsToExclude,
+  PLAN_OK_TEXT,
+  type RunOptions,
+  type DuplicateHullPair,
+} from './run';
+export {
+  LEVER_BOUNDS,
+  leverIssues,
+  leverValue,
+  formatLever,
+  type LeverBound,
+  type LeverKey,
+  type LeverIssue,
+} from './levers';
 export { compareScenarios, runAndCompare, type NamedResult, type NamedInputs } from './compare';
 export { solveLp, lpCheck, objectivesAgree } from './lp';
 export type { LinearProgram, LpSolution, LpStatus, LpOptions, LpCheckResult } from './lp';

@@ -84,6 +84,23 @@ remainingStart, remainingFinish, totalFloatHrs, dataDate, optional teamStoredAsT
 Blank list entries are ignored. `DEFAULT_SCENARIO_INPUTS` / `defaultScenarioInputs()` hold the workbook values;
 `validateScenarioInputs()` checks a definition against the JSON Schema (ajv).
 
+**Lever bounds** (`LEVER_BOUNDS`, `leverIssues()` in [`levers.ts`]; QA CM-11, ASSUMPTIONS A-73). The page runs the model
+only when every numeric lever is inside its range; an out-of-range value stays as typed, is flagged next to the lever
+("Out of range – …") and in the status banner, and the results are hidden until it is fixed. The JSON Schema stays
+wider so stored definitions still load.
+
+| Lever | Allowed (shown units) | Step | Why |
+|---|---|---|---|
+| Custom margin, historical floor, historical cap | 0 – 100 % | 0.5 % / 1 % | a negative margin removes demand; > 100 % more than doubles it |
+| Capacity factor | 10 – 300 % | 1 % | ≤ 0 gives no capacity at all (QA: −100 % silently gave 0); the old slider ran 50–200 % |
+| Reserved for other hulls | 0 – 100,000 hrs/wk | 100 | above the largest measured 13-week rate (80,380) |
+| Manual capacity (Manual basis only) | 0 – 500,000 hrs/wk | 100 | 0 = no figure (Best 13-week is used, §6) |
+| Standard hours per person-week | 10 – 80 | 0.5 | 0 divides by zero (people "–") |
+| Bell σ (Bell curve only) | 0.05 – 1 | 0.01 | the slider range; σ ≤ 0 is rejected by the schema |
+
+A historical floor above the cap is a warning only (the cap wins, §4). Duplicate priorities are not a lever-range
+error: the model still runs and reports the plan as blocked (§8).
+
 ## 4. Margin [`margin.ts`]
 
 ```
@@ -172,6 +189,9 @@ hull, row sum + unscheduled = total, x ≥ 0. `lpCheck` solves it with our dense
   other hour is scheduled as early as capacity allows, in priority order."` – no optimality claim, because the
   stored LP then perversely leaves the **priority-1** hull unscheduled (correction 9);
 - priorities not each used once → `blocked`, `plan = null`, no scenarios (the workbook would double-count hull 1);
+  text `Priorities clash – use each priority 1, 2, 3 once; the plan is blocked until every hull has its own priority`
+  (the levers are on the Rebalancing page, so the app text does not say "on Inputs"; data check 7 keeps the workbook's
+  "Fix on Inputs" and the page shows it as "Fix the priorities under Levers" with a button to the select);
 - LP disagrees (never observed) → `lpMismatch` with both objectives.
 
 Derived results:
@@ -185,10 +205,27 @@ need(k)     = k ≤ T ? Σ demandTotal(k..T) / Σ weeks(k..T) : 0;  capacityNeed
 gapPeople   = MAX(0, capacityNeeded − capacityInUse) / stdHours    (not rounded)
 p6AfterTarget = T ≥ 12 ? 0 : Σ demandTotal(T+1..12)
 remainingP6 = Σ rem (600s, modelled hulls); marginApplied = Σ demand / remainingP6 − 1
+scope       = { remainingAllRows: Σ rem (every row), remainingOtherTeams: Σ rem (team not "6*"),
+                otherTeamPrefixes: first characters of those teams, remainingUnmodelledProjects: check 4 }
 ```
+`summary.scope` explains the gap to the all-team "Remaining hours" shown elsewhere (QA CM-21): golden 2,478,918.89 =
+2,163,851.39 (model) + 315,067.50 (7xx teams) + 0; the page shows "600-series teams only · excludes 315,068 h in 7xx
+teams".
 **Capacity scenarios**: the same greedy with `MAX(0, ifRecent × weeks)` and `MAX(0, ifBest × weeks)` plus the plan in
 use: finish per hull, lag row, longest lag, peak backlog `MAX_k Σ_j backlog[j][k]`. Golden Recent: S.042 Q2 2028,
-lag 3, peak 1,133,961.00.
+lag 3, peak 1,133,961.00. Every row also carries `people = capacity / std` and `rebalancedFinish` (label of the latest
+finish over all hulls).
+
+**Sensitivity row "Excluding duplicate hulls"** (app extension, QA CM-02; ASSUMPTIONS A-70): `runScenario(…,
+{ duplicateHulls })` takes the pairs check H-08 reports (`duplicate` copies `original`). `duplicateHullsToExclude`
+walks them in order and drops the duplicate while it and its original are both still in the counted list
+(case-insensitive). When at least one hull is dropped and the capacity is not Manual, the pool is re-measured without
+them, the basis in use (Recent or Best, × factor − reservation, ≥ 0) is re-applied and the same greedy runs on it.
+Key `excludingDuplicates`, label `Excluding duplicate hulls (T.120, T.121)`, `excludedHulls`. The main plan keeps the
+counted list as entered (workbook parity). Real data: H-08 pairs T.120 → S.040 and T.121 → ST02 are both counted, so
+T.120 and T.121 are dropped: Best 13-week 59,861.74 → **55,861.74 hrs/week** in use (1,396.54 people, −26.9 %), finish
+S.040 Q1 2027 / S.041 Q3 2027 / S.042 Q1 2028 (unchanged), longest lag 1, peak backlog **552,216.73** (vs 208,199.52);
+identical to the Python reference run with T.120/T.121 removed from the counted list.
 
 ## 9. Trade check [`trades.ts`, `texts.ts`]
 
@@ -299,7 +336,9 @@ around each `|`). With n hulls, checks 7's label and value list 1..n.
 | Case | Behaviour | Test |
 |---|---|---|
 | Blank milestone | no clip; P6 finish = latest Remaining Finish (rem > 0); change still computed | `run.test.ts` |
-| Duplicate / missing priorities | plan **blocked** (`plan = null`), check 7 "Fix on Inputs" (app decision; the workbook would double-count hull 1) | `run.test.ts` |
+| Duplicate / missing priorities | plan **blocked** (`plan = null`), status "Priorities clash – …", check 7 "Fix on Inputs" (app decision; the workbook would double-count hull 1) | `run.test.ts` |
+| Lever out of range (e.g. margin −50 %, factor −100 %) | `leverIssues` error; the page does not run the model and says "Out of range" | `sensitivity.test.ts`, `rebalancing.test.tsx` |
+| Duplicate hull pairs | "Excluding duplicate hulls" row only when both hulls of a pair are counted and the basis is not Manual | `sensitivity.test.ts`, `rebalanceSensitivity.test.ts` |
 | n ≠ 3 hulls | weight n + 1 − priority; check text lists 1..n (extension) | `run.test.ts` |
 | Hours beyond Q12 | dated hours fall into Q12; unscheduled backlog → finish "After Q3 2029", check 8 red, change n/a, trade "Cannot finish…" +5×10⁸ High | `demand.test.ts`, synthetic `tight` |
 | Hours before Q1 start / blank dates with rem > 0 | dropped as in the workbook and **flagged** by check 6 ("Check P6 dates") | `run.test.ts` |

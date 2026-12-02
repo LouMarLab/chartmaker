@@ -64,6 +64,43 @@ export interface RunOptions {
    * scheduled (default true; adds a few milliseconds).
    */
   lpCheck?: boolean;
+  /**
+   * Hull pairs whose capacity history duplicates each other (check H-08: `duplicate` copies `original`). When both
+   * hulls of a pair are in the counted list, the capacity scenarios get an extra sensitivity row,
+   * "Excluding duplicate hulls": the basis in use re-measured without the duplicates (an app extension; the main
+   * plan keeps the counted list as entered).
+   */
+  duplicateHulls?: readonly DuplicateHullPair[];
+}
+
+/** Two hulls with (nearly) identical capacity history (from check H-08). */
+export interface DuplicateHullPair {
+  /** The hull that copies the other one (H-08 finding value `a`). */
+  duplicate: string;
+  /** The hull it copies (H-08 finding value `b`). */
+  original: string;
+}
+
+/**
+ * The counted hulls to leave out so that no duplicated history is counted twice: for each pair in order, the
+ * duplicate is dropped when it and its original are both still counted (case-insensitive). Returns the codes as
+ * written in the counted list.
+ */
+export function duplicateHullsToExclude(
+  countedHulls: readonly string[],
+  pairs: readonly DuplicateHullPair[],
+): string[] {
+  const counted = new Map<string, string>();
+  for (const h of countedHulls) if (h.trim() !== '' && !counted.has(lc(h))) counted.set(lc(h), h);
+  const out: string[] = [];
+  for (const p of pairs) {
+    const d = lc(p.duplicate);
+    const o = lc(p.original);
+    if (d === o || !counted.has(d) || !counted.has(o)) continue;
+    out.push(counted.get(d)!);
+    counted.delete(d);
+  }
+  return out;
 }
 
 /** Plan status sentence when everything fits and the LP agrees. */
@@ -186,7 +223,7 @@ export function runScenario(
   if (!prioOk) {
     planStatus = {
       code: 'blocked',
-      text: `Fix on Inputs – use each priority ${prioList} once before the plan can be worked out`,
+      text: `Priorities clash – use each priority ${prioList} once; the plan is blocked until every hull has its own priority`,
     };
   } else {
     const g = runGreedy(capq);
@@ -252,8 +289,11 @@ export function runScenario(
       const fin = s.scheduled.map((row, j) => finishIndex(row, s.backlog[j]![NQ - 1]!));
       return {
         key,
-        label: key === 'inUse' ? 'Capacity in use' : CAPACITY_BASIS_LABELS[key],
+        label:
+          key === 'inUse' ? 'Capacity in use' : CAPACITY_BASIS_LABELS[key as 'recent26' | 'best13'],
         capacity,
+        people: capacity / std,
+        rebalancedFinish: finishLabel(maxOr0(fin), quarters),
         finish: fin.map((f) => finishLabel(f, quarters)),
         finishIndex: fin,
         lag,
@@ -278,6 +318,26 @@ export function runScenario(
         runGreedy(weeks.map((w) => Math.max(0, choice.ifBest * w))),
       ),
     );
+    // Sensitivity (app extension, CM-02): the basis in use without hulls that duplicate another counted hull.
+    const excluded = duplicateHullsToExclude(
+      inputs.lists.countedHulls,
+      options.duplicateHulls ?? [],
+    );
+    if (excluded.length > 0 && choice.basisUsed !== 'manual') {
+      const ex = new Set(excluded.map(lc));
+      const reduced = inputs.lists.countedHulls.filter((h) => !ex.has(lc(h)));
+      const alt = chooseCapacity(poolCapacity(new HistoryIndex(hist, reduced)), inputs.capacity);
+      const capAlt = choice.basisUsed === 'recent26' ? alt.ifRecent : alt.ifBest;
+      scenarios.push({
+        ...scenario(
+          'excludingDuplicates',
+          capAlt,
+          runGreedy(weeks.map((w) => Math.max(0, capAlt * w))),
+        ),
+        label: `Excluding duplicate hulls (${excluded.join(', ')})`,
+        excludedHulls: excluded,
+      });
+    }
   }
 
   // ---- summary
@@ -300,6 +360,18 @@ export function runScenario(
     capacityNeededForTarget: capNeeded,
     gapToTargetPeople: Math.max(0, capNeeded - capUse) / std,
     p6HoursAfterTarget: targetIdx >= NQ ? 0 : sum(demTot.slice(targetIdx)),
+    scope: {
+      remainingAllRows: sum(p6.map((r) => r.rem)),
+      remainingOtherTeams: sum(p6.filter((r) => !r.team.startsWith('6')).map((r) => r.rem)),
+      otherTeamPrefixes: [
+        ...new Set(
+          p6
+            .filter((r) => !r.team.startsWith('6') && r.rem !== 0 && r.team !== '')
+            .map((r) => r.team[0]!),
+        ),
+      ].sort(),
+      remainingUnmodelledProjects: sum(six.filter((r) => !projSet.has(r.projL)).map((r) => r.rem)),
+    },
   };
 
   // ---- trades, bottlenecks, teams
