@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import type { CheckSeverity, PreferencesBody, ThresholdDef, ThresholdProfileBody, ThresholdValue } from '@chartmaker/contracts';
 import { CHECK_DEFINITIONS, WORKBOOK_DEFAULTS_PROFILE, defaultThresholds, validateProfile } from '@chartmaker/checks';
+import { PALETTES } from '@chartmaker/chart-engine';
 import { profileLabel, useSession } from '../state/sessionStore';
 import { useThemeStore, type MotionPreference, type ThemePreference } from '../theme/themeStore';
 import { DARK, LIGHT, contrastRatio } from '../theme/tokens';
@@ -245,7 +246,7 @@ function Appearance(): ReactElement {
   const scheme = useThemeStore((s) => s.scheme);
   const setPreference = useThemeStore((s) => s.setPreference);
   const setMotion = useThemeStore((s) => s.setMotion);
-  const { brushAction, wheelZoom, setBrushAction, setWheelZoom } = useChartPrefs();
+  const { brushAction, wheelZoom, setBrushAction, setWheelZoom, distinctPatterns, setDistinctPatterns } = useChartPrefs();
   const [overrides, setOverrides] = useState(readPalette());
   const colours = effectivePalette(scheme, overrides);
   const bg = scheme === 'dark' ? DARK.chartBg : LIGHT.chartBg;
@@ -305,6 +306,16 @@ function Appearance(): ReactElement {
         ]}
         onChange={(v) => setWheelZoom(v as WheelZoom)}
       />
+      <Segmented
+        label="Don't rely on colour alone"
+        hideLabel={false}
+        value={distinctPatterns ? 'on' : 'off'}
+        options={[
+          { value: 'off', label: 'Colours only' },
+          { value: 'on', label: 'Add patterns, dashes and marker shapes' },
+        ]}
+        onChange={(v) => setDistinctPatterns(v === 'on')}
+      />
       <fieldset className="stack" style={{ gap: 8 }}>
         <legend className="section-label">Chart palette ({scheme})</legend>
         <p className="xs muted" style={{ margin: 0 }}>
@@ -345,6 +356,25 @@ function Appearance(): ReactElement {
             Reset palette
           </button>
         </div>
+        {colours.some((c) => /^#[0-9a-f]{6}$/i.test(c) && contrastRatio(c, bg) < 3) ? (
+          <p className="xs" role="note" style={{ margin: 0 }}>
+            Some colours are below 3:1 against the chart background. The Accessible contrast colours reach 4.5:1 in light and dark themes.{' '}
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() => {
+                const acc = PALETTES['accessibleContrast'];
+                if (!acc) return;
+                const n = colours.length;
+                const next = { light: acc.light.slice(0, n), dark: (acc.dark ?? acc.light).slice(0, n) };
+                setOverrides(next);
+                writePalette(next);
+              }}
+            >
+              Use accessible contrast colours
+            </button>
+          </p>
+        ) : null}
       </fieldset>
       <div>
         <button type="button" className="btn primary" onClick={() => void savePrefs()}>

@@ -169,6 +169,20 @@ describe('inspector overrides', () => {
     expect(deepMerge({ a: 1, b: { c: 2, d: 4 } }, { b: { c: 3 } })).toEqual({ a: 1, b: { c: 3, d: 4 } });
   });
 
+  it('keeps series order, picture/texture fills and distinct patterns as overrides; removing them restores the base (H2)', () => {
+    const b = presetSpec('pva.shadedGap.weekly');
+    const edited = toChartSpec(b);
+    edited.seriesOrder = ['actual', 'planned'];
+    edited.accessibility = { ...(edited.accessibility ?? {}), distinctPatterns: true };
+    edited.style = { ...(edited.style ?? {}), plotArea: { fill: { type: 'texture', texture: 'canvas' } } };
+    const o = overridesFor(b, edited)!;
+    expect(o).toMatchObject({ seriesOrder: ['actual', 'planned'], accessibility: { distinctPatterns: true }, style: { plotArea: { fill: { type: 'texture' } } } });
+    const back = toChartSpec({ ...b, overrides: o });
+    expect(back.seriesOrder).toEqual(['actual', 'planned']);
+    const { seriesOrder: _s, ...reset } = back;
+    expect(overridesFor(b, reset as typeof back)?.seriesOrder).toBeUndefined();
+  });
+
   it('offers every engine chart family whose fields the wells satisfy', () => {
     const b = presetSpec('pva.shadedGap.weekly');
     const ids = recommendChartTypes(b, weeklyFields, 'pva-workbook').map((r) => r.chartType);

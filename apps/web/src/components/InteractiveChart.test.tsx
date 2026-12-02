@@ -56,7 +56,7 @@ describe('InteractiveChart', () => {
   let data: DataTable;
   beforeEach(() => {
     resetApp();
-    useChartPrefs.setState({ brushAction: 'filter', wheelZoom: 'focus-or-modifier' });
+    useChartPrefs.setState({ brushAction: 'filter', wheelZoom: 'focus-or-modifier', distinctPatterns: false });
     data = toDataTable(result());
   });
 
@@ -89,6 +89,26 @@ describe('InteractiveChart', () => {
     // The S shortcut opens the same list from the chart.
     fireEvent.keyDown(host(), { key: 's' });
     expect(await screen.findByRole('dialog', { name: 'Source cells' })).toBeInTheDocument();
+  });
+
+  it("the app setting \"don't rely on colour alone\" gives the second series a dash; the chart's own setting wins (IA-15)", async () => {
+    const dashOf = (s: Scene | undefined): number[] | undefined => {
+      const walk = (n: Scene['root'] | Scene['root']['children'][number]): Scene['root']['children'][number] | undefined =>
+        n.id.endsWith('series-actual-line') ? n : n.kind === 'group' ? n.children.map(walk).find(Boolean) : undefined;
+      const line = s ? walk(s.root) : undefined;
+      return line && line.kind === 'path' ? line.stroke?.dash : undefined;
+    };
+    const scenes: Scene[] = [];
+    useChartPrefs.getState().setDistinctPatterns(true);
+    const { unmount } = renderUi(<SceneView spec={spec} data={data} height={300} instanceId="ip" onScene={(s) => s && scenes.push(s)} />);
+    await waitFor(() => expect(dashOf(scenes.at(-1))).toBeDefined());
+    unmount();
+    scenes.length = 0;
+    renderUi(<SceneView spec={{ ...spec, accessibility: { distinctPatterns: false } }} data={data} height={300} instanceId="ip2" onScene={(s) => s && scenes.push(s)} />);
+    await waitFor(() => expect(scenes.length).toBeGreaterThan(0));
+    expect(dashOf(scenes.at(-1))).toBeUndefined();
+    useChartPrefs.getState().setDistinctPatterns(false);
+    expect(JSON.parse(localStorage.getItem('chartmaker.chartPrefs') ?? '{}')).toMatchObject({ distinctPatterns: false });
   });
 
   it('zoom buttons recompile the chart with a narrower window and reset restores it (M1)', async () => {

@@ -637,8 +637,19 @@ export default function ExplorePage(): ReactElement {
   const [showMeReq, setShowMeReq] = useState<{ presetId: string; checkId?: string } | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<Scene | null>(null);
+  // Series keys of the rendered chart (series split by a field), for the inspector's series-order control (EL-96);
+  // kept as a joined string so a redraw with the same series does not re-render the page.
+  const [plottedKeys, setPlottedKeys] = useState('');
   const onScene = useCallback((sc: Scene | null) => {
     sceneRef.current = sc;
+    const keys: string[] = [];
+    const visit = (n: Scene['root'] | Scene['root']['children'][number]): void => {
+      const k = n.datum?.seriesKey;
+      if (k !== undefined && !keys.includes(k)) keys.push(k);
+      if (n.kind === 'group') n.children.forEach(visit);
+    };
+    if (sc) visit(sc.root);
+    setPlottedKeys(keys.join('\u001f'));
   }, []);
   const onMarkClick = useCallback((id: string) => {
     useBuilder.getState().setSelection(selectionFromMark(id, sceneRef.current ?? undefined));
@@ -985,6 +996,7 @@ export default function ExplorePage(): ReactElement {
               selection={b.selection}
               mode={scheme}
               headingLevel={4}
+              {...(plottedKeys && sceneRef.current ? { scene: sceneRef.current } : {})}
               onChange={(next, description) =>
                 b.apply(description, (s) => {
                   const overrides = overridesFor(s, next);

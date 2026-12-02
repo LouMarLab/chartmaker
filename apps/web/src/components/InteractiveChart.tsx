@@ -128,6 +128,8 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const overTip = useRef(false);
   const wheelZoom = useChartPrefs((s) => s.wheelZoom);
+  // App-wide "don't rely on colour alone" (IA-15); a chart's own setting wins.
+  const distinctPatterns = useChartPrefs((s) => s.distinctPatterns);
 
   useEffect(() => {
     const el = host.current;
@@ -164,11 +166,12 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
         ...(headingLevel ? { headingLevel } : {}),
         ...(viewport ? { viewport } : {}),
         ...(hidden.length ? { hiddenSeries: hidden } : {}),
+        ...(distinctPatterns ? { distinctPatterns } : {}),
       });
     } catch (e) {
       return e instanceof Error ? e : new Error(String(e));
     }
-  }, [spec, data, width, height, theme, instanceId, headingLevel, viewport, hidden]);
+  }, [spec, data, width, height, theme, instanceId, headingLevel, viewport, hidden, distinctPatterns]);
   const scene = compiled && !(compiled instanceof Error) ? compiled.scene : null;
   // The accessible table follows the scene after the next frame, so a filter change redraws the chart first
   // (SPEC §5 filter-change budget); it is hidden on screen meanwhile and screen readers get it a frame later.
