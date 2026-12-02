@@ -9,6 +9,7 @@ import { areaPlugin, linePlugin, scatterPlugin } from './plugins/line-area-scatt
 import { shadedGapPlugin } from './plugins/shaded-gap.js';
 import { PluginRegistry } from './plugins/types.js';
 import { familyPlugins } from './families/index.js';
+import { threeDPlugins } from './families/three-d.js';
 
 /** Creates a new registry with all core chart types and every stream-3 family registered. */
 export function createCoreRegistry(): PluginRegistry {
@@ -20,6 +21,7 @@ export function createCoreRegistry(): PluginRegistry {
     .register(scatterPlugin)
     .register(shadedGapPlugin);
   for (const p of familyPlugins) registry.register(p);
+  for (const p of threeDPlugins) registry.register(p);
   return registry;
 }
 

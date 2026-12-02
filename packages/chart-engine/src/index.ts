@@ -110,6 +110,9 @@ export type { AccessibleMarkGroup, AccessibleMarkItem, AccessibleMarkList } from
 export { plannedVsActualShadedGap } from './presets.js';
 export type { PlannedVsActualOptions } from './presets.js';
 export * from './families/index.js';
+export * from './families/three-d.js';
+export * as projection3d from './geometry/projection3d.js';
+export type { Camera3D, Solid, SolidFace, Vec3, View3D } from './geometry/projection3d.js';
 
 /** Every chart preset: the core shaded-gap preset plus the workbook / gallery presets (see `presetIndex`). */
 export const presets = { ...corePresets, ...workbookPresets };
