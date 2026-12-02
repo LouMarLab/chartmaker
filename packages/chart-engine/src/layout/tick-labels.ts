@@ -42,6 +42,8 @@ export interface TickLabelOptions {
   allowWrap?: boolean;
   /** Minimum gap between labels (px). */
   gap?: number;
+  /** Width of a label (default: `measureText` with `font`); styled labels pass their own (FO-64, FO-67). */
+  measure?: (text: string) => number;
 }
 
 function fits(widths: number[], positions: number[], interval: number, gap: number, stagger: boolean): boolean {
@@ -70,10 +72,11 @@ function smallestInterval(test: (interval: number) => boolean, n: number): numbe
 /** Decides rotation / interval / wrapping for tick labels. */
 export function layoutTickLabels(ticks: readonly TickLabelInput[], font: SceneFont, opts: TickLabelOptions): TickLabelLayout {
   const gap = opts.gap ?? 6;
+  const measure = opts.measure ?? ((t: string): number => measureText(t, font));
   const lh = font.size * LINE_HEIGHT;
   const cap = verticalMetrics(font).capHeight;
   const positions = ticks.map((t) => t.pos);
-  const widths = ticks.map((t) => measureText(t.label, font));
+  const widths = ticks.map((t) => measure(t.label));
   const single = ticks.map((t) => [t.label]);
   const maxW = Math.max(0, ...widths);
   const n = ticks.length;
@@ -82,7 +85,7 @@ export function layoutTickLabels(ticks: readonly TickLabelInput[], font: SceneFo
 
   const horizontalResult = (interval: number, stagger: boolean, lines = single): TickLabelLayout => {
     const lineCount = Math.max(1, ...lines.map((l) => l.length));
-    const lineWidths = lines.map((l) => Math.max(0, ...l.map((s) => measureText(s, font))));
+    const lineWidths = lines.map((l) => Math.max(0, ...l.map((s) => measure(s))));
     return {
       rotation: 0,
       interval,
@@ -126,7 +129,7 @@ export function layoutTickLabels(ticks: readonly TickLabelInput[], font: SceneFo
   if ((mode === 'auto' || mode === 'wrap') && opts.allowWrap && n > 1) {
     const step = Math.abs((positions[1] as number) - (positions[0] as number));
     const wrapped = ticks.map((t) => wrapText(t.label, font, Math.max(8, step - gap), 2));
-    const wrappedWidths = wrapped.map((l) => Math.max(0, ...l.map((s) => measureText(s, font))));
+    const wrappedWidths = wrapped.map((l) => Math.max(0, ...l.map((s) => measure(s))));
     // Lossless = every word kept whole (truncation to '' or '…' means the step is too narrow to wrap into).
     const lossless = wrapped.every((l, i) => l.join(' ') === (ticks[i]?.label ?? '').split(/\s+/).filter(Boolean).join(' ') || !!ticks[i]?.label.includes('…'));
     if (lossless && fits(wrappedWidths, positions, 1, gap, false)) return horizontalResult(1, false, wrapped);
