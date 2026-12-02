@@ -16,6 +16,8 @@ import { appChartTheme } from '../theme/chartTheme';
 import { fmtValue } from '../lib/format';
 import { useFilterStore } from '../filters/filterStore';
 import { applyMeasureSelectionToSpec, measureSelectionFor } from '../filters/measures';
+import { KpiValue } from './KpiValue';
+import { compactNumber } from '../lib/kpiFit';
 
 export interface SpecChartProps {
   body: ChartDefinitionBody;
@@ -26,6 +28,8 @@ export interface SpecChartProps {
   showTitle?: boolean;
   /** Dense text for printed report pages. */
   dense?: boolean;
+  /** A KPI omits its label when it repeats the title the tile header already shows (CM-20). */
+  hideKpiLabel?: boolean;
   headingLevel?: number;
   onCrossFilter?(field: string, value: Scalar): void;
   /** Values clauses applied to model tables in the app (Show me: the finding's entity and check). */
@@ -156,7 +160,7 @@ export function SpecTable({ spec, data, dense, caption }: { spec: ChartSpec; dat
 }
 
 /** KPI tile for `type: 'kpi'` specs (the first row of the first y field). */
-export function SpecKpi({ spec, data, instanceId }: { spec: ChartSpec; data: DataTable; instanceId: string }): ReactElement {
+export function SpecKpi({ spec, data, instanceId, hideLabel }: { spec: ChartSpec; data: DataTable; instanceId: string; hideLabel?: boolean }): ReactElement {
   const y = Array.isArray(spec.encodings.y) ? spec.encodings.y[0] : spec.encodings.y;
   const fd = y ? fieldOf(data, y) : undefined;
   const v = fd ? data.columns[fd.name]?.[0] : null;
@@ -167,9 +171,13 @@ export function SpecKpi({ spec, data, instanceId }: { spec: ChartSpec; data: Dat
   }, [instanceId, text]);
   const label = o?.label ?? (typeof spec.title === 'string' ? spec.title : spec.title?.text) ?? fd?.label ?? y ?? '';
   return (
-    <div className="stack kpi-spec" style={{ gap: 2 }}>
-      <span className="small muted">{label}</span>
-      <span className="kpi-value">{text}</span>
+    <div className="kpi-tile kpi-spec">
+      {hideLabel ? null : (
+        <span className="small muted kpi-label" title={label}>
+          {label}
+        </span>
+      )}
+      <KpiValue full={text} compact={typeof v === 'number' && !text.includes('%') ? compactNumber(v) : null} label={label} />
       {spec.subtitle ? <span className="xs muted">{typeof spec.subtitle === 'string' ? spec.subtitle : spec.subtitle.text}</span> : null}
     </div>
   );
@@ -187,7 +195,7 @@ function emptyMessage(body: ChartDefinitionBody): string {
 }
 
 /** A template chart. */
-export function SpecChart({ body, filters, height, instanceId, showTitle = false, dense, headingLevel, onCrossFilter, rowClauses }: SpecChartProps): ReactElement {
+export function SpecChart({ body, filters, height, instanceId, showTitle = false, dense, hideKpiLabel, headingLevel, onCrossFilter, rowClauses }: SpecChartProps): ReactElement {
   const ds = dataSourceOf(body.spec);
   const all = useMemo(() => [...filters, ...(body.pinnedFilters ?? [])], [filters, body.pinnedFilters]);
   // The filter panel's Measure selection drives weekly Planned vs Actual charts (M3).
@@ -234,7 +242,7 @@ export function SpecChart({ body, filters, height, instanceId, showTitle = false
         <SpecTable spec={spec} data={data} {...(dense ? { dense } : {})} caption={typeof body.spec.title === 'string' ? body.spec.title : body.spec.title?.text ?? 'Table'} />
       </>
     );
-  if (spec.type === 'kpi') return <SpecKpi spec={body.spec} data={data} instanceId={instanceId} />;
+  if (spec.type === 'kpi') return <SpecKpi spec={body.spec} data={data} instanceId={instanceId} {...(hideKpiLabel ? { hideLabel: true } : {})} />;
   const view = <SceneView spec={spec} data={data} height={height} instanceId={instanceId} {...(headingLevel ? { headingLevel } : {})} {...(onCrossFilter ? { onCrossFilter } : {})} />;
   return notice ? (
     <>

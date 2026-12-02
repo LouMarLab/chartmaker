@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import { ROUTES, useRouter } from '../router/router';
 import { useThemeStore } from '../theme/themeStore';
+import { paneModes, togglePane, type PaneId, type PaneMode, type PanePref } from './panes';
 
 /** A shortcut entry for the cheat sheet. */
 export interface ShortcutInfo {
@@ -39,14 +40,21 @@ export interface CommandHandlers {
 }
 
 interface ShellUi {
-  filtersCollapsed: boolean;
-  inspectorCollapsed: boolean;
+  /** The user's choice per pane (remembered per viewer): automatic, or collapsed. */
+  panePrefs: Record<PaneId, PanePref>;
+  /** The pane open as an overlay drawer (at most one). */
+  paneOverlay: PaneId | null;
+  /** Workspace width (px) the pane layout is computed for; 0 = not measured. */
+  workspaceWidth: number;
   shortcutsOpen: boolean;
   uploadRequested: number;
   searchRequested: number;
   handlers: CommandHandlers;
   toggleFilters(): void;
   toggleInspector(): void;
+  /** Closes the overlay drawer, if any. Returns true when one was open. */
+  closeOverlay(): boolean;
+  setWorkspaceWidth(width: number): void;
   setShortcutsOpen(open: boolean): void;
   requestUpload(): void;
   requestSearch(): void;
@@ -68,31 +76,52 @@ const writeBool = (k: string, v: boolean): void => {
   }
 };
 
-export const useShell = create<ShellUi>((set, get) => ({
-  filtersCollapsed: readBool('chartmaker.filtersCollapsed'),
-  inspectorCollapsed: readBool('chartmaker.inspectorCollapsed'),
-  shortcutsOpen: false,
-  uploadRequested: 0,
-  searchRequested: 0,
-  handlers: {},
-  toggleFilters() {
-    const v = !get().filtersCollapsed;
-    writeBool('chartmaker.filtersCollapsed', v);
-    set({ filtersCollapsed: v });
-  },
-  toggleInspector() {
-    const v = !get().inspectorCollapsed;
-    writeBool('chartmaker.inspectorCollapsed', v);
-    set({ inspectorCollapsed: v });
-  },
-  setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
-  requestUpload: () => set({ uploadRequested: get().uploadRequested + 1 }),
-  requestSearch: () => {
-    if (get().filtersCollapsed) get().toggleFilters();
-    set({ searchRequested: get().searchRequested + 1 });
-  },
-  setHandlers: (handlers) => set({ handlers }),
-}));
+const PREF_KEYS: Record<PaneId, string> = { filters: 'chartmaker.filtersCollapsed', inspector: 'chartmaker.inspectorCollapsed' };
+
+export const useShell = create<ShellUi>((set, get) => {
+  const toggle = (p: PaneId): void => {
+    const { panePrefs, paneOverlay, workspaceWidth } = get();
+    const next = togglePane(p, workspaceWidth, panePrefs, paneOverlay);
+    for (const id of ['filters', 'inspector'] as const) if (next.prefs[id] !== panePrefs[id]) writeBool(PREF_KEYS[id], next.prefs[id] === 'collapsed');
+    set({ panePrefs: next.prefs, paneOverlay: next.overlay });
+  };
+  return {
+    panePrefs: { filters: readBool(PREF_KEYS.filters) ? 'collapsed' : 'auto', inspector: readBool(PREF_KEYS.inspector) ? 'collapsed' : 'auto' },
+    paneOverlay: null,
+    workspaceWidth: 0,
+    shortcutsOpen: false,
+    uploadRequested: 0,
+    searchRequested: 0,
+    handlers: {},
+    toggleFilters: () => toggle('filters'),
+    toggleInspector: () => toggle('inspector'),
+    closeOverlay() {
+      if (!get().paneOverlay) return false;
+      set({ paneOverlay: null });
+      return true;
+    },
+    setWorkspaceWidth(width) {
+      if (width !== get().workspaceWidth) set({ workspaceWidth: width });
+    },
+    setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
+    requestUpload: () => set({ uploadRequested: get().uploadRequested + 1 }),
+    requestSearch: () => {
+      if (paneModeOf('filters') === 'collapsed') toggle('filters');
+      set({ searchRequested: get().searchRequested + 1 });
+    },
+    setHandlers: (handlers) => set({ handlers }),
+  };
+});
+
+/** Current mode of a pane (docked, collapsed rail, or overlay drawer). */
+export function paneModeOf(p: PaneId, s: Pick<ShellUi, 'workspaceWidth' | 'panePrefs' | 'paneOverlay'> = useShell.getState()): PaneMode {
+  return paneModes(s.workspaceWidth, s.panePrefs, s.paneOverlay)[p];
+}
+
+/** Subscribes to a pane's mode. */
+export function usePaneMode(p: PaneId): PaneMode {
+  return useShell((s) => paneModeOf(p, s));
+}
 
 /** Registers editing handlers while the calling page is mounted. */
 export function useCommandShortcuts(handlers: CommandHandlers): void {
@@ -127,6 +156,7 @@ export function handleShortcut(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaK
     if (key === 'v' && shell.handlers.pasteStyle) return shell.handlers.pasteStyle(), true;
     return false;
   }
+  if (e.key === 'Escape' && shell.closeOverlay()) return true;
   if (e.altKey || isTyping(e.target)) return false;
   if (pending.g) {
     pending.g = false;

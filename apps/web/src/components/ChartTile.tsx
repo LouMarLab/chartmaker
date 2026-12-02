@@ -18,6 +18,9 @@ import { fmtInt, fmt2 } from '../lib/format';
 import { SeverityBadge } from './ui';
 import { useFilterStore } from '../filters/filterStore';
 import { applyMeasureSelection, measureSelectionFor } from '../filters/measures';
+import { KpiValue } from './KpiValue';
+import { compactNumber } from '../lib/kpiFit';
+import { scopeCaption } from '../lib/scope';
 
 /** Resolves a chart reference to its body. */
 export function useChartBody(chart: ChartDefinitionBody | DefinitionRef | undefined): ChartDefinitionBody | null {
@@ -42,15 +45,15 @@ export function useChartBody(chart: ChartDefinitionBody | DefinitionRef | undefi
 }
 
 /** A chart tile: template charts (with a data source) through `SpecChart`, Explore charts through the builder path. */
-export function ChartTile(props: { chart: ChartDefinitionBody | DefinitionRef | undefined; filters: FilterClause[]; height?: number; onCrossFilter?: (field: string, value: Scalar) => void; instanceId?: string; dense?: boolean }): ReactElement {
+export function ChartTile(props: { chart: ChartDefinitionBody | DefinitionRef | undefined; filters: FilterClause[]; height?: number; onCrossFilter?: (field: string, value: Scalar) => void; instanceId?: string; dense?: boolean; hideTitle?: boolean }): ReactElement {
   const body = useChartBody(props.chart);
   if (body && dataSourceOf(body.spec)) {
-    return <SpecChart body={body} filters={props.filters} height={props.height ?? 220} instanceId={props.instanceId ?? body.spec.id} {...(props.dense ? { dense: true } : {})} {...(props.onCrossFilter ? { onCrossFilter: props.onCrossFilter } : {})} />;
+    return <SpecChart body={body} filters={props.filters} height={props.height ?? 220} instanceId={props.instanceId ?? body.spec.id} {...(props.dense ? { dense: true } : {})} {...(props.hideTitle ? { hideKpiLabel: true } : {})} {...(props.onCrossFilter ? { onCrossFilter: props.onCrossFilter } : {})} />;
   }
   return <BuilderTile {...props} body={body} />;
 }
 
-function BuilderTile({ body, filters, height = 220, onCrossFilter, instanceId }: { body: ChartDefinitionBody | null; filters: FilterClause[]; height?: number; onCrossFilter?: (field: string, value: Scalar) => void; instanceId?: string }): ReactElement {
+function BuilderTile({ body, filters, height = 220, onCrossFilter, instanceId, hideTitle }: { body: ChartDefinitionBody | null; filters: FilterClause[]; height?: number; onCrossFilter?: (field: string, value: Scalar) => void; instanceId?: string; hideTitle?: boolean }): ReactElement {
   const dataset = useActiveDataset();
   const fieldsMap = useSession((s) => s.fields);
   const fields = useMemo(() => (dataset ? (fieldsMap[dataset.id] ?? []) : []), [dataset, fieldsMap]);
@@ -64,7 +67,7 @@ function BuilderTile({ body, filters, height = 220, onCrossFilter, instanceId }:
   const { result } = useChartQuery(spec, fields, ids, all);
   if (!dataset) return <p className="small muted">Load data to see this chart.</p>;
   if (!body) return <div className="skeleton" role="status" aria-label="Loading chart" style={{ height }} />;
-  return <ChartView spec={spec} result={result} height={height} showTable={false} {...(instanceId ? { instanceId } : {})} {...(onCrossFilter ? { onCrossFilter } : {})} />;
+  return <ChartView spec={spec} result={result} height={height} showTable={false} {...(hideTitle ? { hideTitle } : {})} {...(instanceId ? { instanceId } : {})} {...(onCrossFilter ? { onCrossFilter } : {})} />;
 }
 
 export { kpiRegistry };
@@ -95,10 +98,18 @@ export function KpiTile({ kpi, filters, instanceId }: { kpi: KpiSpec; filters: F
   const pct = kpi.format?.includes('%');
   const text = value === null ? '–' : kpi.format ? createFormatter(kpi.format)(value) : pct ? `${(value * 100).toFixed(1)}%` : Math.abs(value) < 10 ? fmt2(value) : fmtInt(value);
   if (instanceId) kpiRegistry.set(instanceId, text);
+  const teams = useSession((s) => s.teams);
+  // The scope the number covers (CM-21), from the filters in effect plus the KPI's own.
+  const scope = useMemo(() => scopeCaption([...filters, ...(kpi.filters ?? [])], teams), [filters, kpi.filters, teams]);
   return (
-    <div className="stack" style={{ gap: 2 }}>
-      <span className="small muted">{kpi.label}</span>
-      <span className="kpi-value">{text}</span>
+    <div className="kpi-tile">
+      <span className="small muted kpi-label" title={kpi.label}>
+        {kpi.label}
+      </span>
+      <KpiValue full={text} compact={value === null || pct ? null : compactNumber(value)} label={kpi.label} />
+      <span className="xs muted kpi-scope" title={scope.detail} data-testid="kpi-scope">
+        {scope.caption}
+      </span>
     </div>
   );
 }

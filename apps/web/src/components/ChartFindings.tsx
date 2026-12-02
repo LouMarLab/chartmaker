@@ -53,7 +53,7 @@ export function highest(findings: readonly Finding[]): CheckSeverity | null {
 }
 
 /** Badge + "Show findings" for one chart. Renders nothing without findings. */
-export function ChartFindingsBadge({ table, filters, title }: { table: CanonicalTableName; filters: readonly FilterClause[]; title: string }): ReactElement | null {
+export function ChartFindingsBadge({ table, filters, title, compact }: { table: CanonicalTableName; filters: readonly FilterClause[]; title: string; /** Count only (tile headers, where the title has priority). */ compact?: boolean }): ReactElement | null {
   const checks = useSession((s) => s.checks);
   const navigate = useRouter((s) => s.navigate);
   if (!checks) return null;
@@ -67,17 +67,28 @@ export function ChartFindingsBadge({ table, filters, title }: { table: Canonical
       type="button"
       className={`badge ${sev} chart-findings`}
       data-testid="chart-findings"
-      title="Show the check findings for this chart"
+      title={`${list.length} finding${list.length === 1 ? '' : 's'} – show the check findings for this chart`}
       onClick={(e) => {
         e.stopPropagation();
         navigate('/checks', { ...(group ? { group } : {}), ...(teams && teams.size === 1 ? { q: [...teams][0] } : {}) }, { replaceParams: true });
       }}
     >
-      {list.length} finding{list.length === 1 ? '' : 's'}
-      <span className="sr-only">
-        {' '}
-        for {title}, highest {sev} – show findings
-      </span>
+      {compact ? (
+        <>
+          <span aria-hidden="true">{list.length}</span>
+          <span className="sr-only">
+            {`${list.length} finding${list.length === 1 ? '' : 's'}`} for {title}, highest {sev} – show findings
+          </span>
+        </>
+      ) : (
+        <>
+          {list.length} finding{list.length === 1 ? '' : 's'}
+          <span className="sr-only">
+            {' '}
+            for {title}, highest {sev} – show findings
+          </span>
+        </>
+      )}
     </button>
   );
 }

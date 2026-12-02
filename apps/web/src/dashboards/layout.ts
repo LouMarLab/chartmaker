@@ -70,3 +70,51 @@ export function addTile(d: DashboardBody, item: Omit<DashboardItem, 'x' | 'y'> &
 export function removeTile(d: DashboardBody, id: string): DashboardBody {
   return { ...d, items: d.items.filter((i) => i.id !== id) };
 }
+
+/** Where one tile goes in the rendered grid (CSS grid lines, 1-based). */
+export interface TilePlacement {
+  /** Explicit column start, or absent in flow mode. */
+  colStart?: number;
+  colSpan: number;
+  /** Explicit row start, or absent in flow mode. */
+  rowStart?: number;
+  rowSpan: number;
+}
+
+/** The rendered grid: saved positions, a dense flow in reading order when tiles had to widen, or one column. */
+export interface ResponsiveGrid {
+  mode: 'explicit' | 'flow' | 'single';
+  /** Placement per item id. */
+  placements: Map<string, TilePlacement>;
+  /** Item ids in rendering order. */
+  order: string[];
+}
+
+/** Narrowest width (px) a tile of this kind is drawn at before it takes more grid columns. */
+export function minTileWidth(kind: DashboardItem['kind']): number {
+  return kind === 'chart' || kind === 'insights' ? 240 : 180;
+}
+
+/**
+ * Lays the dashboard out for the width of its container (CM-17), not the window: with the filter pane and the
+ * inspector open the canvas can be ~575 px on a 1206-px screen. Tiles keep their saved positions while every tile is
+ * at least {@link minTileWidth} wide; otherwise narrow tiles take more columns and all tiles flow densely in reading
+ * order (a 12-column layout still shows two tiles side by side at ~520 px); below two minimum widths, one column.
+ * `width` 0 (not measured yet) keeps the saved positions. Replaces the old viewport breakpoint (`'860': 1`).
+ */
+export function responsiveGrid(items: readonly DashboardItem[], columns: number, width: number, gap: number): ResponsiveGrid {
+  const order = [...items].sort((a, b) => a.y - b.y || a.x - b.x).map((i) => i.id);
+  const placements = new Map<string, TilePlacement>();
+  const colW = (width - gap * (columns - 1)) / columns;
+  const need = (it: DashboardItem): number => Math.min(columns, Math.max(1, Math.ceil((minTileWidth(it.kind) + gap) / (colW + gap))));
+  if (width <= 0 || items.every((it) => it.w >= need(it))) {
+    for (const it of items) placements.set(it.id, { colStart: it.x + 1, colSpan: it.w, rowStart: it.y + 1, rowSpan: it.h });
+    return { mode: 'explicit', placements, order: items.map((i) => i.id) };
+  }
+  if (width < 2 * 180 + gap) {
+    for (const it of items) placements.set(it.id, { colSpan: columns, rowSpan: it.h });
+    return { mode: 'single', placements, order };
+  }
+  for (const it of items) placements.set(it.id, { colSpan: Math.max(it.w, need(it)), rowSpan: it.h });
+  return { mode: 'flow', placements, order };
+}

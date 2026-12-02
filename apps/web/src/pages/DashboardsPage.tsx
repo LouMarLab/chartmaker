@@ -5,7 +5,8 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement } from 'react';
 import type { ChartDefinitionBody, DashboardBody, DashboardItem, DefinitionRef, Scalar } from '@chartmaker/contracts';
 import { useDashboard, useTemplateOrigin } from '../templates/openStore';
-import { addTile, moveTile, newDashboard, removeTile, resizeTile } from '../dashboards/layout';
+import { addTile, moveTile, newDashboard, removeTile, resizeTile, responsiveGrid, type TilePlacement } from '../dashboards/layout';
+import { useElementWidth } from '../lib/useElementWidth';
 import { DefinitionBar } from '../components/DefinitionBar';
 import { ChartTile, InsightsTile, KpiTile } from '../components/ChartTile';
 import { InspectorContent } from '../shell/Inspector';
@@ -38,7 +39,7 @@ function tileTable(item: DashboardItem): CanonicalTableName {
 
 export { useDashboard };
 
-function Tile({ item, d, selected, onSelect, filters }: { item: DashboardItem; d: DashboardBody; selected: boolean; onSelect(): void; filters: ReturnType<typeof mergedClauses> }): ReactElement {
+function Tile({ item, d, selected, onSelect, filters, place }: { item: DashboardItem; d: DashboardBody; selected: boolean; onSelect(): void; filters: ReturnType<typeof mergedClauses>; place: TilePlacement }): ReactElement {
   const apply = useDashboard((s) => s.apply);
   const crossFilter = useFilterStore((s) => s.crossFilter);
   const painter = useBuilder((s) => s.painterActive);
@@ -94,7 +95,13 @@ function Tile({ item, d, selected, onSelect, filters }: { item: DashboardItem; d
       aria-label={`${item.title ?? item.kind} tile, column ${item.x + 1}, row ${item.y + 1}, ${item.w} by ${item.h}. Arrow keys move, Shift+arrows resize, Delete removes.`}
       aria-current={selected ? 'true' : undefined}
       data-dragging={!!drag}
-      style={{ gridColumn: `${item.x + 1} / span ${item.w}`, gridRow: `${item.y + 1} / span ${item.h}`, ...style, ...sizeStyle, outline: selected ? '2px solid var(--c-accent)' : undefined }}
+      style={{
+        gridColumn: place.colStart ? `${place.colStart} / span ${place.colSpan}` : `span ${place.colSpan}`,
+        gridRow: place.rowStart ? `${place.rowStart} / span ${place.rowSpan}` : `span ${place.rowSpan}`,
+        ...style,
+        ...sizeStyle,
+        outline: selected ? '2px solid var(--c-accent)' : undefined,
+      }}
       onKeyDown={onKey}
       onFocus={onSelect}
       onClick={() => {
@@ -110,13 +117,14 @@ function Tile({ item, d, selected, onSelect, filters }: { item: DashboardItem; d
     >
       <div className="dash-tile-head" onPointerDown={start('move')} onPointerMove={onMove} onPointerUp={onUp}>
         <Icon name="drag" size="sm" />
-        <h3>{item.title ?? item.kind}</h3>
-        {item.kind === 'chart' ? <ChartFindingsBadge table={tileTable(item)} filters={item.ignoreSharedFilters ? [] : filters} title={item.title ?? 'Chart'} /> : null}
+        <h3 title={item.title ?? item.kind}>{item.title ?? item.kind}</h3>
+        {item.kind === 'chart' ? <ChartFindingsBadge table={tileTable(item)} filters={item.ignoreSharedFilters ? [] : filters} title={item.title ?? 'Chart'} compact /> : null}
         {item.kind === 'chart' ? <ChartExportMenu instanceId={item.id} title={item.title ?? 'Chart'} /> : null}
         <IconButton icon="x" size="sm" label={`Remove ${item.title ?? 'tile'}`} onClick={() => apply('Remove tile', (doc) => removeTile(doc, item.id))} />
       </div>
-      <div className="dash-tile-body" {...(item.kind === 'insights' || item.kind === 'text' ? { tabIndex: 0, role: 'region', 'aria-label': item.title ?? item.kind } : {})}>
-        {item.kind === 'chart' ? <ChartTile instanceId={item.id} chart={item.chart} filters={item.ignoreSharedFilters ? [] : filters} height={Math.max(120, item.h * d.layout.rowHeight - 70)} {...(onCross ? { onCrossFilter: onCross } : {})} /> : null}
+      <div className={`dash-tile-body${item.kind === 'kpi' ? ' kpi-body' : ''}`} {...(item.kind === 'insights' || item.kind === 'text' ? { tabIndex: 0, role: 'region', 'aria-label': item.title ?? item.kind } : {})}>
+        {/* The tile header shows the title, so the chart does not draw it a second time (CM-20). */}
+        {item.kind === 'chart' ? <ChartTile instanceId={item.id} chart={item.chart} filters={item.ignoreSharedFilters ? [] : filters} height={Math.max(120, item.h * d.layout.rowHeight - 70)} hideTitle {...(onCross ? { onCrossFilter: onCross } : {})} /> : null}
         {item.kind === 'kpi' && item.kpi ? <KpiTile kpi={item.kpi} filters={item.ignoreSharedFilters ? [] : filters} instanceId={item.id} /> : null}
         {item.kind === 'text' ? <RichText text={item.text?.text ?? ''} className="small" /> : null}
         {item.kind === 'insights' ? <InsightsTile max={item.insights?.max ?? 5} /> : null}
@@ -162,6 +170,10 @@ export default function DashboardsPage(): ReactElement {
   };
   const sel = d.items.find((i) => i.id === selected);
   const origin = useTemplateOrigin((s) => s.dashboard);
+  // Breakpoints follow the grid's own width, not the window's (CM-17).
+  const [gridRef, gridWidth] = useElementWidth<HTMLDivElement>();
+  const grid = useMemo(() => responsiveGrid(d.items, d.layout.columns, gridWidth, d.layout.gap ?? 12), [d.items, d.layout.columns, d.layout.gap, gridWidth]);
+  const byId = useMemo(() => new Map(d.items.map((i) => [i.id, i])), [d.items]);
 
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -226,10 +238,18 @@ export default function DashboardsPage(): ReactElement {
           Add a chart, KPI, text block or the top findings – or start from a built-in template such as the per-team Planned vs Actual dashboard. Filters in the left panel apply to every tile; tiles can cross-filter each other.
         </EmptyState>
       ) : (
-        <div className="dash-grid" style={{ ['--cols' as string]: d.layout.columns, ['--row-h' as string]: `${d.layout.rowHeight}px`, ['--gap' as string]: `${d.layout.gap ?? 12}px` }} aria-label="Dashboard grid" role="region">
-          {d.items.map((i) => (
-            <Tile key={i.id} item={i} d={d} selected={i.id === selected} onSelect={() => setSelected(i.id)} filters={filters} />
-          ))}
+        <div
+          ref={gridRef}
+          className="dash-grid"
+          data-layout={grid.mode}
+          style={{ ['--cols' as string]: d.layout.columns, ['--row-h' as string]: `${d.layout.rowHeight}px`, ['--gap' as string]: `${d.layout.gap ?? 12}px` }}
+          aria-label="Dashboard grid"
+          role="region"
+        >
+          {grid.order.map((id) => {
+            const i = byId.get(id)!;
+            return <Tile key={i.id} item={i} d={d} selected={i.id === selected} onSelect={() => setSelected(i.id)} filters={filters} place={grid.placements.get(id)!} />;
+          })}
         </div>
       )}
       <InspectorContent title={sel ? `Tile: ${sel.title ?? sel.kind}` : 'Dashboard'}>

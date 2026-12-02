@@ -61,13 +61,17 @@ const ITEM_LABELS: Partial<Record<ReportItemKind, string>> = {
 function ItemContent({ item, ctx, heightPx, filters }: { item: ReportItem; ctx: TokenContext; heightPx: number; filters: ReturnType<typeof mergedClauses> }): ReactElement {
   const checks = useSession((s) => s.checks);
   switch (item.kind) {
-    case 'chart':
+    case 'chart': {
+      // The item title is drawn above the chart (and in exports), so the chart does not repeat it; KPI specs keep
+      // their own label instead of a title line.
+      const showItemTitle = !!item.title && !(item.chart && 'spec' in item.chart && item.chart.spec.type === 'kpi');
       return (
         <>
-          {item.title && !(item.chart && 'spec' in item.chart && item.chart.spec.type === 'kpi') ? <div style={{ fontWeight: 600, fontSize: 11 }}>{item.title}</div> : null}
-          <ChartTile instanceId={item.id} chart={item.chart} filters={filters} height={Math.max(80, heightPx - 24)} dense />
+          {showItemTitle ? <div style={{ fontWeight: 600, fontSize: 11 }}>{item.title}</div> : null}
+          <ChartTile instanceId={item.id} chart={item.chart} filters={filters} height={Math.max(80, heightPx - 24)} dense {...(showItemTitle ? { hideTitle: true } : {})} />
         </>
       );
+    }
     case 'kpi':
       return item.kpi ? <KpiTile kpi={item.kpi} filters={filters} instanceId={item.id} /> : <span />;
     case 'text':

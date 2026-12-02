@@ -1,11 +1,13 @@
 /** The application shell: header, filter panel, centre canvas (the routed page) and inspector. */
-import { lazy, Suspense, useEffect, useRef, useState, type ReactElement } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
 import { Header } from './shell/Header';
 import { Toaster } from './shell/Toaster';
 import { ParseReportDialog } from './shell/ParseReportDialog';
 import { DuplicateUploadDialog } from './shell/DuplicateUploadDialog';
 import { ShortcutsDialog } from './shell/ShortcutsDialog';
-import { useGlobalShortcuts, useShell } from './shell/shortcuts';
+import { useGlobalShortcuts, usePaneMode, useShell } from './shell/shortcuts';
+import type { PaneMode } from './shell/panes';
+import { useElementWidth } from './lib/useElementWidth';
 import { useInspectorSlot } from './shell/Inspector';
 import { FilterPanel } from './filters/FilterPanel';
 import { activeCount } from './filters/model';
@@ -51,9 +53,29 @@ function NotFound(): ReactElement {
   );
 }
 
+/** Label of a pane's toggle button for its mode. */
+function toggleLabel(mode: PaneMode, noun: string): string {
+  return mode === 'docked' ? `Collapse ${noun}` : mode === 'overlay' ? `Close ${noun}` : `Expand ${noun}`;
+}
+
+/** Moves focus into a pane when it opens as an overlay drawer, and back to its toggle when the drawer closes. */
+function useOverlayFocus(mode: PaneMode, panel: RefObject<HTMLElement | null>): void {
+  const prev = useRef(mode);
+  useEffect(() => {
+    if (mode === 'overlay' && prev.current !== 'overlay') panel.current?.querySelector<HTMLElement>('.side-panel-body')?.focus({ preventScroll: true });
+    if (prev.current === 'overlay' && mode === 'collapsed' && panel.current?.contains(document.activeElement) === false) {
+      panel.current.querySelector<HTMLElement>('.side-panel-header button')?.focus({ preventScroll: true });
+    }
+    prev.current = mode;
+  }, [mode, panel]);
+}
+
 function FilterSide(): ReactElement {
-  const collapsed = useShell((s) => s.filtersCollapsed);
+  const mode = usePaneMode('filters');
+  const collapsed = mode === 'collapsed';
   const toggle = useShell((s) => s.toggleFilters);
+  const panel = useRef<HTMLElement>(null);
+  useOverlayFocus(mode, panel);
   const searchRequested = useShell((s) => s.searchRequested);
   const count = useFilterStore((s) => activeCount(s.state));
   const [search, setSearch] = useState('');
@@ -63,9 +85,9 @@ function FilterSide(): ReactElement {
     if (searchRequested !== first.current) requestAnimationFrame(() => searchRef.current?.focus());
   }, [searchRequested]);
   return (
-    <aside className="side-panel left" data-collapsed={collapsed} aria-labelledby="filters-heading" id="filters">
+    <aside ref={panel} className="side-panel left" data-collapsed={collapsed} data-mode={mode} aria-labelledby="filters-heading" id="filters">
       <div className="side-panel-header">
-        <IconButton icon={collapsed ? 'chevronRight' : 'chevronLeft'} label={collapsed ? 'Expand filters' : 'Collapse filters'} shortcut="[" onClick={toggle} aria-expanded={!collapsed} aria-controls="filter-panel-body" />
+        <IconButton icon={collapsed ? 'chevronRight' : 'chevronLeft'} label={toggleLabel(mode, 'filters')} shortcut="[" onClick={toggle} aria-expanded={!collapsed} aria-controls="filter-panel-body" />
         <h2 id="filters-heading">Filters</h2>
         {collapsed ? (
           <span className="badge accent" title={`${count} active filters`}>
@@ -76,7 +98,7 @@ function FilterSide(): ReactElement {
           <span className="badge accent collapsible-extra">{count} active</span>
         ) : null}
       </div>
-      <div className="side-panel-body" id="filter-panel-body">
+      <div className="side-panel-body" id="filter-panel-body" tabIndex={-1}>
         <input ref={searchRef} className="input" type="search" placeholder="Search values (/)" aria-label="Search filter values" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: '100%', marginBottom: 8 }} />
         <FilterPanel search={search} />
       </div>
@@ -85,17 +107,20 @@ function FilterSide(): ReactElement {
 }
 
 function InspectorSide(): ReactElement {
-  const collapsed = useShell((s) => s.inspectorCollapsed);
+  const mode = usePaneMode('inspector');
+  const collapsed = mode === 'collapsed';
   const toggle = useShell((s) => s.toggleInspector);
+  const panel = useRef<HTMLElement>(null);
+  useOverlayFocus(mode, panel);
   const setEl = useInspectorSlot((s) => s.setEl);
   const title = useInspectorSlot((s) => s.title);
   return (
-    <aside className="side-panel right" data-collapsed={collapsed} aria-labelledby="inspector-heading" id="inspector">
+    <aside ref={panel} className="side-panel right" data-collapsed={collapsed} data-mode={mode} aria-labelledby="inspector-heading" id="inspector">
       <div className="side-panel-header">
-        <IconButton icon={collapsed ? 'chevronLeft' : 'chevronRight'} label={collapsed ? 'Expand inspector' : 'Collapse inspector'} shortcut="]" onClick={toggle} aria-expanded={!collapsed} aria-controls="inspector-body" />
+        <IconButton icon={collapsed ? 'chevronLeft' : 'chevronRight'} label={toggleLabel(mode, 'inspector')} shortcut="]" onClick={toggle} aria-expanded={!collapsed} aria-controls="inspector-body" />
         <h2 id="inspector-heading">{title ?? 'Inspector'}</h2>
       </div>
-      <div className="side-panel-body" id="inspector-body">
+      <div className="side-panel-body" id="inspector-body" tabIndex={-1}>
         <div ref={setEl} data-testid="inspector-mount" />
         {!title ? <p className="small muted">Select a chart, tile or report item to see its settings here.</p> : null}
       </div>
@@ -107,8 +132,11 @@ function InspectorSide(): ReactElement {
 export function App(): ReactElement {
   useGlobalShortcuts();
   const path = useRouter((s) => s.path);
-  const filtersCollapsed = useShell((s) => s.filtersCollapsed);
-  const inspectorCollapsed = useShell((s) => s.inspectorCollapsed);
+  const filtersMode = usePaneMode('filters');
+  const inspectorMode = usePaneMode('inspector');
+  // Panes collapse automatically when the canvas would get too narrow (CM-17): measure the workspace.
+  const [workspaceRef, workspaceWidth] = useElementWidth<HTMLDivElement>();
+  useEffect(() => useShell.getState().setWorkspaceWidth(workspaceWidth), [workspaceWidth]);
   const Page = PAGES[path] ?? NotFound;
   const mainRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -123,7 +151,7 @@ export function App(): ReactElement {
       </a>
       <div className="app">
         <Header />
-        <div className="workspace" data-filters={filtersCollapsed ? 'collapsed' : 'open'} data-inspector={inspectorCollapsed ? 'collapsed' : 'open'}>
+        <div ref={workspaceRef} className="workspace" data-filters={filtersMode} data-inspector={inspectorMode}>
           <FilterSide />
           <main id="main" className="canvas" ref={mainRef} tabIndex={-1} aria-label="Canvas">
             <Suspense fallback={<Skeleton count={6} height={24} />}>
