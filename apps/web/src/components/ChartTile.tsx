@@ -10,7 +10,7 @@ import { datasetFor } from '../templates/useTemplateData';
 import { createFormatter } from '@chartmaker/chart-engine';
 import { SpecChart } from './SpecChart';
 import { useChartQuery } from '../explore/useChartQuery';
-import { emptySpec, type BuilderSpec } from '../explore/model';
+import { DEPT_CODE_CLAUSE, emptySpec, excludesDeptCodes, type BuilderSpec } from '../explore/model';
 import { definitions } from '../definitions/definitionsStore';
 import { useActiveDataset, useSession } from '../state/sessionStore';
 import { getEngine } from '../integration/engineClient';
@@ -21,6 +21,7 @@ import { applyMeasureSelection, measureSelectionFor } from '../filters/measures'
 import { KpiValue } from './KpiValue';
 import { compactNumber } from '../lib/kpiFit';
 import { scopeCaption } from '../lib/scope';
+import { ChartScope, SpecChartScope } from './ChartScope';
 
 /** Resolves a chart reference to its body. */
 export function useChartBody(chart: ChartDefinitionBody | DefinitionRef | undefined): ChartDefinitionBody | null {
@@ -47,13 +48,26 @@ export function useChartBody(chart: ChartDefinitionBody | DefinitionRef | undefi
 /** A chart tile: template charts (with a data source) through `SpecChart`, Explore charts through the builder path. */
 export function ChartTile(props: { chart: ChartDefinitionBody | DefinitionRef | undefined; filters: FilterClause[]; height?: number; onCrossFilter?: (field: string, value: Scalar) => void; instanceId?: string; dense?: boolean; hideTitle?: boolean }): ReactElement {
   const body = useChartBody(props.chart);
+  // On screen every chart names its scope under the plot (QA improvement 5). Printed report items (dense) do not: the
+  // preview must equal the PDF, whose page footer carries the filters.
+  const scoped = !props.dense;
+  const height = (props.height ?? 220) - (scoped ? SCOPE_LINE_PX : 0);
   if (body && dataSourceOf(body.spec)) {
-    return <SpecChart body={body} filters={props.filters} height={props.height ?? 220} instanceId={props.instanceId ?? body.spec.id} {...(props.dense ? { dense: true } : {})} {...(props.hideTitle ? { hideKpiLabel: true } : {})} {...(props.onCrossFilter ? { onCrossFilter: props.onCrossFilter } : {})} />;
+    const all = [...props.filters, ...(body.pinnedFilters ?? [])];
+    return (
+      <>
+        <SpecChart body={body} filters={props.filters} height={height} instanceId={props.instanceId ?? body.spec.id} {...(props.dense ? { dense: true } : {})} {...(props.hideTitle ? { hideKpiLabel: true } : {})} {...(props.onCrossFilter ? { onCrossFilter: props.onCrossFilter } : {})} />
+        {scoped ? <SpecChartScope body={body} filters={all} /> : null}
+      </>
+    );
   }
-  return <BuilderTile {...props} body={body} />;
+  return <BuilderTile {...props} height={height} body={body} scoped={scoped} />;
 }
 
-function BuilderTile({ body, filters, height = 220, onCrossFilter, instanceId, hideTitle }: { body: ChartDefinitionBody | null; filters: FilterClause[]; height?: number; onCrossFilter?: (field: string, value: Scalar) => void; instanceId?: string; hideTitle?: boolean }): ReactElement {
+/** Height of the scope line under a tile chart (px). */
+export const SCOPE_LINE_PX = 18;
+
+function BuilderTile({ body, filters, height = 220, onCrossFilter, instanceId, hideTitle, scoped }: { body: ChartDefinitionBody | null; filters: FilterClause[]; height?: number; onCrossFilter?: (field: string, value: Scalar) => void; instanceId?: string; hideTitle?: boolean; scoped?: boolean }): ReactElement {
   const dataset = useActiveDataset();
   const fieldsMap = useSession((s) => s.fields);
   const fields = useMemo(() => (dataset ? (fieldsMap[dataset.id] ?? []) : []), [dataset, fieldsMap]);
@@ -67,7 +81,14 @@ function BuilderTile({ body, filters, height = 220, onCrossFilter, instanceId, h
   const { result } = useChartQuery(spec, fields, ids, all);
   if (!dataset) return <p className="small muted">Load data to see this chart.</p>;
   if (!body) return <div className="skeleton" role="status" aria-label="Loading chart" style={{ height }} />;
-  return <ChartView spec={spec} result={result} height={height} showTable={false} {...(hideTitle ? { hideTitle } : {})} {...(instanceId ? { instanceId } : {})} {...(onCrossFilter ? { onCrossFilter } : {})} />;
+  const view = <ChartView spec={spec} result={result} height={height} showTable={false} {...(hideTitle ? { hideTitle } : {})} {...(instanceId ? { instanceId } : {})} {...(onCrossFilter ? { onCrossFilter } : {})} />;
+  if (!scoped) return view;
+  return (
+    <>
+      {view}
+      <ChartScope dataset={dataset} filters={excludesDeptCodes(spec) ? [...all, DEPT_CODE_CLAUSE] : all} />
+    </>
+  );
 }
 
 export { kpiRegistry };
