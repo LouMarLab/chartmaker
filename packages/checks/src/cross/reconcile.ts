@@ -3,12 +3,18 @@
  * workbook's `P6_Data` / `P6_History` and the Queries export's `Query2` / `Query3`) compared row by row, plus the
  * diff table behind its "Show me" (`reconcileTable`, also served by the worker).
  *
+ * The same row-by-row comparison backs the "Reconcile datasets" page for every table with a stable key
+ * ({@link RECONCILE_KEYS}): P6 assignments, P6 history, the PvA weekly facts and the PSR long table, with a breakdown
+ * by team and by project ({@link reconcileBreakdown}).
+ *
  * @packageDocumentation
  */
 import type {
   DatasetBundle,
   FactAssignment,
   FactHistory,
+  FactPsr,
+  FactWeekly,
   Finding,
   Scalar,
   SourceRef,
@@ -29,7 +35,15 @@ import { makeFinding, makeResult, notEnoughData, numT, valuesClause } from '../u
 import { compareCodes } from '../util/stats';
 
 /** Which canonical table a reconciliation compares. */
-export type ReconcileTable = 'fact_assignment' | 'fact_history';
+export type ReconcileTable = 'fact_assignment' | 'fact_history' | 'fact_weekly' | 'fact_psr';
+
+/** The key that joins two datasets' rows, per table (shown on the Reconcile page). */
+export const RECONCILE_KEYS: Record<ReconcileTable, { table: string; key: string; fields: string }> = {
+  fact_assignment: { table: 'P6 assignments', key: 'taskrsrc_id (one row per resource assignment)', fields: 'Remaining, Budget and Actual Hrs; Status' },
+  fact_history: { table: 'P6 weekly history', key: 'project + period start + team', fields: 'Actual Hrs, Activities Worked' },
+  fact_weekly: { table: 'Planned vs Actual weekly hours', key: 'source + hull as found + team + report index', fields: 'Planned and Actual Hrs' },
+  fact_psr: { table: 'PSR long table', key: 'report index + ship + node (category / group / code) + class', fields: 'Budget, Period Actual, Period Progress, Overall Actual, Overall Progress' },
+};
 
 /** One column of a reconciliation table. */
 export interface ReconcileColumn {
@@ -61,6 +75,8 @@ export interface ReconcileSummary {
   duplicateKeysA: number;
   /** Rows of B whose key repeats. */
   duplicateKeysB: number;
+  /** Σ of every compared numeric field over all rows of A and of B (display label → totals). */
+  totals: Record<string, { a: number; b: number }>;
 }
 
 /** A reconciliation of one table between two datasets: summary, columns and one row per differing key. */
@@ -79,10 +95,10 @@ interface Spec<R> {
   team(r: R): string;
   project(r: R): string;
   label(r: R): string;
-  /** Numeric fields compared (display name → accessor). */
-  numbers: [string, string, (r: R) => number][];
+  /** Numeric fields compared (display name → accessor; `null` = blank). The first is the main hours field. */
+  numbers: [string, string, (r: R) => number | null][];
   /** Text fields compared. */
-  texts: [string, string, (r: R) => string][];
+  texts: [string, string, (r: R) => string | null][];
   /** The hours field totalled in the summary (first numeric field). */
   ref(r: R): SourceRef;
 }
@@ -114,6 +130,41 @@ const HIST: Spec<FactHistory> = {
   ref: (r) => r.sourceRef,
 };
 
+const WEEKLY: Spec<FactWeekly> = {
+  key: (r) => `${r.source} · ${r.sourceProject} · ${r.team} · R${r.reportIndex}`,
+  team: (r) => r.team,
+  project: (r) => r.hull,
+  label: (r) => `${r.isoWeek} (report ${r.reportIndex})`,
+  numbers: [
+    ['Planned Hrs', 'planned', (r) => r.planned],
+    ['Actual Hrs', 'actual', (r) => r.actual],
+  ],
+  texts: [],
+  ref: (r) => r.sourceRef,
+};
+
+const PSR: Spec<FactPsr> = {
+  key: (r) => `R${r.reportIndex} · ${r.ship} · ${r.nodeKey} · ${r.class ?? ''}`,
+  team: (r) => r.code ?? '',
+  project: (r) => r.hull ?? r.ship,
+  label: (r) => `Report ${r.reportIndex} · ${r.description ?? r.category ?? r.level}`,
+  numbers: [
+    ['Budget', 'budget', (r) => r.budget],
+    ['Period Actual', 'periodActual', (r) => r.periodActual],
+    ['Period Progress', 'periodProgress', (r) => r.periodProgress],
+    ['Overall Actual', 'overallActual', (r) => r.overallActual],
+    ['Overall Progress', 'overallProgress', (r) => r.overallProgress],
+  ],
+  texts: [],
+  ref: (r) => r.sourceRef,
+};
+
+/** Two numbers differ: one blank and the other not, or more than `tolerance` apart. */
+function numDiffers(x: number | null, y: number | null, tolerance: number): boolean {
+  if (x === null || y === null) return x !== y;
+  return Math.abs(x - y) > tolerance;
+}
+
 function keyed<R>(rows: readonly R[], spec: Spec<R>): { map: Map<string, R>; dups: number } {
   const map = new Map<string, R>();
   let dups = 0;
@@ -136,11 +187,15 @@ function reconcileRows<R>(
   const B = keyed(b, spec);
   const differing: Record<string, number> = {};
   for (const [label] of [...spec.numbers, ...spec.texts]) differing[label] = 0;
-  const main = spec.numbers[0]![2];
-  let totalA = 0;
-  let totalB = 0;
-  for (const r of a) totalA += main(r);
-  for (const r of b) totalB += main(r);
+  const totals: Record<string, { a: number; b: number }> = {};
+  for (const [label, , get] of spec.numbers) {
+    let ta = 0;
+    let tb = 0;
+    for (const r of a) ta += get(r) ?? 0;
+    for (const r of b) tb += get(r) ?? 0;
+    totals[label] = { a: ta, b: tb };
+  }
+  const { a: totalA, b: totalB } = totals[spec.numbers[0]![0]]!;
   const out: { r: Record<string, Scalar>; team: string; project: string; key: string; ref: SourceRef }[] = [];
   let onlyInA = 0;
   let onlyInB = 0;
@@ -179,7 +234,7 @@ function reconcileRows<R>(
     common++;
     const fields: string[] = [];
     for (const [label, , get] of spec.numbers)
-      if (Math.abs(get(x) - get(y)) > tolerance) {
+      if (numDiffers(get(x), get(y), tolerance)) {
         differing[label]!++;
         fields.push(label);
       }
@@ -204,11 +259,17 @@ function reconcileRows<R>(
       (p.project < q.project ? -1 : p.project > q.project ? 1 : 0) ||
       compareCodes(p.key, q.key),
   );
+  const keyLabel: Record<ReconcileTable, [string, string]> = {
+    fact_assignment: ['taskrsrc_id', 'Activity'],
+    fact_history: ['Project · period start · team', 'Period start'],
+    fact_weekly: ['Source · hull · team · report', 'Week'],
+    fact_psr: ['Report · ship · node · class', 'Item'],
+  };
   const columns: ReconcileColumn[] = [
-    { name: 'key', label: table === 'fact_assignment' ? 'taskrsrc_id' : 'Project · period start · team', type: 'string' },
-    { name: 'team', label: 'Team', type: 'string' },
-    { name: 'project', label: 'Project', type: 'string' },
-    { name: 'label', label: table === 'fact_assignment' ? 'Activity' : 'Period start', type: 'string' },
+    { name: 'key', label: keyLabel[table][0], type: 'string' },
+    { name: 'team', label: table === 'fact_psr' ? 'Code' : 'Team', type: 'string' },
+    { name: 'project', label: table === 'fact_psr' ? 'Ship' : table === 'fact_weekly' ? 'Hull' : 'Project', type: 'string' },
+    { name: 'label', label: keyLabel[table][1], type: 'string' },
     { name: 'change', label: 'Change', type: 'string' },
     { name: 'fields', label: 'Fields that differ', type: 'string' },
   ];
@@ -235,6 +296,7 @@ function reconcileRows<R>(
       totalB,
       duplicateKeysA: A.dups,
       duplicateKeysB: B.dups,
+      totals,
     },
     columns,
     rows: out.map((o) => o.r),
@@ -243,9 +305,10 @@ function reconcileRows<R>(
 }
 
 /**
- * Row-by-row comparison of one P6 table between two datasets: assignments by `taskrsrc_id` (Remaining, Budget,
- * Actual, Status), history by project + period start + team (Actual Hrs, Activities Worked). Numbers differing by
- * more than `tolerance` hours count as different.
+ * Row-by-row comparison of one table between two datasets ({@link RECONCILE_KEYS}): assignments by `taskrsrc_id`
+ * (Remaining, Budget, Actual, Status), history by project + period start + team (Actual Hrs, Activities Worked), PvA
+ * weekly facts by source + hull + team + report (Planned, Actual) and the PSR table by report + ship + node + class.
+ * Numbers differing by more than `tolerance` hours count as different; a blank against a number differs.
  */
 export function reconcileTable(
   a: DatasetBundle,
@@ -253,9 +316,61 @@ export function reconcileTable(
   table: ReconcileTable,
   tolerance = 0.01,
 ): ReconcileResult {
-  return table === 'fact_assignment'
-    ? reconcileRows(table, a.tables.fact_assignment ?? [], b.tables.fact_assignment ?? [], ASG, tolerance)
-    : reconcileRows(table, a.tables.fact_history ?? [], b.tables.fact_history ?? [], HIST, tolerance);
+  switch (table) {
+    case 'fact_assignment':
+      return reconcileRows(table, a.tables.fact_assignment ?? [], b.tables.fact_assignment ?? [], ASG, tolerance);
+    case 'fact_history':
+      return reconcileRows(table, a.tables.fact_history ?? [], b.tables.fact_history ?? [], HIST, tolerance);
+    case 'fact_weekly':
+      return reconcileRows(table, a.tables.fact_weekly ?? [], b.tables.fact_weekly ?? [], WEEKLY, tolerance);
+    case 'fact_psr':
+      return reconcileRows(table, a.tables.fact_psr ?? [], b.tables.fact_psr ?? [], PSR, tolerance);
+  }
+}
+
+/** One group (team or project) of a reconciliation breakdown. */
+export interface ReconcileGroup {
+  /** Team code or project (`''` when the rows have none, e.g. PSR category rows). */
+  key: string;
+  /** Keys only in A. */
+  onlyInA: number;
+  /** Keys only in B. */
+  onlyInB: number;
+  /** Keys in both with at least one difference. */
+  changed: number;
+  /** Σ (B − A) per numeric column name (`remaining`, `budget`, …) over the group's differing rows. */
+  deltas: Record<string, number>;
+}
+
+/** Breakdown of a reconciliation by team and by project (computed from its differing rows). */
+export interface ReconcileBreakdown {
+  byTeam: ReconcileGroup[];
+  byProject: ReconcileGroup[];
+}
+
+/**
+ * Groups the differing rows of a reconciliation by team and by project: rows only in A / only in B / changed, and
+ * the B − A delta of every numeric field. Groups are sorted by code (teams numerically, `755 < 6100`).
+ */
+export function reconcileBreakdown(r: ReconcileResult): ReconcileBreakdown {
+  const deltaCols = r.columns.filter((c) => c.name.endsWith('Delta')).map((c) => c.name.slice(0, -'Delta'.length));
+  const group = (field: 'team' | 'project'): ReconcileGroup[] => {
+    const m = new Map<string, ReconcileGroup>();
+    for (const row of r.rows) {
+      const k = String(row[field] ?? '');
+      let g = m.get(k);
+      if (!g) {
+        g = { key: k, onlyInA: 0, onlyInB: 0, changed: 0, deltas: Object.fromEntries(deltaCols.map((c) => [c, 0])) };
+        m.set(k, g);
+      }
+      if (row.change === 'only in A') g.onlyInA++;
+      else if (row.change === 'only in B') g.onlyInB++;
+      else g.changed++;
+      for (const c of deltaCols) g.deltas[c]! += Number(row[`${c}Delta`] ?? 0);
+    }
+    return [...m.values()].sort((x, y) => compareCodes(x.key, y.key));
+  };
+  return { byTeam: group('team'), byProject: group('project') };
 }
 
 /** Data date of a history bundle: its own, else that of an assignment upload from the same file. */

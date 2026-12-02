@@ -71,5 +71,9 @@ export {
   type ReconcileTable,
   type ReconcileColumn,
   type ReconcileSummary,
+  RECONCILE_KEYS,
+  reconcileBreakdown,
+  type ReconcileBreakdown,
+  type ReconcileGroup,
 } from './cross/reconcile';
 export { chronological, dataDateOf } from './util/bundles';

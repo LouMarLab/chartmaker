@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { createContext, pvaReviews, runAllChecks, runCheck } from '../src';
+import { createContext, pvaReviews, reconcileBreakdown, reconcileTable, runAllChecks, runCheck } from '../src';
 import {
   asgBundle,
   histBundle,
@@ -242,5 +242,21 @@ describe('X-07 synthetic fixture (twin of the golden "same data date, different 
       expect(pair.values.remainingB).toBeCloseTo(remainingB!, 6);
       expect(pair.hours).toBeCloseTo(Math.abs(remainingB! - remainingA!), 6);
     }
+  });
+
+  it('Reconcile page twin: the workbook as A and the raw pull as B gives the mirrored counts and +delta', () => {
+    const r = reconcileTable(b, a, 'fact_assignment');
+    const e = fx.expected;
+    expect(r.summary).toMatchObject({
+      onlyInA: e.onlyInB,
+      onlyInB: e.onlyInA,
+      common: e.common,
+      differing: { 'Remaining Hrs': e['differing: Remaining Hrs'], 'Budget Hrs': e['differing: Budget Hrs'], Status: e['differing: Status'] },
+    });
+    const rem = r.summary.totals['Remaining Hrs']!;
+    expect(rem.b - rem.a).toBeCloseTo(e.remainingA! - e.remainingB!, 6);
+    const br = reconcileBreakdown(r);
+    // The breakdown sums the differing rows only: a change within the 0.01 h tolerance is not one.
+    expect(br.byTeam.reduce((s, g) => s + g.deltas.remaining!, 0)).toBeCloseTo(rem.b - rem.a, 1);
   });
 });

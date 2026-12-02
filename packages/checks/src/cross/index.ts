@@ -567,4 +567,15 @@ export const X06 = defineCheck(
   },
 );
 
-export { X07, reconcileTable, type ReconcileResult, type ReconcileTable, type ReconcileColumn, type ReconcileSummary } from './reconcile';
+export {
+  X07,
+  RECONCILE_KEYS,
+  reconcileBreakdown,
+  reconcileTable,
+  type ReconcileBreakdown,
+  type ReconcileColumn,
+  type ReconcileGroup,
+  type ReconcileResult,
+  type ReconcileSummary,
+  type ReconcileTable,
+} from './reconcile';
