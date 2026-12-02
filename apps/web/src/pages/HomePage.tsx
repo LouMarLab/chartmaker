@@ -10,6 +10,7 @@ import { fmtBytes, fmtInt } from '../lib/format';
 import { useRouter } from '../router/router';
 import { datasetRows, shortName, uploadDateTime } from '../lib/datasetLabel';
 import { datasetScope } from '../lib/scope';
+import { DATA_LOCATION_NOTE } from '../shell/ParseReportDialog';
 import { useFilterStore } from '../filters/filterStore';
 import { mergedClauses } from '../filters/model';
 
@@ -52,7 +53,7 @@ function Dropzone(): ReactElement {
       <h2 style={{ margin: '8px 0 4px' }}>Drop workbooks here</h2>
       <p className="muted">
         Planned vs Actual PSR workbook, Manhour Rebalancing workbook, or the raw P6 query exports (Query2 / Query3). Several files at once are fine. Files
-        are read in your browser and never uploaded to a server; the data stays in this tab until you reload or close it.
+        are read in your browser. {DATA_LOCATION_NOTE}
       </p>
       <div className="row" style={{ justifyContent: 'center' }}>
         <UploadButton label="Choose files" />

@@ -5,6 +5,7 @@
 import type { ReactElement } from 'react';
 import { useShell } from '../shell/shortcuts';
 import { ChecksReference, ShortcutsReference, TemplatesReference } from './HelpExtras';
+import { DATA_LOCATION_NOTE } from '../shell/ParseReportDialog';
 
 const TOC: { id: string; label: string }[] = [
   { id: 'start', label: 'Getting started' },
@@ -368,10 +369,15 @@ export default function HelpPage(): ReactElement {
       <ShortcutsReference />
 
       <h2 id="privacy">Your data</h2>
+      <p data-testid="data-location">
+        Uploaded files are read in your browser and kept in memory for this tab only. {DATA_LOCATION_NOTE} Nothing from them – no rows, no values computed from
+        them – is written to the browser’s storage (local or session storage, IndexedDB, caches, cookies) or sent to the server.
+      </p>
       <p>
-        Uploaded files are read in your browser and kept in memory for this tab only. They are never sent to or stored on the server. The server stores definitions
-        only – charts, templates, dashboards, reports, filter sets, threshold profiles, scenarios, team-master edits and preferences. When the server cannot be reached,
-        definitions are saved in this browser instead. Closing the tab with data loaded or unsaved changes asks for confirmation first.
+        The server stores definitions only – charts, chart styles, templates, dashboards, reports, filter sets, threshold profiles, scenarios, team-master edits
+        and preferences: configuration, never data. When the server cannot be reached at start-up, definitions are saved in this browser instead. A chart link
+        (Explore → Copy link) holds the chart’s configuration and filters, never data; the recipient loads their own file to see the chart. Closing or reloading
+        the tab with data loaded or unsaved changes asks for confirmation first.
       </p>
     </article>
   );
