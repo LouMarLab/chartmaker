@@ -146,8 +146,9 @@ export interface DatasetMeta {
   /** Worksheet names in the file, in workbook order. */
   sheets?: string[];
   /**
-   * Content fingerprint (hash of key columns and totals). Two P6 pulls can share a data date but differ
-   * (research B §3), so X-04/X-05 compare this, not only the data date.
+   * Content fingerprint (hash of the canonical rows' key columns and values, computed by the data engine). Two P6
+   * pulls can share a data date but differ (research B §3), so X-07 compares this, not only the data date; the app's
+   * check scope treats two uploads of one kind with the same hash as one dataset (QA CM-05).
    */
   contentHash?: string;
 }

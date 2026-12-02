@@ -73,8 +73,9 @@ describe('insight templates', () => {
       ytdRatio: 1641 / 1000,
       recentRatio: 42 / 101,
     });
+    // Specific to the team and its numbers (QA CM-24), not the same sentence on every card.
     expect(i.nextStep).toBe(
-      'Confirm with the PSR owner whether W14 and W36 are batch credits; judge the team on the recent window.',
+      'Ask the PSR owner whether the 64% of 618’s Planned hours posted in W14 and W36 are batch credits, and judge 618 on its W40–43 ratio (0.42), not the YTD 1.64.',
     );
     expect(i.showMe?.chartPresetId).toBe('pva.spikeWeeks');
     expect(s.insights.find((x) => x.ruleId === 'INS-RECENT-DROP')!.text).toBe(
@@ -165,8 +166,17 @@ describe('insight templates', () => {
       'Family 61: completed and in-progress work is 20% over budget (12,100 h EAC vs 10,100 h budget), so remaining hours are probably understated.',
     );
     expect(by('INS-GROWTH')!.nextStep).toBe(
-      `Hours growing beyond budget – ${causeNextStep('Hours growing beyond budget')}`,
+      'Re-estimate the remaining work of Family 61 – its EAC 12,100 h is 20% above the 10,100 h budget – or raise its margin on Inputs.',
     );
+    // The shared Bottlenecks guidance is named by cause (shown once on the page), not repeated in every next step.
+    expect(by('INS-GROWTH')!.cause).toBe('Hours growing beyond budget');
+    expect(causeNextStep(by('INS-GROWTH')!.cause!)).toMatch(/^Confirm: Compare budget and actual hours/);
+    expect(by('INS-RATE-NEEDED')!.nextStep).toBe(
+      'Team 618: find about 290 more hrs/week (310 needed, 20 booked) to finish by 2027-01-25, or plan a later finish and re-date its successors.',
+    );
+    expect(by('INS-RATE-NEEDED')!.cause).toBe('Not enough capacity');
+    const steps = s.insights.map((x) => x.nextStep);
+    expect(new Set(steps).size).toBe(steps.length);
     expect(by('INS-OVERDUE')!.text).toBe(
       'Team 618: 97% of its remaining hours (3,000 h) are dated in the first week after the data date – overdue work stacked on the data date.',
     );
@@ -214,6 +224,13 @@ describe('insight templates', () => {
       expect.stringMatching(/^Team 651: Overdue work: /),
     );
     expect(watch.every((w) => w.nextStep.length > 0)).toBe(true);
+    // These rules read the rebalancing model's tables, not RB-08 ("hours not scheduled", 0 on the sample): QA CM-24.
+    for (const x of [...bott, ...watch]) {
+      expect(x.sourceCheckIds).toEqual([]);
+      expect(x.derivedFrom).toMatch(/^the rebalancing model’s (Bottlenecks|Teams to watch) table/);
+    }
+    expect(bott[0]!.nextStep.length).toBeGreaterThan(0);
+    expect(bott[0]!.text).not.toContain(bott[0]!.nextStep);
   });
 
   it('ranks by severity, then impact hours, then id; topFindings takes the first n', () => {

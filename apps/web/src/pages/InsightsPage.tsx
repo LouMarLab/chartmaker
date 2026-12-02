@@ -1,6 +1,7 @@
 /**
  * Insights: "Top findings" for the current filters – rule-based sentences (no AI) with the numbers and thresholds
- * behind each, a next step, and "Show me".
+ * behind each, a next step specific to the insight, what the rule read (checks or the rebalancing model), and
+ * "Show me". The shared Bottlenecks guidance (confirm / fix / prevent) is shown once per cause below the list (CM-24).
  */
 import { useEffect, useState, type ReactElement } from 'react';
 import type { CheckRunSummary } from '@chartmaker/contracts';
@@ -9,7 +10,7 @@ import { useFilterStore } from '../filters/filterStore';
 import { activeCount } from '../filters/model';
 import { getEngine } from '../integration/engineClient';
 import { showMe } from '../checks/showMe';
-import { topFindings } from '@chartmaker/checks';
+import { BOTTLENECK_CAUSES, topFindings } from '@chartmaker/checks';
 import { EmptyState, SeverityBadge, Skeleton } from '../components/ui';
 import { fmtInt, fmtValue } from '../lib/format';
 
@@ -58,6 +59,8 @@ export default function InsightsPage(): ReactElement {
     };
   }, [key]);
   const insights = topFindings(summary?.insights ?? [], 20);
+  const causes = [...new Set(insights.map((i) => i.cause).filter((c): c is string => !!c && !!BOTTLENECK_CAUSES[c]))];
+  const causeId = (c: string): string => `cause-${c.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   return (
     <div className="stack" style={{ gap: 16 }}>
       <div className="page-header">
@@ -90,9 +93,17 @@ export default function InsightsPage(): ReactElement {
               <p>{i.text}</p>
               <p className="small">
                 <strong>Next step:</strong> {i.nextStep}
+                {i.cause ? (
+                  <>
+                    {' '}
+                    <a className="xs" href={`#${causeId(i.cause)}`} onClick={(e) => (e.preventDefault(), document.getElementById(causeId(i.cause!))?.scrollIntoView({ block: 'start' }))}>
+                      Guidance for “{i.cause}”
+                    </a>
+                  </>
+                ) : null}
               </p>
               <p className="xs muted">
-                Rule {i.ruleId} from {i.sourceCheckIds.join(', ')} · {fmtInt(i.impactHours)} hours involved
+                Rule {i.ruleId} from {i.sourceCheckIds.length ? i.sourceCheckIds.join(', ') : (i.derivedFrom ?? 'the loaded data')} · {fmtInt(i.impactHours)} hours involved
                 {Object.keys(i.thresholds).length ? ` · thresholds ${Object.entries(i.thresholds).map(([k, v]) => `${k} = ${Array.isArray(v) ? v.join('/') : fmtValue(v)}`).join(', ')}` : ''}
               </p>
               {i.showMe ? (
@@ -104,6 +115,31 @@ export default function InsightsPage(): ReactElement {
           ))}
         </ol>
       )}
+      {causes.length ? (
+        <section className="card" aria-labelledby="causes-h" data-testid="cause-guidance">
+          <h2 id="causes-h" style={{ fontSize: 'var(--font-lg)' }}>
+            Guidance by cause
+          </h2>
+          <p className="small muted">The Bottlenecks sheet’s texts, shown once for every cause the insights above name.</p>
+          <dl className="stack" style={{ margin: 0 }}>
+            {causes.map((c) => {
+              const g = BOTTLENECK_CAUSES[c]!;
+              return (
+                <div key={c} id={causeId(c)}>
+                  <dt>
+                    <strong>{c}</strong>
+                  </dt>
+                  <dd className="small" style={{ margin: '4px 0 0' }}>
+                    <p style={{ margin: 0 }}>Confirm: {g.confirm}</p>
+                    <p style={{ margin: 0 }}>{g.fix}</p>
+                    <p style={{ margin: 0 }}>{g.prevent}</p>
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </section>
+      ) : null}
     </div>
   );
 }

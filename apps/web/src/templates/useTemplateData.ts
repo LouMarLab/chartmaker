@@ -51,7 +51,13 @@ export function querySpecFor(spec: ChartSpec, table: CanonicalTableName, fields:
     else if (def.defaultAgg === 'ratio' && def.ratioOf) measures.push({ as: r, agg: 'ratio', numerator: { agg: 'sum', field: def.ratioOf[0] }, denominator: { agg: 'sum', field: def.ratioOf[1] } });
     else measures.push({ as: r, agg: def.defaultAgg === 'avg' ? 'avg' : def.defaultAgg === 'max' ? 'max' : def.defaultAgg === 'min' ? 'min' : 'sum', field: r });
   }
-  return { datasetIds: [datasetId], table, filters, groupBy: dims.map((field) => ({ field })), measures, ...(dims[0] ? { sort: dims.map((field) => ({ field, direction: 'asc' as const })) } : {}), limit: QUERY_ROW_LIMIT, ...(spec.interaction?.tooltip?.showSource !== false ? { includeSourceRefs: true } : {}) };
+  // Row order: the spec's own sort transform first (a preset names its natural key, e.g. week → team → project for
+  // H-08, CM-14), then the remaining dimensions in reference order.
+  const sortT = spec.transforms?.find((t) => t.type === 'sort');
+  const sortBy = sortT && sortT.type === 'sort' ? (Array.isArray(sortT.by) ? sortT.by : [sortT.by]).filter((f) => dims.includes(f)) : [];
+  const direction = sortT && sortT.type === 'sort' && sortT.order === 'descending' ? ('desc' as const) : ('asc' as const);
+  const order = [...sortBy.map((field) => ({ field, direction })), ...dims.filter((d) => !sortBy.includes(d)).map((field) => ({ field, direction: 'asc' as const }))];
+  return { datasetIds: [datasetId], table, filters, groupBy: dims.map((field) => ({ field })), measures, ...(order[0] ? { sort: order } : {}), limit: QUERY_ROW_LIMIT, ...(spec.interaction?.tooltip?.showSource !== false ? { includeSourceRefs: true } : {}) };
 }
 
 // ── Shared model caches ─────────────────────────────────────────────────────────────────────

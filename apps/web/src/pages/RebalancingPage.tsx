@@ -777,6 +777,8 @@ export default function RebalancingPage(): ReactElement {
     };
   }, [inputsKey, blocked]);
 
+  // The header can point the model at a P6 upload the checks do not cover: say so instead of implying "no warnings".
+  const checksOnOtherUpload = source.kind === 'engine' && !!checks?.scope && !checks.scope.datasetIds.some((id) => unitIds.includes(id));
   const result: ScenarioResult | null = blocked ? null : (engineResult?.result ?? null);
   const duplicateNote = source.kind !== 'engine' || !h08Ran ? 'no-checks' : result?.capacity.basisUsed === 'manual' ? 'manual' : 'no-duplicates';
   const apply = (label: string, fn: (i: typeof inputs) => typeof inputs, mergeKey?: string): void => scenario.apply(label, (d) => ({ ...d, inputs: fn(d.inputs) }), mergeKey);
@@ -848,6 +850,11 @@ export default function RebalancingPage(): ReactElement {
               </button>
             </div>
             <CapacityWarnings groups={warnings} result={result} onShowSensitivity={() => setTab('scenarios')} />
+            {checksOnOtherUpload ? (
+              <p className="callout small" data-testid="rb-checks-other-upload">
+                The data checks cover a different P6 upload, so warnings about this upload ({p6?.fileName}) are not shown here. To check it, choose it on the Checks page under “What this register covers”.
+              </p>
+            ) : null}
           </>
         ) : null}
       </section>

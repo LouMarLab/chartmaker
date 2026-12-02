@@ -42,7 +42,7 @@ describe('catalogue', () => {
   });
   it('every check answers "not enough data" (never throws) on an empty upload', () => {
     const s = runAllChecks([], null, null, { clock: () => 0 });
-    expect(s.results).toHaveLength(101);
+    expect(s.results).toHaveLength(102);
     expect(s.results.every((r) => r.status === 'not-enough-data')).toBe(true);
     expect(s.insights).toEqual([]);
     expect(s.ratings).toEqual({});

@@ -86,8 +86,8 @@ describe('FIELD_CATALOGUE', () => {
 });
 
 describe('check catalogue', () => {
-  it('has 101 unique, well-formed ids', () => {
-    expect(CHECK_IDS).toHaveLength(101);
+  it('has 102 unique, well-formed ids', () => {
+    expect(CHECK_IDS).toHaveLength(102);
     expect(new Set(CHECK_IDS).size).toBe(CHECK_IDS.length);
     for (const id of CHECK_IDS) expect(id).toMatch(/^(PVA|P6|H|RB|X)-\d{2}$/);
   });

@@ -503,6 +503,46 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--font-sm);
 .help-details { border: 1px solid var(--c-border); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-2); background: var(--c-surface); }
 .help-details summary { cursor: pointer; }
 
+/* ── Checks page (QA 2026-12-02 CM-03/05/17/18): scope, not-run list, responsive register, evidence ──── */
+.scope-list { list-style: none; margin: 0; padding: 0; gap: var(--space-2); }
+.scope-slot { border-top: 1px solid var(--c-border); padding-top: var(--space-2); }
+.scope-slot:first-child { border-top: 0; padding-top: 0; }
+.scope-slot p { overflow-wrap: anywhere; }
+.not-run summary { cursor: pointer; }
+.pager { justify-content: space-between; margin-top: var(--space-2); }
+/* The register sizes itself to its own width (container query), never the viewport: with the filter and inspector
+   panes open the canvas can be ~575 px. No horizontal scroll inside the page's vertical scroll. */
+.register { container-type: inline-size; container-name: register; min-width: 0; }
+.register-wrap { overflow-x: hidden; }
+.register-table { table-layout: fixed; }
+.register-table col.c-sev { width: 84px; }
+.register-table col.c-check { width: 128px; }
+.register-table col.c-entity { width: 18%; }
+.register-table col.c-hours { width: 84px; }
+.register-table col.c-actions { width: 124px; }
+.register-table td { overflow-wrap: anywhere; }
+.register-actions { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.evidence { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3) var(--space-4); }
+.evidence-list { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 2px var(--space-3); margin: 0; font-size: var(--font-sm); }
+.evidence-list dt { color: var(--c-text-muted); overflow-wrap: anywhere; }
+.evidence-list dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@container register (max-width: 760px) {
+  .register-table col.c-entity { width: 24%; }
+  .register-table col.c-hours { width: 0; }
+  .register-table .c-hours { display: none; }
+}
+@container register (max-width: 600px) {
+  /* Each finding becomes a stacked card: badge + check on one line, entity, message, actions. */
+  .register-table, .register-table tbody, .register-table tr, .register-table td { display: block; width: auto; }
+  .register-table thead, .register-table colgroup { display: none; }
+  .register-table tr.finding-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--c-border); }
+  .register-table tr.finding-row td { border: 0; padding: 0; }
+  .register-table td.c-entity, .register-table td.c-finding, .register-table td.c-actions { grid-column: 1 / -1; }
+  .register-table td.c-entity { font-weight: 600; }
+  .register-actions { flex-direction: row; flex-wrap: wrap; }
+  .register-table tr.evidence-row td { padding: var(--space-2) var(--space-3); }
+}
+
 @media print {
   .app-header, .side-panel, .no-print { display: none !important; }
   .workspace { display: block; }

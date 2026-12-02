@@ -33,6 +33,12 @@ export interface RebalanceRun {
 export interface CheckContext {
   /** Datasets in scope (facts already filtered by {@link CheckContext.scope}). */
   bundles: readonly DatasetBundle[];
+  /**
+   * Earlier uploads of the datasets in scope (distinct content, at most one per kind), read only by the checks that
+   * compare two uploads (P6-26…28, H-09/10, X-05, X-07). Every other check sees {@link CheckContext.bundles} only, so
+   * an earlier pull is never counted twice.
+   */
+  previous?: readonly DatasetBundle[];
   /** Resolved thresholds of this check. */
   thresholds: ThresholdMap;
   /** Entity filter that was applied to the facts ("Top findings for the current filters"). */

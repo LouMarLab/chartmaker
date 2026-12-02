@@ -6,8 +6,8 @@ profile (`checkProfile` definition). No AI: every finding is produced by the nam
 Contracts: `CheckDefinition`, `CheckResult`, `Finding`, `ThresholdProfile`, `Insight`, `CHECK_IDS`
 (`packages/contracts/src/checks/`). The id list in this file is test-enforced against `CHECK_IDS`.
 
-**101 checks**: PVA-01…38 (Planned vs Actual / PSR), P6-01…31 (P6 assignments), H-01…14 (P6 history),
-RB-01…12 (rebalancing data checks), X-01…06 (cross-dataset). Insight templates are in §7, the Bottlenecks
+**102 checks**: PVA-01…38 (Planned vs Actual / PSR), P6-01…31 (P6 assignments), H-01…14 (P6 history),
+RB-01…12 (rebalancing data checks), X-01…07 (cross-dataset). Insight templates are in §7, the Bottlenecks
 cause texts in §8.
 
 ## 0. Conventions
@@ -15,7 +15,9 @@ cause texts in §8.
 * **Severity**: `info`, `review`, `high` (+ `ok` for RB checks and summaries). Severity rules are evaluated
   top-down; thresholds are written `{key}` with defaults in brackets in the threshold list.
 * **Empty scope** → status `not-enough-data` with the reason ("no workstream with worked hours in the current
-  filter"), never an error.
+  filter"), never an error. The reason is also in `CheckResult.notRunReason`. The app shows these checks as
+  **Not run** (grey, with the reason and the dataset kinds the check needs), never as OK, and counts them apart
+  ("Checks run: N of 102").
 * **Datasets**: `pva` = `pva-workbook`, `psr` = `psr-raw` (or the PSR inside a PvA workbook), `asg` =
   `p6-assignments` (Query2/P6_Data, also inside a rebalancing workbook), `hist` = `p6-history`, `rb` =
   `rebalancing-workbook` Inputs.
@@ -39,7 +41,8 @@ cause texts in §8.
   `psr.rollup.table`, `psr.periodVsCumulative`, `psr.calendar.table`, `quality.register` (generic finding
   table with "Show source"), `p6.growth.bar`, `p6.gantt`, `p6.firstWeek.histogram`, `p6.float.histogram`,
   `p6.slippage.histogram`, `p6.table`, `p6.rateNeeded.bars`, `hist.weekly.line`, `hist.byProject.stacked`,
-  `hist.duplicates.table`, `rb.capacity.history`, `rb.results.columns`, `x.compare.dumbbell`, `x.diff.table`.
+  `hist.duplicates.table`, `rb.capacity.history`, `rb.results.columns`, `x.compare.dumbbell`, `x.diff.table`,
+  `x.reconcile.table` (row-by-row diff of two P6 sources: A value, B value, delta).
   Every id is defined in `apps/web/src/checks/showMePresets.ts` (table, fields, chart type; the finding's filter and
   check are applied); `showMePresets.test.ts` proves each resolves on the synthetic fixtures, and an unknown id shows
   a notice instead of another chart.
@@ -915,13 +918,13 @@ project list.
 * **Show me**: `hist.duplicates.table`.
 
 #### X-04 Data dates and report weeks out of step
-* **Datasets**: any two
-* **Logic**: P6 data date vs the PSR's last report week Sunday; two P6 uploads with the same data date but
-  different content (`contentHash`, row counts, totals).
+* **Datasets**: asg + pva/psr
+* **Logic**: P6 data date vs the PSR's last report week Sunday. (Two P6 sources with the same data date but
+  different content were a summary part of X-04 until QA 2026-12-02; they are X-07 now, row by row.)
 * **Thresholds**: `maxWeeksApart` 2 weeks.
 * **Severity**: review.
 * **Expected**: P6 data date 2026-11-15 (2026-W46) vs PSR last report 2026-W45 (Sunday 2026-11-08) → 1 week apart,
-  OK; Query2 vs P6_Data share data date 46341 with different content → review.
+  OK.
 * **Show me**: `x.diff.table`.
 
 #### X-05 Week-over-week changes between uploads of the same source
@@ -931,7 +934,9 @@ project list.
 * **Thresholds**: `tolerance` 0.5 hours.
 * **Severity**: review closed-week changes; info added/removed keys.
 * **Expected**: Query3 → P6_History: 1 hours change (−31 h, period 2026-07-20), 4 activity-count changes;
-  Query2 → P6_Data: Budget 357 rows (net −56,874.25), Remaining 498 (net −87,018.04), Actual 2 (+11.0).
+  Query2 → P6_Data: Budget 357 rows (net −56,874.25), Remaining 498 (net −87,018.04), Actual 2 (+11.0) at any
+  difference; with the 0.5 h tolerance the check counts 356 Budget and 497 Remaining rows (one 0.5 h change each;
+  re-measured QA 2026-12-02).
 * **Show me**: `x.diff.table`.
 
 #### X-06 Assignment actuals vs cumulative history
@@ -942,6 +947,25 @@ project list.
 * **Severity**: info.
 * **Expected**: no golden (history covers only 156 weeks, so long-running hulls are expected to differ).
 * **Show me**: `x.compare.dumbbell`.
+
+#### X-07 Same data date, different content
+* **Datasets**: two P6 sources (asg and/or hist) with the same data date – e.g. the Rebalancing workbook's
+  `P6_Data` / `P6_History` and the Queries export's `Query2` / `Query3` (new, QA 2026-12-02 CM-04).
+* **Logic**: consecutive P6 sources in the comparison order (data date; at an equal date the raw pull before the
+  Rebalancing workbook built on it; then upload time) whose data dates are equal and whose `contentHash` differs.
+  Assignments are joined on `taskrsrc_id`: keys only in A / only in B; Remaining, Budget and Actual Hrs differing
+  by more than `{tolerance}`; Status differing; total Remaining A vs B. History rows are joined on project +
+  period start + team (Actual Hrs, Activities Worked; total Actual). One finding per pair and table, one per team
+  with differing rows.
+* **Thresholds**: `tolerance` 0.01 hours (P6 exports carry two decimals; with 0.5 one 0.5 h Remaining and one 0.5 h Budget difference would be missed – 497 / 356 instead of 498 / 357).
+* **Severity**: review for the pair; info per team.
+* **Expected** (Query2 = A, P6_Data = B, both 2026-11-15): 6 assignments only in Query2, 38 only in P6_Data; of
+  18,522 in both, 498 differ in Remaining Hrs, 357 in Budget Hrs, 73 in Status (and 2 in Actual Hrs); total
+  Remaining 2,564,646.93 vs 2,478,918.89 h (B − A −85,728.04 h, i.e. Query2 carries 85,728 h more).
+  History, Query3 = A vs P6_History = B: 159 rows only in Query3, 831 only in P6_History (the two pulls cover
+  different week windows), of 26,664 in both 1 differs in Actual Hrs and 4 in Activities Worked; total Actual
+  12,663,943.10 vs 13,159,712.75 h (B − A +495,769.65 h).
+* **Show me**: `x.reconcile.table` – every differing assignment with its A value, B value and delta (paged).
 
 ---
 
@@ -962,25 +986,28 @@ project list.
 
 Each insight = rule id → sentence template; placeholders `{name:format}` (`0%`, `0.00`, `#,##0`); ranked by
 severity, then impact hours. "Top findings" = the first N for the current filter. Every insight lists its rule,
-numbers and thresholds and a next step.
+numbers and thresholds and a next step. Next steps name the insight's entity and numbers (QA 2026-12-02 CM-24); the
+shared Bottlenecks confirm / fix / prevent texts of a cause (§8.1) are attached as `Insight.cause` and shown once per
+cause on the Insights page instead of on every card. Rules that read the rebalancing model instead of a check carry an
+empty `sourceCheckIds` and say what they read in `derivedFrom`.
 
 | Rule | Reads | Fires when | Template | Next step | Severity |
 |---|---|---|---|---|---|
-| `INS-SPIKE-MASK` | PVA-04, PVA-12 | spike share > 0.50 (`spikeHigh`), **or** spike share > 0.25 (`spikeGood`) and recent ratio < 0.9 × YTD ratio | `{team} {name}: {spikeShare:0%} of its Planned hours were posted in {spikeWeeks}, so its YTD ratio of {ytdRatio:0.00} overstates recent performance ({recentLabel} ratio {recentRatio:0.00}).` | Confirm with the PSR owner whether W14/W36 are batch credits; judge the team on the recent window. | review |
-| `INS-ZERO-PLANNED` | PVA-03 | share > 0.20 | `{team} {name}: {share:0%} of its worked hours ({hours:#,##0} h) were booked in weeks with no Planned hours, so its Planned/Worked ratio is not a productivity measure.` | Check whether progress for this work is credited under another code or week. | high |
-| `INS-RATING` | PVA-11 | rating ∈ High review, Insufficient | `{team} {name} is rated {rating} because {reason}.` (`reason` = the first failing rule in words) | Use the rating before comparing productivity. | per rating |
-| `INS-RECENT-DROP` | PVA-12 | YTD ≥ 1 and recent < 0.9 | `{team} {name}: YTD Planned/Worked is {ytdRatio:0.00} but only {recentRatio:0.00} in {recentLabel}; batch postings may mask a recent shortfall of {gap:#,##0} h.` | Review the last four reports with the team lead. | review |
-| `INS-STREAK` | PVA-13 | current streak ≥ 6 | `{sheet}: Actual has exceeded Planned for {streak} weeks in a row ({hours:#,##0} h over).` | Check whether earned hours are being credited late. | review |
-| `INS-NEGATIVE` | PVA-06 | ≥ 3 negative pairs in a workstream | `{team} {name} has {count} negative Planned/Actual entries ({hours:#,##0} h); validate the reversals/corrections – not automatically an error.` | Validate each entry in the register. | info |
-| `INS-HEADER-TRAP` | PVA-14, PVA-27 | any | `Sheet {sheet}: week headers skip {missing}; values were mapped by label, so report weeks {missing} are missing from this sheet.` | Re-export the sheet with all report weeks. | high |
-| `INS-GROWTH` | P6-01 | family/team pooled growth ≥ 15 % | `{entity}: completed and in-progress work is {growth:0%} over budget ({eac:#,##0} h EAC vs {budget:#,##0} h budget), so remaining hours are probably understated.` | Bottlenecks "Hours growing beyond budget" (§8). | review |
-| `INS-OVERDUE` | P6-07 | team share > 15 % | `{team}: {share:0%} of its remaining hours ({hours:#,##0} h) are dated in the first week after the data date – overdue work stacked on the data date.` | Bottlenecks "Overdue work dated on the data date" (§8). | review |
-| `INS-NO-FLOAT` | P6-09 | team share ≥ 30 % | `{team}: {share:0%} of its remaining hours have no float.` | Bottlenecks "No float" (§8). | review |
-| `INS-RATE-NEEDED` | P6-21 | need > 1.5 × recent | `{team} needs {need:#,##0} hrs/week to finish by {finish} but has booked {recent:#,##0} hrs/week over the last 26 weeks ({ratio:0.0}×).` | Bottlenecks "Not enough capacity" / "Crew below its proven rate". | high |
-| `INS-COUNTED-DUP` | H-08, H-14 | both counted | `{a} duplicates {share:0%} of {b}'s history and both are counted in capacity, inflating the Best 13-week capacity from {without:#,##0} to {with:#,##0} hrs/week.` | Remove one from "Hulls counted in capacity history" or confirm it is intended. | high |
-| `INS-COPY-HOURS` | H-04 | hours > 0 | `{hours:#,##0} h of 600s history in the last 26 weeks sit on copies/snapshots ({projects}); they are not counted in capacity.` | Copies/snapshots are expected; add any real hull on Inputs. | info |
-| `INS-BOTTLENECK` | rebalance trade check | family severity High/Medium | Bottlenecks evidence + what-to-do templates (§8.2, §8.3), verbatim | Causes table fix/confirm/prevent (§8.1) | High → high, Medium → review |
-| `INS-WATCH` | rebalance teams to watch | reading ≠ "Keeping pace…" | Teams-to-watch readings (§8.4), verbatim | §8.1 by cause | review |
+| `INS-SPIKE-MASK` | PVA-04, PVA-12 | spike share > 0.50 (`spikeHigh`), **or** spike share > 0.25 (`spikeGood`) and recent ratio < 0.9 × YTD ratio | `{team} {name}: {spikeShare:0%} of its Planned hours were posted in {spikeWeeks}, so its YTD ratio of {ytdRatio:0.00} overstates recent performance ({recentLabel} ratio {recentRatio:0.00}).` | Ask the PSR owner whether the {spikeShare} of {team}’s Planned hours posted in {spikeWeeks} are batch credits, and judge {team} on its {recentLabel} ratio, not the YTD one. | review |
+| `INS-ZERO-PLANNED` | PVA-03 | share > 0.20 | `{team} {name}: {share:0%} of its worked hours ({hours:#,##0} h) were booked in weeks with no Planned hours, so its Planned/Worked ratio is not a productivity measure.` | Find where the progress for the {hours} h {team} worked without Planned hours is credited (another code or week) before using its ratio. | high |
+| `INS-RATING` | PVA-11 | rating ∈ High review, Insufficient | `{team} {name} is rated {rating} because {reason}.` (`reason` = the first failing rule in words) | Leave {team} out of productivity comparisons until this is cleared: {reason}. | per rating |
+| `INS-RECENT-DROP` | PVA-12 | YTD ≥ 1 and recent < 0.9 | `{team} {name}: YTD Planned/Worked is {ytdRatio:0.00} but only {recentRatio:0.00} in {recentLabel}; batch postings may mask a recent shortfall of {gap:#,##0} h.` | Go through {team}’s {recentLabel} reports with its team lead: the YTD ratio hides a recent shortfall of {gap} h. | review |
+| `INS-STREAK` | PVA-13 | current streak ≥ 6 | `{sheet}: Actual has exceeded Planned for {streak} weeks in a row ({hours:#,##0} h over).` | Ask the owner of sheet {sheet} whether earned hours are credited late: {hours} h over Planned in {streak} weeks. | review |
+| `INS-NEGATIVE` | PVA-06 | ≥ 3 negative pairs in a workstream | `{team} {name} has {count} negative Planned/Actual entries ({hours:#,##0} h); validate the reversals/corrections – not automatically an error.` | Validate the {count} negative entries of {team} ({hours} h) in the PVA-06 register. | info |
+| `INS-HEADER-TRAP` | PVA-14, PVA-27 | any | `Sheet {sheet}: week headers skip {missing}; values were mapped by label, so report weeks {missing} are missing from this sheet.` | Re-export sheet {sheet} with report weeks {missing} in its headers. | high |
+| `INS-GROWTH` | P6-01 | family/team pooled growth ≥ 15 % | `{entity}: completed and in-progress work is {growth:0%} over budget ({eac:#,##0} h EAC vs {budget:#,##0} h budget), so remaining hours are probably understated.` | Re-estimate the remaining work of {entity} (EAC vs budget) or raise its margin on Inputs; cause "Hours growing beyond budget" (§8). | review |
+| `INS-OVERDUE` | P6-07 | team share > 15 % | `{team}: {share:0%} of its remaining hours ({hours:#,##0} h) are dated in the first week after the data date – overdue work stacked on the data date.` | Have the scheduler re-status and re-date the {hours} h of {team} stacked on the first week; cause "Overdue work dated on the data date" (§8). | review |
+| `INS-NO-FLOAT` | P6-09 | team share ≥ 30 % | `{team}: {share:0%} of its remaining hours have no float.` | Protect {team}’s zero-float work first when capacity is short; cause "No float" (§8). | review |
+| `INS-RATE-NEEDED` | P6-21 | need > 1.5 × recent | `{team} needs {need:#,##0} hrs/week to finish by {finish} but has booked {recent:#,##0} hrs/week over the last 26 weeks ({ratio:0.0}×).` | {team}: find about {gap} = {need} − {recent} more hrs/week to finish by {finish}, or plan a later finish; cause "Not enough capacity" (§8). | high |
+| `INS-COUNTED-DUP` | H-08, H-14 | both counted | `{a} duplicates {share:0%} of {b}'s history and both are counted in capacity, inflating the Best 13-week capacity from {without:#,##0} to {with:#,##0} hrs/week.` | Remove {a} or {b} from "Hulls counted in capacity history" (capacity {with} → {without} hrs/week) or confirm the double count is intended. | high |
+| `INS-COPY-HOURS` | H-04 | hours > 0 | `{hours:#,##0} h of 600s history in the last 26 weeks sit on copies/snapshots ({projects}); they are not counted in capacity.` | Confirm that {projects} are copies or snapshots ({hours} h); add any real hull on Inputs. | info |
+| `INS-BOTTLENECK` | the rebalancing model's Bottlenecks table (no check id; not RB-08) | family severity High/Medium | Bottlenecks evidence (§8.2), verbatim | the family's what-to-do text (§8.3), verbatim; cause guidance (§8.1) once per cause | High → high, Medium → review |
+| `INS-WATCH` | the rebalancing model's Teams to watch table (no check id) | reading ≠ "Keeping pace…" | Teams-to-watch readings (§8.4), verbatim | Team {team}: remaining, rate needed, recent and best 13-week rate; cause guidance (§8.1) once per cause | review |
 
 Example (§8.1 of the spec) rendered from the real data: *"618 E/R & Machinery Final Outfitting: 64% of its Planned
 hours were posted in W14 and W36, so its YTD ratio of 1.64 overstates recent performance (W40–43 ratio 0.42)."*
@@ -1045,7 +1072,11 @@ golden tests (`packages/checks/test/golden.*.test.ts`) assert the expected resul
 * **Datasets** are selected by the tables they carry (a Rebalancing workbook is one bundle with assignments,
   history and Inputs). Single-dataset checks run on every dataset in scope: findings are merged (ids carry the
   dataset id), counts are summed and `value` is the first dataset's. Upload-to-upload checks (P6-26…28, H-09/10,
-  X-04/05) compare consecutive uploads ordered by `uploadedAt`. RB checks run `@chartmaker/rebalance`
+  X-05, X-07) compare consecutive uploads ordered by data date, then (at an equal date) a raw P6 pull before the
+  Rebalancing workbook built on it, then `uploadedAt` – so the pairs do not depend on the order the files were
+  uploaded in. They also read `CheckContext.previous`: the app's check scope (QA CM-05, ASSUMPTIONS A-49) passes,
+  per dataset kind, the selected or newest upload as the scope and the upload just before it as "previous";
+  only these checks see the previous upload. RB checks run `@chartmaker/rebalance`
   `runScenario` once per run (or reuse a result passed in) on the uploaded Inputs, else the workbook defaults.
 * **Shared thresholds**: `spikeWeeks` is owned by PVA-04; `slotMode`, `notComparableTeams`, `minActivePairs` by
   PVA-11. A profile value on the owner applies to every check using the key unless that check overrides it.

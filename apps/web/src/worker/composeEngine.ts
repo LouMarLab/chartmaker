@@ -2,9 +2,10 @@
  * Composes the worker's `EngineApi` from the analysis packages:
  * - `@chartmaker/data-engine` → `DataEngine` (load, query, facets, teams, projects, overrides, export rows, bundles,
  *   P6 rows for rebalancing, check context for "only flagged" / rating filters),
- * - `@chartmaker/checks` → `runAllChecks(bundles, profile?, scope?)` on the ACTIVE source per role (one PvA/PSR
- *   upload and one P6 upload – a Queries export or a Rebalancing workbook), so the same data loaded twice is never
- *   counted twice,
+ * - `@chartmaker/checks` → `runAllChecks(bundles, profile?, scope?)` on the CHECK SCOPE (`checkScope` in
+ *   `sources.ts`): per slot (PvA workbook, PSR table, P6 data) the selected or newest upload, identical re-uploads
+ *   counted once, the upload before it passed as "previous" for the between-upload checks only – the same distinct
+ *   data gives the same register whatever the upload order (QA CM-05),
  * - `@chartmaker/rebalance` → `runScenario` / `compareScenarios` on `DataEngine.toRebalanceData`.
  */
 import type {
@@ -21,16 +22,16 @@ import type {
   ThresholdProfileBody,
 } from '@chartmaker/contracts';
 import { DataEngine } from '@chartmaker/data-engine';
-import { runAllChecksAsync, scenarioFromWorkbookInputs } from '@chartmaker/checks';
+import { reconcileTable, runAllChecksAsync, scenarioFromWorkbookInputs, type ReconcileResult } from '@chartmaker/checks';
 import { compareScenarios, runScenario, type DuplicateHullPair } from '@chartmaker/rebalance';
-import { roleOf, unitOf, type SourceRole } from './sources';
+import { checkScope, roleOf, unitOf, type CheckSelection, type SourceRole } from './sources';
 import { buildReviewData, type ReviewData } from './reviewData';
 
-export { roleOf, unitOf, type SourceRole };
+export { checkScope, roleOf, unitOf, type CheckSelection, type SourceRole };
 
 /**
- * The bundles checks run on: per role, the upload containing the selected dataset, else the most recently loaded
- * upload of that role.
+ * The bundles of the active upload per source role (the selected dataset's upload, else the most recently loaded one):
+ * the live Review (PvA) and the rebalancing model (P6) read these. Checks use {@link scopeBundles}.
  */
 export function activeBundles(bundles: readonly DatasetBundle[], selection: Partial<Record<SourceRole, Id>> = {}): DatasetBundle[] {
   const out: DatasetBundle[] = [];
@@ -43,6 +44,13 @@ export function activeBundles(bundles: readonly DatasetBundle[], selection: Part
     out.push(...ofRole.filter((b) => unitOf(b.meta) === unit));
   }
   return out;
+}
+
+/** The bundles of a check run: the scope every check reads and the earlier uploads for between-upload checks. */
+export function scopeBundles(bundles: readonly DatasetBundle[], selection: CheckSelection = {}): { current: DatasetBundle[]; previous: DatasetBundle[] } {
+  const byId = new Map(bundles.map((b) => [b.meta.id, b]));
+  const s = checkScope(bundles.map((b) => b.meta), selection);
+  return { current: s.current.map((m) => byId.get(m.id)!), previous: s.previous.map((m) => byId.get(m.id)!) };
 }
 
 /** What the worker is running (shown in Settings → Connection). */
@@ -59,13 +67,16 @@ export type RunAllChecks = (
   bundles: DatasetBundle[],
   profile?: ThresholdProfileBody,
   scope?: FilterState,
+  previous?: DatasetBundle[],
 ) => CheckRunSummary | Promise<CheckRunSummary>;
 
 /** The engine served by the worker, plus `engineInfo()`. */
 export type WorkerEngine = EngineApi & {
   engineInfo(): Promise<EngineInfo>;
-  /** Selects the active dataset (its upload) per source role for checks and rebalancing. */
+  /** Selects the active dataset (its upload) per source role for the live Review and rebalancing. */
   setActiveSources(selection: Partial<Record<SourceRole, Id>>): Promise<void>;
+  /** Selects, per scope slot, the upload the checks read (default: the newest; `'none'` leaves the slot out). */
+  setCheckSelection(selection: CheckSelection): Promise<void>;
   /** The live 610–690 Review of the active PvA upload (checks-library review model), or `null` without one. */
   review(profile?: ThresholdProfileBody, scope?: FilterClause[] | FilterState): Promise<ReviewData | null>;
   /**
@@ -76,6 +87,11 @@ export type WorkerEngine = EngineApi & {
   runScenarioWith(inputs: ScenarioInputs, source: { synthetic: true } | { datasetId: Id }, lpCheck: boolean, duplicateHulls?: DuplicateHullPair[]): Promise<ScenarioResult>;
   /** Compares scenarios on the synthetic fixture in the worker. */
   compareSyntheticScenarios(inputs: ScenarioInputs[]): Promise<ScenarioComparison>;
+  /**
+   * Row-by-row differences of two datasets' P6 assignments (both carry them) or history (X-07's "Show me" diff view):
+   * A value, B value and delta per differing key.
+   */
+  reconcile(aId: Id, bId: Id, tolerance?: number): Promise<ReconcileResult | null>;
   /** Cancels running check runs (they reject with a "cancelled" error at their next chunk). */
   cancelChecks(): Promise<void>;
   /** The levers of an uploaded Rebalancing workbook's own `Inputs` sheet, or `null` (m3). */
@@ -92,15 +108,16 @@ function synthetic(): Promise<RebalanceData> {
 /** Builds the engine. */
 export function composeEngine(runAllChecksIn?: RunAllChecks, data: DataEngine = new DataEngine()): WorkerEngine {
   let selection: Partial<Record<SourceRole, Id>> = {};
+  let checkSelection: CheckSelection = {};
   // Check runs (m14) run in chunks that yield to the worker's event loop – queries are answered in between – and a
   // newer run of the same kind (the upload's run, or a filtered Insights run) cancels the older one.
   const generations = { global: 0, scoped: 0 };
   const runAllChecks: RunAllChecks =
     runAllChecksIn ??
-    ((bundles, profile, scope) => {
+    ((bundles, profile, scope, previous) => {
       const kind = scope ? 'scoped' : 'global';
       const mine = ++generations[kind];
-      return runAllChecksAsync(bundles, profile, scope, { shouldStop: () => generations[kind] !== mine });
+      return runAllChecksAsync(bundles, profile, scope, { shouldStop: () => generations[kind] !== mine, ...(previous?.length ? { previous } : {}) });
     });
   /** The dataset whose P6 rows feed the model: the given one, else the newest dataset with assignments. */
   const rebalanceId = (id?: Id): Id => {
@@ -111,7 +128,9 @@ export function composeEngine(runAllChecksIn?: RunAllChecks, data: DataEngine = 
     return last.meta.id;
   };
   const runChecks = async (profile?: ThresholdProfileBody, filters?: FilterState): Promise<CheckRunSummary> => {
-    const summary = await runAllChecks(activeBundles(data.getBundles(), selection), profile, filters);
+    const { current, previous } = scopeBundles(data.getBundles(), checkSelection);
+    const summary = { ...(await runAllChecks(current, profile, filters, previous)) };
+    summary.scope = { datasetIds: current.map((b) => b.meta.id), previousDatasetIds: previous.map((b) => b.meta.id) };
     if (!filters) {
       // Feed badges and ratings back into the query layer ("only flagged", rating filter, facet dots).
       const findingsByCheck: Record<string, Record<string, 'info' | 'review' | 'high'>> = {};
@@ -159,12 +178,22 @@ export function composeEngine(runAllChecksIn?: RunAllChecks, data: DataEngine = 
       const withInputs = data.getBundles().find((x) => (x.meta.id === datasetId || (unit !== null && unitOf(x.meta) === unit)) && x.tables.rebalancing_inputs);
       return withInputs?.tables.rebalancing_inputs ? scenarioFromWorkbookInputs(withInputs.tables.rebalancing_inputs) : null;
     },
+    async reconcile(aId, bId, tolerance) {
+      const a = data.getBundles().find((b) => b.meta.id === aId);
+      const b = data.getBundles().find((x) => x.meta.id === bId);
+      if (!a || !b) return null;
+      const asg = (a.tables.fact_assignment?.length ?? 0) > 0 && (b.tables.fact_assignment?.length ?? 0) > 0;
+      return reconcileTable(a, b, asg ? 'fact_assignment' : 'fact_history', tolerance);
+    },
     async cancelChecks() {
       generations.global++;
       generations.scoped++;
     },
     async setActiveSources(sel) {
       selection = { ...sel };
+    },
+    async setCheckSelection(sel) {
+      checkSelection = { ...sel };
     },
     async review(profile, scope) {
       return buildReviewData(activeBundles(data.getBundles(), selection).filter((b) => roleOf(b.meta.kind) === 'pva'), profile, scope);

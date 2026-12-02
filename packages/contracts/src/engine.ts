@@ -45,6 +45,11 @@ export interface CheckRunSummary {
   /** Highest severity per entity for filter-panel badges, keyed by `<field>:<value>` (e.g. `team:618`). */
   badges: Record<string, 'info' | 'review' | 'high'>;
   durationMs: number;
+  /**
+   * The datasets the run covered (set by the app's worker): `datasetIds` = the scope every check read,
+   * `previousDatasetIds` = earlier uploads read only by the between-upload checks.
+   */
+  scope?: { datasetIds: Id[]; previousDatasetIds: Id[] };
 }
 
 /** Rows for the Excel export of the current view (tidy, filtered). */

@@ -16,7 +16,7 @@ import { useInspectorSlot } from '../shell/Inspector';
 /** Resets the stores and installs a stand-in engine. */
 export function resetApp(): void {
   setEngine(composeEngine(undefined));
-  useSession.setState({ datasets: [], activeDatasetId: null, fields: {}, teams: [], projects: [], lastLoad: null, reportOpen: false, loading: false, checking: false, checks: null, overrides: {}, profile: null, engineInfo: { standIn: true, dataEngine: true, checks: false, rebalance: true } });
+  useSession.setState({ datasets: [], activeDatasetId: null, fields: {}, teams: [], projects: [], lastLoad: null, reportOpen: false, loading: false, checking: false, checks: null, activeSources: {}, checkSelection: {}, overrides: {}, profile: null, engineInfo: { standIn: true, dataEngine: true, checks: false, rebalance: true } });
   useFilterStore.setState({ state: emptyFilterState(), scope: { kind: 'global' }, pinTarget: null });
   useToasts.setState({ toasts: [] });
 }

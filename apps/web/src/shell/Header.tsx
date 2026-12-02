@@ -2,8 +2,8 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { ROUTES, useRouter } from '../router/router';
 import { useThemeStore } from '../theme/themeStore';
-import { KIND_LABELS, useSession } from '../state/sessionStore';
-import { roleOf, unitOf } from '../worker/sources';
+import { KIND_LABELS, useCheckScope, useSession } from '../state/sessionStore';
+import { roleOf } from '../worker/sources';
 import { useDefinitions } from '../definitions/definitionsStore';
 import { Icon } from '../components/Icon';
 import { IconButton, Menu } from '../components/ui';
@@ -16,7 +16,10 @@ function DatasetSwitcher(): ReactElement {
   const datasets = useSession((s) => s.datasets);
   const active = useSession((s) => s.activeDatasetId);
   const setActive = useSession((s) => s.setActive);
-  const sources = useSession((s) => s.activeSources);
+  const scope = useCheckScope();
+  // The tag says how the check register uses each dataset (the same scope the Checks page lists).
+  const tag = (id: string): string =>
+    scope.current.some((d) => d.id === id) ? ' (checked)' : scope.previous.some((d) => d.id === id) ? ' (previous – compared)' : scope.duplicateOf[id] ? ' (duplicate)' : '';
   return (
     <div className="row" style={{ gap: 6 }}>
       <label htmlFor="dataset-switcher" className="small muted">
@@ -32,7 +35,7 @@ function DatasetSwitcher(): ReactElement {
               {list.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name} – {KIND_LABELS[d.kind]}
-                  {sources[role] && unitOf(d) === unitOf(datasets.find((x) => x.id === sources[role]) ?? d) ? ' (checked)' : ''}
+                  {tag(d.id)}
                 </option>
               ))}
             </optgroup>

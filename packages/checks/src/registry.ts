@@ -66,7 +66,7 @@ import {
 import { P626, P627, P628 } from './p6/diff';
 import { H01, H02, H03, H04, H05, H06, H07, H08, H09, H10, H11, H12, H13, H14 } from './history';
 import { RB_CHECKS } from './rebalance';
-import { X01, X02, X03, X04, X05, X06 } from './cross';
+import { X01, X02, X03, X04, X05, X06, X07 } from './cross';
 import type { CheckImplementation } from './types';
 
 const ALL: CheckImplementation[] = [
@@ -160,6 +160,7 @@ const ALL: CheckImplementation[] = [
   X04,
   X05,
   X06,
+  X07,
 ];
 
 const BY_ID = new Map(ALL.map((c) => [c.definition.id, c]));

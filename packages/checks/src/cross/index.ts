@@ -5,12 +5,13 @@
  */
 import type { DatasetBundle, Finding } from '@chartmaker/contracts';
 import { defineCheck, sev, th } from '../define';
-import { duplicatePairs, histEndOf } from '../history';
+import { duplicatePairs } from '../history';
 import type { CheckContext } from '../types';
 import {
   asgBundles,
   asgRows,
   chronological,
+  comparable,
   histBundles,
   histRows,
   ids,
@@ -310,12 +311,11 @@ export const X04 = defineCheck(
     name: 'Data dates and report weeks out of step',
     datasets: ['p6-assignments', 'psr-raw', 'pva-workbook'],
     description:
-      'P6 data date against the PSR’s last report week; P6 pulls with one data date but different content.',
+      'P6 data date against the PSR’s last report week (P6 sources with one data date but different content: X-07).',
     logic:
-      'Weeks between the P6 data date and the Sunday of the last PSR report week (> {maxWeeksApart} → Review); two P6 ' +
-      'uploads of one kind with the same data date but a different content hash, row count or hours total → Review.',
+      'Weeks between the P6 data date and the Sunday of the last PSR report week (> {maxWeeksApart} → Review).',
     thresholds: [th('maxWeeksApart', 'Weeks apart at most', 2, 'weeks', { min: 0, max: 52 })],
-    severityRules: [sev('review', 'out of step, or same data date with different content')],
+    severityRules: [sev('review', 'out of step')],
     entity: 'dataset',
     showMeChartPresetId: 'x.diff.table',
   },
@@ -323,12 +323,8 @@ export const X04 = defineCheck(
     const t = ctx.thresholds;
     const asg = asgBundles(ctx);
     const reports = [...new Set([...pvaBundles(ctx), ...psrBundles(ctx)])];
-    if (asg.length === 0 || (reports.length === 0 && asg.length < 2))
-      return notEnoughData(
-        def,
-        t,
-        'needs a P6 upload together with a PSR / PvA upload or a second P6 upload',
-      );
+    if (asg.length === 0 || reports.length === 0)
+      return notEnoughData(def, t, 'needs a P6 upload together with a PSR / PvA upload');
     const maxWeeks = numT(t, 'maxWeeksApart', 2);
     const findings: Finding[] = [];
     const counts: Record<string, number> = {};
@@ -353,61 +349,6 @@ export const X04 = defineCheck(
         );
       }
     }
-    for (const [kind, list] of [
-      ['assignments', chronological(asg)],
-      ['history', chronological(histBundles(ctx))],
-    ] as const)
-      for (let i = 1; i < list.length; i++) {
-        const a = list[i - 1]!;
-        const b = list[i]!;
-        const ddA =
-          kind === 'assignments'
-            ? Math.floor(Math.max(...asgRows(a).map((r) => r.dataDate)))
-            : histEndOf(histRows(a));
-        const ddB =
-          kind === 'assignments'
-            ? Math.floor(Math.max(...asgRows(b).map((r) => r.dataDate)))
-            : histEndOf(histRows(b));
-        if (kind === 'history') {
-          const pa = asg.find((x) => x.meta.fileName === a.meta.fileName);
-          const pb = asg.find((x) => x.meta.fileName === b.meta.fileName);
-          if (
-            !pa ||
-            !pb ||
-            Math.max(...asgRows(pa).map((r) => r.dataDate)) !==
-              Math.max(...asgRows(pb).map((r) => r.dataDate))
-          )
-            continue;
-        } else if (ddA !== ddB) continue;
-        const rowsA = kind === 'assignments' ? asgRows(a).length : histRows(a).length;
-        const rowsB = kind === 'assignments' ? asgRows(b).length : histRows(b).length;
-        const sumA =
-          kind === 'assignments'
-            ? asgRows(a).reduce((s, r) => s + r.remainingHrs, 0)
-            : histRows(a).reduce((s, r) => s + r.actualHrs, 0);
-        const sumB =
-          kind === 'assignments'
-            ? asgRows(b).reduce((s, r) => s + r.remainingHrs, 0)
-            : histRows(b).reduce((s, r) => s + r.actualHrs, 0);
-        const differs =
-          (a.meta.contentHash !== undefined &&
-            b.meta.contentHash !== undefined &&
-            a.meta.contentHash !== b.meta.contentHash) ||
-          rowsA !== rowsB ||
-          Math.abs(sumA - sumB) > 0.005;
-        if (!differs) continue;
-        findings.push(
-          makeFinding(def, t, {
-            key: `same-date:${a.meta.id}~${b.meta.id}`,
-            label: `${a.meta.name} vs ${b.meta.name}`,
-            datasetId: b.meta.id,
-            severity: 'review',
-            message: `${a.meta.name} and ${b.meta.name} share the P6 data date but differ in content (${rowsA} vs ${rowsB} rows; ${kind === 'assignments' ? 'remaining' : 'actual'} ${fmtHours(sumA)} vs ${fmtHours(sumB)} h) – compare them with X-05 before using either.`,
-            values: { rowsA, rowsB, hoursA: sumA, hoursB: sumB },
-            filter: [],
-          }),
-        );
-      }
     return makeResult(def, t, findings, { datasetIds: ids([...asg, ...reports]), counts });
   },
 );
@@ -500,7 +441,7 @@ export const X05 = defineCheck(
     let pairs = 0;
     const used: DatasetBundle[] = [];
     for (const [name, keyed] of sources) {
-      const list = chronological(select[name]!(ctx));
+      const list = comparable(ctx, select[name]!);
       for (let i = 1; i < list.length; i++) {
         pairs++;
         const a = list[i - 1]!;
@@ -625,3 +566,5 @@ export const X06 = defineCheck(
     });
   },
 );
+
+export { X07, reconcileTable, type ReconcileResult, type ReconcileTable, type ReconcileColumn, type ReconcileSummary } from './reconcile';

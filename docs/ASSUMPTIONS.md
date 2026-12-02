@@ -137,6 +137,49 @@ Each entry: decision, reason, where it matters. Data-driven corrections to the s
    both. One-cell anchors are recorded by their top-left cell (the research converted the frame size to an end cell
    with the sheet's column widths; the audit needs only the start row).
 
+## QA 2026-12-02 – stream A
+
+49. **Check scope (CM-05).** Checks read, per slot – Planned vs Actual workbook, PSR long table, P6 data – one upload:
+   the one the user picks on the Checks page, else the one with the newest data date; at an equal data date the
+   Rebalancing workbook wins over the raw P6 pull it was built on, then the later upload. A P6 upload is a unit (a
+   Queries export's two datasets together). Uploads of a slot with the same content (`kind` + `contentHash` of every
+   dataset) count once. The distinct upload just before the current one is passed as "previous" and read only by the
+   between-upload checks (P6-26…28, H-09/10, X-05, X-07), so an earlier pull is never counted twice. The header's
+   dataset picker no longer changes the register (it still picks the dataset for the live Review and rebalancing).
+   Why per slot and not per dataset kind: the Rebalancing workbook and the Queries export are different kinds but the
+   same P6 data; checking both doubled every P6/H finding (1,562 findings) and every P6 insight. On the sample the
+   register is now the workbook's (756 findings, 51 High, before X-07) plus the comparison findings, whatever the
+   upload order. Data wins over the QA log's guess: the between-upload checks were "not enough data" because only one
+   P6 upload was in scope, not because the dates are equal.
+50. **Between-upload order.** `chronological` sorts by data date, then a raw P6 pull before a Rebalancing workbook at an
+   equal date, then upload time (was upload time only). Two uploads of one kind with one data date and different
+   content are still ordered by upload time; X-07 flags them.
+51. **X-07 "Same data date, different content" (CM-04)** replaces the summary "same data date" part of X-04 (X-04 is
+   now data date vs PSR report week only). Tolerance 0.01 h: with X-05's 0.5 h one 0.5 h Remaining and one 0.5 h
+   Budget change are missed. Real files (Query2 = A, P6_Data = B): 6 only in Query2, 38 only in P6_Data, of 18,522
+   common 498 Remaining / 357 Budget / 73 Status / 2 Actual differ, Remaining 2,564,646.93 vs 2,478,918.89 h – the QA
+   log's numbers exactly. History (Query3 vs P6_History): 159 / 831 one-sided rows because the two pulls cover
+   different week windows. X-05's documented "Budget 357 / Remaining 498" were any-difference counts; at its 0.5 h
+   tolerance the data gives 356 / 497 (CHECKS.md corrected).
+52. **"Not run" (CM-03).** The status value stays `not-enough-data` (a rename would touch every consumer and saved
+   exports for no gain); `CheckResult.notRunReason` carries the plain reason. The app shows a grey "Not run" badge,
+   "Checks run: N of M", lists the not-run checks with the dataset kinds they read; the register export writes "Not
+   run" with no severity; the data-quality register summarises them in one row; a chart whose checks did not run shows
+   "Checks not run" instead of nothing.
+53. **Aggregate evidence (CM-18).** A finding without source cells shows its numbers, the rule with the thresholds
+   filled in, the datasets read, the check totals and the largest other findings of the same check; the "Show
+   source" button is not rendered for it (no disabled button with a long accessible name).
+54. **Show me tables (CM-14).** Screen tables show 100 rows per page with "Rows a–b of n"; printed report tables keep
+   every row. A preset's `sort` transform orders the worker query; H-08's table is sorted by ISO week, team, project.
+55. **Insights (CM-24).** RB-08 is right to report 0 (hours not scheduled within 12 quarters = 0 on the sample, as in
+   the workbook). INS-BOTTLENECK and INS-WATCH never read RB-08: they come from the rebalancing model's Bottlenecks and
+   Teams to watch tables, so they now cite that (`Insight.derivedFrom`, empty `sourceCheckIds`). Next steps name the
+   insight's entity and numbers (the Bottlenecks "what to do" text for a family); the shared confirm / fix / prevent
+   texts are attached by cause and shown once per cause.
+56. **Duplicate detection uses the existing `DatasetMeta.contentHash`** (FNV-1a over the canonical rows, computed by
+   the data engine), not a hash of the file bytes: a re-saved file with identical rows is a duplicate; two different
+   files with the same rows are too. No new field was added.
+
 ## QA 2026-12-02 – stream B
 
 60. **[data] Growth vs budget is hours-weighted** (CM-01): as a measure, `growthPct` = Σ (EAC − budget) ÷ Σ budget

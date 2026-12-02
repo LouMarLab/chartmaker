@@ -264,3 +264,71 @@ export function SeverityBadge({ severity }: { severity: 'info' | 'review' | 'hig
   const label = severity === 'high' ? 'High' : severity === 'review' ? 'Review' : severity === 'info' ? 'Info' : 'OK';
   return <span className={`badge ${severity}`}>{label}</span>;
 }
+
+/** The plain reason a check did not run (`notRunReason`, else from its summary), or `''`. */
+export function notRunReasonOf(result: { notRunReason?: string; summary?: string }): string {
+  return result.notRunReason ?? result.summary?.replace(/^Not enough data:\s*/i, '').replace(/\.$/, '') ?? '';
+}
+
+/**
+ * Status of one check result: "Not run" (grey, with the reason) for `not-enough-data`, "Error" for `error`, else the
+ * severity (OK only when the check ran and found nothing). Never shows a not-run check as OK (QA CM-03).
+ */
+export function CheckStatusBadge({ result }: { result: { status: string; severity: 'info' | 'review' | 'high' | 'ok'; notRunReason?: string; summary?: string; error?: string } }): ReactElement {
+  if (result.status === 'not-enough-data') {
+    const reason = notRunReasonOf(result);
+    return (
+      <span className="badge neutral" title={reason ? `Not run: ${reason}` : 'Not run'}>
+        Not run
+      </span>
+    );
+  }
+  if (result.status === 'error')
+    return (
+      <span className="badge high" title={result.error}>
+        Error
+      </span>
+    );
+  return <SeverityBadge severity={result.severity} />;
+}
+
+/** Page size of paged tables (register, Show me tables). */
+export const PAGE_SIZE = 100;
+
+/**
+ * Page control for a long table: "Rows 101–200 of 4,412" with first / previous / next / last buttons. Shows the row
+ * count alone when everything fits on one page.
+ */
+export function Pager({ page, total, pageSize = PAGE_SIZE, onPage, label = 'rows' }: { page: number; total: number; pageSize?: number; onPage(page: number): void; label?: string }): ReactElement {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const p = Math.min(Math.max(0, page), pages - 1);
+  const from = total === 0 ? 0 : p * pageSize + 1;
+  const to = Math.min(total, (p + 1) * pageSize);
+  const fmt = (n: number): string => n.toLocaleString('en-US');
+  return (
+    <nav className="pager row small" aria-label={`Pages of ${label}`}>
+      <span className="muted" role="status">
+        {pages > 1 ? `${label.charAt(0).toUpperCase()}${label.slice(1)} ${fmt(from)}–${fmt(to)} of ${fmt(total)}` : `${fmt(total)} ${label}`}
+      </span>
+      {pages > 1 ? (
+        <span className="row" style={{ gap: 4 }}>
+          <button type="button" className="btn sm ghost" onClick={() => onPage(0)} disabled={p === 0} aria-label="First page">
+            «
+          </button>
+          <button type="button" className="btn sm" onClick={() => onPage(p - 1)} disabled={p === 0}>
+            Previous
+          </button>
+          <span className="muted">
+            Page {fmt(p + 1)} of {fmt(pages)}
+          </span>
+          <button type="button" className="btn sm" onClick={() => onPage(p + 1)} disabled={p >= pages - 1}>
+            Next
+          </button>
+          <button type="button" className="btn sm ghost" onClick={() => onPage(pages - 1)} disabled={p >= pages - 1} aria-label="Last page">
+            »
+          </button>
+        </span>
+      ) : null}
+    </nav>
+  );
+}

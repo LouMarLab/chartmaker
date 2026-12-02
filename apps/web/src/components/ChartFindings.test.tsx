@@ -35,6 +35,14 @@ describe('chart findings', () => {
     expect(highest([])).toBeNull();
   });
 
+  it('says "Checks not run" instead of nothing when the checks for the chart’s table did not run (CM-03)', () => {
+    resetApp();
+    const notRun = (checkId: string) => ({ checkId, datasetIds: [], status: 'not-enough-data' as const, severity: 'ok' as const, counts: {}, hoursInvolved: 0, findings: [], thresholdsUsed: {}, notRunReason: 'no PSR rows' });
+    useSession.setState({ checks: { results: [notRun('PVA-01'), notRun('PVA-02')], insights: [], ratings: {}, badges: {}, durationMs: 0 } });
+    renderUi(<ChartFindingsBadge table="fact_weekly" filters={[]} title="T" />);
+    expect(screen.getByTestId('chart-findings-not-run')).toHaveTextContent('Checks not run');
+  });
+
   describe('badge', () => {
     beforeEach(async () => {
       resetApp();

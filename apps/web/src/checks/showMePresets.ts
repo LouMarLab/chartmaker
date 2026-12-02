@@ -7,7 +7,9 @@
  * - a **model table** (`review.*` from the live Review, `rebalance.*` from the rebalancing result, `quality.findings`
  *   from the check run), with the finding's value clauses applied to the columns the table has;
  * - a **comparison** of two canonical tables by team (the X checks: PSR/PvA worked vs P6 history, Query2 actuals vs
- *   P6 history).
+ *   P6 history);
+ * - a **reconciliation** of two P6 datasets row by row (X-07: A value, B value and delta per differing assignment or
+ *   history row), computed in the worker for the two datasets named by the finding's `dataset` clause.
  *
  * The registry is pure data (no React), so a unit test can prove that every id resolves and that every field a preset
  * reads exists on its table (`showMePresets.test.ts`).
@@ -20,7 +22,8 @@ import type { ModelTableId } from '../templates/dataSource';
 export type ShowMeSource =
   | { kind: 'table'; table: CanonicalTableName }
   | { kind: 'model'; model: ModelTableId }
-  | { kind: 'compare'; by: string; sides: (checkId: string | undefined) => [CompareSide, CompareSide] };
+  | { kind: 'compare'; by: string; sides: (checkId: string | undefined) => [CompareSide, CompareSide] }
+  | { kind: 'reconcile' };
 
 /** One side of a comparison: a measure of a canonical table, summed by the comparison field. */
 export interface CompareSide {
@@ -303,10 +306,14 @@ export const SHOW_ME_PRESETS: Readonly<Record<string, ShowMePreset>> = Object.fr
       },
       {
         id: 'hist.duplicates.table',
-        name: 'P6 history – project and period table',
-        description: 'Rows, activities and hours of each project, period and team: duplicated projects show identical rows side by side.',
+        name: 'P6 history – week, team and project table',
+        description: 'Rows, activities and hours of each week, team and project, sorted by week, then team, then project: a duplicated project’s rows sit directly under the rows they copy.',
         source: T('fact_history'),
-        spec: () => table('hist.duplicates.table', 'History rows by project, period and team', ['project', 'periodName', 'team', 'rowCount', 'activitiesWorked', 'actual']),
+        // The natural key of H-08: week → team → project, so the twins of a duplicated project are adjacent (CM-14).
+        spec: () =>
+          table('hist.duplicates.table', 'History rows by week, team and project', ['isoWeek', 'team', 'project', 'periodName', 'rowCount', 'activitiesWorked', 'actual'], {
+            transforms: [{ type: 'sort', by: ['isoWeek', 'team', 'project'], order: 'ascending' }],
+          }),
       },
       // ── Rebalancing result ─────────────────────────────────────────────────────────────────────
       {
@@ -353,6 +360,14 @@ export const SHOW_ME_PRESETS: Readonly<Record<string, ShowMePreset>> = Object.fr
         scopeToCheck: true,
         spec: () => table('x.diff.table', 'Differences found', FINDING_COLUMNS),
       },
+      {
+        id: 'x.reconcile.table',
+        name: 'Two P6 sources compared row by row',
+        description:
+          'Every assignment (or history row) that differs between the two sources with the same data date: on one side only, or with a different Remaining, Budget, Actual or Status – A value, B value and the delta (B − A), sorted by team, project and key.',
+        source: { kind: 'reconcile' },
+        spec: () => table('x.reconcile.table', 'Differences between the two sources', []),
+      },
     ] satisfies ShowMePreset[]
   ).map((p) => [p.id, p]),
 );
@@ -364,6 +379,8 @@ export function showMePreset(id: string | undefined): ShowMePreset | null {
 
 /** Semantic fields a preset reads from its source (encodings, tooltip, transform inputs, pinned clauses; derived fields excluded). */
 export function presetFields(p: ShowMePreset, checkId?: string): string[] {
+  // The reconciliation table's columns come from the worker's diff (no canonical or model fields).
+  if (p.source.kind === 'reconcile') return [];
   if (p.source.kind === 'compare') {
     const [a, b] = p.source.sides(checkId);
     return [p.source.by, a.field, b.field];

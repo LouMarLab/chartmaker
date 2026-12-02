@@ -2,6 +2,7 @@
  * Session state: loaded datasets (metadata only – rows stay in the worker), the last parse reports, the automatic
  * check run, user overrides (copy flags, team-master edits) and the active threshold profile.
  */
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import type {
   CanonicalTableName,
@@ -18,7 +19,7 @@ import type {
   UploadFile,
 } from '@chartmaker/contracts';
 import { EngineTimeoutError, getEngine, type EngineInfo } from '../integration/engineClient';
-import { roleOf, unitOf, type SourceRole } from '../worker/sources';
+import { checkScope, roleOf, slotOf, type CheckSelection, type ScopeSlot, type SourceRole } from '../worker/sources';
 import { toast, useToasts } from './toastStore';
 import { useUnsaved } from './unsavedWork';
 import { plural } from '../lib/format';
@@ -51,8 +52,13 @@ interface SessionState {
   engineInfo: EngineInfo | null;
   datasets: DatasetMeta[];
   activeDatasetId: string | null;
-  /** Active dataset per source role (checks and rebalancing use its upload; default = most recently loaded). */
+  /** Active dataset per source role (the live Review and rebalancing use its upload; default = most recently loaded). */
   activeSources: Partial<Record<SourceRole, string>>;
+  /**
+   * Per scope slot (PvA workbook, PSR table, P6 data), a dataset of the upload the checks read (default: the newest;
+   * `'none'` = left out). The scope itself is `checkScope(datasets, checkSelection)` – see {@link useCheckScope}.
+   */
+  checkSelection: CheckSelection;
   fields: Record<string, FieldDef[]>;
   teams: DimTeam[];
   projects: DimProject[];
@@ -73,6 +79,8 @@ interface SessionState {
   loadDemo(): Promise<LoadResult | null>;
   setActive(id: string): Promise<void>;
   removeDataset(id: string): Promise<void>;
+  /** Chooses the upload of a slot the checks read (`null` = the newest, `'none'` = leave it out) and re-runs them. */
+  setCheckSelection(slot: ScopeSlot, id: string | null): Promise<void>;
   runChecks(opts?: { quiet?: boolean }): Promise<CheckRunSummary | null>;
   setProjectCopy(projectKey: string, isCopy: boolean | null): Promise<void>;
   setTeamEdits(edits: TeamMasterEdit[]): Promise<void>;
@@ -86,9 +94,10 @@ export function summariseChecks(s: CheckRunSummary): { title: string; body: stri
   const high = findings.filter((f) => f.severity === 'high').length;
   const review = findings.filter((f) => f.severity === 'review').length;
   const info = findings.length - high - review;
+  const ran = s.results.filter((r) => r.status !== 'not-enough-data').length;
   return {
     title: `Checks finished: ${plural(findings.length, 'finding')}`,
-    body: `${high} high, ${review} review, ${info} info across ${plural(s.results.length, 'check')}.`,
+    body: `${high} high, ${review} review, ${info} info from ${ran} of ${plural(s.results.length, 'check')} (${s.results.length - ran} not run for lack of data).`,
     kind: high + review > 0 ? 'warning' : 'success',
   };
 }
@@ -135,6 +144,23 @@ export const useSession = create<SessionState>((set, get) => {
     await getEngine().setActiveSources?.(sources);
   };
 
+  const setCheckSel = async (sel: CheckSelection): Promise<void> => {
+    set({ checkSelection: sel });
+    await getEngine().setCheckSelection?.(sel);
+  };
+
+  /**
+   * Keeps the active P6 source (what Rebalancing and the live model read) on the P6 upload the checks cover, so the
+   * Rebalancing page's data warnings come from the same upload as its figures (QA CM-02/CM-05).
+   */
+  const followCheckScopeP6 = async (): Promise<void> => {
+    const scope = checkScope(get().datasets, get().checkSelection);
+    const p6 =
+      scope.current.find((d) => d.kind === 'rebalancing-workbook' || d.kind === 'p6-assignments') ??
+      scope.current.find((d) => slotOf(d.kind) === 'p6');
+    if (p6 && get().activeSources.p6 !== p6.id) await setSources({ ...get().activeSources, p6: p6.id });
+  };
+
   const load = async (uploads: UploadFile[]): Promise<LoadResult | null> => {
     set({ loading: true });
     try {
@@ -147,6 +173,12 @@ export const useSession = create<SessionState>((set, get) => {
       for (const d of result.datasets) if (d.kind === 'p6-history') sources[roleOf(d.kind)] = d.id;
       for (const d of result.datasets) if (d.kind !== 'p6-history') sources[roleOf(d.kind)] = d.id;
       await setSources(sources);
+      // Check scope: a slot that received new content goes back to "newest"; an identical re-upload changes nothing.
+      const dup = checkScope(get().datasets, get().checkSelection).duplicateOf;
+      const sel = { ...get().checkSelection };
+      for (const d of result.datasets) if (!dup[d.id] && sel[slotOf(d.kind)] !== 'none') delete sel[slotOf(d.kind)];
+      await setCheckSel(sel);
+      await followCheckScopeP6();
       set({ lastLoad: result, reportOpen: true, loading: false });
       if (result.datasets.length > 0) void get().runChecks();
       else if (result.rejected.length) {
@@ -157,7 +189,7 @@ export const useSession = create<SessionState>((set, get) => {
       set({ loading: false });
       if (e instanceof EngineTimeoutError) {
         // The worker was replaced: nothing is loaded any more.
-        set({ datasets: [], activeDatasetId: null, fields: {}, teams: [], projects: [], checks: null, activeSources: {}, lastLoad: null });
+        set({ datasets: [], activeDatasetId: null, fields: {}, teams: [], projects: [], checks: null, activeSources: {}, checkSelection: {}, lastLoad: null });
         useUnsaved.getState().setDataLoaded(false);
       }
       toast('error', 'Upload failed', e instanceof Error ? e.message : String(e));
@@ -170,6 +202,7 @@ export const useSession = create<SessionState>((set, get) => {
     datasets: [],
     activeDatasetId: null,
     activeSources: {},
+    checkSelection: {},
     fields: {},
     teams: [],
     projects: [],
@@ -211,12 +244,9 @@ export const useSession = create<SessionState>((set, get) => {
     async setActive(id) {
       set({ activeDatasetId: id });
       const d = get().datasets.find((x) => x.id === id);
-      if (d && get().activeSources[roleOf(d.kind)] !== id) {
-        const prevUnit = get().datasets.find((x) => x.id === get().activeSources[roleOf(d.kind)]);
-        await setSources({ ...get().activeSources, [roleOf(d.kind)]: id });
-        // Re-run the checks when the active upload of that role changed.
-        if (!prevUnit || unitOf(prevUnit) !== unitOf(d)) void get().runChecks({ quiet: true });
-      }
+      // The live Review / rebalancing follow the dataset picked here; the check register does not (its scope is
+      // chosen on the Checks page, so browsing datasets never changes the register – QA CM-05).
+      if (d && get().activeSources[roleOf(d.kind)] !== id) await setSources({ ...get().activeSources, [roleOf(d.kind)]: id });
       if (!get().fields[id]) {
         const f = await getEngine().fields(id);
         set({ fields: { ...get().fields, [id]: f } });
@@ -229,7 +259,20 @@ export const useSession = create<SessionState>((set, get) => {
       delete fields[id];
       set({ fields });
       await refreshDims();
+      const sel = { ...get().checkSelection };
+      for (const k of Object.keys(sel) as ScopeSlot[]) if (sel[k] === id) delete sel[k];
+      await setCheckSel(sel);
+      await followCheckScopeP6();
       void get().runChecks({ quiet: true });
+    },
+
+    async setCheckSelection(slot, id) {
+      const sel = { ...get().checkSelection };
+      if (id === null) delete sel[slot];
+      else sel[slot] = id;
+      await setCheckSel(sel);
+      if (slot === 'p6') await followCheckScopeP6();
+      await get().runChecks({ quiet: true });
     },
 
     async runChecks(opts) {
@@ -301,6 +344,13 @@ export function profileLabel(profile: SessionState['profile'], source: ProfileSo
   if (!profile) return 'Workbook defaults (built-in)';
   const from = source === 'team-default' ? 'team default' : source === 'preferences' ? 'your preference' : source === 'user' ? 'chosen for this session' : 'built-in';
   return `${profile.name} (${from})`;
+}
+
+/** The check scope of the session (which datasets the register covers; QA CM-05). */
+export function useCheckScope(): ReturnType<typeof checkScope<DatasetMeta>> {
+  const datasets = useSession((s) => s.datasets);
+  const sel = useSession((s) => s.checkSelection);
+  return useMemo(() => checkScope(datasets, sel), [datasets, sel]);
 }
 
 /** The active dataset's metadata. */

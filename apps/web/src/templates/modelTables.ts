@@ -410,22 +410,31 @@ export function sheetBucket(filters: readonly { field: string; values?: readonly
   return 'Other';
 }
 
+/** One summary row for the checks that did not run (none when every check ran). */
+function notRunRow(results: CheckRunSummary['results']): Row[] {
+  const ids = results.filter((r) => r.status === 'not-enough-data').map((r) => r.checkId);
+  if (!ids.length) return [];
+  const list = ids.length > 12 ? `${ids.slice(0, 12).join(', ')} … (${ids.length - 12} more)` : ids.join(', ');
+  return [{ checkId: `${ids.length} checks`, group: '', status: 'Not run', severity: '', findings: null, high: null, review: null, info: null, hours: null, summary: `Not run – the data they need is not loaded: ${list}.` }];
+}
+
 /** Check-run tables (data quality dashboard). */
 export function qualityTable(id: ModelTableId, checks: CheckRunSummary | null, datasets: readonly DatasetMeta[], lastLoad: LoadResult | null): DataTable {
   const schema = MODEL_SCHEMAS[id];
   const results = checks?.results ?? [];
   switch (id) {
     case 'quality.checks':
-      return tableOf(
-        schema,
-        results
+      // Checks that ran, then the ones that did not ("Not run", no severity – never listed as OK; QA CM-03).
+      return tableOf(schema, [
+        ...results
           .filter((r) => r.status !== 'not-enough-data')
           .map((r) => {
             const count = (s: string): number => r.findings.filter((x) => x.severity === s).length;
             return { checkId: r.checkId, group: r.checkId.split('-')[0] ?? '', status: r.status, severity: r.severity, findings: r.findings.length, high: count('high'), review: count('review'), info: count('info'), hours: r.hoursInvolved, summary: r.summary ?? r.findings[0]?.message ?? '' };
           })
           .sort((a, b) => (SEVERITY_LEVEL[b.severity] ?? 0) - (SEVERITY_LEVEL[a.severity] ?? 0) || b.findings - a.findings || a.checkId.localeCompare(b.checkId)),
-      );
+        ...notRunRow(results),
+      ]);
     case 'quality.severity': {
       const cells = new Map<string, { checkId: string; teamSheet: string; level: number; findings: number }>();
       for (const r of results)

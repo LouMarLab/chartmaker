@@ -13,6 +13,7 @@ import type {
   SourceRef,
 } from '@chartmaker/contracts';
 import type { CheckContext } from '../types';
+import { serialToIso } from './dates';
 
 /** Bundles with at least one `fact_weekly` row from a PvA team sheet. */
 export function pvaBundles(ctx: CheckContext): DatasetBundle[] {
@@ -74,20 +75,54 @@ export function ids(bundles: readonly DatasetBundle[]): string[] {
 }
 
 /**
- * Bundles sorted oldest first by `uploadedAt` (stable: input order breaks ties) – used to pair "previous" and
- * "current" uploads of the same source.
+ * Data date of a bundle as an ISO date (`meta.dataDate`, else the newest assignment data date), `''` when unknown.
+ */
+export function dataDateOf(b: DatasetBundle): string {
+  if (b.meta.dataDate) return b.meta.dataDate;
+  let max = Number.NEGATIVE_INFINITY;
+  for (const r of b.tables.fact_assignment ?? []) if (r.dataDate > max) max = r.dataDate;
+  return Number.isFinite(max) ? serialToIso(max) : '';
+}
+
+/** A Rebalancing workbook is built on a P6 pull: at an equal data date it counts as the later of the two. */
+const KIND_RANK: Readonly<Record<string, number>> = { 'rebalancing-workbook': 1 };
+
+/**
+ * Bundles sorted oldest first – used to pair "previous" and "current" uploads of the same source. Order: data date,
+ * then a raw pull before the Rebalancing workbook built on it, then `uploadedAt`, then input order. Sorting by data
+ * date first makes the pairs independent of the order the files were uploaded in (QA CM-05, ASSUMPTIONS A-49).
  */
 export function chronological(bundles: readonly DatasetBundle[]): DatasetBundle[] {
+  const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
   return bundles
-    .map((b, i) => ({ b, i }))
-    .sort((x, y) =>
-      x.b.meta.uploadedAt < y.b.meta.uploadedAt
-        ? -1
-        : x.b.meta.uploadedAt > y.b.meta.uploadedAt
-          ? 1
-          : x.i - y.i,
+    .map((b, i) => ({ b, i, d: dataDateOf(b) }))
+    .sort(
+      (x, y) =>
+        cmp(x.d, y.d) ||
+        (KIND_RANK[x.b.meta.kind] ?? 0) - (KIND_RANK[y.b.meta.kind] ?? 0) ||
+        cmp(x.b.meta.uploadedAt, y.b.meta.uploadedAt) ||
+        x.i - y.i,
     )
     .map((x) => x.b);
+}
+
+/**
+ * The bundles a between-upload check compares: the selected bundles of the current scope plus the earlier uploads
+ * ({@link CheckContext.previous}), oldest first.
+ */
+export function comparable(
+  ctx: CheckContext,
+  select: (c: CheckContext) => DatasetBundle[],
+): DatasetBundle[] {
+  const prev = ctx.previous?.length ? select({ ...ctx, bundles: ctx.previous }) : [];
+  return chronological([...new Set([...prev, ...select(ctx)])]);
+}
+
+/** Consecutive pairs (previous → current) of a chronological list. */
+export function consecutivePairs(list: readonly DatasetBundle[]): [DatasetBundle, DatasetBundle][] {
+  const out: [DatasetBundle, DatasetBundle][] = [];
+  for (let i = 1; i < list.length; i++) out.push([list[i - 1]!, list[i]!]);
+  return out;
 }
 
 /** Team name from the dimension tables of all bundles (first non-empty wins). */

@@ -108,7 +108,7 @@ with its reason and a next step under "Gaps and limitations" at the end.
 | R-2.8.1 | No AI/LLM/ML or external inference anywhere | ✅ | `eslint.config.js` bans openai, @anthropic-ai, langchain, @tensorflow, onnxruntime… | `pnpm lint`; review "no AI/LLM/ML code" | |
 | R-2.8.2 | Every finding explainable by a named rule and its thresholds | ✅ | `packages/checks/src/define.ts` (logic, thresholds, severity rules per check), `insights/index.ts` | `packages/checks/test/engine.test.ts › "definitions are complete…"` | |
 | R-2.9.1 | Checks run automatically on every upload | ✅ | `apps/web/src/state/sessionStore.ts`, `worker/composeEngine.ts` | `upload.test.tsx`; `composeEngine.test.ts › "runs the check library and feeds badges back to the facets"` | |
-| R-2.9.2 | Built-in library (no user rule builder), as many checks as possible | ✅ | `packages/checks/src/registry.ts` (101 checks) | `packages/contracts/test/catalogues.test.ts › "has 101 unique, well-formed ids"`; `engine.test.ts › "implements every catalogued check in CHECK_IDS order"` | |
+| R-2.9.2 | Built-in library (no user rule builder), as many checks as possible | ✅ | `packages/checks/src/registry.ts` (102 checks; X-07 added by QA 2026-12-02) | `packages/contracts/test/catalogues.test.ts › "has 102 unique, well-formed ids"`; `engine.test.ts › "implements every catalogued check in CHECK_IDS order"` | |
 | R-2.9.3 | Every threshold editable and saveable as a profile | ✅ | `apps/web/src/pages/SettingsPage.tsx`, `packages/checks/src/profiles/index.ts` | `engine.test.ts › "validates values against type, options and min/max"`; `startup.test.ts` | |
 | R-2.10.1 | Rebalancing model rebuilt in the app with live levers | ✅ | `packages/rebalance/`, `apps/web/src/pages/RebalancingPage.tsx`, `rebalancing/levers.tsx` | `apps/web/src/pages/rebalancing.test.tsx › "recalculates instantly when a lever moves, and undo restores the result"` | |
 | R-2.10.2 | Side-by-side scenario comparison (e.g. capacity factor 110 % vs base) | ✅ | `packages/rebalance/src/compare.ts`, `RebalancingPage.tsx` (`CompareTab`) | `rebalancing.test.tsx › "compares 2–4 scenarios on the synthetic data (capacity factor 110% vs base)"` | |
@@ -360,7 +360,7 @@ app-level baselines for every registry type: `apps/web/e2e/visual/charts.visual.
 
 | ID | Requirement | St | Code | Proof | Notes |
 |---|---|---|---|---|---|
-| R-8.1.1 | Check library runs automatically in the worker on every upload | ✅ | `apps/web/src/worker/composeEngine.ts`, `packages/checks/src/run.ts` | `composeEngine.test.ts › "a newer check run cancels the older one…"`, `"checks only the active upload per source role (no double counting)"` | 3,463 ms for all 101 checks on the real upload, chunked and cancellable |
+| R-8.1.1 | Check library runs automatically in the worker on every upload | ✅ | `apps/web/src/worker/composeEngine.ts`, `packages/checks/src/run.ts` | `composeEngine.test.ts › "a newer check run cancels the older one…"`, `"checks the selected or newest upload per slot…"`, `"the same distinct data gives the same register in any upload order…"` | 3,463 ms for all 101 checks (before X-07) on the real upload, chunked and cancellable |
 | R-8.1.2 | Checks page: register with filters, severity, counts, evidence | ✅ | `apps/web/src/pages/ChecksPage.tsx` | `checks.test.tsx › "Checks page"` | |
 | R-8.1.3 | Badges on charts | ✅ (A-46) | `apps/web/src/components/ChartFindings.tsx` | `ChartFindings.test.tsx › "scopes findings by the chart table and its team filters"`, `"shows the count and opens the register filtered to the chart"` | |
 | R-8.1.4 | Badges on filter values (red dot for a High finding) | ✅ | `apps/web/src/filters/FacetList.tsx`, `checks/src/run.ts` (`badgesOf`) | `FilterPanel.test.tsx › "shows faceted counts and red/amber dots…"`; `engine.test.ts › "badgesOf keeps the highest severity…"` | |
@@ -471,7 +471,7 @@ app-level baselines for every registry type: `apps/web/e2e/visual/charts.visual.
 | R-8.6.3 | X-03 project-code normalisation collisions | ✅ | `:210` | `"X-03 collisions, unrecognised codes and content duplicates across hulls"` | |
 | R-8.6.4 | X-04 data dates and report weeks out of step | ✅ | `:309` | `"X-04 data date vs the last PSR report week…"` | |
 | R-8.6.5 | X-05 week-over-week changes in closed weeks between two uploads | ✅ | `:418` | `"X-05 changes between two uploads of one source"` | |
-| R-8.6.6 | Add further checks the data supports (precise, tested, explainable) | ✅ | 101 checks (`docs/CHECKS.md`), X-06 `:567` | `"X-06 assignment actuals vs history up to the data date"`; `catalogues.test.ts › "matches the ids documented in docs/CHECKS.md"` | |
+| R-8.6.6 | Add further checks the data supports (precise, tested, explainable) | ✅ | 102 checks (`docs/CHECKS.md`), X-06 `:567`, X-07 `cross/reconcile.ts` | `"X-06 assignment actuals vs history up to the data date"`; `catalogues.test.ts › "matches the ids documented in docs/CHECKS.md"` | |
 
 ## §9 Rebalancing model (`packages/rebalance/src/`)
 

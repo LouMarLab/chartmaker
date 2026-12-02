@@ -1,5 +1,5 @@
 /**
- * Checks comparing two uploads of P6 assignments (previous → current, by upload time): P6-26, P6-27, P6-28.
+ * Checks comparing two uploads of P6 assignments (previous → current, by data date then upload time): P6-26, P6-27, P6-28.
  *
  * @packageDocumentation
  */
@@ -12,19 +12,16 @@ import type {
 } from '@chartmaker/contracts';
 import { defineCheck, sev, th } from '../define';
 import type { CheckContext } from '../types';
-import { asgBundles, asgRows, chronological } from '../util/bundles';
+import { asgBundles, asgRows, comparable, consecutivePairs } from '../util/bundles';
 import { day, serialToIso } from '../util/dates';
 import { fmtHours } from '../util/format';
 import { makeFinding, makeResult, notEnoughData, numT } from '../util/result';
 import { compareCodes, median } from '../util/stats';
 import { HOURS_EPS, planStartOf, rowsText, teamFilter } from './common';
 
-/** Consecutive pairs of assignment uploads, oldest first. */
+/** Consecutive pairs of assignment uploads (scope plus earlier uploads), oldest first. */
 export function assignmentPairs(ctx: CheckContext): [DatasetBundle, DatasetBundle][] {
-  const list = chronological(asgBundles(ctx));
-  const out: [DatasetBundle, DatasetBundle][] = [];
-  for (let i = 1; i < list.length; i++) out.push([list[i - 1]!, list[i]!]);
-  return out;
+  return consecutivePairs(comparable(ctx, asgBundles));
 }
 
 function noPair(def: CheckDefinition, ctx: CheckContext): CheckResult {
