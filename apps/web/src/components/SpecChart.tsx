@@ -14,6 +14,7 @@ import { kpiRegistry, sceneRegistry } from '../integration/charts';
 import { useChartScheme } from '../theme/chartScheme';
 import { appChartTheme } from '../theme/chartTheme';
 import { fmtValue } from '../lib/format';
+import { PAGE_SIZE, Pager } from './ui';
 import { useFilterStore } from '../filters/filterStore';
 import { applyMeasureSelectionToSpec, measureSelectionFor } from '../filters/measures';
 
@@ -64,7 +65,7 @@ function Cell({ field, value }: { field: string; value: unknown }): ReactElement
     return <span className={`badge ${cls}`}>{s}</span>;
   }
   if (field === 'status' && s) {
-    const cls = /^ok/i.test(s) || s === 'ok' ? 'ok' : /^info/i.test(s) || s === 'finding' ? 'review' : s === 'not-enough-data' ? 'neutral' : 'high';
+    const cls = /^ok/i.test(s) || s === 'ok' ? 'ok' : /^info/i.test(s) || s === 'finding' ? 'review' : s === 'not-enough-data' || /^not run/i.test(s) ? 'neutral' : 'high';
     return <span className={`badge ${cls}`}>{s}</span>;
   }
   return <>{s}</>;
@@ -76,10 +77,18 @@ function columnsOf(spec: ChartSpec, data: DataTable): TableColumnSpec[] {
   return data.fields.map((f) => ({ field: f.name, label: f.label ?? f.name, ...(f.format ? { numberFormat: f.format } : {}) }));
 }
 
-/** HTML table for `type: 'table'` specs. */
+/**
+ * HTML table for `type: 'table'` specs. On screen it shows {@link PAGE_SIZE} rows per page with a page control and the
+ * row count (never thousands of rows at once, CM-14); dense report tables keep every row (they fit their print box).
+ */
 export function SpecTable({ spec, data, dense, caption }: { spec: ChartSpec; data: DataTable; dense?: boolean; caption?: string }): ReactElement {
   const cols = columnsOf(spec, data);
   const n = data.fields[0] ? (data.columns[data.fields[0].name]?.length ?? 0) : 0;
+  const [page, setPage] = useState(0);
+  useEffect(() => setPage(0), [data]);
+  const paged = !dense && n > PAGE_SIZE;
+  const first = paged ? Math.min(page, Math.ceil(n / PAGE_SIZE) - 1) * PAGE_SIZE : 0;
+  const shown = paged ? Math.min(PAGE_SIZE, n - first) : n;
   const totals = spec.options?.table?.totals;
   // Dense (report) tables shrink to fit their fixed item box instead of being cut off.
   const ref = useRef<HTMLDivElement>(null);
@@ -95,7 +104,7 @@ export function SpecTable({ spec, data, dense, caption }: { spec: ChartSpec; dat
     el.style.zoom = String(s);
     setFit(s);
   }, [dense, data, spec]);
-  return (
+  const box = (
     <div ref={ref} className={`table-wrap spec-table${dense ? ' dense' : ''}`} tabIndex={0} data-fit={fit < 1 ? fit.toFixed(2) : undefined} style={dense && fit < 1 ? { zoom: fit } : undefined}>
       <table className="table">
         {caption ? <caption className="sr-only">{caption}</caption> : null}
@@ -112,7 +121,7 @@ export function SpecTable({ spec, data, dense, caption }: { spec: ChartSpec; dat
           </tr>
         </thead>
         <tbody>
-          {Array.from({ length: n }, (_, i) => (
+          {Array.from({ length: shown }, (_, k) => first + k).map((i) => (
             <tr key={i}>
               {cols.map((c, ci) => {
                 const fd = fieldOf(data, c.field);
@@ -152,6 +161,15 @@ export function SpecTable({ spec, data, dense, caption }: { spec: ChartSpec; dat
         ) : null}
       </table>
     </div>
+  );
+  // The page control sits under the scroll box, so it stays visible while the rows scroll.
+  return paged ? (
+    <>
+      {box}
+      <Pager page={page} total={n} onPage={setPage} />
+    </>
+  ) : (
+    box
   );
 }
 

@@ -7,16 +7,17 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHECK_DEFINITIONS } from '@chartmaker/checks';
+import { CHECK_DEFINITIONS, reconcileTable } from '@chartmaker/checks';
 import { compileChart } from '@chartmaker/chart-engine';
 import { runScenario } from '@chartmaker/rebalance';
-import type { CanonicalTableName, DataTable, DatasetMeta, FieldDef, RebalanceData, ScenarioInputs, UploadFile } from '@chartmaker/contracts';
+import type { CanonicalTableName, DataTable, DatasetBundle, DatasetMeta, FieldDef, FilterClause, RebalanceData, ScenarioInputs, UploadFile } from '@chartmaker/contracts';
 import { composeEngine } from '../worker/composeEngine';
 import { toDataTable } from '../explore/chartSpec';
 import { querySpecFor } from '../templates/useTemplateData';
 import { filterModelRows, MODEL_SCHEMAS, qualityTable, rebalanceTable, reviewTable, tableOf } from '../templates/modelTables';
 import { CHART_PRESETS } from '../integration/charts';
 import { presetFields, SHOW_ME_PRESETS, showMePreset } from './showMePresets';
+import { reconcileData, reconcilePair } from './ShowMePanel';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIX = resolve(HERE, '../../../../fixtures');
@@ -109,6 +110,17 @@ describe('Show me presets on the synthetic fixtures', () => {
           const checkId = findings.find((f) => f.showMe.chartPresetId === id)?.checkId;
           if (checkId) table = filterModelRows(table, [{ id: 'c', kind: 'values', field: 'checkId', mode: 'include', values: [checkId] }]).table;
         }
+      } else if (p.source.kind === 'reconcile') {
+        // The worker's diff of two P6 pulls with one data date (fixtures/checks/x07-synthetic.json), filtered to a team.
+        const fx = JSON.parse(readFileSync(resolve(FIX, 'checks/x07-synthetic.json'), 'utf8')) as { assignmentsA: Record<string, unknown>[]; assignmentsB: Record<string, unknown>[] };
+        const bundle = (id: string, rows: Record<string, unknown>[]): DatasetBundle =>
+          ({ meta: { id }, tables: { fact_assignment: rows.map((r) => ({ ...r, activityName: `Activity ${String(r.taskrsrcId)}`, sourceRef: { fileName: `${id}.xlsx`, sheet: 'P6_Data', row: 2 } })) } }) as unknown as DatasetBundle;
+        const rec = reconcileTable(bundle('a', fx.assignmentsA), bundle('b', fx.assignmentsB), 'fact_assignment');
+        expect(rec.summary).toMatchObject({ onlyInA: 2, onlyInB: 3, changedKeys: 13 });
+        const clauses: FilterClause[] = [{ id: 'd', kind: 'values', field: 'dataset', mode: 'include', values: ['a', 'b'] }, { id: 't', kind: 'values', field: 'team', mode: 'include', values: ['618'] }];
+        expect(reconcilePair(clauses)).toEqual(['a', 'b']);
+        table = reconcileData(rec, clauses);
+        expect(new Set(Array.from(table.columns['team'] ?? []))).toEqual(new Set(['618']));
       } else {
         const [a, b] = p.source.sides(undefined);
         for (const side of [a, b]) {

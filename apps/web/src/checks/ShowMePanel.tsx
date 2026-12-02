@@ -4,14 +4,15 @@
  * unknown or the data it needs is not loaded (no silent fallback, R-8.1.6).
  */
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
-import type { ChartDefinitionBody, DataTable, FilterClause } from '@chartmaker/contracts';
-import { SpecChart } from '../components/SpecChart';
+import type { ChartDefinitionBody, DataField, DataTable, FilterClause } from '@chartmaker/contracts';
+import type { ReconcileResult } from '@chartmaker/checks';
+import { SpecChart, SpecTable } from '../components/SpecChart';
 import { SceneView } from '../components/SceneView';
 import { getEngine } from '../integration/engineClient';
 import { useSession } from '../state/sessionStore';
 import { datasetFor } from '../templates/useTemplateData';
 import { withDataSource, type DataSourceSpec } from '../templates/dataSource';
-import { tableOf } from '../templates/modelTables';
+import { filterModelRows, tableOf } from '../templates/modelTables';
 import { CHART_PRESETS } from '../integration/charts';
 import { showMePreset, type CompareSide, type ShowMePreset } from './showMePresets';
 
@@ -94,13 +95,67 @@ function CompareChart({ preset, checkId, filters }: { preset: ShowMePreset; chec
   return <SceneView spec={spec} data={data} height={340} instanceId="show-me" />;
 }
 
+/** The two datasets an X-07 finding compares (its `dataset` clause: A then B). */
+export function reconcilePair(filters: readonly FilterClause[]): [string, string] | null {
+  const c = filters.find((x) => x.kind === 'values' && x.field === 'dataset');
+  if (!c || c.kind !== 'values' || c.values.length < 2) return null;
+  return [String(c.values[0]), String(c.values[1])];
+}
+
+/** The reconciliation as a table (worker diff → `DataTable`), narrowed to the finding's team when it names one. */
+export function reconcileData(r: ReconcileResult, filters: readonly FilterClause[]): DataTable {
+  const fields: DataField[] = r.columns.map((c) => ({ name: c.name, type: c.type, semantic: c.name, label: c.label, ...(c.type === 'number' ? { format: '#,##0.##' } : {}) }));
+  const team = filters.filter((c) => c.kind === 'values' && c.field === 'team');
+  const table = tableOf(fields, r.rows);
+  return team.length ? filterModelRows(table, team).table : table;
+}
+
+/** X-07: the differing rows of two P6 sources (A value, B value, delta), paged. */
+function ReconcileView({ checkId, filters }: { checkId: string | undefined; filters: FilterClause[] }): ReactElement {
+  const datasets = useSession((s) => s.datasets);
+  const checks = useSession((s) => s.checks);
+  const pair = reconcilePair(filters);
+  const tolerance = checks?.results.find((r) => r.checkId === (checkId ?? 'X-07'))?.thresholdsUsed['tolerance'];
+  const [state, setState] = useState<{ key: string; result: ReconcileResult | null; error?: string } | null>(null);
+  const key = JSON.stringify([pair, tolerance]);
+  useEffect(() => {
+    if (!pair) return;
+    let cancel = false;
+    getEngine()
+      .reconcile(pair[0], pair[1], typeof tolerance === 'number' ? tolerance : undefined)
+      .then((result) => !cancel && setState({ key, result }))
+      .catch((e: unknown) => !cancel && setState({ key, result: null, error: e instanceof Error ? e.message : String(e) }));
+    return () => {
+      cancel = true;
+    };
+    // `key` captures the inputs.
+  }, [key]);
+  const name = (id: string): string => datasets.find((d) => d.id === id)?.name ?? id;
+  if (!pair) return <p className="callout warning small">This finding does not name the two datasets to compare.</p>;
+  if (!datasets.some((d) => d.id === pair[0]) || !datasets.some((d) => d.id === pair[1])) return <p className="callout warning small">One of the two datasets is no longer loaded.</p>;
+  if (!state || state.key !== key) return <div className="skeleton" role="status" aria-label="Loading differences" style={{ height: 160 }} />;
+  if (!state.result) return <p className="callout danger small">{state.error ?? 'Could not compare the two datasets.'}</p>;
+  const data = reconcileData(state.result, filters);
+  const n = data.columns['key']?.length ?? 0;
+  const s = state.result.summary;
+  return (
+    <div className="stack" style={{ gap: 6 }} data-testid="reconcile">
+      <p className="small" style={{ margin: 0 }}>
+        <strong>A</strong> = {name(pair[0])} · <strong>B</strong> = {name(pair[1])}. {s.onlyInA.toLocaleString('en-US')} only in A, {s.onlyInB.toLocaleString('en-US')} only in B, {s.changedKeys.toLocaleString('en-US')} of {s.common.toLocaleString('en-US')} in both differ
+        {n !== s.onlyInA + s.onlyInB + s.changedKeys ? ` (${n.toLocaleString('en-US')} for the finding’s team)` : ''}.
+      </p>
+      {n ? <SpecTable spec={{ specVersion: 1, id: 'showme-reconcile', type: 'table', encodings: {} }} data={data} caption="Differences between the two sources" /> : <p className="small muted">No differing rows for this filter.</p>}
+    </div>
+  );
+}
+
 /** The "Show me" panel. */
 export function ShowMePanel({ presetId, checkId, filters, onClose, onEditInBuilder }: ShowMePanelProps): ReactElement {
   const preset = showMePreset(presetId);
   const datasets = useSession((s) => s.datasets);
   const activeId = useSession((s) => s.activeDatasetId);
   const body = useMemo((): ChartDefinitionBody | null => {
-    if (!preset || preset.source.kind === 'compare') return null;
+    if (!preset || preset.source.kind === 'compare' || preset.source.kind === 'reconcile') return null;
     const ds: DataSourceSpec = preset.source.kind === 'table' ? { table: preset.source.table } : { model: preset.source.model };
     return { spec: withDataSource(preset.spec(checkId), ds), ...(preset.pinned ? { pinnedFilters: preset.pinned } : {}) };
   }, [preset, checkId]);
@@ -145,6 +200,8 @@ export function ShowMePanel({ presetId, checkId, filters, onClose, onEditInBuild
             </p>
           ) : preset.source.kind === 'compare' ? (
             <CompareChart preset={preset} checkId={checkId} filters={filters} />
+          ) : preset.source.kind === 'reconcile' ? (
+            <ReconcileView checkId={checkId} filters={filters} />
           ) : body ? (
             <SpecChart body={body} filters={filters} height={340} instanceId="show-me" showTitle rowClauses={rowClauses} />
           ) : null}
