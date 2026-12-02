@@ -7,10 +7,10 @@
  * element inspector, `onMarkClick(markId)` → `selectionFromMark`). Every chart type in the engine's plugin registry
  * renders through it; the small preview renderer below is only a fallback for ids no plugin handles.
  */
-import { useCallback, useEffect, useId, useMemo, type ReactElement } from 'react';
+import { useCallback, useEffect, useId, useMemo, type ReactElement, type ReactNode } from 'react';
 import type { FieldDef, QueryResult, Scalar, Scene } from '@chartmaker/contracts';
 import { effectiveTopN, emptySpec, rowLimitNotice, shapeInfo, type BuilderSpec, type ChartTypeId } from '../explore/model';
-import { engineDraws, toChartSpec, toDataTable } from '../explore/chartSpec';
+import { engineDraws, hasLinkedAxis, toChartSpec, toDataTable } from '../explore/chartSpec';
 import { InteractiveChart } from '../components/InteractiveChart';
 import { useChartScheme } from '../theme/chartScheme';
 import { appChartTheme } from '../theme/chartTheme';
@@ -271,6 +271,10 @@ export interface ChartViewProps {
   onMarkClick?(markId: string): void;
   /** Do not draw the chart title (a tile or report item shows it above); it stays the accessible title. */
   hideTitle?: boolean;
+  /** Title token values (EL-03), see `explore/titleTokens.ts`. */
+  textTokens?: Record<string, string>;
+  /** Layer drawn over the engine chart in chart coordinates (Explore's layout handles). */
+  overlay?(scene: Scene): ReactNode;
 }
 
 const W = 800;
@@ -339,7 +343,7 @@ export function chartNotes(spec: BuilderSpec, result: QueryResult | null, emptyC
 }
 
 /** Chart-engine rendering (SVG or Canvas chosen by the engine) through the shared interactive chart. */
-function EngineChart({ spec, result, height: baseHeight = 320, onCrossFilter, onScene, instanceId, onMarkClick, showNotes = true, hideTitle }: ChartViewProps): ReactElement {
+function EngineChart({ spec, result, height: baseHeight = 320, onCrossFilter, onScene, instanceId, onMarkClick, showNotes = true, hideTitle, textTokens, overlay }: ChartViewProps): ReactElement {
   const height = chartHeight(spec, result, baseHeight);
   const scheme = useChartScheme();
   const chartSpec = useMemo(() => {
@@ -352,7 +356,8 @@ function EngineChart({ spec, result, height: baseHeight = 320, onCrossFilter, on
     if (overrides[scheme].some(Boolean)) cs.style = { ...(cs.style ?? {}), palette: effectivePalette(scheme, overrides) };
     return cs;
   }, [spec, scheme, instanceId, hideTitle]);
-  const table = useMemo(() => (result ? toDataTable(result) : null), [result]);
+  const linked = hasLinkedAxis(chartSpec);
+  const table = useMemo(() => (result ? toDataTable(result, { formatHints: linked }) : null), [result, linked]);
   const theme = useMemo(() => appChartTheme(scheme), [scheme]);
   const register = useCallback(
     (scene: Scene | null) => {
@@ -385,6 +390,8 @@ function EngineChart({ spec, result, height: baseHeight = 320, onCrossFilter, on
       {...(spec.wells.x[0] ? { crossFilterField: spec.wells.x[0] } : {})}
       {...(onCrossFilter ? { onCrossFilter } : {})}
       {...(onMarkClick ? { onMarkClick } : {})}
+      {...(textTokens ? { textTokens } : {})}
+      {...(overlay ? { overlay } : {})}
     />
   );
   return (

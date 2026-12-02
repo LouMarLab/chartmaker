@@ -92,6 +92,7 @@ export type { TextStyle, TextEffects, StyledBlock, StyledLine, StyledSegment, St
 export { resolveTokens, resolveSpecTokens, hasTokens, specHasTokens, weekRangeLabel, TITLE_TOKENS } from './text/tokens.js';
 export type { TextTokens } from './text/tokens.js';
 export { builtinTokens, linkedSourceFormat } from './compile/compile.js';
+export { elementBounds } from './interaction/bounds.js';
 export { layoutTickLabels } from './layout/tick-labels.js';
 export type { TickLabelLayout, TickLabelOptions } from './layout/tick-labels.js';
 export { placeLabels, boxesOverlap } from './layout/label-placement.js';

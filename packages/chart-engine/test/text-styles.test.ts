@@ -14,6 +14,7 @@ import { compileChart } from '../src/index.js';
 import { PaintRegistry } from '../src/scene/style.js';
 import { measureText } from '../src/text/measure.js';
 import { builtinTokens } from '../src/compile/compile.js';
+import { elementBounds } from '../src/interaction/bounds.js';
 import { hasTokens, resolveSpecTokens, resolveTokens, weekRangeLabel } from '../src/text/tokens.js';
 import {
   SHIFTED_SIZE,
@@ -88,6 +89,7 @@ describe('title tokens (EL-03)', () => {
     expect(hasTokens('Hours {team}')).toBe(true);
     expect(hasTokens('no tokens {}')).toBe(false);
     expect(resolveTokens('{measure} by team – {team}, {filter:hull} {unknown}', { measure: 'Hours', team: 'Team 610', 'filter:hull': 'S040' })).toBe('Hours by team – Team 610, S040 {unknown}');
+    expect(resolveTokens('{filter:hull} / {filter:wbs}', { 'filter:hull': 'S040', 'filter:*': 'All' })).toBe('S040 / All');
   });
 
   it('labels week ranges', () => {
@@ -413,6 +415,24 @@ describe('font effects and text options (FO-63…FO-69)', () => {
     expect(byId(r90, 'axis-x-label-0')).toMatchObject({ rotate: 90, anchor: 'start' });
     const r270 = compile({ ...base, axes: { ...base.axes, x: { labels: { style: { text: { direction: 'rotate270' } } } } } });
     expect(byId(r270, 'axis-x-label-0')).toMatchObject({ rotate: -90, anchor: 'end' });
+  });
+});
+
+describe('element bounds for layout handles', () => {
+  it('unions an element and its parts, with rotation', () => {
+    const scene = compile(base);
+    const title = elementBounds(scene, 'c-tx-title');
+    const t = byId(scene, '-title') as TextMark;
+    expect(title?.x).toBeCloseTo(t.x, 1);
+    expect(title?.width).toBeCloseTo(t.width, 1);
+    const y = elementBounds(scene, 'c-tx-axis-y-title');
+    expect(y && y.height > y.width).toBe(true);
+    const legend = elementBounds(scene, 'c-tx-legend');
+    expect(legend?.width).toBeGreaterThan(100);
+    expect(elementBounds(scene, 'c-tx-nothing')).toBeUndefined();
+    const refl = compile({ ...base, title: { text: 'Hours', style: { text: { reflection: {} } } } });
+    const rb = elementBounds(refl, 'c-tx-title');
+    expect(rb?.height).toBeGreaterThan(20);
   });
 });
 

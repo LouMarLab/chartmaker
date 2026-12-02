@@ -27,6 +27,7 @@ import {
   mixedUnits,
   primaryNumberFormat,
   ratioName,
+  unitGroup,
   unitNumberFormat,
   type BuilderAggregation,
   type BuilderSpec,
@@ -252,8 +253,42 @@ export function fromChartSpec(spec: ChartSpec, table?: CanonicalTableName): Buil
   return out;
 }
 
-/** Converts a worker query result into the chart engine's columnar `DataTable`. */
-export function toDataTable(r: QueryResult): DataTable {
+/** True when an axis of the chart is "Linked to source" (EL-40): the data table then carries format hints. */
+export function hasLinkedAxis(spec: ChartSpec): boolean {
+  return (['x', 'y', 'x2', 'y2'] as const).some((a) => spec.axes?.[a]?.numberFormatLinked === true);
+}
+
+/** The source format of a measure: the number format of its unit (hours `#,##0`, fractions `#,##0.#%` …). */
+export function fieldFormatHint(f: Pick<QueryResult['fields'][number], 'type' | 'role' | 'unit'>): string | undefined {
+  return f.type === 'number' && f.role === 'measure' ? unitNumberFormat(unitGroup(f.unit)) : undefined;
+}
+
+/**
+ * Source format codes of a chart's axes (EL-40): the hint of the first measure on each value axis and of a numeric
+ * x field. The inspector writes them as the axis's own format when an axis is unlinked from its source.
+ */
+export function axisSourceFormats(spec: ChartSpec, fields: readonly { name: string; type: string; role?: string; unit?: QueryResult['fields'][number]['unit'] }[]): Partial<Record<'x' | 'y' | 'x2' | 'y2', string>> {
+  const hint = (name: string | undefined): string | undefined => {
+    const f = name ? fields.find((x) => x.name === name) : undefined;
+    return f && f.role === 'measure' ? unitNumberFormat(unitGroup(f.unit)) : undefined;
+  };
+  const ys = spec.encodings.y === undefined ? [] : Array.isArray(spec.encodings.y) ? spec.encodings.y : [spec.encodings.y];
+  const secondary = new Set((spec.series ?? []).filter((s) => s.yAxis === 'secondary').map((s) => s.key));
+  const out: Partial<Record<'x' | 'y' | 'x2' | 'y2', string>> = {};
+  const y = hint(ys.find((k) => !secondary.has(k)));
+  const y2 = hint(ys.find((k) => secondary.has(k)));
+  const x = hint(spec.encodings.x);
+  if (y) out.y = y;
+  if (y2) out.y2 = y2;
+  if (x) out.x = x;
+  return out;
+}
+
+/**
+ * Converts a worker query result into the chart engine's columnar `DataTable`. With `formatHints` (a chart with an
+ * axis linked to source, EL-40) measure fields carry their unit's number format as `DataField.format`.
+ */
+export function toDataTable(r: QueryResult, options: { formatHints?: boolean } = {}): DataTable {
   const fields: DataField[] = r.fields.map((f) => {
     const type: DataField['type'] = f.type === 'number' ? 'number' : f.type === 'boolean' ? 'boolean' : 'string';
     const d: DataField = { name: f.name, type };
@@ -261,6 +296,8 @@ export function toDataTable(r: QueryResult): DataTable {
     else d.semantic = f.name;
     if (f.label) d.label = f.label;
     if (f.unit === 'hours' || f.unit === 'hours/week') d.unit = 'h';
+    const hint = options.formatHints ? fieldFormatHint(f) : undefined;
+    if (hint) d.format = hint;
     return d;
   });
   const columns: DataTable['columns'] = {};
