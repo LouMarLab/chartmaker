@@ -19,7 +19,9 @@ export function DuplicateUploadDialog(): ReactElement {
       title={one ? 'This file is already loaded' : 'These files are already loaded'}
       description={
         one
-          ? `“${one.fileName}” is already loaded (uploaded ${uploadDateTime(one.loadedAt)}).`
+          ? one.copies > 1
+            ? `“${one.fileName}” is already loaded ${one.copies} times (last uploaded ${uploadDateTime(one.loadedAt)}).`
+            : `“${one.fileName}” is already loaded (uploaded ${uploadDateTime(one.loadedAt)}).`
           : `${plural(files.length, 'file')} in this upload are already loaded.`
       }
       footer={
@@ -40,13 +42,13 @@ export function DuplicateUploadDialog(): ReactElement {
         <ul className="small" style={{ margin: '0 0 8px', paddingLeft: 18 }}>
           {files.map((f) => (
             <li key={f.fileName}>
-              {f.fileName} <span className="muted">(uploaded {uploadDateTime(f.loadedAt)})</span>
+              {f.fileName} <span className="muted">({f.copies > 1 ? `${f.copies} copies, last uploaded` : 'uploaded'} {uploadDateTime(f.loadedAt)})</span>
             </li>
           ))}
         </ul>
       ) : null}
       <p className="small muted" style={{ margin: 0 }}>
-        Replace removes the loaded copy and reads the file again. Keep both adds a second copy (labelled with its upload time). Cancel skips {one ? 'this file' : 'these files'}
+        Replace removes {files.some((f) => f.copies > 1) ? 'every loaded copy' : 'the loaded copy'} and reads the file again. Keep both adds a second copy (labelled with its upload time). Cancel skips {one ? 'this file' : 'these files'}
         {pending?.otherFiles ? `; the other ${plural(pending.otherFiles, 'file')} in this upload ${pending.otherFiles === 1 ? 'is' : 'are'} loaded either way` : ''}.
       </p>
     </Dialog>

@@ -111,8 +111,10 @@ export interface DuplicateFile {
   fileName: string;
   /** Upload time of the loaded copy. */
   loadedAt: string;
-  /** Dataset ids of the loaded copy. */
+  /** Dataset ids of every loaded copy (Replace removes them all). */
   datasetIds: string[];
+  /** Number of loaded copies with this content (Keep both adds one more). */
+  copies: number;
 }
 
 /** An upload waiting for the duplicate-file answer. */
@@ -277,17 +279,19 @@ export const useSession = create<SessionState>((set, get) => {
       if (unique.length < hashed.length) toast('info', `Skipped ${plural(hashed.length - unique.length, 'repeated file')} in this upload`);
       const loadedUnits = new Map<string, DatasetMeta[]>();
       for (const d of get().datasets) loadedUnits.set(unitOf(d), [...(loadedUnits.get(unitOf(d)) ?? []), d]);
-      const byHash = new Map<string, DatasetMeta[]>();
+      // Every loaded copy per content hash (after "Keep both" there are several): Replace removes them all.
+      const byHash = new Map<string, DatasetMeta[][]>();
       for (const [unit, ds] of loadedUnits) {
         const h = get().fileHashes[unit];
-        if (h) byHash.set(h, ds);
+        if (h) byHash.set(h, [...(byHash.get(h) ?? []), ds]);
       }
       const dups = unique.filter((h) => byHash.has(h.hash));
       let uploads = unique;
       if (dups.length) {
         const files: DuplicateFile[] = dups.map((h) => {
-          const ds = byHash.get(h.hash)!;
-          return { fileName: h.u.name, loadedAt: ds[0]!.uploadedAt, datasetIds: ds.map((d) => d.id) };
+          const copies = byHash.get(h.hash)!;
+          const latest = copies.map((ds) => ds[0]!.uploadedAt).sort().pop()!;
+          return { fileName: h.u.name, loadedAt: latest, datasetIds: copies.flat().map((d) => d.id), copies: copies.length };
         });
         resolvePending?.('cancel');
         const choice = await new Promise<DuplicateChoice>((resolve) => {
