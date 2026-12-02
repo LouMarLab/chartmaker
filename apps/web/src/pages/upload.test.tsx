@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { CheckRunSummary, DatasetMeta, LoadResult, UploadFile } from '@chartmaker/contracts';
 import { HomePage } from './HomePage';
 import { ParseReportDialog } from '../shell/ParseReportDialog';
+import { DuplicateUploadDialog } from '../shell/DuplicateUploadDialog';
 import { Toaster } from '../shell/Toaster';
 import { renderUi, resetApp } from '../test/helpers';
 import { setEngine, type EngineClient } from '../integration/engineClient';
@@ -142,7 +143,7 @@ describe('upload flow', () => {
     fireEvent.drop(screen.getByTestId('dropzone'), { dataTransfer: { files: [new File(['PK'], 'Planned_vs_Actual.xlsx')] } });
     await screen.findByRole('dialog', { name: 'Upload report' });
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-    expect(await screen.findByRole('cell', { name: 'PSR week 45' })).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: /^PSR week 45 uploaded / })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Show upload report' }));
     expect(await screen.findByRole('dialog', { name: 'Upload report' })).toBeInTheDocument();
   });
@@ -156,5 +157,115 @@ describe('upload flow', () => {
     expect(engine.setOverrides).toHaveBeenCalledWith({ projectCopy: { 'S.040aa-1': true } });
     expect(engine.runChecks).toHaveBeenCalledTimes(2);
     expect(useUnsaved.getState().dirty.mappings).toBe(true);
+  });
+});
+
+/** An engine stub that keeps every load (one dataset per file) and supports park / restore. */
+function multiEngine() {
+  let loaded: DatasetMeta[] = [];
+  const parked = new Map<string, DatasetMeta>();
+  let seq = 0;
+  const engine = {
+    load: vi.fn(async (files: UploadFile[]) => {
+      const metas = files.map((f) => ({ ...meta, id: `ds${++seq}`, name: `${f.name} #${seq}`, fileName: f.name, uploadedAt: f.uploadedAt }));
+      loaded = [...loaded, ...metas];
+      return { datasets: metas, reports: metas.map((m) => ({ fileName: m.fileName, report: { ...result.reports[0]!.report, datasetId: m.id } })), rejected: [] } satisfies LoadResult;
+    }),
+    removeDataset: vi.fn(async (id: string) => {
+      loaded = loaded.filter((d) => d.id !== id);
+    }),
+    parkDataset: vi.fn(async (id: string) => {
+      const d = loaded.find((x) => x.id === id);
+      if (!d) return false;
+      parked.set(id, d);
+      loaded = loaded.filter((x) => x.id !== id);
+      return true;
+    }),
+    restoreDataset: vi.fn(async (id: string) => {
+      const d = parked.get(id);
+      if (!d) return null;
+      parked.delete(id);
+      loaded = [...loaded, d];
+      return d;
+    }),
+    discardParked: vi.fn(async (id: string) => void parked.delete(id)),
+    listDatasets: vi.fn(async () => loaded),
+    teams: vi.fn(async () => []),
+    projects: vi.fn(async () => []),
+    fields: vi.fn(async () => []),
+    runChecks: vi.fn(async () => summary),
+    setActiveSources: vi.fn(async () => undefined),
+  };
+  setEngine(engine as unknown as EngineClient);
+  return engine;
+}
+
+describe('duplicate uploads and undo (CM-08, CM-09)', () => {
+  beforeEach(() => {
+    resetApp();
+    useSession.setState({ fileHashes: {}, pendingDuplicate: null, lastFileCount: 0 });
+  });
+
+  const file = (name: string, text = 'same bytes'): File => new File([text], name);
+
+  it('asks before loading the same file again; Cancel skips it', async () => {
+    const engine = multiEngine();
+    renderUi(<DuplicateUploadDialog />);
+    await useSession.getState().uploadFiles([file('q.xlsx')]);
+    expect(useSession.getState().datasets).toHaveLength(1);
+    const second = useSession.getState().uploadFiles([file('renamed.xlsx')]);
+    const dialog = await screen.findByRole('dialog', { name: 'This file is already loaded' });
+    expect(within(dialog).getByText(/“renamed.xlsx” is already loaded \(uploaded /)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(await second).toBeNull();
+    expect(engine.load).toHaveBeenCalledTimes(1);
+    expect(useSession.getState().datasets).toHaveLength(1);
+  });
+
+  it('Keep both loads a second copy; Replace removes the loaded copies first', async () => {
+    const engine = multiEngine();
+    renderUi(<DuplicateUploadDialog />);
+    await useSession.getState().uploadFiles([file('q.xlsx')]);
+    const keep = useSession.getState().uploadFiles([file('q.xlsx')]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep both' }));
+    await keep;
+    expect(useSession.getState().datasets.map((d) => d.id)).toEqual(['ds1', 'ds2']);
+
+    const replace = useSession.getState().uploadFiles([file('q.xlsx'), file('other.xlsx', 'different bytes')]);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/the other 1 file in this upload is loaded either way/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Replace' }));
+    await replace;
+    expect(engine.removeDataset).toHaveBeenCalled();
+    expect(engine.load.mock.calls[2]![0].map((u: UploadFile) => u.name)).toEqual(['q.xlsx', 'other.xlsx']);
+    expect(useSession.getState().datasets.filter((d) => d.fileName === 'other.xlsx')).toHaveLength(1);
+    expect(useSession.getState().lastFileCount).toBe(2);
+  });
+
+  it('Remove acts at once and Undo restores the dataset without re-reading it', async () => {
+    const engine = multiEngine();
+    renderUi(
+      <>
+        <HomePage />
+        <Toaster />
+      </>,
+    );
+    await useSession.getState().uploadFiles([file('q.xlsx')]);
+    fireEvent.click(await screen.findByRole('button', { name: /^Remove q.xlsx/ }));
+    await waitFor(() => expect(useSession.getState().datasets).toHaveLength(0));
+    expect(engine.parkDataset).toHaveBeenCalledWith('ds1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(useSession.getState().datasets.map((d) => d.id)).toEqual(['ds1']));
+    expect(engine.restoreDataset).toHaveBeenCalledWith('ds1');
+    expect(engine.load).toHaveBeenCalledTimes(1);
+  });
+
+  it('Home shows source rows with dimensions apart (CM-10)', async () => {
+    multiEngine();
+    useSession.setState({ datasets: [{ ...meta, rowCounts: { fact_assignment: 120, dim_team: 7, dim_week: 30 } }] });
+    renderUi(<HomePage />);
+    const cell = (await screen.findByText('120')).closest('td');
+    expect(cell).toHaveAttribute('title', expect.stringContaining('37 dimension rows'));
+    expect(screen.getByText('+ 37 dim.')).toBeInTheDocument();
   });
 });

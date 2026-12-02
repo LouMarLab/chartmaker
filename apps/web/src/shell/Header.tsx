@@ -8,6 +8,7 @@ import { useDefinitions } from '../definitions/definitionsStore';
 import { Icon } from '../components/Icon';
 import { IconButton, Menu } from '../components/ui';
 import { useShell } from './shortcuts';
+import { datasetLabel, datasetTitle } from '../lib/datasetLabel';
 
 /** Accepted upload types. */
 export const UPLOAD_ACCEPT = '.xlsx,.xlsm,.xls,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -17,12 +18,13 @@ function DatasetSwitcher(): ReactElement {
   const active = useSession((s) => s.activeDatasetId);
   const setActive = useSession((s) => s.setActive);
   const sources = useSession((s) => s.activeSources);
+  const current = datasets.find((d) => d.id === active);
   return (
     <div className="row" style={{ gap: 6 }}>
       <label htmlFor="dataset-switcher" className="small muted">
         Dataset
       </label>
-      <select id="dataset-switcher" className="select sm" value={active ?? ''} onChange={(e) => void setActive(e.target.value)} disabled={datasets.length === 0} style={{ maxWidth: 260 }}>
+      <select id="dataset-switcher" className="select sm" value={active ?? ''} onChange={(e) => void setActive(e.target.value)} disabled={datasets.length === 0} style={{ maxWidth: 320 }} title={current ? datasetTitle(current, KIND_LABELS) : undefined}>
         {datasets.length === 0 ? <option value="">No data loaded</option> : null}
         {(['pva', 'p6'] as const).map((role) => {
           const list = datasets.filter((d) => roleOf(d.kind) === role);
@@ -30,8 +32,8 @@ function DatasetSwitcher(): ReactElement {
           return (
             <optgroup key={role} label={role === 'pva' ? 'Planned vs Actual / PSR' : 'P6 / rebalancing'}>
               {list.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name} – {KIND_LABELS[d.kind]}
+                <option key={d.id} value={d.id} title={datasetTitle(d, KIND_LABELS)}>
+                  {datasetLabel(d)}
                   {sources[role] && unitOf(d) === unitOf(datasets.find((x) => x.id === sources[role]) ?? d) ? ' (checked)' : ''}
                 </option>
               ))}

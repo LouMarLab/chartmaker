@@ -13,6 +13,15 @@ import { DefinitionsError, type DefinitionRecord } from '../definitions/types';
 import { toast } from '../state/toastStore';
 import { useUnsaved } from '../state/unsavedWork';
 import { fmtValue, fmtInt } from '../lib/format';
+import { datasetLabel, datasetTitle, shortName } from '../lib/datasetLabel';
+import { tableRowOrder, type TableSort } from '../lib/tableRows';
+import { DATA_LOCATION_NOTE } from '../shell/ParseReportDialog';
+
+/** Rows per page of the dataset table. */
+const TABLE_PAGE_SIZE = 100;
+
+/** Fields the table never shows as columns (the dataset is named once above the table). */
+const HIDDEN_FIELDS = new Set(['dataset', 'datasetId']);
 
 function DatasetPreview(): ReactElement {
   const datasets = useSession((s) => s.datasets);
@@ -20,60 +29,122 @@ function DatasetPreview(): ReactElement {
   const [id, setId] = useState(datasets[0]?.id ?? '');
   const ds = datasets.find((d) => d.id === id) ?? datasets[0];
   const [res, setRes] = useState<QueryResult | null>(null);
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<TableSort>(null);
+  const [page, setPage] = useState(0);
   useEffect(() => {
     if (!ds) return;
-    const fields = (fieldsMap[ds.id] ?? []).slice(0, 14).map((f) => f.name);
+    const fields = (fieldsMap[ds.id] ?? [])
+      .filter((f) => !HIDDEN_FIELDS.has(f.name))
+      .slice(0, 14)
+      .map((f) => f.name);
     let cancel = false;
     setRes(null);
+    setPage(0);
+    setSort(null);
+    // Every row comes to this tab's UI thread for paging, sorting and search (it never leaves the browser).
     void getEngine()
-      .query({ datasetIds: [ds.id], table: tableForKind(ds.kind), filters: [], groupBy: [], measures: [], select: fields, limit: 200 })
+      .query({ datasetIds: [ds.id], table: tableForKind(ds.kind), filters: [], groupBy: [], measures: [], select: fields })
       .then((r) => !cancel && setRes(r));
     return () => {
       cancel = true;
     };
   }, [ds, fieldsMap]);
+  const order = useMemo(() => (res ? tableRowOrder(res.columns as ArrayLike<unknown>[], res.rowCount, query, sort) : []), [res, query, sort]);
   if (!ds) return <EmptyState icon="table" title="No datasets loaded" />;
+  const pages = Math.max(1, Math.ceil(order.length / TABLE_PAGE_SIZE));
+  const pg = Math.min(page, pages - 1);
+  const shown = order.slice(pg * TABLE_PAGE_SIZE, (pg + 1) * TABLE_PAGE_SIZE);
+  const from = order.length ? pg * TABLE_PAGE_SIZE + 1 : 0;
+  const to = pg * TABLE_PAGE_SIZE + shown.length;
+  const status = res ? `Rows ${fmtInt(from)}–${fmtInt(to)} of ${fmtInt(order.length)}${query.trim() ? ` matching (${fmtInt(res.rowCount)} in total)` : ''}` : 'Loading rows…';
+  const toggleSort = (col: number): void => {
+    setSort((s) => (s?.col === col ? (s.dir === 'asc' ? { col, dir: 'desc' } : null) : { col, dir: 'asc' }));
+    setPage(0);
+  };
   return (
     <div className="stack">
-      <div className="row">
+      <div className="row" style={{ flexWrap: 'wrap' }}>
         <label htmlFor="dp-ds" className="small muted">
           Dataset
         </label>
-        <select id="dp-ds" className="select" value={ds.id} onChange={(e) => setId(e.target.value)}>
+        <select id="dp-ds" className="select" value={ds.id} onChange={(e) => setId(e.target.value)} title={datasetTitle(ds, KIND_LABELS)} style={{ maxWidth: 420 }}>
           {datasets.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name} ({KIND_LABELS[d.kind]})
+            <option key={d.id} value={d.id} title={datasetTitle(d, KIND_LABELS)}>
+              {datasetLabel(d)} ({KIND_LABELS[d.kind]})
             </option>
           ))}
         </select>
-        <span className="xs muted">{res ? `First ${fmtInt(res.rowCount)} of ${fmtInt(res.matchedRows)} rows (${tableForKind(ds.kind)})` : ''}</span>
+        <input
+          className="input"
+          type="search"
+          aria-label="Search rows"
+          placeholder="Search rows"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setPage(0);
+          }}
+          style={{ minWidth: 180 }}
+        />
       </div>
+      <p className="xs muted" style={{ margin: 0 }}>
+        Table <code>{tableForKind(ds.kind)}</code> of {shortName(ds)} · dataset id <code>{ds.id}</code>
+      </p>
       {!res ? (
         <Skeleton count={8} />
       ) : (
-        <div className="table-wrap" tabIndex={0} style={{ maxHeight: 520 }}>
-          <table className="table">
-            <caption className="sr-only">Rows of {ds.name}</caption>
-            <thead>
-              <tr>
-                {res.fields.map((f) => (
-                  <th key={f.name} scope="col">
-                    {f.label ?? f.name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {Array.from({ length: res.rowCount }, (_, i) => (
-                <tr key={i}>
-                  {res.columns.map((c, j) => (
-                    <td key={j}>{fmtValue((c as ArrayLike<unknown>)[i])}</td>
+        <>
+          <div className="table-wrap" tabIndex={0} style={{ maxHeight: 520 }} role="region" aria-label={`Rows of ${shortName(ds)}`}>
+            <table className="table">
+              <caption className="sr-only">
+                Rows of {ds.name}. {status}.
+              </caption>
+              <thead>
+                <tr>
+                  {res.fields.map((f, j) => (
+                    <th key={f.name} scope="col" aria-sort={sort?.col === j ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                      <button type="button" className="th-sort" onClick={() => toggleSort(j)} title={`Sort by ${f.label ?? f.name}`}>
+                        {f.label ?? f.name}
+                        <span aria-hidden="true">{sort?.col === j ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''}</span>
+                      </button>
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {shown.map((i) => (
+                  <tr key={i}>
+                    {res.columns.map((c, j) => (
+                      <td key={j}>{fmtValue((c as ArrayLike<unknown>)[i])}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="row" role="navigation" aria-label="Table pages" style={{ flexWrap: 'wrap' }}>
+            <span className="small" role="status" data-testid="data-table-status">
+              {status}
+            </span>
+            <span className="header-spacer" />
+            <button type="button" className="btn sm" onClick={() => setPage(0)} disabled={pg === 0}>
+              First
+            </button>
+            <button type="button" className="btn sm" onClick={() => setPage(pg - 1)} disabled={pg === 0}>
+              Previous
+            </button>
+            <span className="xs muted">
+              Page {fmtInt(pg + 1)} of {fmtInt(pages)}
+            </span>
+            <button type="button" className="btn sm" onClick={() => setPage(pg + 1)} disabled={pg >= pages - 1}>
+              Next
+            </button>
+            <button type="button" className="btn sm" onClick={() => setPage(pages - 1)} disabled={pg >= pages - 1}>
+              Last
+            </button>
+          </div>
+        </>
       )}
     </div>
   );
@@ -279,7 +350,8 @@ export default function DataPage(): ReactElement {
       <div className="page-header">
         <div className="grow">
           <h1>Data</h1>
-          <p>Inspect the canonical tables, edit the team master and fix project mappings. Rows never leave this browser tab.</p>
+          <p>Inspect the canonical tables, edit the team master and fix project mappings.</p>
+          <p className="xs muted">{DATA_LOCATION_NOTE}</p>
         </div>
         {datasets.length ? <SaveMaster /> : null}
       </div>

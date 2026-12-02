@@ -224,6 +224,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--font-sm);
 .table th, .table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--c-border); text-align: left; vertical-align: top; }
 .table th { position: sticky; top: 0; background: var(--c-surface-2); font-weight: 600; font-size: var(--font-xs); color: var(--c-text-muted); z-index: 1; }
 .table tr:last-child td { border-bottom: 0; }
+.th-sort { all: unset; cursor: pointer; display: inline-flex; gap: 2px; white-space: nowrap; }
+.th-sort:hover { color: var(--c-text); }
+.th-sort:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 2px; }
 .table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .table tbody tr:hover { background: var(--c-surface-2); }
 .table .delta-pos { color: var(--c-danger); }

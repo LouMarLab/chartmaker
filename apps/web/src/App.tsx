@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactElement } from '
 import { Header } from './shell/Header';
 import { Toaster } from './shell/Toaster';
 import { ParseReportDialog } from './shell/ParseReportDialog';
+import { DuplicateUploadDialog } from './shell/DuplicateUploadDialog';
 import { ShortcutsDialog } from './shell/ShortcutsDialog';
 import { useGlobalShortcuts, useShell } from './shell/shortcuts';
 import { useInspectorSlot } from './shell/Inspector';
@@ -134,6 +135,7 @@ export function App(): ReactElement {
       </div>
       <Toaster />
       <ParseReportDialog />
+      <DuplicateUploadDialog />
       <ShortcutsDialog />
       <ExportOptionsDialog />
     </TooltipProvider>

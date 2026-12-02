@@ -4,7 +4,8 @@ import type { ParseReport } from '@chartmaker/contracts';
 import { Dialog } from '../components/ui';
 import { KIND_LABELS, summariseChecks, useSession } from '../state/sessionStore';
 import { useRouter } from '../router/router';
-import { fmtInt, fmtPct } from '../lib/format';
+import { fmtInt, fmtPct, plural } from '../lib/format';
+import type { LoadResult } from '@chartmaker/contracts';
 import { describeWeek } from '../lib/weeks';
 
 function ReportBlock({ fileName, report }: { fileName: string; report: ParseReport }): ReactElement {
@@ -130,11 +131,26 @@ function ReportBlock({ fileName, report }: { fileName: string; report: ParseRepo
   );
 }
 
+/** Where uploaded data lives (CM-23): accurate wording, shared by the upload report, Home, Data and Settings. */
+export const DATA_LOCATION_NOTE =
+  'Data stays in this browser tab: it is never uploaded to a server and is not saved – reloading or closing the tab clears it (or use Remove on Home).';
+
+/**
+ * Upload summary (CM-08): datasets and files counted separately – a Queries export yields two datasets from one
+ * file. `files` is the number of files in the upload (falls back to the distinct file names in the result).
+ */
+export function uploadSummary(last: LoadResult, files?: number): string {
+  const fileCount = files || new Set([...last.reports.map((r) => r.fileName), ...last.rejected.map((r) => r.fileName)]).size;
+  const rejected = last.rejected.length ? `; ${plural(last.rejected.length, 'file')} not recognised` : '';
+  return `${plural(last.datasets.length, 'dataset')} loaded from ${plural(fileCount, 'file')}${rejected}.`;
+}
+
 /** The dialog. */
 export function ParseReportDialog(): ReactElement {
   const open = useSession((s) => s.reportOpen);
   const setOpen = useSession((s) => s.setReportOpen);
   const last = useSession((s) => s.lastLoad);
+  const fileCount = useSession((s) => s.lastFileCount);
   const checking = useSession((s) => s.checking);
   const checks = useSession((s) => s.checks);
   const navigate = useRouter((s) => s.navigate);
@@ -145,11 +161,7 @@ export function ParseReportDialog(): ReactElement {
       onOpenChange={setOpen}
       size="wide"
       title="Upload report"
-      description={
-        last
-          ? `${fmtInt(last.datasets.length)} dataset(s) loaded from ${fmtInt(last.reports.length)} file(s)${last.rejected.length ? `, ${last.rejected.length} not recognised` : ''}. Data stays in this browser tab.`
-          : ''
-      }
+      description={last ? `${uploadSummary(last, fileCount)} ${DATA_LOCATION_NOTE}` : ''}
       footer={
         <>
           <button
