@@ -167,6 +167,23 @@ export default function HelpPage(): ReactElement {
           <strong>Missing weeks</strong> – week axes run through every week; weeks without data are gaps in the line and are listed under the chart (Chart → Show empty
           cells as: gaps, zero or connect).
         </li>
+        <li>
+          <strong>Chart types</strong> – types the loaded data cannot draw are greyed out in Chart type with what they need (e.g. Scatter needs two numeric
+          measures); when the wells are not yet enough, the chart says which field each well still needs.
+        </li>
+        <li>
+          <strong>Scope</strong> – the line under every chart names the upload it reads, the teams it covers (All teams, 600-series teams, Team 612) and the hull and
+          week filters; hover it for every filter. Home lists the same scope for each loaded dataset.
+        </li>
+        <li>
+          <strong>Tables</strong> – click a column header to sort (ascending, descending, data order) or use Sort table; Table (CSV) and Table (Excel) in the
+          chart’s export menu save the rows as shown.
+        </li>
+        <li>
+          <strong>Share and reuse</strong> – Copy link copies a link that opens the chart with its filters; the recipient loads their own file to see it (the
+          link holds no data). Chart style → Save as chart style keeps the formatting (colours, fonts, axes, legend, labels) without fields or data; Apply puts
+          it on another chart.
+        </li>
       </ul>
 
       <h2 id="checks">Checks and insights</h2>
