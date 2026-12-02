@@ -19,10 +19,11 @@ import type {
   UploadFile,
 } from '@chartmaker/contracts';
 import { EngineTimeoutError, getEngine, type EngineInfo } from '../integration/engineClient';
-import { checkScope, roleOf, slotOf, type CheckSelection, type ScopeSlot, type SourceRole } from '../worker/sources';
+import { checkScope, roleOf, slotOf, unitOf, type CheckSelection, type ScopeSlot, type SourceRole } from '../worker/sources';
 import { toast, useToasts } from './toastStore';
 import { useUnsaved } from './unsavedWork';
 import { plural } from '../lib/format';
+import { fileHash } from '../lib/hash';
 
 /** The fact table a dataset kind is analysed on. */
 export function tableForKind(kind: DatasetKind | undefined): CanonicalTableName {
@@ -63,6 +64,12 @@ interface SessionState {
   teams: DimTeam[];
   projects: DimProject[];
   lastLoad: LoadResult | null;
+  /** Files in the last upload (one Queries export yields two datasets from one file). */
+  lastFileCount: number;
+  /** Content hash of the file behind each upload unit (`unitOf`), for duplicate-upload detection. */
+  fileHashes: Record<string, string>;
+  /** An upload waiting for the user's answer: some files are already loaded. */
+  pendingDuplicate: PendingDuplicate | null;
   reportOpen: boolean;
   loading: boolean;
   checking: boolean;
@@ -78,7 +85,12 @@ interface SessionState {
   uploadFiles(files: File[]): Promise<LoadResult | null>;
   loadDemo(): Promise<LoadResult | null>;
   setActive(id: string): Promise<void>;
+  /** Removes a dataset; an "Undo" toast restores it (without re-parsing) for {@link UNDO_REMOVE_MS}. */
   removeDataset(id: string): Promise<void>;
+  /** Restores a dataset removed moments ago (the toast's Undo). */
+  undoRemove(id: string): Promise<void>;
+  /** Answers the duplicate-upload question. */
+  resolveDuplicate(choice: DuplicateChoice): void;
   /** Chooses the upload of a slot the checks read (`null` = the newest, `'none'` = leave it out) and re-runs them. */
   setCheckSelection(slot: ScopeSlot, id: string | null): Promise<void>;
   runChecks(opts?: { quiet?: boolean }): Promise<CheckRunSummary | null>;
@@ -86,6 +98,28 @@ interface SessionState {
   setTeamEdits(edits: TeamMasterEdit[]): Promise<void>;
   setProfile(profile: SessionState['profile']): Promise<void>;
   setReportOpen(open: boolean): void;
+}
+
+/** How long a removed dataset can be restored with Undo. */
+export const UNDO_REMOVE_MS = 10_000;
+
+/** Answer to "This file is already loaded": replace the loaded copy, keep both, or skip the file. */
+export type DuplicateChoice = 'replace' | 'keep' | 'cancel';
+
+/** One file of an upload that is already loaded. */
+export interface DuplicateFile {
+  fileName: string;
+  /** Upload time of the loaded copy. */
+  loadedAt: string;
+  /** Dataset ids of the loaded copy. */
+  datasetIds: string[];
+}
+
+/** An upload waiting for the duplicate-file answer. */
+export interface PendingDuplicate {
+  files: DuplicateFile[];
+  /** Files in the upload that are not duplicates (loaded whatever the answer). */
+  otherFiles: number;
 }
 
 /** Summarises a check run for a toast. */
@@ -106,6 +140,11 @@ async function readFile(file: File, uploadedAt: string): Promise<UploadFile> {
   const bytes = await file.arrayBuffer();
   return { name: file.name, bytes, uploadedAt };
 }
+
+/** Upload unit key of an upload file (matches `unitOf` of the datasets it yields). */
+const unitOfUpload = (u: UploadFile): string => unitOf({ fileName: u.name, uploadedAt: u.uploadedAt });
+
+let resolvePending: ((choice: DuplicateChoice) => void) | null = null;
 
 let profileGate: Promise<void> | null = null;
 
@@ -161,10 +200,11 @@ export const useSession = create<SessionState>((set, get) => {
     if (p6 && get().activeSources.p6 !== p6.id) await setSources({ ...get().activeSources, p6: p6.id });
   };
 
-  const load = async (uploads: UploadFile[]): Promise<LoadResult | null> => {
+  const load = async (uploads: UploadFile[], hashes: Record<string, string> = {}): Promise<LoadResult | null> => {
     set({ loading: true });
     try {
       const result = await getEngine().load(uploads, get().overrides);
+      set({ fileHashes: { ...get().fileHashes, ...hashes }, lastFileCount: uploads.length });
       await refreshDims();
       const firstNew = result.datasets[0]?.id;
       if (firstNew) set({ activeDatasetId: firstNew });
@@ -207,6 +247,9 @@ export const useSession = create<SessionState>((set, get) => {
     teams: [],
     projects: [],
     lastLoad: null,
+    lastFileCount: 0,
+    fileHashes: {},
+    pendingDuplicate: null,
     reportOpen: false,
     loading: false,
     checking: false,
@@ -227,8 +270,49 @@ export const useSession = create<SessionState>((set, get) => {
     async uploadFiles(files) {
       if (files.length === 0) return null;
       const now = new Date().toISOString();
-      const uploads = await Promise.all(files.map((f) => readFile(f, now)));
-      return load(uploads);
+      const read = await Promise.all(files.map((f) => readFile(f, now)));
+      // Duplicate detection by content (CM-09): the same bytes under any name are the same file.
+      const hashed = await Promise.all(read.map(async (u) => ({ u, hash: await fileHash(u.bytes) })));
+      const unique = hashed.filter((h, i) => hashed.findIndex((x) => x.hash === h.hash) === i);
+      if (unique.length < hashed.length) toast('info', `Skipped ${plural(hashed.length - unique.length, 'repeated file')} in this upload`);
+      const loadedUnits = new Map<string, DatasetMeta[]>();
+      for (const d of get().datasets) loadedUnits.set(unitOf(d), [...(loadedUnits.get(unitOf(d)) ?? []), d]);
+      const byHash = new Map<string, DatasetMeta[]>();
+      for (const [unit, ds] of loadedUnits) {
+        const h = get().fileHashes[unit];
+        if (h) byHash.set(h, ds);
+      }
+      const dups = unique.filter((h) => byHash.has(h.hash));
+      let uploads = unique;
+      if (dups.length) {
+        const files: DuplicateFile[] = dups.map((h) => {
+          const ds = byHash.get(h.hash)!;
+          return { fileName: h.u.name, loadedAt: ds[0]!.uploadedAt, datasetIds: ds.map((d) => d.id) };
+        });
+        resolvePending?.('cancel');
+        const choice = await new Promise<DuplicateChoice>((resolve) => {
+          resolvePending = resolve;
+          set({ pendingDuplicate: { files, otherFiles: unique.length - dups.length } });
+        });
+        resolvePending = null;
+        set({ pendingDuplicate: null });
+        if (choice === 'cancel') uploads = unique.filter((h) => !byHash.has(h.hash));
+        if (choice === 'replace') {
+          for (const f of files) for (const id of f.datasetIds) await getEngine().removeDataset(id);
+          const fields = { ...get().fields };
+          for (const f of files) for (const id of f.datasetIds) delete fields[id];
+          set({ fields });
+        }
+        if (!uploads.length) return null;
+      }
+      return load(
+        uploads.map((h) => h.u),
+        Object.fromEntries(uploads.map((h) => [unitOfUpload(h.u), h.hash])),
+      );
+    },
+
+    resolveDuplicate(choice) {
+      resolvePending?.(choice);
     },
 
     async loadDemo() {
@@ -254,7 +338,11 @@ export const useSession = create<SessionState>((set, get) => {
     },
 
     async removeDataset(id) {
-      await getEngine().removeDataset(id);
+      const engine = getEngine();
+      const meta = get().datasets.find((d) => d.id === id);
+      // Keep the parsed dataset aside so Undo restores it without re-parsing (CM-09).
+      const parked = engine.parkDataset ? await engine.parkDataset(id) : false;
+      if (!parked) await engine.removeDataset(id);
       const fields = { ...get().fields };
       delete fields[id];
       set({ fields });
@@ -264,6 +352,30 @@ export const useSession = create<SessionState>((set, get) => {
       await setCheckSel(sel);
       await followCheckScopeP6();
       void get().runChecks({ quiet: true });
+      if (!parked) return;
+      const toastId = useToasts.getState().push({
+        kind: 'info',
+        title: `Removed “${meta?.name ?? id}”`,
+        body: 'Undo puts it back as it was.',
+        action: { label: 'Undo', run: () => void get().undoRemove(id) },
+        timeoutMs: UNDO_REMOVE_MS,
+      });
+      setTimeout(() => {
+        useToasts.getState().dismiss(toastId);
+        void engine.discardParked?.(id);
+      }, UNDO_REMOVE_MS);
+    },
+
+    async undoRemove(id) {
+      const meta = await getEngine().restoreDataset?.(id);
+      if (!meta) {
+        toast('warning', 'Too late to undo', 'Upload the file again to restore it.');
+        return;
+      }
+      await refreshDims();
+      await followCheckScopeP6();
+      void get().runChecks({ quiet: true });
+      toast('success', `Restored “${meta.name}”`);
     },
 
     async setCheckSelection(slot, id) {

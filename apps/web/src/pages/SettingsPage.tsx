@@ -389,7 +389,7 @@ function Connection(): ReactElement {
       </div>
       <div>
         <dt className="muted">Version</dt>
-        <dd style={{ margin: 0 }}>Chartmaker {APP_VERSION}. Uploaded data stays in this browser tab; only definitions are saved.</dd>
+        <dd style={{ margin: 0 }}>Chartmaker {APP_VERSION}. Uploaded data stays in this browser tab and is never sent to a server; reloading or closing the tab clears it. Only definitions are saved.</dd>
       </div>
     </dl>
   );

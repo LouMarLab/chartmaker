@@ -269,6 +269,8 @@ export interface ChartViewProps {
   instanceId?: string;
   /** Clicked scene mark id (opens the element inspector on it). */
   onMarkClick?(markId: string): void;
+  /** Do not draw the chart title (a tile or report item shows it above); it stays the accessible title. */
+  hideTitle?: boolean;
 }
 
 const W = 800;
@@ -337,15 +339,19 @@ export function chartNotes(spec: BuilderSpec, result: QueryResult | null, emptyC
 }
 
 /** Chart-engine rendering (SVG or Canvas chosen by the engine) through the shared interactive chart. */
-function EngineChart({ spec, result, height: baseHeight = 320, onCrossFilter, onScene, instanceId, onMarkClick, showNotes = true }: ChartViewProps): ReactElement {
+function EngineChart({ spec, result, height: baseHeight = 320, onCrossFilter, onScene, instanceId, onMarkClick, showNotes = true, hideTitle }: ChartViewProps): ReactElement {
   const height = chartHeight(spec, result, baseHeight);
   const scheme = useChartScheme();
   const chartSpec = useMemo(() => {
-    const cs = toChartSpec(spec, instanceId ?? 'chart');
+    let cs = toChartSpec(spec, instanceId ?? 'chart');
+    if (hideTitle && cs.title) {
+      const { title, ...rest } = cs;
+      cs = { ...rest, accessibility: { ...(rest.accessibility ?? {}), title: typeof title === 'string' ? title : title.text } } as typeof cs;
+    }
     const overrides = readPalette();
     if (overrides[scheme].some(Boolean)) cs.style = { ...(cs.style ?? {}), palette: effectivePalette(scheme, overrides) };
     return cs;
-  }, [spec, scheme, instanceId]);
+  }, [spec, scheme, instanceId, hideTitle]);
   const table = useMemo(() => (result ? toDataTable(result) : null), [result]);
   const theme = useMemo(() => appChartTheme(scheme), [scheme]);
   const register = useCallback(

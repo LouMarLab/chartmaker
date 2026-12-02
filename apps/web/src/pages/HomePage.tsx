@@ -8,6 +8,7 @@ import { Icon } from '../components/Icon';
 import { EmptyState, Skeleton } from '../components/ui';
 import { fmtBytes, fmtInt } from '../lib/format';
 import { useRouter } from '../router/router';
+import { datasetRows, shortName, uploadDateTime } from '../lib/datasetLabel';
 
 const TYPE_ROUTE: Record<string, string> = {
   chart: '/explore',
@@ -48,7 +49,7 @@ function Dropzone(): ReactElement {
       <h2 style={{ margin: '8px 0 4px' }}>Drop workbooks here</h2>
       <p className="muted">
         Planned vs Actual PSR workbook, Manhour Rebalancing workbook, or the raw P6 query exports (Query2 / Query3). Several files at once are fine. Files
-        are read in your browser and never uploaded to a server.
+        are read in your browser and never uploaded to a server; the data stays in this tab until you reload or close it.
       </p>
       <div className="row" style={{ justifyContent: 'center' }}>
         <UploadButton label="Choose files" />
@@ -88,27 +89,38 @@ function Datasets(): ReactElement | null {
               <th scope="col">Kind</th>
               <th scope="col">File</th>
               <th scope="col">Data date</th>
-              <th scope="col" className="num">Rows</th>
+              <th scope="col" className="num" title="Fact rows read from the sheets; dimension rows (teams, projects, weeks, WBS) are in each row's tooltip">
+                Rows
+              </th>
               <th scope="col"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
-            {datasets.map((d) => (
+            {datasets.map((d) => {
+              const rows = datasetRows(d.rowCounts);
+              return (
               <tr key={d.id}>
-                <td>{d.name}</td>
+                <td>
+                  {shortName(d)}
+                  <div className="xs muted">uploaded {uploadDateTime(d.uploadedAt)}</div>
+                </td>
                 <td>{KIND_LABELS[d.kind]}</td>
                 <td>
                   {d.fileName} <span className="xs muted">{fmtBytes(d.fileSize)}</span>
                 </td>
                 <td>{d.dataDate ?? '–'}</td>
-                <td className="num">{fmtInt(Object.values(d.rowCounts).reduce((a, b) => a + (b ?? 0), 0))}</td>
+                <td className="num" title={rows.detail}>
+                  {fmtInt(rows.source)}
+                  <div className="xs muted">+ {fmtInt(rows.dimensions)} dim.</div>
+                </td>
                 <td>
-                  <button type="button" className="btn sm ghost" onClick={() => void remove(d.id)} aria-label={`Remove ${d.name}`}>
+                  <button type="button" className="btn sm ghost" onClick={() => void remove(d.id)} aria-label={`Remove ${d.name}`} title="Remove (Undo is offered for 10 seconds)">
                     Remove
                   </button>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

@@ -64,11 +64,13 @@ hr { border: 0; border-top: 1px solid var(--c-border); margin: var(--space-4) 0;
 .main-nav a[aria-current='page'] { color: var(--c-accent-soft-text); border-bottom-color: var(--c-accent); }
 
 .workspace {
-  display: grid; min-height: 0;
+  display: grid; min-height: 0; position: relative;
   grid-template-columns: var(--filter-w, 300px) minmax(0, 1fr) var(--inspector-w, 300px);
 }
-.workspace[data-filters='collapsed'] { --filter-w: 48px; }
-.workspace[data-inspector='collapsed'] { --inspector-w: 48px; }
+/* Panes collapse to a 48-px rail when the canvas would drop below 720 px (shell/panes.ts, CM-17); an opened
+   collapsed pane is an overlay drawer over the canvas and keeps the rail's track. */
+.workspace:not([data-filters='docked']) { --filter-w: 48px; }
+.workspace:not([data-inspector='docked']) { --inspector-w: 48px; }
 
 .side-panel { min-height: 0; display: flex; flex-direction: column; background: var(--c-surface); }
 .side-panel.left { border-right: 1px solid var(--c-border); }
@@ -83,6 +85,14 @@ hr { border: 0; border-top: 1px solid var(--c-border); margin: var(--space-4) 0;
 .side-panel[data-collapsed='true'] .side-panel-header h2,
 .side-panel[data-collapsed='true'] .collapsible-extra { display: none; }
 .side-panel[data-collapsed='true'] .side-panel-header { flex-direction: column; padding: var(--space-2) var(--space-1); }
+.side-panel-body:focus { outline: none; }
+@media (min-width: 861px) {
+  .side-panel[data-mode='overlay'] {
+    position: absolute; top: 0; bottom: 0; width: 300px; z-index: 30; box-shadow: 0 12px 32px var(--c-shadow-color);
+  }
+  .side-panel.left[data-mode='overlay'] { left: 0; }
+  .side-panel.right[data-mode='overlay'] { right: 0; }
+}
 
 main.canvas:focus { outline: none; }
 .canvas { min-width: 0; min-height: 0; overflow: auto; padding: var(--space-6); }
@@ -90,9 +100,6 @@ main.canvas:focus { outline: none; }
 .page-header .grow { flex: 1; min-width: 200px; }
 .page-header p { color: var(--c-text-muted); margin: var(--space-1) 0 0; }
 
-@media (max-width: 1100px) {
-  .workspace { --inspector-w: 48px; }
-}
 @media (max-width: 860px) {
   .workspace { display: block; overflow: auto; }
   .side-panel { max-height: none; }
@@ -224,6 +231,13 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--font-sm);
 .table th, .table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--c-border); text-align: left; vertical-align: top; }
 .table th { position: sticky; top: 0; background: var(--c-surface-2); font-weight: 600; font-size: var(--font-xs); color: var(--c-text-muted); z-index: 1; }
 .table tr:last-child td { border-bottom: 0; }
+.server-banner { display: flex; align-items: center; gap: var(--space-2); margin: 0; border-radius: 0; padding: var(--space-2) var(--space-4); }
+.server-banner .grow { flex: 1; }
+.definition-bar .definition-delete { margin-left: var(--space-4); }
+.definition-bar .dirty-mark { display: inline-block; width: 0.5em; }
+.th-sort { all: unset; cursor: pointer; display: inline-flex; gap: 2px; white-space: nowrap; }
+.th-sort:hover { color: var(--c-text); }
+.th-sort:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 2px; }
 .table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .table tbody tr:hover { background: var(--c-surface-2); }
 .table .delta-pos { color: var(--c-danger); }
@@ -407,11 +421,22 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--font-sm);
 .dash-tile:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 .dash-tile[data-dragging='true'] { opacity: 0.7; box-shadow: 0 12px 32px var(--c-shadow-color); }
 .dash-tile-head { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--c-border); cursor: move; min-height: 34px; }
-.dash-tile-head h3 { font-size: var(--font-sm); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-tile-head h3 {
+  font-size: var(--font-sm); flex: 1 1 auto; min-width: 4em; line-height: 1.25; overflow: hidden; overflow-wrap: anywhere;
+  /* Up to two lines (CM-20); the full title is in the tooltip. Buttons and the findings badge give way first. */
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.dash-tile-head > :not(h3) { flex: none; }
 .dash-tile-body { flex: 1; min-height: 0; padding: var(--space-2); overflow: auto; }
 .dash-resize { position: absolute; right: 2px; bottom: 2px; width: 16px; height: 16px; cursor: nwse-resize; border: 0; background: linear-gradient(135deg, transparent 50%, var(--c-border-strong) 50%); border-radius: 0 0 var(--radius-md) 0; }
 .kpi-value { font-size: var(--font-display); font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .kpi-spec .kpi-value { font-size: var(--font-xxl); }
+/* KPI tiles (CM-07): the value is fitted to its box by KpiValue; nothing clips into a scrollbar. */
+.kpi-tile { display: flex; flex-direction: column; gap: 2px; height: 100%; min-height: 0; min-width: 0; overflow: hidden; }
+.kpi-tile .kpi-label, .kpi-tile .kpi-scope { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.kpi-fit { flex: 1 1 auto; min-height: 1.2em; min-width: 0; display: flex; align-items: center; overflow: hidden; }
+.kpi-fit .kpi-value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.dash-tile-body.kpi-body { overflow: hidden; display: flex; flex-direction: column; }
 .spec-table { border-radius: var(--radius-md); }
 .spec-table .table td.wrap { min-width: 220px; white-space: pre-line; }
 .spec-table .table tbody th { font-weight: 500; color: var(--c-text); font-size: inherit; position: static; background: transparent; }
@@ -426,7 +451,8 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--font-sm);
 .template-card p { margin: 0; }
 .template-outline { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-3); max-height: 50vh; overflow: auto; }
 .template-outline ul { margin: var(--space-1) 0 0; padding-left: 18px; }
-@media (max-width: 860px) { .dash-grid { grid-template-columns: 1fr; } .dash-tile { grid-column: auto !important; } }
+/* Tiles that had to widen flow densely in reading order (see responsiveGrid; breakpoints follow the grid's width). */
+.dash-grid[data-layout='flow'], .dash-grid[data-layout='single'] { grid-auto-flow: row dense; }
 
 /* ── Reports ──────────────────────────────────────────────────────────────────────────────── */
 .report-pages { display: flex; flex-direction: column; align-items: center; gap: var(--space-6); padding: var(--space-4); background: var(--c-surface-sunken); border-radius: var(--radius-lg); overflow: auto; }
@@ -440,6 +466,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--font-sm);
 .report-page .kpi-spec { gap: 0 !important; }
 .report-page .kpi-spec .small { font-size: 9px; }
 .report-page .table-wrap { max-height: none; }
+.print-scaled .chart-zoom { transform: scale(var(--unscale, 1)); transform-origin: right top; position: relative; z-index: 2; }
 .report-page .rp-grid { position: absolute; pointer-events: none; background-image: linear-gradient(to right, rgba(11,102,131,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(11,102,131,0.08) 1px, transparent 1px); }
 
 /* ── Rebalancing ──────────────────────────────────────────────────────────────────────────── */

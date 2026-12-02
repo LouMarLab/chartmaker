@@ -8,6 +8,8 @@ import { useDefinitions } from '../definitions/definitionsStore';
 import { Icon } from '../components/Icon';
 import { IconButton, Menu } from '../components/ui';
 import { useShell } from './shortcuts';
+import { datasetLabel, datasetTitle } from '../lib/datasetLabel';
+import { DefinitionsBanner } from './DefinitionsBanner';
 
 /** Accepted upload types. */
 export const UPLOAD_ACCEPT = '.xlsx,.xlsm,.xls,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -16,6 +18,7 @@ function DatasetSwitcher(): ReactElement {
   const datasets = useSession((s) => s.datasets);
   const active = useSession((s) => s.activeDatasetId);
   const setActive = useSession((s) => s.setActive);
+  const current = datasets.find((d) => d.id === active);
   const scope = useCheckScope();
   // The tag says how the check register uses each dataset (the same scope the Checks page lists).
   const tag = (id: string): string =>
@@ -25,7 +28,7 @@ function DatasetSwitcher(): ReactElement {
       <label htmlFor="dataset-switcher" className="small muted">
         Dataset
       </label>
-      <select id="dataset-switcher" className="select sm" value={active ?? ''} onChange={(e) => void setActive(e.target.value)} disabled={datasets.length === 0} style={{ maxWidth: 260 }}>
+      <select id="dataset-switcher" className="select sm" value={active ?? ''} onChange={(e) => void setActive(e.target.value)} disabled={datasets.length === 0} style={{ maxWidth: 320 }} title={current ? datasetTitle(current, KIND_LABELS) : undefined}>
         {datasets.length === 0 ? <option value="">No data loaded</option> : null}
         {(['pva', 'p6'] as const).map((role) => {
           const list = datasets.filter((d) => roleOf(d.kind) === role);
@@ -33,8 +36,8 @@ function DatasetSwitcher(): ReactElement {
           return (
             <optgroup key={role} label={role === 'pva' ? 'Planned vs Actual / PSR' : 'P6 / rebalancing'}>
               {list.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name} – {KIND_LABELS[d.kind]}
+                <option key={d.id} value={d.id} title={datasetTitle(d, KIND_LABELS)}>
+                  {datasetLabel(d, datasets)}
                   {tag(d.id)}
                 </option>
               ))}
@@ -161,6 +164,7 @@ export function Header(): ReactElement {
           </a>
         ))}
       </nav>
+      <DefinitionsBanner />
     </header>
   );
 }
