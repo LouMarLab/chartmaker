@@ -1,7 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    "allowImportingTsExtensions": true
   },
-  "include": ["vite.config.ts", "vitest.config.ts", "playwright.config.ts", "playwright.*.config.ts", "e2e", "../../tests/perf"]
+  "include": ["vite.config.ts", "build", "vitest.config.ts", "playwright.config.ts", "playwright.*.config.ts", "e2e", "../../tests/perf"]
 }

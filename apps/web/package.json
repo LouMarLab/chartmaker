@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.json && vite build",
+    "build": "tsc -p tsconfig.json && vite build && node scripts/check-bundle.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
@@ -27,6 +27,8 @@
     "@radix-ui/react-slider": "1.6.1",
     "@radix-ui/react-tabs": "1.2.1",
     "@radix-ui/react-tooltip": "1.4.1",
+    "buffer": "6.0.3",
+    "events": "3.3.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "zustand": "5.1.0"
