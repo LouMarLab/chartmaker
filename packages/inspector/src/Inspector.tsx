@@ -6,7 +6,8 @@
  */
 import { useId } from 'react';
 import type { ReactElement } from 'react';
-import type { AxisId, ChartSpec, TextRunSpec } from '@chartmaker/contracts';
+import type { AxisId, ChartSpec, Scene, TextRunSpec } from '@chartmaker/contracts';
+import { SeriesOrderControl, seriesKeysOf } from './series-order.js';
 import type { PluginRegistry } from '@chartmaker/chart-engine';
 import { coreRegistry, lightTheme, darkTheme } from '@chartmaker/chart-engine';
 import { ExtendedPropertyEditor } from './text-editors.js';
@@ -35,6 +36,11 @@ export interface InspectorProps {
    * source writes this code as the axis's own number format ("unlinking keeps the current format code").
    */
   sourceFormats?: Partial<Record<AxisId, string>>;
+  /**
+   * The rendered chart, if any: its series keys drive the series-order control (EL-96) when series come from a
+   * field rather than the spec.
+   */
+  scene?: Scene;
 }
 
 function summarize(v: unknown): string {
@@ -72,7 +78,7 @@ export function applyPropertyChange(
 }
 
 /** The inspector panel for the selected element. */
-export function Inspector({ spec, selection, onChange, registry = coreRegistry, mode = 'light', headingLevel = 2, sourceFormats }: InspectorProps): ReactElement {
+export function Inspector({ spec, selection, onChange, registry = coreRegistry, mode = 'light', headingLevel = 2, sourceFormats, scene }: InspectorProps): ReactElement {
   const headingId = useId();
   const { spec: ensured, base } = ensureElement(spec, selection);
   const groups = propertySchemaFor(ensured, selection, base, registry);
@@ -103,6 +109,9 @@ export function Inspector({ spec, selection, onChange, registry = coreRegistry, 
         />
       ) : null}
       {selection.element === 'chart' ? <ChartStyleGallery spec={spec} onChange={onChange} /> : null}
+      {selection.element === 'series' && selection.seriesKey !== undefined ? (
+        <SeriesOrderControl spec={spec} seriesKey={selection.seriesKey} keys={seriesKeysOf(spec, scene)} onChange={onChange} />
+      ) : null}
       {groups.map((g) => (
         <fieldset key={g.id} className="chartmaker-inspector-group">
           <legend>{g.label}</legend>

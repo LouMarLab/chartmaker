@@ -167,8 +167,46 @@ export function renderNode(n: SceneNode): string {
     case 'text':
       return textNode(n);
     default:
-      return `<image${attrs([...common(n), ['x', n.x], ['y', n.y], ['width', n.width], ['height', n.height], ['href', n.href]])}/>`;
+      return `<image${attrs([
+        ...common(n),
+        ['x', n.x],
+        ['y', n.y],
+        ['width', n.width],
+        ['height', n.height],
+        ['preserveAspectRatio', n.stretch ? 'none' : undefined],
+        ['transform', imageFlip(n)],
+        ['href', n.href],
+      ])}/>`;
   }
+}
+
+/** Mirror transform of a flipped image about its own box (picture-fill tiles). */
+export function imageFlip(n: { x: number; y: number; width: number; height: number; flip?: 'x' | 'y' | 'xy' }): string | undefined {
+  if (!n.flip) return undefined;
+  const fx = n.flip !== 'y';
+  const fy = n.flip !== 'x';
+  return `matrix(${fx ? -1 : 1},0,0,${fy ? -1 : 1},${fmt(fx ? 2 * n.x + n.width : 0)},${fmt(fy ? 2 * n.y + n.height : 0)})`;
+}
+
+/** SVG filter primitives of a shadow def: drop shadow, inner shadow (FO-41) or a blurred silhouette (FO-42). */
+function shadowFilter(d: Extract<SceneDef, { kind: 'shadow' }>): string {
+  const flood = attrs([
+    ['flood-color', d.color],
+    ['flood-opacity', d.opacity],
+  ]);
+  if (d.inset) {
+    return (
+      `<feComponentTransfer in="SourceAlpha"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>` +
+      `<feOffset${attrs([['dx', d.dx], ['dy', d.dy]])}/><feGaussianBlur${attrs([['stdDeviation', d.blur / 2]])} result="b"/>` +
+      `<feFlood${flood}/><feComposite in2="b" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="s"/>` +
+      `<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="s"/></feMerge>`
+    );
+  }
+  if (d.knockout) {
+    // The silhouette's own alpha is normalised to 1 first, so the shadow opacity applies once.
+    return `<feComponentTransfer in="SourceAlpha"><feFuncA type="linear" slope="1000"/></feComponentTransfer><feGaussianBlur${attrs([['stdDeviation', d.blur / 2]])}/><feOffset${attrs([['dx', d.dx], ['dy', d.dy]])} result="b"/><feFlood${flood}/><feComposite in2="b" operator="in"/>`;
+  }
+  return `<feDropShadow${attrs([['dx', d.dx], ['dy', d.dy], ['stdDeviation', d.blur / 2], ['flood-color', d.color], ['flood-opacity', d.opacity]])}/>`;
 }
 
 /** Renders one def. */
@@ -181,19 +219,15 @@ export function renderDef(d: SceneDef): string {
     case 'radialGradient':
       return `<radialGradient${attrs([['id', d.id], ['cx', d.cx], ['cy', d.cy], ['r', d.r]])}>${stops(d.stops)}</radialGradient>`;
     case 'pattern': {
-      const bg = d.background ? `<rect width="${fmt(d.size)}" height="${fmt(d.size)}" fill="${escapeXml(d.background)}"/>` : '';
-      return `<pattern${attrs([['id', d.id], ['patternUnits', 'userSpaceOnUse'], ['width', d.size], ['height', d.size]])}>${bg}${d.children.map(renderNode).join('')}</pattern>`;
+      const w = d.width ?? d.size;
+      const h = d.height ?? d.size;
+      const bg = d.background ? `<rect width="${fmt(w)}" height="${fmt(h)}" fill="${escapeXml(d.background)}"/>` : '';
+      return `<pattern${attrs([['id', d.id], ['patternUnits', 'userSpaceOnUse'], ['x', d.x || undefined], ['y', d.y || undefined], ['width', w], ['height', h]])}>${bg}${d.children.map(renderNode).join('')}</pattern>`;
     }
     case 'clipPath':
       return `<clipPath id="${escapeXml(d.id)}"><rect${attrs([['x', d.x], ['y', d.y], ['width', d.width], ['height', d.height]])}/></clipPath>`;
     default:
-      return `<filter${attrs([['id', d.id], ['x', '-20%'], ['y', '-20%'], ['width', '140%'], ['height', '140%']])}><feDropShadow${attrs([
-        ['dx', d.dx],
-        ['dy', d.dy],
-        ['stdDeviation', d.blur / 2],
-        ['flood-color', d.color],
-        ['flood-opacity', d.opacity],
-      ])}/></filter>`;
+      return `<filter${attrs([['id', d.id], ['x', '-20%'], ['y', '-20%'], ['width', '140%'], ['height', '140%']])}>${shadowFilter(d)}</filter>`;
   }
 }
 

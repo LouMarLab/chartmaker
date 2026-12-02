@@ -269,7 +269,7 @@ describe('Chart Styles gallery, colour sets and axis options (R-7.3.5, R-7.3.22)
     const select = screen.getByLabelText('Palette') as HTMLSelectElement;
     const groups = [...select.querySelectorAll('optgroup')].map((g) => [g.label, g.querySelectorAll('option').length]);
     expect(groups).toEqual([
-      ['Colour-blind safe', 2],
+      ['Colour-blind safe', 3],
       ['Office', 2],
       ['Colorful', 4],
       ['Monochromatic', 13],

@@ -115,10 +115,24 @@ export { EXCEL_PATTERNS, excelPatternTile, isExcelPattern, patternCoverage } fro
 export { textMark, markerMark, countMarks } from './scene/marks.js';
 export { cullScene, leafCount } from './scene/cull.js';
 
-export { renderSvgString, renderOverlaySvgString, renderNode, escapeXml } from './render/svg.js';
+export { renderSvgString, renderOverlaySvgString, renderNode, escapeXml, imageFlip } from './render/svg.js';
 export type { SvgOptions } from './render/svg.js';
-export { renderToCanvas, chooseRenderer } from './render/canvas.js';
+export { renderToCanvas, chooseRenderer, sceneImageHrefs } from './render/canvas.js';
 export type { Canvas2DLike, CanvasOptions } from './render/canvas.js';
+export { canvasPatternFactory, decodeDataUrl, decodeSceneImages } from './render/canvas-patterns.js';
+export type { PatternContext, TileSurfaceFactory } from './render/canvas-patterns.js';
+export { TEXTURE_LABELS, TEXTURE_NAMES, textureTile } from './scene/textures.js';
+export type { TextureTile } from './scene/textures.js';
+export { GRADIENT_BANDS, PRESET_GRADIENTS, colorAt, presetGradient, tintShade } from './scene/gradients.js';
+export type { PresetGradientVariant } from './scene/gradients.js';
+export { SHADOW_PRESETS, perspectiveMap, shadowPreset } from './scene/shadows.js';
+export type { PerspectiveShadow, ShadowPreset } from './scene/shadows.js';
+export { deferredPattern, isEmbeddedPicture, texturePattern } from './scene/fills.js';
+export type { BarPlacement, DeferredFill, FillBox } from './scene/fills.js';
+export { finishNodes, markBox } from './scene/finish.js';
+export { compoundBands, mapPath, offsetPolyline, outlinePath, signedArea } from './geometry/offset.js';
+export type { CompoundKind } from './geometry/offset.js';
+export { DISTINCT_DASHES, DISTINCT_MARKERS, DISTINCT_PATTERNS, distinctFill, distinctOn, distinctStyle } from './features/distinct.js';
 export { buildHitIndex } from './interaction/hit-test.js';
 export type { HitIndex, HitMark } from './interaction/hit-test.js';
 export { InteractionController } from './interaction/controller.js';

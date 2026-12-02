@@ -121,7 +121,17 @@ export interface NoFill {
 }
 
 /** Any fill. A bare string is shorthand for a solid CSS colour. */
-export type FillSpec = string | SolidFill | LinearGradientFill | RadialGradientFill | PatternFill | NoFill;
+export type FillSpec =
+  | string
+  | SolidFill
+  | LinearGradientFill
+  | RadialGradientFill
+  | PatternFill
+  | NoFill
+  | RectangularGradientFill
+  | PathGradientFill
+  | TextureFill
+  | PictureFill;
 
 /** Named dash presets (Excel names) or an explicit dash array in px. */
 export type DashSpec = 'solid' | 'dot' | 'dash' | 'dashDot' | 'longDash' | 'longDashDot' | number[];
@@ -139,6 +149,8 @@ export interface StrokeSpec {
   /** Arrow head at the start / end of open lines (FO-27/28). */
   startArrow?: ArrowSpec;
   endArrow?: ArrowSpec;
+  /** Compound line type (FO-23); `simple` (default) is one line. `width` is the total width of all its lines. */
+  compound?: CompoundLineType;
 }
 
 /** Line arrow head (FO-27/28). Sizes are multiples of the line width: small 2, medium 3, large 5. */
@@ -276,6 +288,17 @@ export interface ShadowSpec {
   dy?: number;
   blur?: number;
   opacity?: number;
+  /**
+   * Shadow kind (FO-40..43): `outer` drop shadow (default), `inner` shadow inside the shape, or `perspective`: the
+   * shape's silhouette cast on the ground behind or in front of it (scaled by `scaleY`, skewed by `skewX`).
+   */
+  type?: 'outer' | 'inner' | 'perspective';
+  /** Name of the Excel preset last applied (`SHADOW_PRESETS` in the chart engine), shown by the editor. */
+  preset?: string;
+  /** Perspective: vertical scale of the silhouette, −1..1 (negative = cast forward, below the shape's base). */
+  scaleY?: number;
+  /** Perspective: horizontal skew in degrees, −80..80 (positive leans to the left). */
+  skewX?: number;
 }
 
 /** Padding/margin: a single number or per side. */
@@ -303,3 +326,109 @@ export interface ElementStyle {
   /** Text options: text fill/outline, text effects and the text box (FO-65…69, EL-79). */
   text?: TextOptionsSpec;
 }
+
+/** Compound line types (FO-23, OOXML `cmpd`). */
+export type CompoundLineType = 'simple' | 'double' | 'thickThin' | 'thinThick' | 'triple';
+
+/**
+ * Rectangular gradient (FO-04): colour bands that follow the bounding rectangle, from its centre or a corner
+ * (offset 0 = `origin`, 1 = the far edges).
+ */
+export interface RectangularGradientFill {
+  type: 'rectangular';
+  origin?: 'center' | 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight';
+  stops: GradientStop[];
+}
+
+/** Path gradient (FO-04): colour bands that follow the shape's own outline (offset 0 = centre, 1 = outline). */
+export interface PathGradientFill {
+  type: 'path';
+  stops: GradientStop[];
+}
+
+/** The 24 Excel built-in textures (FO-08), generated procedurally by the chart engine (no image files). */
+export type TextureName =
+  | 'papyrus'
+  | 'canvas'
+  | 'denim'
+  | 'wovenMat'
+  | 'waterDroplets'
+  | 'paperBag'
+  | 'fishFossil'
+  | 'sand'
+  | 'greenMarble'
+  | 'whiteMarble'
+  | 'brownMarble'
+  | 'granite'
+  | 'newsprint'
+  | 'recycledPaper'
+  | 'parchment'
+  | 'stationery'
+  | 'blueTissuePaper'
+  | 'pinkTissuePaper'
+  | 'purpleMesh'
+  | 'bouquet'
+  | 'cork'
+  | 'walnut'
+  | 'oak'
+  | 'mediumWood';
+
+/** Texture fill (FO-08): a built-in texture tiled across the element. */
+export interface TextureFill {
+  type: 'texture';
+  texture: TextureName;
+  /** Tile scale (1 = the texture's natural size). Default 1. */
+  scale?: number;
+  /** Tile offset in px. */
+  offsetX?: number;
+  offsetY?: number;
+  /** 0 (opaque, default) … 1 (invisible). */
+  transparency?: number;
+}
+
+/** Tiling of a picture fill (FO-08 "Tile picture as texture"). */
+export interface PictureTile {
+  /** Offset of the first tile from the alignment point in px. */
+  offsetX?: number;
+  offsetY?: number;
+  /** Scale of the picture in % (default 100). */
+  scaleX?: number;
+  scaleY?: number;
+  /** Where the first tile is anchored in the element's box. Default `topLeft`. */
+  align?: 'topLeft' | 'top' | 'topRight' | 'left' | 'center' | 'right' | 'bottomLeft' | 'bottom' | 'bottomRight';
+  /** Mirror alternate tiles. Default `none`. */
+  mirror?: 'none' | 'horizontal' | 'vertical' | 'both';
+}
+
+/**
+ * Picture fill (CO-06, FO-08) from an image the user chose. The image is embedded in the definition as a
+ * `data:image/png|jpeg|gif|webp` URL (downscaled by the editor to at most {@link PICTURE_FILL_MAX_CHARS}); other URLs
+ * are never fetched (the engine falls back to a solid colour). Columns and bars can stretch, stack or
+ * stack-and-scale the picture; every other element stretches or tiles it.
+ */
+export interface PictureFill {
+  type: 'picture';
+  /** `data:image/…;base64,…` URL. */
+  src: string;
+  /** Natural size of the (downscaled) picture in px. */
+  width: number;
+  height: number;
+  /** Display name (the original file name). */
+  name?: string;
+  /**
+   * `stretch` (default) fills the box; `stack` repeats the picture at its aspect ratio along a bar; `stackScale`
+   * makes each picture `unitsPerPicture` value units long; `tile` repeats it as a texture (see `tile`).
+   */
+  mode?: 'stretch' | 'stack' | 'stackScale' | 'tile';
+  /** `stackScale`: value units per picture (default 1). */
+  unitsPerPicture?: number;
+  tile?: PictureTile;
+  /** 0 (opaque, default) … 1 (invisible). */
+  transparency?: number;
+}
+
+/**
+ * Largest picture-fill data URL (characters) a spec may embed: 256 KB, so a chart definition with a picture stays
+ * inside the backend's 512 KB body limit (assumption A-142).
+ */
+export const PICTURE_FILL_MAX_CHARS = 262_144;

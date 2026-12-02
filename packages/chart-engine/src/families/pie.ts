@@ -20,6 +20,7 @@ import { resolveFont } from '../scene/style.js';
 import { LINE_HEIGHT, measureText, verticalMetrics } from '../text/measure.js';
 import { blockFromLines, directionRotation, resolveTextEffects, resolveTextStyle, styleHasTextOptions, styledTextNode, styledWidth } from '../text/styled.js';
 import type { ChartContext, ChartTypePlugin, LegendItem } from '../plugins/types.js';
+import { distinctFill, distinctOn } from '../features/distinct.js';
 import { arcPath, categoryLabel, inkOn, paletteColor, pointOverrideOf, polar } from './shared.js';
 
 const TAU = Math.PI * 2;
@@ -96,6 +97,14 @@ function pieOpts(ctx: ChartContext): PieOptions {
 function sliceColor(ctx: ChartContext, s: BoundSeries, p: BoundPoint, vary: boolean): ScenePaint {
   const o = pointOverrideOf(ctx, s, p)?.style?.fill;
   if (o !== undefined) return ctx.paints.paint(o) ?? ctx.seriesColor(s);
+  // "Don't rely on colour alone" (IA-15): a pattern per slice (vary colours) or per series.
+  if (distinctOn(ctx.spec)) {
+    const f = vary ? distinctFill(paletteColor(ctx, p.index), p.index, ctx.theme.colors.background) : ctx.seriesStyle(s).fill;
+    return ctx.paints.paint(f) ?? ctx.seriesColor(s);
+  }
+  // Textures, pictures and rectangular / path gradients on the whole series (FO-04, FO-08).
+  const sf = vary ? undefined : ctx.seriesStyle(s).fill;
+  if (sf !== undefined && typeof sf === 'object' && ['texture', 'picture', 'rectangular', 'path'].includes(sf.type)) return ctx.paints.paint(sf) ?? ctx.seriesColor(s);
   return vary ? paletteColor(ctx, p.index) : ctx.seriesColor(s);
 }
 
@@ -257,15 +266,23 @@ function labelReserve(ctx: ChartContext, series: BoundSeries[]): number {
 function buildPieOrDoughnut(ctx: ChartContext, series: BoundSeries[], doughnut: boolean): SceneNode[] {
   const o = pieOpts(ctx);
   const vary = o.varyColors ?? true;
-  const rings = doughnut ? series : series.slice(0, 1);
-  if (!doughnut && series.length > 1) {
+  // Pie with a series on the secondary axis (CO-23): the first secondary series is a second, smaller pie drawn over
+  // the first primary series' pie (same centre), with its own explosion.
+  let secondary = doughnut ? undefined : series.find((s) => s.yAxis === 'y2');
+  const first = doughnut ? undefined : (series.find((s) => s !== secondary) ?? series[0]);
+  if (first === secondary) secondary = undefined;
+  const rings = doughnut ? series : first ? [first] : [];
+  if (!doughnut && series.length > (secondary ? 2 : 1)) {
     ctx.diagnostics.push({ level: 'info', code: 'pie-first-series', message: 'A pie shows the first series only; use a doughnut for several series' });
   }
   const plot = ctx.plot;
-  const reserve = labelReserve(ctx, rings);
+  const reserve = labelReserve(ctx, secondary ? [...rings, secondary] : rings);
   const maxE = Math.max(0, ...rings.flatMap((s) => s.points.map((p) => explosionOf(ctx, s, p))));
   const rFit = Math.max(4, Math.min(plot.width / 2 - reserve, plot.height / 2 - (reserve ? 8 : 0)));
-  const R = rFit / (1 + maxE);
+  const size2 = Math.min(100, Math.max(10, o.secondarySize ?? 60)) / 100;
+  const explosion2 = (s: BoundSeries, p: BoundPoint): number => (pointOverrideOf(ctx, s, p)?.explosion ?? o.secondaryExplosion ?? 0) / 100;
+  const maxE2 = secondary ? Math.max(0, ...secondary.points.map((p) => explosion2(secondary as BoundSeries, p))) : 0;
+  const R = Math.min(rFit / (1 + maxE), secondary ? rFit / (size2 * (1 + maxE2)) : Infinity);
   const cx = plot.x + plot.width / 2;
   const cy = plot.y + plot.height / 2;
   const hole = doughnut ? Math.min(90, Math.max(10, o.holeSize ?? 75)) / 100 : 0;
@@ -300,8 +317,37 @@ function buildPieOrDoughnut(ctx: ChartContext, series: BoundSeries[], doughnut: 
       });
     });
   });
+  if (secondary) {
+    const s = secondary;
+    const values = s.points.map((p) => p.raw);
+    const total = values.reduce<number>((t, v) => t + (v === null ? 0 : Math.abs(v)), 0);
+    const angles = pieAngles(values, o.firstSliceAngle ?? 0);
+    const R2 = R * size2;
+    s.points.forEach((p, i) => {
+      const a = angles[i] as SliceAngle;
+      if (p.raw === null || a.a1 <= a.a0) return;
+      const e = explosion2(s, p);
+      const [ex, ey] = polar(0, 0, e * R2, (a.a0 + a.a1) / 2);
+      slices.push({
+        series: s,
+        point: p,
+        value: p.raw,
+        share: total > 0 ? Math.abs(p.raw) / total : 0,
+        label: categoryLabel(ctx, p),
+        a0: a.a0,
+        a1: a.a1,
+        r0: 0,
+        r1: R2,
+        cx: cx + ex,
+        cy: cy + ey,
+        fill: sliceColor(ctx, s, p, vary),
+        explosion: e,
+        id: ctx.ids.id('series', s.key, 'point', p.index),
+      });
+    });
+  }
   const out: SceneNode[] = [];
-  for (const s of rings) {
+  for (const s of secondary ? [...rings, secondary] : rings) {
     out.push({ kind: 'group', id: ctx.ids.id('series', s.key), role: 'series', aria: { label: s.label }, children: slices.filter((sl) => sl.series === s).map((sl) => sliceMark(ctx, sl)) });
   }
   const labels = sliceLabels(ctx, slices, plot);
@@ -489,15 +535,15 @@ const pieFields: ChartTypePlugin['fieldRequirements'] = [
 
 const common = ['options.pie.firstSliceAngle', 'options.pie.explosion', 'options.pie.varyColors', 'series.points.explosion', 'dataLabels'];
 
-/** Pie chart (CT-26, CT-28). */
+/** Pie chart (CT-26, CT-28; CO-23 secondary pie). */
 export const piePlugin: ChartTypePlugin = {
   id: 'pie',
   label: 'Pie',
-  description: 'Share of a whole; first-slice angle, exploded slices, best-fit labels.',
+  description: 'Share of a whole; first-slice angle, exploded slices, best-fit labels; a series on the secondary axis is a second pie on top.',
   coordinates: 'none',
   fieldRequirements: pieFields,
-  supportedOptions: common,
-  gallery: { group: 'Excel parity', ids: ['CT-26', 'CT-28', 'CO-20', 'CO-21', 'CO-03', 'AL-20', 'EL-73'] },
+  supportedOptions: [...common, 'series.yAxis', 'options.pie.secondarySize', 'options.pie.secondaryExplosion'],
+  gallery: { group: 'Excel parity', ids: ['CT-26', 'CT-28', 'CO-20', 'CO-21', 'CO-03', 'CO-23', 'AL-20', 'EL-73'] },
   legendItems: pieLegend,
   buildMarks: (ctx, series) => buildPieOrDoughnut(ctx, series, false),
 };

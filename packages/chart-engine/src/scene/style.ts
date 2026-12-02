@@ -13,14 +13,19 @@ import type {
   PatternDef,
   SceneDef,
   SceneFont,
+  SceneNode,
   ScenePaint,
   SceneStroke,
   ShadowSpec,
   SpacingSpec,
   StrokeSpec,
 } from '@chartmaker/contracts';
+import { deferredPattern, isEmbeddedPicture, texturePattern } from './fills.js';
+import type { BarPlacement, DeferredFill, FillBox } from './fills.js';
+import { finishNodes } from './finish.js';
 import { escapeIdPart } from './ids.js';
 import { excelPatternTile, isExcelPattern } from './patterns.js';
+import type { PerspectiveShadow } from './shadows.js';
 
 /** Merges styles; later arguments override earlier ones property by property (font/stroke/marker deep). */
 export function mergeStyles(...styles: (ElementStyle | undefined)[]): ElementStyle {
@@ -161,6 +166,10 @@ export class PaintRegistry {
   readonly defs: SceneDef[] = [];
   private readonly byKey = new Map<string, string>();
   private readonly prefix: string;
+  private readonly deferredKeys = new Map<string, string>();
+  private readonly deferredFills = new Map<string, DeferredFill>();
+  private readonly placements = new Map<string, BarPlacement>();
+  private readonly perspectives = new Map<string, PerspectiveShadow>();
 
   constructor(specId: string) {
     this.prefix = `c-${escapeIdPart(specId)}-def`;
@@ -213,11 +222,81 @@ export class PaintRegistry {
         }));
         return { ref: id };
       }
-      default: {
+      case 'pattern': {
         const id = this.register(JSON.stringify(fill), (pid) => patternChildren(fill, pid));
         return { ref: id };
       }
+      case 'texture': {
+        const id = this.register(JSON.stringify(fill), (pid) => texturePattern(fill, pid));
+        return { ref: id };
+      }
+      case 'picture':
+        // Only embedded pictures are drawn; anything else (a URL) is never fetched and falls back to grey.
+        if (!isEmbeddedPicture(fill.src)) return '#a5a5a5';
+        return { ref: this.defer(fill) };
+      default:
+        return { ref: this.defer(fill) };
     }
+  }
+
+  /** Registers a fill that is resolved per mark by {@link PaintRegistry.finish}. */
+  private defer(fill: DeferredFill): string {
+    const key = JSON.stringify(fill);
+    const hit = this.deferredKeys.get(key);
+    if (hit) return hit;
+    const id = `${this.prefix}t${this.deferredKeys.size}`;
+    this.deferredKeys.set(key, id);
+    this.deferredFills.set(id, fill);
+    return id;
+  }
+
+  /** True when `paint` is a per-mark fill (picture, rectangular or path gradient) still to be resolved. */
+  isDeferred(paint: ScenePaint | undefined): boolean {
+    return paint !== undefined && typeof paint !== 'string' && this.deferredFills.has(paint.ref);
+  }
+
+  /** The deferred fill behind a paint, if any. */
+  deferredFill(paint: ScenePaint | undefined): DeferredFill | undefined {
+    return paint !== undefined && typeof paint !== 'string' ? this.deferredFills.get(paint.ref) : undefined;
+  }
+
+  /**
+   * Records where a bar starts and the px length of one value unit, for stacked pictures (CO-06). Called by the
+   * column/bar plugin for marks with a deferred fill.
+   */
+  placeBar(markId: string, place: BarPlacement): void {
+    this.placements.set(markId, place);
+  }
+
+  /** Resolves a deferred fill for one mark with box `box` (registers the per-mark pattern def). */
+  resolveDeferred(paint: { ref: string }, mark: SceneNode, box: FillBox): ScenePaint | undefined {
+    const fill = this.deferredFills.get(paint.ref);
+    if (!fill) return paint;
+    if (!(box.width > 0) || !(box.height > 0)) return undefined;
+    const place = this.placements.get(mark.id);
+    // Path gradients depend on the outline itself, so they are keyed by mark; the rest by box and placement.
+    const shape = fill.type === 'path' && mark.kind !== 'rect' ? mark.id : '';
+    const key = `deferred:${paint.ref}:${shape}:${box.x},${box.y},${box.width},${box.height}:${place ? JSON.stringify(place) : ''}`;
+    return { ref: this.register(key, (id) => deferredPattern(fill, mark, box, place, id)) };
+  }
+
+  /** Registers a blurred-silhouette ("knockout") shadow def: only the blurred shadow of the mark is drawn. */
+  knockout(blur: number, color: string, opacity: number): string {
+    const s = { dx: 0, dy: 0, blur, color, opacity, knockout: true };
+    return this.register(`shadow:${JSON.stringify(s)}`, (id) => ({ kind: 'shadow', id, ...s }));
+  }
+
+  /** The perspective shadow behind an effect id returned by {@link PaintRegistry.effect}, if it is one. */
+  perspectiveOf(id: string | undefined): PerspectiveShadow | undefined {
+    return id === undefined ? undefined : this.perspectives.get(id);
+  }
+
+  /**
+   * Finishes marks before the scene is returned: resolves per-mark fills (pictures, rectangular / path gradients),
+   * expands compound strokes into parallel strokes and adds perspective-shadow silhouettes (see `finish.ts`).
+   */
+  finish(nodes: SceneNode[]): SceneNode[] {
+    return finishNodes(nodes, this);
   }
 
   /** Resolves a stroke spec merged over defaults. `visible: false` or width 0 → undefined. */
@@ -229,6 +308,7 @@ export class PaintRegistry {
     const cap = spec?.cap ?? defaults.cap;
     const join = spec?.join ?? defaults.join;
     const opacity = spec?.opacity ?? defaults.opacity;
+    const compound = spec?.compound !== undefined && spec.compound !== 'simple' ? spec.compound : undefined;
     return {
       paint: spec?.color ?? defaults.color,
       width,
@@ -236,6 +316,7 @@ export class PaintRegistry {
       ...(cap ? { cap } : {}),
       ...(join ? { join } : {}),
       ...(opacity !== undefined && opacity < 1 ? { opacity } : {}),
+      ...(compound ? { compound } : {}),
     };
   }
 
@@ -252,6 +333,8 @@ export class PaintRegistry {
    */
   effect(style: ElementStyle | undefined, elementColor?: string): string | undefined {
     if (!style) return undefined;
+    if (style.shadow?.type === 'inner') return this.innerShadow(style.shadow);
+    if (style.shadow?.type === 'perspective') return this.perspective(style.shadow);
     if (style.shadow) return this.shadow(style.shadow);
     if (style.glow) {
       const g = style.glow;
@@ -259,6 +342,33 @@ export class PaintRegistry {
     }
     if (style.softEdge && style.softEdge > 0) return this.shadow({ dx: 0, dy: 0, blur: style.softEdge, color: elementColor ?? '#000000', opacity: 0.8 });
     return undefined;
+  }
+
+  /** Registers an inner shadow (FO-41) and returns its def id. */
+  innerShadow(spec: ShadowSpec): string {
+    const s = { dx: spec.dx ?? 0, dy: spec.dy ?? 0, blur: spec.blur ?? 6.67, color: spec.color ?? '#000000', opacity: spec.opacity ?? 0.5, inset: true };
+    return this.register(`shadow:${JSON.stringify(s)}`, (id) => ({ kind: 'shadow', id, ...s }));
+  }
+
+  /**
+   * Registers a perspective shadow (FO-42). Its id is not a def: {@link PaintRegistry.finish} replaces it with a
+   * transformed, blurred silhouette drawn behind the mark.
+   */
+  perspective(spec: ShadowSpec): string {
+    const s: PerspectiveShadow = {
+      color: spec.color ?? '#000000',
+      opacity: spec.opacity ?? 0.2,
+      blur: spec.blur ?? 6,
+      dx: spec.dx ?? 0,
+      dy: spec.dy ?? 0,
+      scaleY: spec.scaleY ?? 0.6,
+      skewX: spec.skewX ?? 45,
+    };
+    const key = JSON.stringify(s);
+    for (const [id, v] of this.perspectives) if (JSON.stringify(v) === key) return id;
+    const id = `${this.prefix}p${this.perspectives.size}`;
+    this.perspectives.set(id, s);
+    return id;
   }
 
   /** Registers a rectangular clip path. */

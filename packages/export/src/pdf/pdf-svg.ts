@@ -16,7 +16,7 @@
  * @packageDocumentation
  */
 import type { MarkBase, Scene, SceneDef, SceneNode, ScenePaint, SceneStroke, SceneTransform, TextMark } from '@chartmaker/contracts';
-import { LINE_HEIGHT, measureText } from '@chartmaker/chart-engine';
+import { LINE_HEIGHT, imageFlip, measureText } from '@chartmaker/chart-engine';
 import { snapWeight } from '../fonts/assets.js';
 import { backdropColor } from '../scene/scene-utils.js';
 import { blend, num, parseColor, toHex, xmlEscape } from '../util.js';
@@ -173,7 +173,17 @@ function node(n: SceneNode, inherited: number, ctx: Ctx): string {
     case 'text':
       return text(n, o, ctx);
     default:
-      return `<image${attrs([...common(n), ['x', n.x], ['y', n.y], ['width', n.width], ['height', n.height], ['opacity', opa(o)], ['xlink:href', n.href]])}/>`;
+      return `<image${attrs([
+        ...common(n),
+        ['x', n.x],
+        ['y', n.y],
+        ['width', n.width],
+        ['height', n.height],
+        ['preserveAspectRatio', n.stretch ? 'none' : undefined],
+        ['transform', imageFlip(n)],
+        ['opacity', opa(o)],
+        ['xlink:href', n.href],
+      ])}/>`;
   }
 }
 
@@ -193,8 +203,11 @@ function def(d: SceneDef, ctx: Ctx): string {
         : `<radialGradient${attrs([['id', d.id], ['cx', d.cx], ['cy', d.cy], ['r', d.r]])}>${stops}</radialGradient>`;
     }
     case 'pattern': {
-      const bg = d.background ? `<rect width="${num(d.size)}" height="${num(d.size)}"${attrs(fillAttrs(d.background, 1))}/>` : '';
-      return `<pattern${attrs([['id', d.id], ['patternUnits', 'userSpaceOnUse'], ['width', d.size], ['height', d.size]])}>${bg}${d.children.map((c) => node(c, 1, ctx)).join('')}</pattern>`;
+      // Non-square tiles and tile origins: textures, picture fills, rectangular / path gradients (FO-04, FO-08).
+      const w = d.width ?? d.size;
+      const h = d.height ?? d.size;
+      const bg = d.background ? `<rect width="${num(w)}" height="${num(h)}"${attrs(fillAttrs(d.background, 1))}/>` : '';
+      return `<pattern${attrs([['id', d.id], ['patternUnits', 'userSpaceOnUse'], ['x', d.x || undefined], ['y', d.y || undefined], ['width', w], ['height', h]])}>${bg}${d.children.map((c) => node(c, 1, ctx)).join('')}</pattern>`;
     }
     case 'clipPath':
       return `<clipPath id="${xmlEscape(d.id)}"><rect${attrs([['x', d.x], ['y', d.y], ['width', d.width], ['height', d.height]])}/></clipPath>`;

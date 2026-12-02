@@ -9,6 +9,7 @@ import { rgb } from 'd3-color';
 import type { ChartSpec, SceneNode, ScenePaint } from '@chartmaker/contracts';
 import type { BoundSeries } from '../data/bind.js';
 import { fmt, polygonPath } from '../geometry/curves.js';
+import { distinctFill, distinctOn } from '../features/distinct.js';
 import { round } from '../scene/marks.js';
 import { seriesFill } from './shared.js';
 import type { ChartContext, ChartTypePlugin } from './types.js';
@@ -102,17 +103,23 @@ function buildBars(ctx: ChartContext, series: BoundSeries[], horizontal: boolean
         const pointStyle = ctx.seriesStyle(s, p);
         // Invert if negative (CO-04): negative bars take the inverted fill with a series-colour outline.
         const inverted = (opts.invertIfNegative ?? false) && negative && pointStyle.fill === undefined;
+        // "Don't rely on colour alone" with vary colours: one pattern per point, like the colours (IA-15).
+        const distinctVary = varyColors && palette && distinctOn(ctx.spec) && s.spec?.style?.fill === undefined && ctx.spec.style?.series?.fill === undefined;
         const fill = inverted
           ? (opts.invertColor ?? ctx.theme.colors.background)
-          : varyColors && pointStyle.fill === undefined && palette
-            ? (palette[p.index % palette.length] as string)
-            : seriesFill(ctx, s, p);
+          : distinctVary
+            ? ctx.paints.paint(distinctFill(palette[p.index % palette.length] as string, p.index, ctx.theme.colors.background))
+            : varyColors && pointStyle.fill === undefined && palette
+              ? (palette[p.index % palette.length] as string)
+              : seriesFill(ctx, s, p);
         const pStroke = inverted
           ? { paint: ctx.seriesColor(s), width: 1 }
           : pointStyle.stroke && pointStyle.stroke !== st.stroke
             ? ctx.paints.stroke(pointStyle.stroke, { color: ctx.seriesColor(s), width: 1 })
             : stroke;
         const id = ctx.ids.id('series', s.key, 'point', p.index);
+        // Picture fills stack from the bar's base, N value units per picture (CO-06).
+        if (ctx.paints.isDeferred(fill)) ctx.paints.placeBar(id, { horizontal, base: v0, unitPx: Math.abs(vs.map(1) - vs.map(0)) });
         const datum = ctx.datum(s, p);
         const aria = { label: ctx.pointLabel(s, p), focusable: true };
         const end = horizontal ? (v1 >= v0 ? 'right' : 'left') : v1 <= v0 ? 'top' : 'bottom';

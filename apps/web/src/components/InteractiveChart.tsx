@@ -179,6 +179,8 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
   const scroller = useRef<HTMLDivElement>(null);
   const [band, setBand] = useState<[number, number]>([0, height + OVERSCAN]);
   const [printing, setPrinting] = useState(false);
+  // App-wide "don't rely on colour alone" (IA-15); a chart's own setting wins.
+  const distinctPatterns = useChartPrefs((s) => s.distinctPatterns);
 
   useEffect(() => {
     const el = host.current;
@@ -216,11 +218,12 @@ export function InteractiveChart(props: InteractiveChartProps): ReactElement {
         ...(viewport ? { viewport } : {}),
         ...(hidden.length ? { hiddenSeries: hidden } : {}),
         ...(textTokens ? { textTokens } : {}),
+        ...(distinctPatterns ? { distinctPatterns } : {}),
       });
     } catch (e) {
       return e instanceof Error ? e : new Error(String(e));
     }
-  }, [effSpec, data, width, compileHeight, theme, instanceId, headingLevel, viewport, hidden, textTokens]);
+  }, [effSpec, data, width, compileHeight, theme, instanceId, headingLevel, viewport, hidden, textTokens, distinctPatterns]);
   const scene = compiled && !(compiled instanceof Error) ? compiled.scene : null;
   const sceneRef = useRef(scene);
   sceneRef.current = scene;

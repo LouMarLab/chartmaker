@@ -58,6 +58,10 @@ export interface Canvas2DLike {
   letterSpacing?: string;
   /** Glyph outlines (text outline, FO-65); skipped when the context has no `strokeText`. */
   strokeText?(text: string, x: number, y: number): void;
+  /** Draws a decoded image (pictures in picture fills); images are skipped when absent. */
+  drawImage?(image: unknown, x: number, y: number, w: number, h: number): void;
+  /** CSS filter (blurred perspective-shadow silhouettes); drawn sharp when absent. */
+  filter?: string;
 }
 
 /** Canvas rendering options. */
@@ -73,6 +77,23 @@ export interface CanvasOptions {
    * Without it, patterns fall back to their foreground colour.
    */
   createPattern?: (def: Extract<SceneDef, { kind: 'pattern' }>) => unknown;
+  /**
+   * Decoded image for an image mark's `href` (picture fills). Decoding is asynchronous in browsers, so hosts decode
+   * first (see `sceneImageHrefs`) and pass a lookup; images without a decoded source are skipped.
+   */
+  images?: (href: string) => unknown;
+}
+
+/** Every distinct image `href` used by a scene (marks and pattern tiles), for hosts that decode before drawing. */
+export function sceneImageHrefs(scene: Pick<Scene, 'root' | 'defs'>): string[] {
+  const out = new Set<string>();
+  const visit = (n: SceneNode): void => {
+    if (n.kind === 'image') out.add(n.href);
+    else if (n.kind === 'group') n.children.forEach(visit);
+  };
+  visit(scene.root);
+  for (const d of scene.defs) if (d.kind === 'pattern') d.children.forEach(visit);
+  return [...out];
 }
 
 type Bounds = { x: number; y: number; width: number; height: number };
@@ -221,14 +242,16 @@ export function renderToCanvas(ctx: Canvas2DLike, scene: Scene, opts: CanvasOpti
         ctx.clip();
       }
     }
-    if (n.shadow) {
-      const s = defs.get(n.shadow);
-      if (s && s.kind === 'shadow') {
-        ctx.shadowBlur = s.blur;
-        ctx.shadowColor = rgba(s.color, s.opacity);
-        ctx.shadowOffsetX = s.dx * dpr;
-        ctx.shadowOffsetY = s.dy * dpr;
-      }
+    const sh = n.shadow ? defs.get(n.shadow) : undefined;
+    const shadowDef = sh && sh.kind === 'shadow' ? sh : undefined;
+    if (shadowDef && shadowDef.knockout) {
+      // Blurred silhouette (perspective shadow): the mark is already filled in the shadow colour.
+      if (typeof ctx.filter === 'string') ctx.filter = `blur(${(shadowDef.blur / 2) * dpr}px)`;
+    } else if (shadowDef && !shadowDef.inset) {
+      ctx.shadowBlur = shadowDef.blur;
+      ctx.shadowColor = rgba(shadowDef.color, shadowDef.opacity);
+      ctx.shadowOffsetX = shadowDef.dx * dpr;
+      ctx.shadowOffsetY = shadowDef.dy * dpr;
     }
     switch (n.kind) {
       case 'group':
@@ -285,12 +308,60 @@ export function renderToCanvas(ctx: Canvas2DLike, scene: Scene, opts: CanvasOpti
       case 'text':
         drawText(n);
         break;
-      default:
-        // Images are drawn by the host (needs decoded bitmaps); exporters embed them directly.
+      default: {
+        // Images need decoded bitmaps: drawn when the host provides them (`images`), skipped otherwise.
+        const src = opts.images?.(n.href);
+        if (src !== undefined && src !== null && ctx.drawImage) {
+          if (n.flip) {
+            const fx = n.flip !== 'y';
+            const fy = n.flip !== 'x';
+            ctx.translate(fx ? 2 * n.x + n.width : 0, fy ? 2 * n.y + n.height : 0);
+            ctx.scale(fx ? -1 : 1, fy ? -1 : 1);
+          }
+          ctx.drawImage(src, n.x, n.y, n.width, n.height);
+        }
         break;
+      }
+    }
+    if (shadowDef?.inset && n.kind !== 'group' && n.kind !== 'text' && n.kind !== 'image' && n.kind !== 'line') {
+      // Inner shadow (FO-41): inside a clip to the shape, fill a frame around it; only the frame's shadow shows.
+      const b = boundsOf(n);
+      const m = shadowDef.blur + Math.abs(shadowDef.dx) + Math.abs(shadowDef.dy) + 4;
+      ctx.save();
+      traceShape(n);
+      ctx.clip();
+      ctx.shadowBlur = shadowDef.blur;
+      ctx.shadowColor = rgba(shadowDef.color, shadowDef.opacity);
+      ctx.shadowOffsetX = shadowDef.dx * dpr;
+      ctx.shadowOffsetY = shadowDef.dy * dpr;
+      traceShape(n);
+      ctx.rect(b.x - m, b.y - m, b.width + 2 * m, b.height + 2 * m);
+      ctx.fillStyle = '#000000';
+      ctx.fill('evenodd');
+      ctx.restore();
     }
     ctx.restore();
   };
+
+  /** Starts a path with the outline of a filled shape. */
+  function traceShape(n: Exclude<SceneNode, { kind: 'group' | 'text' | 'image' | 'line' }>): void {
+    ctx.beginPath();
+    switch (n.kind) {
+      case 'rect':
+        if (n.rx) tracePath(roundedRectPath(n.x, n.y, n.width, n.height, n.rx));
+        else ctx.rect(n.x, n.y, n.width, n.height);
+        break;
+      case 'path':
+        tracePath(n.d);
+        break;
+      case 'polyline':
+        n.points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.closePath();
+        break;
+      default:
+        ctx.arc(n.cx, n.cy, n.r, 0, Math.PI * 2);
+    }
+  }
 
   ctx.save();
   ctx.scale(dpr, dpr);

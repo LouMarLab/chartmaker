@@ -184,7 +184,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | CO-03 | column/bar/line/pie/area/scatter single series: Vary colours by point | done (stream 2) | column, line plugins |
 | CO-04 | column/bar: Invert if negative (fill) | done (stream 3) | options.bar.invertIfNegative / invertColor |
 | CO-05 | all series (2-D Cartesian): Plot series on Primary / Secondary axis | done (stream 2) | column, line plugins |
-| CO-06 | column/bar with picture fill: Stretch / Stack / Stack and scale with N units/picture | not done | picture fills (stretch/stack) need image assets; P2 |
+| CO-06 | column/bar with picture fill: Stretch / Stack / Stack and scale with N units/picture | done (stream H2) | `{ type: 'picture', mode: stretch/stack/stackScale/tile, unitsPerPicture }`, stacked from the bar base (scene/fills.ts); image read and downscaled in the browser, ≤ 256 KB embedded (A-142) |
 | CO-07 | depth style (3-D): Gap depth | done (stream 2) | column, line plugins |
 | CO-08 | depth style (3-D): Chart depth | done (stream 2) | column, line plugins |
 | CO-09 | depth style: 3-D rotation X / Y / perspective, right-angle axes, depth/height % of base… | done (stream G) | `options.threeD` on the true 3-D types: X/Y rotation, perspective (field of view), right-angle axes, depth % and height % of base (autoscale when unset), gap depth/width; inspector section "3-D format / 3-D rotation". The oblique depth style of `column` (options.bar.depth) is unchanged |
@@ -194,7 +194,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | CO-20 | pie, doughnut: Angle of first slice | done (stream 3) | options.pie.*, series.points[].explosion |
 | CO-21 | pie, doughnut: Point/series explosion | done (stream 3) | options.pie.*, series.points[].explosion |
 | CO-22 | doughnut: Doughnut hole size | done (stream 3) | options.pie.*, series.points[].explosion |
-| CO-23 | pie: Plot series on secondary axis | not done (P1) | second pie axis overlay |
+| CO-23 | pie: Plot series on secondary axis | done (stream H2) | first secondary-axis series = second pie on top; `options.pie.secondarySize` (default 60 %), `secondaryExplosion`, per-point explosion (A-146) |
 | CO-30 | pie-of-pie / bar-of-pie: Split series by: Position | done (stream 3) | pieOfPie / barOfPie |
 | CO-31 | ": Split series by: Value | done (stream 3) | pieOfPie / barOfPie |
 | CO-32 | ": Split series by: Percentage value | done (stream 3) | pieOfPie / barOfPie |
@@ -316,7 +316,7 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | EL-93 | Data table | done (stream 2) | compiler, features/ |
 | EL-94 | Data table font / fill / border | done (stream 2) | compiler, features/ |
 | EL-95 | Select Data: add / edit / remove series; series name (cell or text), values, category l… | done (stream 2) | compiler, features/ |
-| EL-96 | Series order (move up/down) — sets plot & stack order | not done | series order follows encoding/data order (legend.order changes the legend only) |
+| EL-96 | Series order (move up/down) — sets plot & stack order | done (stream H2) | `spec.seriesOrder` sets plot, cluster, stack and default legend order, colours stay; inspector Move up / Move down (A-140) |
 | EL-97 | Switch Row/Column | done (stream 2) | compiler, features/ |
 | EL-98 | Chart filters (Values: tick series & categories; Names: series/category name source) | done (stream 2) | compiler, features/ |
 | EL-99 | Change series chart type (per series) | done (stream 2) | compiler, features/ |
@@ -340,19 +340,19 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 |---|---|---|---|
 | FO-01 | No fill | done (stream 2) | scene/style.ts, renderers |
 | FO-02 | Solid fill: colour (theme / standard / custom RGB/HSL / eyedropper), transparency 0–100 % | done (stream 2) | scene/style.ts, renderers |
-| FO-03 | Gradient: preset gradients (Light/Medium/Dark variants per accent) | not done | Excel preset gradients (stops are fully editable) |
-| FO-04 | Gradient type: Linear, Radial, Rectangular, Path | partial | linear and radial; rectangular/path not done |
+| FO-03 | Gradient: preset gradients (Light/Medium/Dark variants per accent) | done (stream H2) | light, medium, dark, top/bottom spotlight, radial per accent (`presetGradient`); fills in editable stops (A-143) |
+| FO-04 | Gradient type: Linear, Radial, Rectangular, Path | done (stream H2) (approximation) | rectangular (centre / corners) and path drawn as 24 colour bands in a per-mark pattern (A-143) |
 | FO-05 | Gradient direction presets (8 linear, 5 radial/rect from corners/centre), angle 0–359.9° | done (stream 2) | scene/style.ts, renderers |
 | FO-06 | Gradient stops (2–10): colour, position %, transparency %, brightness ±100 % | done (stream 2) | scene/style.ts, renderers |
 | FO-07 | Rotate with shape | n/a | no rotated shapes / text boxes resize automatically |
-| FO-08 | Picture or texture fill: from file/clipboard; 24 built-in textures; transparency; tile … | not done | picture/texture fills |
+| FO-08 | Picture or texture fill: from file/clipboard; 24 built-in textures; transparency; tile … | done (stream H2) | picture from a file (no clipboard paste): stretch / tile with offset, scale, alignment, mirror, transparency; 24 procedural textures (scene/textures.ts, A-141/142) |
 | FO-09 | Pattern fill: foreground + background colour, patterns (UI 48; OOXML `prstPattern` 54):… | done (stream 3) | all 54 OOXML prstPattern tiles (8×8 bitmaps) + 7 simple patterns |
 | FO-10 | Automatic (style/theme-driven) | done (stream 2) | scene/style.ts, renderers |
 | FO-11 | Invert if negative (bars), vary colours by point | done (stream 3) | invert if negative, vary colours |
 | FO-20 | No line / Solid / Gradient line / Automatic | done (stream 2) | scene/style.ts, renderers |
 | FO-21 | Colour, transparency | done (stream 2) | scene/style.ts, renderers |
 | FO-22 | Width | done (stream 2) | scene/style.ts, renderers |
-| FO-23 | Compound type: Simple, Double, Thick-thin, Thin-thick, Triple | not done | compound lines |
+| FO-23 | Compound type: Simple, Double, Thick-thin, Thin-thick, Triple | done (stream H2) | `stroke.compound` on series lines, borders and axis lines; expanded to parallel strokes (scene/finish.ts, A-145) |
 | FO-24 | Dash type (UI 8): Solid, Round Dot, Square Dot, Dash, Dash Dot, Long Dash, Long Dash Do… | done (stream 2) | scene/style.ts, renderers |
 | FO-25 | Cap type: Square, Round, Flat | done (stream 2) | scene/style.ts, renderers |
 | FO-26 | Join type: Round, Bevel, Miter | done (stream 2) | scene/style.ts, renderers |
@@ -361,8 +361,8 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | FO-29 | Smoothed line (series) | done (stream 2) | scene/style.ts, renderers |
 | FO-30 | Rounded corners (chart area only) | done (stream 2) | scene/style.ts, renderers |
 | FO-40 | Shadow presets – Outer (9 offsets: bottom-right, bottom, bottom-left, right, centre, le… | done (stream 2) | scene/style.ts, renderers |
-| FO-41 | Shadow presets – Inner (9) | not done | inner / perspective shadows |
-| FO-42 | Shadow presets – Perspective (5: upper-left, upper-right, below, lower-left, lower-right) | not done | inner / perspective shadows |
+| FO-41 | Shadow presets – Inner (9) | done (stream H2) | `shadow.type: 'inner'`, 9 presets (`SHADOW_PRESETS`); inset SVG filter / clipped Canvas shadow; omitted in PDF (A-144) |
+| FO-42 | Shadow presets – Perspective (5: upper-left, upper-right, below, lower-left, lower-right) | done (stream H2) (approximation) | `shadow.type: 'perspective'` (scaleY, skewX): blurred silhouette behind the mark; sharp in PDF (A-144) |
 | FO-43 | Shadow options: colour, transparency 0–100 %, size 1–200 %, blur 0–100 pt, angle 0–359.… | done (stream 2) | scene/style.ts, renderers |
 | FO-44 | Glow: presets (accent colours × 5, 8, 11, 18 pt), colour, size 0–150 pt, transparency | done (stream 3) (approximation) | glow and soft edges as centred blurred shadow defs |
 | FO-45 | Soft edges: presets 1, 2.5, 5, 10, 25, 50 pt; size 0–100 pt | done (stream 3) (approximation) | glow and soft edges as centred blurred shadow defs |
@@ -529,8 +529,8 @@ Known deviations: Excel's manual plot/legend layout fractions (K1 plot x 0.10 y 
 | IA-12 | Data-table view of the chart for screen readers (toggleable, also visible to sighted us… | done (stream 2) | interaction/, a11y/ |
 | IA-13 | Respect `prefers-reduced-motion`: no animated transitions | done (stream 2) | interaction/, a11y/ |
 | IA-14 | Smooth transitions otherwise (enter/update/exit, ≤ 300 ms, interpolated with d3-interpo… | done (stream 2) | interaction/, a11y/ |
-| IA-15 | Colour is never the only channel (dash/marker/pattern options; shaded-gap legend labels) | partial | patterns, dashes and marker shapes available; not applied automatically |
-| IA-16 | Contrast: text ≥ 4.5:1, marks vs background ≥ 3:1 in both themes | partial | palette editor flags < 3:1 colours (the default calm palette has some) |
+| IA-15 | Colour is never the only channel (dash/marker/pattern options; shaded-gap legend labels) | done (stream H2) | "Don't rely on colour alone": chart option `accessibility.distinctPatterns` and app setting assign patterns / dashes / marker shapes per series (off by default, A-147) |
+| IA-16 | Contrast: text ≥ 4.5:1, marks vs background ≥ 3:1 in both themes | done (stream H2) | `accessibleContrast` palette ≥ 4.5:1 in both themes (tested); the < 3:1 warnings in the palette editor and Settings offer it; default palette unchanged (A-148) |
 | IA-17 | Pan/zoom smooth with 50k points (Canvas + LTTB) | done (stream 2) | interaction/, a11y/ |
 | IA-18 | Selection handles for direct manipulation in edit mode (move legend/title/labels, resiz… | app stream | direct manipulation and toolbar focus order |
 | IA-19 | Focus order: chart → legend → marks → toolbar; all toolbar buttons labelled | app stream | direct manipulation and toolbar focus order |

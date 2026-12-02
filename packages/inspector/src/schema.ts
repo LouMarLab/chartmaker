@@ -332,7 +332,17 @@ export function propertySchemaFor(spec: ChartSpec, sel: ElementSelection, base: 
           ],
         },
         ...familyGroups(spec, registry),
-        { id: 'a11y', label: 'Accessibility', properties: [prop(['accessibility'], 'title', 'Alt text title', 'text'), prop(['accessibility'], 'description', 'Alt text description', 'text')] },
+        {
+          id: 'a11y',
+          label: 'Accessibility',
+          properties: [
+            prop(['accessibility'], 'title', 'Alt text title', 'text'),
+            prop(['accessibility'], 'description', 'Alt text description', 'text'),
+            prop(['accessibility'], 'distinctPatterns', "Don't rely on colour alone (patterns, dashes, marker shapes)", 'boolean', {
+              help: 'Unset follows the app setting',
+            }),
+          ],
+        },
       ];
     }
     case 'chartArea':

@@ -72,6 +72,18 @@ export const PALETTES: Record<string, PaletteDef> = {
     light: ['#0072B2', '#E69F00', '#009E73', '#D55E00', '#56B4E9', '#CC79A7', '#F0E442', '#000000'],
     dark: ['#3a9ad9', '#E69F00', '#1fb58c', '#e9762b', '#56B4E9', '#d98fba', '#F0E442', '#bdbdbd'],
   },
+  /**
+   * Accessible contrast (IA-16): every colour reaches 4.5:1 against the chart background in its theme (so it also
+   * works as text, e.g. data labels in the series colour) and therefore 3:1 for marks; adjacent pairs stay apart
+   * under protanopia, deuteranopia and tritanopia (ΔE ≥ 10). Checked by `test/palette-contrast.test.ts`.
+   */
+  accessibleContrast: {
+    id: 'accessibleContrast',
+    name: 'Accessible contrast (text 4.5:1)',
+    group: 'accessible',
+    light: ['#1f5fbf', '#b34700', '#1a7a3a', '#8a3fbf', '#c0244a', '#00758a', '#8a6100', '#5c5c5c'],
+    dark: ['#6fa8ff', '#ff9a4d', '#4cc27a', '#c08cff', '#ff7a95', '#3cc4d9', '#e0b040', '#b0b0b0'],
+  },
   office: {
     id: 'office',
     name: 'Office 2013–2022',

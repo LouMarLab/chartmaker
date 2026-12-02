@@ -230,7 +230,12 @@
           "type": "boolean",
           "description": "Compact sparkline rendering (no axes, legend or title). Auto for tiny sizes."
         },
-        "accessibility": { "$ref": "#/definitions/AccessibilitySpec" }
+        "accessibility": { "$ref": "#/definitions/AccessibilitySpec" },
+        "seriesOrder": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Series plot order (EL-96, Excel \"Select Data → move up/down\"): series keys first to last. It sets the drawing, clustering and stacking order and the default legend order; unlisted series follow in data order. Colours stay with their series."
+        }
       },
       "required": ["specVersion", "id", "type", "encodings"],
       "additionalProperties": false,
@@ -329,7 +334,11 @@
         { "$ref": "#/definitions/LinearGradientFill" },
         { "$ref": "#/definitions/RadialGradientFill" },
         { "$ref": "#/definitions/PatternFill" },
-        { "$ref": "#/definitions/NoFill" }
+        { "$ref": "#/definitions/NoFill" },
+        { "$ref": "#/definitions/RectangularGradientFill" },
+        { "$ref": "#/definitions/PathGradientFill" },
+        { "$ref": "#/definitions/TextureFill" },
+        { "$ref": "#/definitions/PictureFill" }
       ],
       "description": "Any fill. A bare string is shorthand for a solid CSS colour."
     },
@@ -480,6 +489,138 @@
       "additionalProperties": false,
       "description": "No fill."
     },
+    "RectangularGradientFill": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "rectangular" },
+        "origin": {
+          "type": "string",
+          "enum": ["center", "topLeft", "topRight", "bottomLeft", "bottomRight"]
+        },
+        "stops": { "type": "array", "items": { "$ref": "#/definitions/GradientStop" } }
+      },
+      "required": ["type", "stops"],
+      "additionalProperties": false,
+      "description": "Rectangular gradient (FO-04): colour bands that follow the bounding rectangle, from its centre or a corner (offset 0 = `origin`, 1 = the far edges)."
+    },
+    "PathGradientFill": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "path" },
+        "stops": { "type": "array", "items": { "$ref": "#/definitions/GradientStop" } }
+      },
+      "required": ["type", "stops"],
+      "additionalProperties": false,
+      "description": "Path gradient (FO-04): colour bands that follow the shape's own outline (offset 0 = centre, 1 = outline)."
+    },
+    "TextureFill": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "texture" },
+        "texture": { "$ref": "#/definitions/TextureName" },
+        "scale": {
+          "type": "number",
+          "description": "Tile scale (1 = the texture's natural size). Default 1."
+        },
+        "offsetX": { "type": "number", "description": "Tile offset in px." },
+        "offsetY": { "type": "number" },
+        "transparency": { "type": "number", "description": "0 (opaque, default) … 1 (invisible)." }
+      },
+      "required": ["type", "texture"],
+      "additionalProperties": false,
+      "description": "Texture fill (FO-08): a built-in texture tiled across the element."
+    },
+    "TextureName": {
+      "type": "string",
+      "enum": [
+        "papyrus",
+        "canvas",
+        "denim",
+        "wovenMat",
+        "waterDroplets",
+        "paperBag",
+        "fishFossil",
+        "sand",
+        "greenMarble",
+        "whiteMarble",
+        "brownMarble",
+        "granite",
+        "newsprint",
+        "recycledPaper",
+        "parchment",
+        "stationery",
+        "blueTissuePaper",
+        "pinkTissuePaper",
+        "purpleMesh",
+        "bouquet",
+        "cork",
+        "walnut",
+        "oak",
+        "mediumWood"
+      ],
+      "description": "The 24 Excel built-in textures (FO-08), generated procedurally by the chart engine (no image files)."
+    },
+    "PictureFill": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "const": "picture" },
+        "src": { "type": "string", "description": "`data:image/…;base64,…` URL." },
+        "width": {
+          "type": "number",
+          "description": "Natural size of the (downscaled) picture in px."
+        },
+        "height": { "type": "number" },
+        "name": { "type": "string", "description": "Display name (the original file name)." },
+        "mode": {
+          "type": "string",
+          "enum": ["stretch", "stack", "stackScale", "tile"],
+          "description": "`stretch` (default) fills the box; `stack` repeats the picture at its aspect ratio along a bar; `stackScale` makes each picture `unitsPerPicture` value units long; `tile` repeats it as a texture (see `tile`)."
+        },
+        "unitsPerPicture": {
+          "type": "number",
+          "description": "`stackScale`: value units per picture (default 1)."
+        },
+        "tile": { "$ref": "#/definitions/PictureTile" },
+        "transparency": { "type": "number", "description": "0 (opaque, default) … 1 (invisible)." }
+      },
+      "required": ["type", "src", "width", "height"],
+      "additionalProperties": false,
+      "description": "Picture fill (CO-06, FO-08) from an image the user chose. The image is embedded in the definition as a `data:image/png|jpeg|gif|webp` URL (downscaled by the editor to at most  {@link  PICTURE_FILL_MAX_CHARS } ); other URLs are never fetched (the engine falls back to a solid colour). Columns and bars can stretch, stack or stack-and-scale the picture; every other element stretches or tiles it."
+    },
+    "PictureTile": {
+      "type": "object",
+      "properties": {
+        "offsetX": {
+          "type": "number",
+          "description": "Offset of the first tile from the alignment point in px."
+        },
+        "offsetY": { "type": "number" },
+        "scaleX": { "type": "number", "description": "Scale of the picture in % (default 100)." },
+        "scaleY": { "type": "number" },
+        "align": {
+          "type": "string",
+          "enum": [
+            "topLeft",
+            "top",
+            "topRight",
+            "left",
+            "center",
+            "right",
+            "bottomLeft",
+            "bottom",
+            "bottomRight"
+          ],
+          "description": "Where the first tile is anchored in the element's box. Default `topLeft`."
+        },
+        "mirror": {
+          "type": "string",
+          "enum": ["none", "horizontal", "vertical", "both"],
+          "description": "Mirror alternate tiles. Default `none`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Tiling of a picture fill (FO-08 \"Tile picture as texture\")."
+    },
     "StrokeSpec": {
       "type": "object",
       "properties": {
@@ -494,7 +635,11 @@
           "$ref": "#/definitions/ArrowSpec",
           "description": "Arrow head at the start / end of open lines (FO-27/28)."
         },
-        "endArrow": { "$ref": "#/definitions/ArrowSpec" }
+        "endArrow": { "$ref": "#/definitions/ArrowSpec" },
+        "compound": {
+          "$ref": "#/definitions/CompoundLineType",
+          "description": "Compound line type (FO-23); `simple` (default) is one line. `width` is the total width of all its lines."
+        }
       },
       "additionalProperties": false,
       "description": "Stroke (outline / line) style."
@@ -524,6 +669,11 @@
       "required": ["type"],
       "additionalProperties": false,
       "description": "Line arrow head (FO-27/28). Sizes are multiples of the line width: small 2, medium 3, large 5."
+    },
+    "CompoundLineType": {
+      "type": "string",
+      "enum": ["simple", "double", "thickThin", "thinThick", "triple"],
+      "description": "Compound line types (FO-23, OOXML `cmpd`)."
     },
     "MarkerSpec": {
       "type": "object",
@@ -636,7 +786,24 @@
         "dx": { "type": "number" },
         "dy": { "type": "number" },
         "blur": { "type": "number" },
-        "opacity": { "type": "number" }
+        "opacity": { "type": "number" },
+        "type": {
+          "type": "string",
+          "enum": ["outer", "inner", "perspective"],
+          "description": "Shadow kind (FO-40..43): `outer` drop shadow (default), `inner` shadow inside the shape, or `perspective`: the shape's silhouette cast on the ground behind or in front of it (scaled by `scaleY`, skewed by `skewX`)."
+        },
+        "preset": {
+          "type": "string",
+          "description": "Name of the Excel preset last applied (`SHADOW_PRESETS` in the chart engine), shown by the editor."
+        },
+        "scaleY": {
+          "type": "number",
+          "description": "Perspective: vertical scale of the silhouette, −1..1 (negative = cast forward, below the shape's base)."
+        },
+        "skewX": {
+          "type": "number",
+          "description": "Perspective: horizontal skew in degrees, −80..80 (positive leans to the left)."
+        }
       },
       "additionalProperties": false,
       "description": "Drop shadow."
@@ -1921,6 +2088,14 @@
         "otherLabel": {
           "type": "string",
           "description": "Label of the aggregated slice (CO-37). Default \"Other\"."
+        },
+        "secondarySize": {
+          "type": "number",
+          "description": "Pie with a series on the secondary axis (CO-23): size of the second pie, drawn over the first, in % of the first pie's radius, 10..100. Default 60 (Excel draws it at 100 % and shrinks it only through explosion)."
+        },
+        "secondaryExplosion": {
+          "type": "number",
+          "description": "Explosion of every slice of the secondary pie in % of its radius (CO-23). Default 0."
         }
       },
       "additionalProperties": false,
@@ -2953,6 +3128,10 @@
         "description": {
           "type": "string",
           "description": "Replaces the auto-generated description."
+        },
+        "distinctPatterns": {
+          "type": "boolean",
+          "description": "\"Don't rely on colour alone\" (IA-15): every series gets its own pattern (filled marks), dash (lines) and marker shape, on top of its colour. Unset follows the app setting (`CompileOptions.distinctPatterns`); default off."
         }
       },
       "additionalProperties": false,

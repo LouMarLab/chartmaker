@@ -6,7 +6,7 @@
  * @packageDocumentation
  */
 import type { PatternDef, Scene } from '@chartmaker/contracts';
-import { renderToCanvas } from '@chartmaker/chart-engine';
+import { canvasPatternFactory, decodeSceneImages, renderToCanvas } from '@chartmaker/chart-engine';
 import type { Canvas2DLike } from '@chartmaker/chart-engine';
 import { ensureCanvasFonts } from '../fonts/font-face.js';
 import { provenanceRecord } from '../meta.js';
@@ -72,40 +72,20 @@ export function effectiveScale(scene: Pick<Scene, 'width' | 'height'>, scale: nu
   return Math.min(scale, MAX_CANVAS_SIDE / max);
 }
 
-/** Pattern tiles: draw the def's children on a small canvas at the export scale and repeat it. */
-function patternFactory(surface: Surface, scale: number): (def: PatternDef) => unknown {
-  const cache = new Map<string, unknown>();
-  return (def) => {
-    const hit = cache.get(def.id);
-    if (hit !== undefined) return hit;
-    const px = Math.max(1, Math.round(def.size * scale));
-    const tile = createSurface(px, px);
-    const tileScene: Scene = {
-      width: def.size,
-      height: def.size,
-      ...(def.background ? { background: def.background } : {}),
-      defs: [],
-      root: { kind: 'group', id: `${def.id}-tile`, role: 'pattern', children: def.children },
-      meta: {
-        specId: def.id,
-        chartType: 'pattern',
-        title: '',
-        markCount: def.children.length,
-        renderer: 'canvas',
-        plotArea: { x: 0, y: 0, width: def.size, height: def.size },
-        scales: [],
-        fonts: [],
-        description: { title: '', summary: '', table: { caption: '', columns: [], rows: [] } },
-        diagnostics: [],
-      },
-    };
-    renderToCanvas(tile.ctx, tileScene, { pixelRatio: px / def.size });
-    const canvas = (tile.ctx as unknown as { canvas: unknown }).canvas;
-    const pattern = surface.ctx.createPattern?.(canvas, 'repeat') as { setTransform?(m: DOMMatrix2DInit): void } | null | undefined;
-    if (pattern?.setTransform) pattern.setTransform({ a: def.size / px, b: 0, c: 0, d: def.size / px, e: 0, f: 0 });
-    cache.set(def.id, pattern ?? def.background);
-    return pattern ?? def.background;
-  };
+/**
+ * Pattern tiles (Excel patterns, textures, picture fills, banded gradients): each def's tile is drawn on a small
+ * canvas at the export scale and repeated from the tile origin (`canvasPatternFactory` of the chart engine).
+ */
+function patternFactory(surface: Surface, scale: number, images: (href: string) => unknown): (def: PatternDef) => unknown {
+  return canvasPatternFactory(
+    surface.ctx,
+    (w, h) => {
+      const tile = createSurface(w, h);
+      return { ctx: tile.ctx, canvas: (tile.ctx as unknown as { canvas: unknown }).canvas };
+    },
+    scale,
+    images,
+  );
 }
 
 /** Raw PNG bytes of `scene` (see {@link exportPng}). */
@@ -122,7 +102,9 @@ export async function exportPngBytes(scene: Scene, opts: PngExportOptions = {}):
   const width = Math.max(1, Math.round(s.width * k));
   const height = Math.max(1, Math.round(s.height * k));
   const surface = createSurface(width, height);
-  renderToCanvas(surface.ctx, s, { pixelRatio: k, createPattern: patternFactory(surface, k) });
+  // Picture fills: embedded images are decoded before drawing (Canvas needs bitmaps).
+  const images = await decodeSceneImages(s);
+  renderToCanvas(surface.ctx, s, { pixelRatio: k, createPattern: patternFactory(surface, k, images), images });
   const png = await surface.toPng();
   const text: Record<string, string> = {
     Title: opts.title ?? (s.meta.title || s.meta.description.title || 'Chart'),
