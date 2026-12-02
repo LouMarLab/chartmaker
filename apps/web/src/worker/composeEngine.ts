@@ -23,7 +23,15 @@ import type {
   ThresholdProfileBody,
 } from '@chartmaker/contracts';
 import { DataEngine } from '@chartmaker/data-engine';
-import { reconcileTable, runAllChecksAsync, scenarioFromWorkbookInputs, type ReconcileResult } from '@chartmaker/checks';
+import {
+  reconcileBreakdown,
+  reconcileTable,
+  runAllChecksAsync,
+  scenarioFromWorkbookInputs,
+  type ReconcileBreakdown,
+  type ReconcileResult,
+  type ReconcileTable,
+} from '@chartmaker/checks';
 import { compareScenarios, runScenario, type DuplicateHullPair } from '@chartmaker/rebalance';
 import { checkScope, roleOf, unitOf, type CheckSelection, type SourceRole } from './sources';
 import { buildReviewData, type ReviewData } from './reviewData';
@@ -103,7 +111,19 @@ export type WorkerEngine = EngineApi & {
   restoreDataset(id: Id): Promise<DatasetMeta | null>;
   /** Frees a parked dataset (the undo window closed). */
   discardParked(id: Id): Promise<void>;
+  /**
+   * "Reconcile datasets" page: one table of two datasets compared row by row on its stable key (assignments,
+   * history, PvA weekly facts, PSR), with the breakdown by team and project. Runs here, in the worker; `null` when
+   * either dataset is no longer loaded.
+   */
+  reconcileDatasets(aId: Id, bId: Id, table: ReconcileTable, tolerance?: number): Promise<ReconciliationView | null>;
 };
+
+/** The worker's answer for the Reconcile page. */
+export interface ReconciliationView {
+  result: ReconcileResult;
+  breakdown: ReconcileBreakdown;
+}
 
 let syntheticData: Promise<RebalanceData> | null = null;
 /** The committed synthetic P6 fixture (no company data), loaded on first use. */
@@ -207,6 +227,13 @@ export function composeEngine(runAllChecksIn?: RunAllChecks, data: DataEngine = 
     },
     async review(profile, scope) {
       return buildReviewData(activeBundles(data.getBundles(), selection).filter((b) => roleOf(b.meta.kind) === 'pva'), profile, scope);
+    },
+    async reconcileDatasets(aId, bId, table, tolerance) {
+      const a = data.getBundles().find((b) => b.meta.id === aId);
+      const b = data.getBundles().find((x) => x.meta.id === bId);
+      if (!a || !b) return null;
+      const result = reconcileTable(a, b, table, tolerance);
+      return { result, breakdown: reconcileBreakdown(result) };
     },
   };
 }
