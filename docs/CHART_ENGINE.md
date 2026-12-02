@@ -369,3 +369,17 @@ only, compatible element types), `selectionFromMark(markId, scene?)` (open the i
 (solid, gradients with stops, every pattern), stroke (dash, cap, join, arrows), marker, font, opacity, corner radius,
 shadow, glow, spacing, palette editor, theme picker (light and dark together). Tests: `pnpm vitest run --project
 inspector` (jsdom + Testing Library).
+
+## 18. True 3-D charts (ADR-0006)
+
+`families/three-d.ts` adds `column3d`, `bar3d` (variants `standard` = series on a depth axis, `clustered`, `stacked`,
+`stacked100`; shapes box, pyramid, pyramidToMax, cone, coneToMax, cylinder), `line3d` (ribbons), `area3d` (`standard`,
+`stacked`, `stacked100`), `pie3d` and `doughnut3d`; options in `options.threeD` (X / Y rotation, perspective,
+right-angle axes, depth / height % of base, gap depth / width, shapes, reverse series, wall / floor colours).
+`geometry/projection3d.ts` (exported as `projection3d`) holds the maths: `rotationMatrix`, `createCamera` (perspective
+from a field of view, oblique right-angle axes, fit into a box), convex solids (`boxSolid`, `loftSolid`,
+`prismSolid`), `visibleFaces` (back-face culling), `shadeAmount` (Lambert) and `paintOrder` (painter's order by
+separating planes + topological sort). The output is ordinary scene marks: back planes and gridlines, one focusable
+silhouette per point (grouped by series), then the shaded faces back to front (each with the point's datum), then
+projected axis labels – so every renderer, exporter, hit-test and the accessible views work unchanged. Tests:
+`test/three-d.test.ts`, snapshots `test/__snapshots__/three-d/`.
