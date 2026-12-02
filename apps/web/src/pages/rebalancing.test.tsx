@@ -41,7 +41,7 @@ describe('rebalancing page', () => {
     const hulls = await screen.findByTestId('hull-results');
     await waitFor(() => expect(hulls.querySelectorAll('[aria-label$=" panel"]').length).toBe(useScenario.getState().doc.inputs.projects.filter((p) => p.code).length));
     await user.click(screen.getByRole('tab', { name: 'Capacity scenarios' }));
-    expect(await screen.findByText('Best 13-week average', { selector: 'td' })).toBeInTheDocument();
+    expect(await screen.findByText('Best 13-week average', { selector: 'th' })).toBeInTheDocument();
     // m13: trade-family and team capacity-window charts (Capacity history tab).
     await user.click(screen.getByRole('tab', { name: 'Capacity history' }));
     expect(await screen.findByText(/^Trade-family capacity windows/, { selector: 'figcaption' })).toBeInTheDocument();
@@ -66,7 +66,91 @@ describe('rebalancing page', () => {
   });
 });
 
+describe('rebalancing levers are bounded (CM-11) and labelled (CM-19)', () => {
+  beforeEach(() => {
+    resetApp();
+    useScenario.getState().load({ inputs: defaultScenarioInputs() });
+  });
+
+  it('refuses to compute on a −50 % custom margin and says "Out of range" instead of OK', async () => {
+    renderUi(<RebalancingPage />);
+    await screen.findByText('Capacity in use', { selector: '.kpi-label' });
+    await waitFor(() => expect(useScenario.getState().doc.inputs.projects[0]!.code).toBe('P.001'));
+    const margin = screen.getByRole('spinbutton', { name: 'Custom margin' });
+    expect(margin).toHaveAttribute('min', '0');
+    expect(margin).toHaveAttribute('max', '100');
+    fireEvent.change(margin, { target: { value: '-50' } });
+    expect(await screen.findByText(/Out of range – 1 lever value outside the allowed range/)).toBeInTheDocument();
+    expect(margin).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getAllByText(/Custom margin must be between 0% and 100% \(entered -50%\)/).length).toBeGreaterThan(0);
+    expect(screen.queryByText('OK – plan is current and optimal')).toBeNull();
+    expect(screen.queryByText('Capacity in use', { selector: '.kpi-label' })).toBeNull();
+    // "Go to the lever" focuses the input.
+    fireEvent.click(screen.getByRole('button', { name: 'Go to the lever' }));
+    expect(document.activeElement).toBe(margin);
+    fireEvent.change(margin, { target: { value: '15' } });
+    expect(await screen.findByText('Capacity in use', { selector: '.kpi-label' })).toBeInTheDocument();
+    expect(screen.queryByText(/Out of range/)).toBeNull();
+  });
+
+  it('flags 500 % margin and a −100 % capacity factor; clearing a field does not store 0', async () => {
+    renderUi(<RebalancingPage />);
+    await screen.findByText('Capacity in use', { selector: '.kpi-label' });
+    const factor = screen.getByRole('spinbutton', { name: 'Capacity factor' });
+    const before = useScenario.getState().doc.inputs.capacity.factor;
+    fireEvent.change(factor, { target: { value: '' } });
+    expect(useScenario.getState().doc.inputs.capacity.factor).toBe(before);
+    fireEvent.change(factor, { target: { value: '-100' } });
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Custom margin' }), { target: { value: '500' } });
+    expect(await screen.findByText(/Out of range – 2 lever values outside the allowed range/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Capacity factor must be between 10% and 300% \(entered -100%\)/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/entered 500%/).length).toBeGreaterThan(0);
+  });
+
+  it('names each Priority select and points a clash at the select on this page', async () => {
+    renderUi(<RebalancingPage />);
+    await screen.findByText('Capacity in use', { selector: '.kpi-label' });
+    await waitFor(() => expect(useScenario.getState().doc.inputs.projects[0]!.code).toBe('P.001'));
+    const codes = useScenario.getState().doc.inputs.projects.map((p) => p.code);
+    for (const c of codes) expect(screen.getByRole('combobox', { name: `Priority for ${c}` })).toBeInTheDocument();
+    const second = screen.getByRole('combobox', { name: `Priority for ${codes[1]}` });
+    // P.001 has priority 2 in the synthetic base scenario.
+    fireEvent.change(second, { target: { value: String(useScenario.getState().doc.inputs.projects[0]!.priority) } });
+    await waitFor(() => expect(screen.getByTestId('rb-status')).toHaveTextContent(/Priorities clash – use each priority 1, 2, 3 once/));
+    expect(screen.queryByText(/Fix on Inputs/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Fix the priorities' }));
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: `Priority for ${codes[0]}` }));
+    expect(second).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('labels the scope of "Remaining in P6" (CM-21)', async () => {
+    renderUi(<RebalancingPage />);
+    expect(await screen.findByTestId('rb-scope')).toHaveTextContent(/600-series teams only/);
+  });
+});
+
 describe('rebalancing on uploaded P6 data', () => {
+  it('shows capacity warnings from the check register and the "Excluding duplicate hulls" row (CM-02)', async () => {
+    const user = userEvent.setup();
+    resetApp();
+    useScenario.getState().load({ inputs: defaultScenarioInputs() });
+    await loadDemo(['p6-queries.xlsx']);
+    // The fixture's measured capacity is small: no reservation, so the plan fits.
+    useScenario.getState().load({ inputs: { ...defaultScenarioInputs(), capacity: { ...defaultScenarioInputs().capacity, reservedForOtherHulls: 0 } } });
+    renderUi(<RebalancingPage />);
+    const warn = await screen.findByTestId('rb-warnings');
+    expect(within(warn).getByText(/T\.121 duplicates 100\.00% of its rows in ST02's history/)).toBeInTheDocument();
+    const status = await screen.findByTestId('rb-status');
+    await waitFor(() => expect(status).toHaveTextContent(/data warning/));
+    expect(status).not.toHaveTextContent(/Data checks: OK/);
+    await user.click(within(warn).getByRole('button', { name: 'See capacity scenarios' }));
+    const table = await screen.findByTestId('rb-scenarios');
+    expect(within(table).getByText('Excluding duplicate hulls (T.121)')).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: 'People-equivalent' })).toBeInTheDocument();
+    expect(screen.getByTestId('rb-excl-note')).toHaveTextContent(/re-measured without T\.121/);
+  });
+
+
   it('runs the model in the engine on the uploaded Rebalancing workbook', async () => {
     resetApp();
     useScenario.getState().load({ inputs: defaultScenarioInputs() });

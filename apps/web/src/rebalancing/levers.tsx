@@ -1,5 +1,5 @@
 /** Rebalancing lever controls (sliders with a number input, selects, project table, lists). */
-import { useId, type ReactElement } from 'react';
+import { useId, useState, type ReactElement } from 'react';
 import {
   CAPACITY_BASIS_LABELS,
   CURVE_SHAPE_LABELS,
@@ -13,19 +13,39 @@ import {
   type MarginMethod,
   type ScenarioInputs,
 } from '@chartmaker/contracts';
+import { LEVER_BOUNDS, type LeverIssue, type LeverKey } from '@chartmaker/rebalance';
 import { Segmented, Slider } from '../components/ui';
 
 type Apply = (label: string, fn: (i: ScenarioInputs) => ScenarioInputs, mergeKey?: string) => void;
 
-/** Slider + number input. `scale` converts the stored value to the displayed one (100 for percentages). */
-export function NumberLever({ label, value, min, max, step, scale = 1, unit, onChange, hint }: { label: string; value: number; min: number; max: number; step: number; scale?: number; unit?: string; onChange(v: number): void; hint?: string }): ReactElement {
-  const id = useId();
+/** DOM id of a lever's number input (the page focuses it from the "Out of range" banner). */
+export function leverInputId(key: LeverKey): string {
+  return `lever-${key.replace(/\./g, '-')}`;
+}
+
+/** DOM id of a hull's Priority select (the page focuses it when priorities clash). */
+export function priorityInputId(index: number): string {
+  return `lever-priority-${index}`;
+}
+
+/**
+ * Slider + number input for one numeric lever, bounded by `LEVER_BOUNDS` (min/max/step). An out-of-range value is
+ * kept as typed but flagged inline (`aria-invalid`), and the page does not run the model on it (CM-11).
+ */
+export function NumberLever({ lever, value, onChange, hint, issue }: { lever: LeverKey; value: number; onChange(v: number): void; hint?: string; issue?: LeverIssue | undefined }): ReactElement {
+  const { label, min, max, step, scale, unit } = LEVER_BOUNDS[lever];
+  const id = leverInputId(lever);
+  const msgId = useId();
   const shown = Math.round(value * scale * 1000) / 1000;
+  // The text being typed: an empty or partial number ("-", "") is kept here instead of being stored as 0.
+  const [draft, setDraft] = useState<string | null>(null);
+  const fmt = (v: number): string => `${Math.round(v * scale * 100) / 100}${unit === '%' ? '%' : unit ? ` ${unit}` : ''}`;
+  const invalid = issue?.level === 'error';
   return (
-    <div className="lever">
+    <div className="lever" data-invalid={invalid ? 'true' : undefined}>
       <div className="lever-head">
         <label htmlFor={id}>{label}</label>
-        <span className="row" style={{ gap: 4 }}>
+        <span className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
           <input
             id={id}
             className="input sm num"
@@ -34,17 +54,32 @@ export function NumberLever({ label, value, min, max, step, scale = 1, unit, onC
             min={min * scale}
             max={max * scale}
             step={step * scale}
-            value={shown}
+            inputMode="decimal"
+            aria-invalid={invalid ? true : undefined}
+            aria-describedby={issue ? msgId : undefined}
+            value={draft ?? shown}
             onChange={(e) => {
-              const v = Number(e.target.value);
-              if (Number.isFinite(v)) onChange(v / scale);
+              const text = e.target.value;
+              setDraft(text);
+              const v = Number(text);
+              if (text.trim() !== '' && Number.isFinite(v)) onChange(v / scale);
             }}
+            onBlur={() => setDraft(null)}
           />
           {unit ? <span className="xs muted">{unit}</span> : null}
         </span>
       </div>
-      <Slider label={label} value={[value]} min={min} max={max} step={step} onValueChange={(v) => v[0] !== undefined && onChange(v[0])} format={(v) => `${Math.round(v * scale * 100) / 100}${unit ? ` ${unit}` : ''}`} />
-      {hint ? <span className="xs muted">{hint}</span> : null}
+      <Slider label={label} value={[Math.min(max, Math.max(min, value))]} min={min} max={max} step={step} onValueChange={(v) => v[0] !== undefined && onChange(v[0])} format={fmt} />
+      <span className="xs muted">
+        {fmt(min)} – {fmt(max)}
+        {hint ? ` · ${hint}` : ''}
+      </span>
+      {issue ? (
+        <span id={msgId} className={`lever-msg ${issue.level}`}>
+          {invalid ? 'Out of range – ' : ''}
+          {issue.message}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -60,13 +95,17 @@ function parseList(text: string): string[] {
     .filter(Boolean);
 }
 
-/** All levers of a scenario. */
-export function Levers({ inputs, apply }: { inputs: ScenarioInputs; apply: Apply }): ReactElement {
+/** All levers of a scenario; `issues` (from `leverIssues`) are shown next to their lever. */
+export function Levers({ inputs, apply, issues = [] }: { inputs: ScenarioInputs; apply: Apply; issues?: readonly LeverIssue[] }): ReactElement {
   const n = inputs.projects.length;
+  const issue = (k: LeverKey): LeverIssue | undefined => issues.find((x) => x.lever === k && x.level === 'error') ?? issues.find((x) => x.lever === k);
+  const uses = new Map<number, number>();
+  for (const p of inputs.projects) uses.set(p.priority, (uses.get(p.priority) ?? 0) + 1);
   return (
-    <div className="stack" style={{ gap: 20 }}>
+    <div className="rb-lever-groups">
       <fieldset className="stack" style={{ gap: 8 }}>
         <legend className="section-label">1. Projects and priority</legend>
+        <div className="table-wrap rb-projects">
         <table className="table">
           <caption className="sr-only">Projects, priority and milestone month</caption>
           <thead>
@@ -82,8 +121,10 @@ export function Levers({ inputs, apply }: { inputs: ScenarioInputs; apply: Apply
                 <td>{p.code}</td>
                 <td>
                   <select
+                    id={priorityInputId(i)}
                     className="select sm"
-                    aria-label={`Priority of ${p.code}`}
+                    aria-label={`Priority for ${p.code}`}
+                    aria-invalid={(uses.get(p.priority) ?? 0) > 1 ? true : undefined}
                     value={p.priority}
                     onChange={(e) => apply(`Priority of ${p.code}`, (x) => ({ ...x, projects: x.projects.map((q, k) => (k === i ? { ...q, priority: Number(e.target.value) } : q)) }))}
                   >
@@ -98,7 +139,7 @@ export function Levers({ inputs, apply }: { inputs: ScenarioInputs; apply: Apply
                   <input
                     className="input sm"
                     type="month"
-                    aria-label={`Milestone month of ${p.code}`}
+                    aria-label={`Milestone month for ${p.code}`}
                     value={p.milestone ? p.milestone.slice(0, 7) : ''}
                     onChange={(e) => apply(`Milestone of ${p.code}`, (x) => ({ ...x, projects: x.projects.map((q, k) => (k === i ? { ...q, milestone: e.target.value || null } : q)) }))}
                   />
@@ -107,6 +148,7 @@ export function Levers({ inputs, apply }: { inputs: ScenarioInputs; apply: Apply
             ))}
           </tbody>
         </table>
+        </div>
         <span className="xs muted">Priority 1 gets capacity first; each priority once. Blank milestone = no cap.</span>
       </fieldset>
 
@@ -119,10 +161,10 @@ export function Levers({ inputs, apply }: { inputs: ScenarioInputs; apply: Apply
           options={(Object.keys(MARGIN_METHOD_LABELS) as MarginMethod[]).map((m) => ({ value: m, label: MARGIN_METHOD_LABELS[m] }))}
           onChange={(v) => apply('Margin method', (x) => ({ ...x, margin: { ...x.margin, method: v } }))}
         />
-        <NumberLever label="Custom margin" value={inputs.margin.custom} min={0} max={0.6} step={0.005} scale={100} unit="%" onChange={(v) => apply('Custom margin', (x) => ({ ...x, margin: { ...x.margin, custom: v } }), 'margin.custom')} />
+        <NumberLever lever="margin.custom" issue={issue('margin.custom')} value={inputs.margin.custom} onChange={(v) => apply('Custom margin', (x) => ({ ...x, margin: { ...x.margin, custom: v } }), 'margin.custom')} />
         <div className="field-row">
-          <NumberLever label="Historical floor" value={inputs.margin.historicalFloor} min={0} max={0.5} step={0.01} scale={100} unit="%" onChange={(v) => apply('Historical floor', (x) => ({ ...x, margin: { ...x.margin, historicalFloor: v } }), 'margin.floor')} />
-          <NumberLever label="Historical cap" value={inputs.margin.historicalCap} min={0} max={1} step={0.01} scale={100} unit="%" onChange={(v) => apply('Historical cap', (x) => ({ ...x, margin: { ...x.margin, historicalCap: v } }), 'margin.cap')} />
+          <NumberLever lever="margin.historicalFloor" issue={issue('margin.historicalFloor')} value={inputs.margin.historicalFloor} onChange={(v) => apply('Historical floor', (x) => ({ ...x, margin: { ...x.margin, historicalFloor: v } }), 'margin.floor')} />
+          <NumberLever lever="margin.historicalCap" issue={issue('margin.historicalCap')} value={inputs.margin.historicalCap} onChange={(v) => apply('Historical cap', (x) => ({ ...x, margin: { ...x.margin, historicalCap: v } }), 'margin.cap')} />
         </div>
         <div className="field">
           <label htmlFor="margin-apply">Apply margin to</label>
@@ -149,11 +191,11 @@ export function Levers({ inputs, apply }: { inputs: ScenarioInputs; apply: Apply
           </select>
         </div>
         {inputs.capacity.basis === 'manual' ? (
-          <NumberLever label="Manual capacity" value={inputs.capacity.manualHrsPerWeek ?? 0} min={0} max={150000} step={100} unit="hrs/wk" onChange={(v) => apply('Manual capacity', (x) => ({ ...x, capacity: { ...x.capacity, manualHrsPerWeek: v } }), 'cap.manual')} hint="Used as typed – no factor, no reservation." />
+          <NumberLever lever="capacity.manualHrsPerWeek" issue={issue('capacity.manualHrsPerWeek')} value={inputs.capacity.manualHrsPerWeek ?? 0} onChange={(v) => apply('Manual capacity', (x) => ({ ...x, capacity: { ...x.capacity, manualHrsPerWeek: v } }), 'cap.manual')} hint="Used as typed – no factor, no reservation; 0 = Best 13-week." />
         ) : null}
-        <NumberLever label="Capacity factor" value={inputs.capacity.factor} min={0.5} max={2} step={0.01} scale={100} unit="%" onChange={(v) => apply('Capacity factor', (x) => ({ ...x, capacity: { ...x.capacity, factor: v } }), 'cap.factor')} hint="110% = 10% more than measured." />
-        <NumberLever label="Reserved for other hulls" value={inputs.capacity.reservedForOtherHulls} min={0} max={20000} step={100} unit="hrs/wk" onChange={(v) => apply('Reserved for other hulls', (x) => ({ ...x, capacity: { ...x.capacity, reservedForOtherHulls: v } }), 'cap.reserved')} />
-        <NumberLever label="Standard hours per person" value={inputs.capacity.stdHoursPerPersonWeek} min={20} max={60} step={1} unit="hrs/wk" onChange={(v) => apply('Standard hours', (x) => ({ ...x, capacity: { ...x.capacity, stdHoursPerPersonWeek: v } }), 'cap.std')} />
+        <NumberLever lever="capacity.factor" issue={issue('capacity.factor')} value={inputs.capacity.factor} onChange={(v) => apply('Capacity factor', (x) => ({ ...x, capacity: { ...x.capacity, factor: v } }), 'cap.factor')} hint="110% = 10% more than measured." />
+        <NumberLever lever="capacity.reservedForOtherHulls" issue={issue('capacity.reservedForOtherHulls')} value={inputs.capacity.reservedForOtherHulls} onChange={(v) => apply('Reserved for other hulls', (x) => ({ ...x, capacity: { ...x.capacity, reservedForOtherHulls: v } }), 'cap.reserved')} />
+        <NumberLever lever="capacity.stdHoursPerPersonWeek" issue={issue('capacity.stdHoursPerPersonWeek')} value={inputs.capacity.stdHoursPerPersonWeek} onChange={(v) => apply('Standard hours', (x) => ({ ...x, capacity: { ...x.capacity, stdHoursPerPersonWeek: v } }), 'cap.std')} />
       </fieldset>
 
       <fieldset className="stack" style={{ gap: 10 }}>
@@ -177,7 +219,7 @@ export function Levers({ inputs, apply }: { inputs: ScenarioInputs; apply: Apply
                 ))}
               </select>
             </div>
-            {inputs.demand.curve === 'bell' ? <NumberLever label="Bell sigma" value={inputs.demand.bellSigma} min={0.05} max={1} step={0.01} onChange={(v) => apply('Bell sigma', (x) => ({ ...x, demand: { ...x.demand, bellSigma: v } }), 'bell')} hint="Fraction of each project's P6 window." /> : null}
+            {inputs.demand.curve === 'bell' ? <NumberLever lever="demand.bellSigma" issue={issue('demand.bellSigma')} value={inputs.demand.bellSigma} onChange={(v) => apply('Bell sigma', (x) => ({ ...x, demand: { ...x.demand, bellSigma: v } }), 'bell')} hint="Fraction of each project's P6 window." /> : null}
           </>
         ) : null}
       </fieldset>
