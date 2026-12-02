@@ -353,6 +353,11 @@ export interface GanttOptions {
   milestoneColor?: string;
   /** Bar thickness as a fraction of the row. Default 0.6. */
   barSize?: number;
+  /**
+   * WBS groups (values of `group`) shown collapsed: only their summary row is drawn, its activities are left out
+   * (BX-32). Kept with the chart, so each chart remembers its own state. Default: every group expanded.
+   */
+  collapsedGroups?: string[];
 }
 
 /** Sankey options (BX-33). Links come from `encodings.source/target` + `y`, or consecutive `hierarchy` levels. */

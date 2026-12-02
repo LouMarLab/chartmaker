@@ -207,6 +207,7 @@ export const familyOptionSchemas: Record<string, JsonSchema> = {
     floatColor: str(),
     milestoneColor: str(),
     barSize: num({ exclusiveMinimum: 0, maximum: 1 }),
+    collapsedGroups: arr(str()),
   }),
   sankey: obj({
     nodeWidth: num({ minimum: 1 }),

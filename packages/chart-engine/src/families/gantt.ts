@@ -3,9 +3,13 @@
  * remaining-work bars, total-float shading after the finish, milestones (zero duration or flagged) as diamonds,
  * WBS group summary rows and a data-date line, on an ISO-week date axis.
  *
+ * Summary rows collapse (`options.gantt.collapsedGroups`, toggled by clicking the row in the app): a collapsed group
+ * keeps its summary bar (still spanning all its activities) with a "+n" count and leaves its activities out. Long
+ * activity lists are virtualised by the app on screen with {@link cullScene}; exports keep every row.
+ *
  * @packageDocumentation
  */
-import type { CellValue, ChartSpec, GanttOptions, SceneNode } from '@chartmaker/contracts';
+import type { CellValue, ChartSpec, DatumRef, GanttOptions, Scene, SceneNode } from '@chartmaker/contracts';
 import type { BoundPoint, BoundSeries } from '../data/bind.js';
 import { WorkTable, cellKey, isMissing, toDateMs, toNumber } from '../data/table.js';
 import { DAY_MS, parseDateValue } from '../format/dates.js';
@@ -16,6 +20,8 @@ import type { ChartContext, ChartTypePlugin, Extents, ExtentContext, LegendItem 
 import { paletteColor, rectMark } from './shared.js';
 
 const HEADER = '__ganttHeader';
+/** Activities hidden under a collapsed summary row (present only when a group is collapsed). */
+const HIDDEN = '__ganttHidden';
 
 function gOpts(spec: ChartSpec): GanttOptions {
   return spec.options?.gantt ?? {};
@@ -30,6 +36,8 @@ export interface ActivityDates {
   floatDays: number | null;
   milestone: boolean;
   header: boolean;
+  /** Activities hidden under this (collapsed) summary row; 0 otherwise. */
+  hidden: number;
 }
 
 /** Reads the activity's dates from the point's row. */
@@ -51,10 +59,14 @@ export function activityDates(ctx: ExtentContext, p: BoundPoint): ActivityDates 
     floatDays: toNumber(cell(o.float)),
     milestone: !header && (flag === true || flag === 'true' || (start !== null && end !== null && end === start)),
     header,
+    hidden: header ? (toNumber(cell(HIDDEN)) ?? 0) : 0,
   };
 }
 
-/** Inserts WBS group summary rows (min start, max end) before each group's activities. */
+/**
+ * Inserts WBS group summary rows (min start, max end over all the group's activities) before each group's
+ * activities; the activities of `collapsedGroups` are left out.
+ */
 export function withGroupRows(table: WorkTable, spec: ChartSpec): WorkTable {
   const o = gOpts(spec);
   const x = spec.encodings.x;
@@ -72,10 +84,11 @@ export function withGroupRows(table: WorkTable, spec: ChartSpec): WorkTable {
   }
   const startCol = spec.encodings.start ? table.col(spec.encodings.start) : undefined;
   const endCol = spec.encodings.end ? table.col(spec.encodings.end) : undefined;
+  const collapsed = new Set(o.collapsedGroups ?? []);
   const order: (number | { group: string })[] = [];
   for (const k of groups) {
     order.push({ group: k });
-    order.push(...(rowsOf.get(k) ?? []));
+    if (!collapsed.has(k)) order.push(...(rowsOf.get(k) ?? []));
   }
   const xField = table.field(x);
   const cols = new Map<string, CellValue[]>();
@@ -94,7 +107,12 @@ export function withGroupRows(table: WorkTable, spec: ChartSpec): WorkTable {
     );
   }
   cols.set(HEADER, order.map((o2) => typeof o2 !== 'number'));
-  return new WorkTable([...table.fields, { name: HEADER, type: 'boolean' }], cols);
+  const extra: { name: string; type: 'boolean' | 'number' }[] = [{ name: HEADER, type: 'boolean' }];
+  if (groups.some((k) => collapsed.has(k))) {
+    cols.set(HIDDEN, order.map((o2) => (typeof o2 !== 'number' && collapsed.has(o2.group) ? (rowsOf.get(o2.group)?.length ?? 0) : null)));
+    extra.push({ name: HIDDEN, type: 'number' });
+  }
+  return new WorkTable([...table.fields, ...extra], cols);
 }
 
 function ganttExtent(ctx: ExtentContext, series: BoundSeries[]): Extents {
@@ -140,7 +158,12 @@ function buildGantt(ctx: ChartContext, series: BoundSeries[]): SceneNode[] {
     const datum = ctx.datum(s, p, { start: d.start, end: d.end, remainingStart: d.remStart, remainingEnd: d.remEnd, float: d.floatDays });
     if (d.header) {
       const t = Math.max(3, h * 0.35);
-      children.push(rectMark(id, 'series-mark', x0, cy - t / 2, x1 - x0, t, { fill: ctx.theme.colors.text, datum, aria: { label: `Group ${label}`, focusable: true } }));
+      const more = d.hidden > 0 ? ` – collapsed, ${d.hidden} ${d.hidden === 1 ? 'activity' : 'activities'} hidden` : '';
+      children.push(rectMark(id, 'series-mark', x0, cy - t / 2, x1 - x0, t, { fill: ctx.theme.colors.text, datum, aria: { label: `Group ${label}${more}`, focusable: true } }));
+      if (d.hidden > 0) {
+        const f = ctx.font('annotation');
+        children.push(textMark(`${id}-hidden`, 'data-label', `+${d.hidden}`, x1 + 8, cy + f.size * 0.35, f, ctx.theme.colors.textMuted, 'start', { aria: { hidden: true } }));
+      }
       for (const [k, x] of [['l', x0], ['r', x1]] as const) children.push({ kind: 'path', id: `${id}-cap-${k}`, role: 'series-mark', d: `M${round(x)},${round(cy - t / 2)}L${round(x + (k === 'l' ? 5 : -5))},${round(cy - t / 2)}L${round(x)},${round(cy + t / 2 + 4)}Z`, fill: ctx.theme.colors.text, aria: { hidden: true } });
       continue;
     }
@@ -185,7 +208,7 @@ export const ganttPlugin: ChartTypePlugin = {
     { channel: 'start', required: true, types: ['date', 'string'], description: 'Start' },
     { channel: 'end', required: true, types: ['date', 'string'], description: 'Finish' },
   ],
-  supportedOptions: ['dataDate', 'remainingStart', 'remainingEnd', 'float', 'milestone', 'group', 'plannedColor', 'remainingColor', 'floatColor', 'milestoneColor', 'barSize'].map((k) => `options.gantt.${k}`),
+  supportedOptions: ['dataDate', 'remainingStart', 'remainingEnd', 'float', 'milestone', 'group', 'plannedColor', 'remainingColor', 'floatColor', 'milestoneColor', 'barSize', 'collapsedGroups'].map((k) => `options.gantt.${k}`),
   gallery: { group: 'Planning', ids: ['BX-32', 'BX-52'] },
   prepare: ({ spec, table }) => {
     const y = spec.encodings.y ?? spec.encodings.start;
@@ -214,3 +237,33 @@ export const ganttPlugin: ChartTypePlugin = {
   },
   buildMarks: buildGantt,
 };
+
+/**
+ * The WBS group of a Gantt summary row, when `target` (a mark id, or the datum of a clicked / Enter-selected mark)
+ * is one – the app's click-to-collapse; `null` for activities, milestones and every other mark. `xField` is the
+ * chart's activity field (`encodings.x`).
+ */
+export function ganttSummaryGroup(scene: Scene | null | undefined, target: string | DatumRef, xField: string): string | null {
+  if (!scene) return null;
+  const hit = (n: SceneNode): boolean =>
+    typeof target === 'string' ? n.id === target : !!n.datum && n.datum.seriesKey === target.seriesKey && n.datum.index === target.index && n.kind === 'rect' && n.role === 'series-mark';
+  const stack: SceneNode[] = [scene.root];
+  while (stack.length) {
+    const n = stack.pop()!;
+    if (hit(n)) {
+      if (n.kind !== 'rect' || n.role !== 'series-mark' || !n.aria?.label?.startsWith('Group ') || !n.datum) return null;
+      const v = n.datum.values[xField];
+      return v === null || v === undefined ? null : String(v);
+    }
+    if (n.kind === 'group') stack.push(...n.children);
+  }
+  return null;
+}
+
+/** `collapsedGroups` with `group` toggled (sorted, no duplicates). */
+export function toggleCollapsedGroup(collapsed: readonly string[] | undefined, group: string): string[] {
+  const set = new Set(collapsed ?? []);
+  if (set.has(group)) set.delete(group);
+  else set.add(group);
+  return [...set].sort();
+}

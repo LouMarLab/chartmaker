@@ -2359,6 +2359,11 @@
         "barSize": {
           "type": "number",
           "description": "Bar thickness as a fraction of the row. Default 0.6."
+        },
+        "collapsedGroups": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "WBS groups (values of `group`) shown collapsed: only their summary row is drawn, its activities are left out (BX-32). Kept with the chart, so each chart remembers its own state. Default: every group expanded."
         }
       },
       "additionalProperties": false,
