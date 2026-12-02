@@ -18,6 +18,7 @@ import {
   type QueryResult,
   type QuerySpec,
   type Scalar,
+  type TableSortSpec,
   type TimeBin,
 } from '@chartmaker/contracts';
 
@@ -270,6 +271,8 @@ export interface BuilderSpec {
   hideEmpty?: boolean;
   /** Chart style (palette, chart/plot area defaults). */
   style: ChartStyleSpec;
+  /** Table visual: in-visual sort by one column (header click; BX-55). Stored as `options.table.sort`. */
+  tableSort?: TableSortSpec;
   /**
    * Element formatting from the inspector, copy/paste style and the format painter: a deep patch over the generated
    * `ChartSpec` (series styles, axes, titles, legend, data labels, per-point overrides …).

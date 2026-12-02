@@ -57,6 +57,7 @@ import { toast } from '../state/toastStore';
 import { useUnsavedWork } from '../state/unsavedWork';
 import { DefinitionsError } from '../definitions/types';
 import { useExportPrefs, type ExportOptions } from '../exports/exportPrefs';
+import { withTable } from '../exports/ChartExportMenu';
 import { ChartFindingsBadge } from '../components/ChartFindings';
 import { ChartScope } from '../components/ChartScope';
 import { loadScenario, rebalanceSourceOf } from '../templates/useTemplateData';
@@ -823,6 +824,9 @@ export default function ExplorePage(): ReactElement {
               { label: 'SVG (fonts embedded)', onSelect: withScene((sc) => exportChart(sc, 'svg', exportMeta())) },
               { label: 'SVG (text outlined, for Office)', onSelect: withScene((sc) => exportChart(sc, 'svg-outlined', exportMeta())) },
               { label: 'PowerPoint slide', onSelect: withScene((sc) => exportChartsPptx([{ title: spec.title, scene: sc }], exportMeta(), xo().pptxMode)) },
+              // The chart's table as shown (a table visual in its sort), BX-55.
+              { label: 'Table (CSV)', onSelect: withTable(EXPLORE_CHART_ID, 'csv', spec.title) },
+              { label: 'Table (Excel)', onSelect: withTable(EXPLORE_CHART_ID, 'xlsx', spec.title) },
               {
                 label: 'Filtered data + check register (Excel)',
                 onSelect: () =>
@@ -978,7 +982,23 @@ export default function ExplorePage(): ReactElement {
             {result?.unresolvedFields?.length ? <p className="callout warning small">Not on this dataset: {result.unresolvedFields.map(labelOf).join(', ')}.</p> : null}
             {viewSpec !== spec && measureSel ? <p className="xs muted" style={{ margin: '0 0 4px' }} data-testid="measure-note">Measures from the filter panel: {describeMeasureSelection(measureSel)}.</p> : null}
             <ChartAdvice spec={viewSpec} fields={tableFields} datasetIds={datasetIds} filters={filters} />
-            <ChartView spec={viewSpec} result={result} fields={fields} onCrossFilter={onCross} onScene={onScene} instanceId={EXPLORE_CHART_ID} onMarkClick={onMarkClick} />
+            <ChartView
+              spec={viewSpec}
+              result={result}
+              fields={fields}
+              onCrossFilter={onCross}
+              onScene={onScene}
+              instanceId={EXPLORE_CHART_ID}
+              onMarkClick={onMarkClick}
+              onTableSort={(sort) =>
+                b.apply(sort ? `Sort table by ${labelOf(sort.field)} (${sort.direction === 'asc' ? 'ascending' : 'descending'})` : 'Table in data order', (s) => {
+                  const next: BuilderSpec = { ...s };
+                  if (sort) next.tableSort = sort;
+                  else delete next.tableSort;
+                  return next;
+                })
+              }
+            />
             <ChartScope dataset={dataset} filters={scopeFilters} />
             <ChartFindingsBadge table={spec.table} filters={filters} title={spec.title} />
             <p className="xs muted" style={{ margin: '8px 0 0' }}>

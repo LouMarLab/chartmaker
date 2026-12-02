@@ -266,6 +266,7 @@ export const familyOptionSchemas: Record<string, JsonSchema> = {
     scrollRow: int({ minimum: 0 }),
     zebra: bool,
     rowHeight: num({ exclusiveMinimum: 0 }),
+    sort: obj({ field: fieldRef, direction: { enum: ['asc', 'desc'] } }, ['field', 'direction']),
   }),
   pivot: obj(
     {

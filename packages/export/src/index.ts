@@ -62,6 +62,8 @@ export { addCustomProps, readCustomProps } from './ooxml/custom-props.js';
 export { setFontAssetLoader, loadFontAsset, fontAssetUrl, FONT_ASSETS } from './fonts/assets.js';
 export type { FontAssetName, FontAssetLoader } from './fonts/assets.js';
 export type { Box } from './util.js';
+export { toCsv, csvField } from './csv/export-csv.js';
+export type { CsvOptions } from './csv/export-csv.js';
 
 /**
  * Standalone SVG string of a scene: Inter embedded as base64 WOFF2 (default) or outlined to paths, provenance in
@@ -103,4 +105,5 @@ export const EXPORT_FORMATS = {
   pdf: { mime: 'application/pdf', ext: 'pdf' },
   pptx: { mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', ext: 'pptx' },
   xlsx: { mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ext: 'xlsx' },
+  csv: { mime: 'text/csv;charset=utf-8', ext: 'csv' },
 } as const;

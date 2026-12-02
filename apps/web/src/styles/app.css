@@ -238,6 +238,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--font-sm);
 .th-sort { all: unset; cursor: pointer; display: inline-flex; gap: 2px; white-space: nowrap; }
 .th-sort:hover { color: var(--c-text); }
 .th-sort:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 2px; }
+.engine-chart [role="columnheader"] { cursor: pointer; }
 .table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .table tbody tr:hover { background: var(--c-surface-2); }
 .table .delta-pos { color: var(--c-danger); }

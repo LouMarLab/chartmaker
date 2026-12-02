@@ -2479,7 +2479,11 @@
           "description": "First body row shown below the frozen header (virtual scrolling). Default 0."
         },
         "zebra": { "type": "boolean", "description": "Zebra striping. Default true." },
-        "rowHeight": { "type": "number" }
+        "rowHeight": { "type": "number" },
+        "sort": {
+          "$ref": "#/definitions/TableSortSpec",
+          "description": "In-visual sort (BX-55): body rows ordered by one column, ascending or descending (numbers by value, text numeric-aware, blanks last); subtotal groups keep their order and sort within. Omitted = the data's order."
+        }
       },
       "additionalProperties": false,
       "description": "Table options (BX-55)."
@@ -2570,6 +2574,16 @@
       "required": ["type"],
       "additionalProperties": false,
       "description": "Threshold of a conditional format (Excel rule types)."
+    },
+    "TableSortSpec": {
+      "type": "object",
+      "properties": {
+        "field": { "$ref": "#/definitions/FieldRef" },
+        "direction": { "type": "string", "enum": ["asc", "desc"] }
+      },
+      "required": ["field", "direction"],
+      "additionalProperties": false,
+      "description": "Sort of a table visual by one column."
     },
     "PivotOptions": {
       "type": "object",

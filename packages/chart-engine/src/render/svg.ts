@@ -92,6 +92,7 @@ function common(m: MarkBase & { kind?: string }): [string, string | number | und
     ['filter', m.shadow ? `url(#${m.shadow})` : undefined],
     ['role', markRole(m)],
     ['aria-level', m.aria?.role === 'heading' ? Math.min(6, Math.max(1, Math.round(m.aria.level ?? 3))) : undefined],
+    ['aria-sort', m.aria?.role === 'columnheader' && m.aria.sort ? m.aria.sort : undefined],
     ['aria-label', m.aria?.hidden ? undefined : m.aria?.label],
     ['aria-hidden', m.aria?.hidden ? 'true' : undefined],
   ];

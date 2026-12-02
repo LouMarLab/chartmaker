@@ -8,7 +8,7 @@
  * renders through it; the small preview renderer below is only a fallback for ids no plugin handles.
  */
 import { useCallback, useEffect, useId, useMemo, type ReactElement } from 'react';
-import type { FieldDef, QueryResult, Scalar, Scene } from '@chartmaker/contracts';
+import type { FieldDef, QueryResult, Scalar, Scene, TableSortSpec } from '@chartmaker/contracts';
 import { effectiveTopN, emptySpec, rowLimitNotice, shapeInfo, type BuilderSpec, type ChartTypeId } from '../explore/model';
 import { engineDraws, toChartSpec, toDataTable } from '../explore/chartSpec';
 import { InteractiveChart } from '../components/InteractiveChart';
@@ -271,6 +271,8 @@ export interface ChartViewProps {
   onMarkClick?(markId: string): void;
   /** Do not draw the chart title (a tile or report item shows it above); it stays the accessible title. */
   hideTitle?: boolean;
+  /** Table visuals: keep the in-visual sort in the spec (Explore); without it the view keeps its own (BX-55). */
+  onTableSort?(sort: TableSortSpec | undefined): void;
 }
 
 const W = 800;
@@ -339,7 +341,7 @@ export function chartNotes(spec: BuilderSpec, result: QueryResult | null, emptyC
 }
 
 /** Chart-engine rendering (SVG or Canvas chosen by the engine) through the shared interactive chart. */
-function EngineChart({ spec, result, height: baseHeight = 320, onCrossFilter, onScene, instanceId, onMarkClick, showNotes = true, hideTitle }: ChartViewProps): ReactElement {
+function EngineChart({ spec, result, height: baseHeight = 320, onCrossFilter, onScene, instanceId, onMarkClick, showNotes = true, hideTitle, onTableSort }: ChartViewProps): ReactElement {
   const height = chartHeight(spec, result, baseHeight);
   const scheme = useChartScheme();
   const chartSpec = useMemo(() => {
@@ -385,6 +387,7 @@ function EngineChart({ spec, result, height: baseHeight = 320, onCrossFilter, on
       {...(spec.wells.x[0] ? { crossFilterField: spec.wells.x[0] } : {})}
       {...(onCrossFilter ? { onCrossFilter } : {})}
       {...(onMarkClick ? { onMarkClick } : {})}
+      {...(onTableSort ? { onTableSort } : {})}
     />
   );
   return (

@@ -490,6 +490,17 @@ export interface TableOptions {
   /** Zebra striping. Default true. */
   zebra?: boolean;
   rowHeight?: number;
+  /**
+   * In-visual sort (BX-55): body rows ordered by one column, ascending or descending (numbers by value, text
+   * numeric-aware, blanks last); subtotal groups keep their order and sort within. Omitted = the data's order.
+   */
+  sort?: TableSortSpec;
+}
+
+/** Sort of a table visual by one column. */
+export interface TableSortSpec {
+  field: FieldRef;
+  direction: 'asc' | 'desc';
 }
 
 /** Pivot table options (BX-56). */

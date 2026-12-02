@@ -8,7 +8,8 @@ import type { DashboardBody, ReportItem, ReportLayoutBody, Scene } from '@chartm
 import { Menu, type MenuItem } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { kpiRegistry, sceneRegistry } from '../integration/charts';
-import { APP_VERSION, exportChart, exportChartsPptx, exportReportPdf, exportReportPptx, makeMeta, toReportExport, type ExportMeta } from '../integration/exporters';
+import { APP_VERSION, exportChart, exportChartsPptx, exportReportPdf, exportReportPptx, exportTable, makeMeta, toReportExport, type ExportMeta } from '../integration/exporters';
+import { tableRegistry } from './tableRegistry';
 import { useSession } from '../state/sessionStore';
 import { useFilterStore } from '../filters/filterStore';
 import { describeClause, mergedClauses } from '../filters/model';
@@ -38,6 +39,18 @@ function withScene(instanceId: string, fn: (scene: Scene) => Promise<void>): () 
   };
 }
 
+/** Runs a table export of the rows registered under `instanceId` (as shown: columns and sort). */
+export function withTable(instanceId: string, format: 'csv' | 'xlsx', title: string): () => void {
+  return () => {
+    const rows = tableRegistry.get(instanceId);
+    if (!rows || rows.rows.length === 0) {
+      toast('warning', 'Nothing to export yet', 'The chart has no rows to export.');
+      return;
+    }
+    exportTable(rows, format, currentMeta(title)).catch(fail);
+  };
+}
+
 /** Menu items exporting one on-screen chart. */
 export function chartExportItems(instanceId: string, title: string): MenuItem[] {
   const o = (): ReturnType<typeof useExportPrefs.getState>['options'] => useExportPrefs.getState().options;
@@ -45,6 +58,9 @@ export function chartExportItems(instanceId: string, title: string): MenuItem[] 
     { label: 'PNG image', icon: 'download', onSelect: withScene(instanceId, (sc) => exportChart(sc, 'png', currentMeta(title), o().pngScale, o().pngBackground)) },
     { label: 'SVG image', onSelect: withScene(instanceId, (sc) => exportChart(sc, o().svgText === 'outline' ? 'svg-outlined' : 'svg', currentMeta(title))) },
     { label: 'PowerPoint slide', onSelect: withScene(instanceId, (sc) => exportChartsPptx([{ title, scene: sc }], currentMeta(title), o().pptxMode)) },
+    // The table as shown (a table visual in its in-visual sort; another chart's plotted data), BX-55.
+    { label: 'Table (CSV)', onSelect: withTable(instanceId, 'csv', title) },
+    { label: 'Table (Excel)', onSelect: withTable(instanceId, 'xlsx', title) },
     { label: 'Export options…', icon: 'settings', onSelect: () => useExportPrefs.getState().setDialogOpen(true) },
   ];
 }
