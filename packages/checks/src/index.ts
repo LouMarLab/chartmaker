@@ -1,5 +1,5 @@
 /**
- * `@chartmaker/checks` – the rule-based check library (docs/CHECKS.md): 101 checks over PvA / PSR, P6 assignments,
+ * `@chartmaker/checks` – the rule-based check library (docs/CHECKS.md): 102 checks over PvA / PSR, P6 assignments,
  * P6 history, rebalancing data checks and cross-dataset comparisons; threshold profiles; the PVA-11 data-confidence
  * rating and negative-pair register; and the deterministic insight engine. No AI: every finding names its rule,
  * numbers and thresholds.
@@ -65,3 +65,11 @@ export {
   rbSummary,
 } from './rebalance';
 export { formatNumber, renderTemplate } from './util/format';
+export {
+  reconcileTable,
+  type ReconcileResult,
+  type ReconcileTable,
+  type ReconcileColumn,
+  type ReconcileSummary,
+} from './cross/reconcile';
+export { chronological, dataDateOf } from './util/bundles';

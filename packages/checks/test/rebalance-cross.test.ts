@@ -16,6 +16,7 @@ import {
   rbSummary,
   rebalanceDataOf,
   rebalanceRunOf,
+  reconcileTable,
   runCheck,
   scenarioFromWorkbookInputs,
 } from '../src';
@@ -244,7 +245,7 @@ describe('cross-dataset checks', () => {
     });
     expect(run('X-03', []).status).toBe('not-enough-data');
   });
-  it('X-04 data date vs the last PSR report week, and pulls with one data date but different content', () => {
+  it('X-04 data date vs the last PSR report week', () => {
     const asg1 = asgBundle([{ remainingHrs: 5 }], 'q2', 'q.xlsx', '2026-11-20T00:00:00Z');
     const asg2 = asgBundle([{ remainingHrs: 7 }], 'p6', 'm.xlsx', '2026-11-30T00:00:00Z');
     const psr = psrBundle([{ report: 45, ship: 'S040', code: '612' }]);
@@ -254,24 +255,97 @@ describe('cross-dataset checks', () => {
     expect(ok.counts.weeksApart).toBe(1);
     const far = psrBundle([{ report: 40, ship: 'S040', code: '612' }]);
     const r = run('X-04', [asg1, asg2, far]);
-    expect(r.findings.map((f) => f.entity.key)).toEqual(['q2~psr', 'p6~psr', 'same-date:q2~p6']);
+    expect(r.findings.map((f) => f.entity.key)).toEqual(['q2~psr', 'p6~psr']);
     expect(run('X-04', [asg1]).status).toBe('not-enough-data');
-    const h1 = histBundle(
-      [{ periodStart: MON, actualHrs: 1 }],
-      'h1',
+    expect(run('X-04', [asg1, asg2]).status).toBe('not-enough-data');
+  });
+  it('X-07 same data date, different content: assignments row by row, history by project/period/team', () => {
+    // A = the raw pull (Query2-like), B = the Rebalancing workbook built on it (same data date).
+    const a = asgBundle(
+      [
+        { taskrsrcId: 1, team: '612', remainingHrs: 10, budgetHrs: 10 },
+        { taskrsrcId: 2, team: '612', remainingHrs: 5, status: 'In Progress' },
+        { taskrsrcId: 3, team: '671', remainingHrs: 7 },
+        { taskrsrcId: 4, team: '671', remainingHrs: 1 },
+      ],
+      'q2',
       'q.xlsx',
-      '2026-11-20T00:00:00Z',
-    );
-    const h2 = histBundle(
-      [{ periodStart: MON, actualHrs: 2 }],
-      'h2',
-      'm.xlsx',
       '2026-11-30T00:00:00Z',
     );
-    expect(run('X-04', [asg1, asg2, h1, h2]).findings.map((f) => f.entity.key)).toEqual([
-      'same-date:q2~p6',
-      'same-date:h1~h2',
+    a.meta.contentHash = 'a';
+    const b = asgBundle(
+      [
+        { taskrsrcId: 1, team: '612', remainingHrs: 4, budgetHrs: 12 },
+        { taskrsrcId: 2, team: '612', remainingHrs: 5.004, status: 'Completed' },
+        { taskrsrcId: 3, team: '671', remainingHrs: 7 },
+        { taskrsrcId: 5, team: '671', remainingHrs: 2 },
+      ],
+      'wb',
+      'm.xlsx',
+      '2026-11-20T00:00:00Z',
+    );
+    b.meta.kind = 'rebalancing-workbook';
+    b.meta.contentHash = 'b';
+    // Upload order does not matter: the workbook is B even though it was uploaded first.
+    for (const order of [
+      [a, b],
+      [b, a],
+    ]) {
+      const r = run('X-07', order);
+      expect(r.status).toBe('finding');
+      const pair = r.findings.find((f) => f.entity.key === 'asg:q2~wb')!;
+      expect(pair.severity).toBe('review');
+      expect(pair.values).toMatchObject({
+        onlyInA: 1,
+        onlyInB: 1,
+        common: 3,
+        'differing: Remaining Hrs': 1,
+        'differing: Budget Hrs': 1,
+        'differing: Status': 1,
+        remainingA: 23,
+
+      });
+      expect(pair.values.remainingB).toBeCloseTo(18.004, 9);
+      expect(pair.values.remainingDelta).toBeCloseTo(-4.996, 9);
+      expect(pair.showMe.chartPresetId).toBe('x.reconcile.table');
+      expect(pair.showMe.filter[0]).toMatchObject({ field: 'dataset', values: ['q2', 'wb'] });
+      expect(r.findings.filter((f) => f.severity === 'info').map((f) => f.entity.key)).toEqual([
+        'asg:q2~wb:612',
+        'asg:q2~wb:671',
+      ]);
+    }
+    const rec = reconcileTable(a, b, 'fact_assignment');
+    expect(rec.rows.map((r) => [r.key, r.change, r.fields])).toEqual([
+      ['1', 'changed', 'Remaining Hrs, Budget Hrs'],
+      ['2', 'changed', 'Status'],
+      ['4', 'only in A', ''],
+      ['5', 'only in B', ''],
     ]);
+    expect(rec.rows[0]).toMatchObject({ remainingA: 10, remainingB: 4, remainingDelta: -6, statusA: 'Not Started' });
+    // Identical content (same hash) → nothing to report; different data dates → not run.
+    const same = asgBundle([{ taskrsrcId: 1 }], 's1', 'x.xlsx');
+    const same2 = asgBundle([{ taskrsrcId: 1 }], 's2', 'y.xlsx');
+    same.meta.contentHash = same2.meta.contentHash = 'h';
+    expect(run('X-07', [same, same2]).status).toBe('ok');
+    const later = asgBundle([{ taskrsrcId: 1, dataDate: DD + 7 }], 'later', 'z.xlsx');
+    expect(run('X-07', [same, later]).status).toBe('not-enough-data');
+    expect(run('X-07', [same]).status).toBe('not-enough-data');
+    // History: project + period start + team.
+    const h1 = histBundle([{ periodStart: MON, actualHrs: 1 }], 'h1', 'q.xlsx', '2026-11-20T00:00:00Z');
+    const h2 = histBundle([{ periodStart: MON, actualHrs: 2 }], 'h2', 'm.xlsx', '2026-11-30T00:00:00Z');
+    expect(run('X-07', [h1, h2]).status).toBe('not-enough-data');
+    h1.meta.dataDate = h2.meta.dataDate = '2026-11-15';
+    const rh = run('X-07', [h1, h2]);
+    expect(rh.findings.map((f) => f.entity.key)).toEqual(['hist:h1~h2', 'hist:h1~h2:612']);
+    expect(rh.findings[0]!.values).toMatchObject({ 'differing: Actual Hrs': 1, actualA: 1, actualB: 2 });
+  });
+  it('between-upload checks read the previous upload; the other checks do not', () => {
+    const prev = asgBundle([{ taskrsrcId: 1, remainingHrs: 10 }], 'old', 'a.xlsx', '2026-11-20T00:00:00Z');
+    const cur = asgBundle([{ taskrsrcId: 1, remainingHrs: 4 }], 'new', 'b.xlsx', '2026-11-30T00:00:00Z');
+    expect(runCheck('X-05', [cur]).status).toBe('not-enough-data');
+    const r = runCheck('X-05', [cur], null, null, { previous: [prev] });
+    expect(r.findings.map((f) => f.entity.key)).toEqual(['assignments:team 612']);
+    expect(runCheck('P6-12', [cur], null, null, { previous: [prev] }).datasetIds).toEqual(['new']);
   });
   it('X-05 changes between two uploads of one source', () => {
     const a1 = asgBundle(

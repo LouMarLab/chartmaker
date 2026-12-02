@@ -271,6 +271,32 @@ describe.skipIf(reason !== null)(
       ]);
     });
 
+    it('X-07 same data date, different content: Query2 vs P6_Data 6 / 38 one-sided, 498 / 357 / 73 differ, −85,728 h', () => {
+      // Upload order must not matter (QA CM-05): the workbook is B at the equal data date either way.
+      for (const all of [
+        [...q, ...p6],
+        [...p6, ...q],
+      ]) {
+        const r = runCheck('X-07', all);
+        const asg = r.findings.find((f) => f.severity === 'review' && f.entity.key.startsWith('asg:'))!;
+        expect(asg.values).toMatchObject({
+          dataDate: '2026-11-15',
+          onlyInA: 6,
+          onlyInB: 38,
+          common: 18522,
+          'differing: Remaining Hrs': 498,
+          'differing: Budget Hrs': 357,
+          'differing: Status': 73,
+          'differing: Actual Hrs': 2,
+        });
+        expect(asg.values.remainingA).toBeCloseTo(2564646.93, 1);
+        expect(asg.values.remainingB).toBeCloseTo(2478918.89, 1);
+        expect(asg.values.remainingDelta).toBeCloseTo(-85728.04, 1);
+        const hist = r.findings.find((f) => f.severity === 'review' && f.entity.key.startsWith('hist:'))!;
+        expect(hist.values).toMatchObject({ onlyInA: 159, onlyInB: 831, common: 26664, 'differing: Actual Hrs': 1 });
+      }
+    });
+
     it('upload-to-upload checks: P6-27 renamed 1,072; P6-28 73 In Progress → Completed; H-09 +S.041-1', () => {
       const all = [...q, ...p6];
       expect(runCheck('P6-27', withTable(all, 'fact_assignment')).value).toBe(1072);

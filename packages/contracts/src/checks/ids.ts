@@ -1,11 +1,11 @@
 /**
- * Ids of every check in the catalogue (docs/CHECKS.md): PVA-01…38, P6-01…31, H-01…14, RB-01…12, X-01…06.
+ * Ids of every check in the catalogue (docs/CHECKS.md): PVA-01…38, P6-01…31, H-01…14, RB-01…12, X-01…07.
  * Data only – the implementations live in `@chartmaker/checks`.
  *
  * @packageDocumentation
  */
 
-/** Every catalogued check id, in catalogue order (101 checks). */
+/** Every catalogued check id, in catalogue order (102 checks). */
 export const CHECK_IDS: readonly string[] = [
   'PVA-01',
   'PVA-02',
@@ -108,4 +108,5 @@ export const CHECK_IDS: readonly string[] = [
   'X-04',
   'X-05',
   'X-06',
+  'X-07',
 ];

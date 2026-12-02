@@ -31,6 +31,8 @@ export interface RunOptions {
   checkIds?: readonly string[];
   /** Clock for `durationMs` (injected in tests; reporting only, never used in logic). */
   clock?: () => number;
+  /** Earlier uploads for the between-upload checks only (see {@link CheckContext.previous}). */
+  previous?: readonly DatasetBundle[];
 }
 
 /** Fields whose values become filter-panel badge keys (`team:618`). */
@@ -91,11 +93,13 @@ export function createContext(
   profile?: ThresholdProfileBody | null,
   scope?: readonly FilterClause[] | FilterState | null,
   rebalance?: RebalanceRun,
+  previous?: readonly DatasetBundle[],
 ): { ctx: CheckContext; thresholds: Record<string, ThresholdMap> } {
   const clauses = scopeClauses(scope);
   const thresholds = resolveThresholds(profile);
   const ctx: CheckContext = {
     bundles: applyScope(bundles, clauses),
+    ...(previous?.length ? { previous: applyScope(previous, clauses) } : {}),
     thresholds: {},
     cache: new Map(),
     allThresholds: thresholds,
@@ -113,7 +117,7 @@ export function runCheck(
   scope?: readonly FilterClause[] | FilterState | null,
   options: RunOptions = {},
 ): CheckResult {
-  const { ctx, thresholds } = createContext(bundles, profile, scope, options.rebalance);
+  const { ctx, thresholds } = createContext(bundles, profile, scope, options.rebalance, options.previous);
   const r = guarded(id, { ...ctx, thresholds: thresholds[id] ?? {} });
   return applySeverityOverride(r, profile?.severityOverrides?.[id]);
 }
@@ -163,7 +167,7 @@ export function runAllChecks(
 ): CheckRunSummary {
   const clock = options.clock ?? defaultClock;
   const t0 = clock();
-  const { ctx, thresholds } = createContext(bundles, profile, scope, options.rebalance);
+  const { ctx, thresholds } = createContext(bundles, profile, scope, options.rebalance, options.previous);
   const disabled = new Set(profile?.disabledChecks ?? []);
   const wanted = options.checkIds ? new Set(options.checkIds) : null;
   const results: CheckResult[] = [];
@@ -218,7 +222,7 @@ export async function runAllChecksAsync(
   const t0 = clock();
   const yieldNow = options.yieldNow ?? ((): Promise<void> => new Promise((r) => setTimeout(r, 0)));
   const chunk = Math.max(1, options.chunkSize ?? 8);
-  const { ctx, thresholds } = createContext(bundles, profile, scope, options.rebalance);
+  const { ctx, thresholds } = createContext(bundles, profile, scope, options.rebalance, options.previous);
   const disabled = new Set(profile?.disabledChecks ?? []);
   const wanted = options.checkIds ? new Set(options.checkIds) : null;
   const todo = CHECKS.filter((c) => !disabled.has(c.definition.id) && (!wanted || wanted.has(c.definition.id)));

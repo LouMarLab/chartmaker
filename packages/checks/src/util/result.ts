@@ -140,6 +140,7 @@ export function notEnoughData(
     findings: [],
     thresholdsUsed: { ...thresholds },
     summary: `Not enough data: ${reason}.`,
+    notRunReason: reason,
   };
 }
 

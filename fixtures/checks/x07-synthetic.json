@@ -1,0 +1,746 @@
+{
+ "description": "Synthetic twin of the X-07 golden test (QA 2026-12-02 CM-04): two P6 assignment pulls with one data date. A = raw pull, B = the same pull edited (2 rows only in A, 3 only in B, Remaining / Budget / Status changes, one 0.005 h change below the tolerance). Hand-built, no company data.",
+ "assignmentsA": [
+  {
+   "taskrsrcId": 1001,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 101,
+   "actualHrs": 1.0,
+   "remainingHrs": 51.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1002,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 102,
+   "actualHrs": 2.0,
+   "remainingHrs": 52.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1003,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 103,
+   "actualHrs": 3.0,
+   "remainingHrs": 53.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1004,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 104,
+   "actualHrs": 4.0,
+   "remainingHrs": 54.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1005,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 105,
+   "actualHrs": 5.0,
+   "remainingHrs": 55.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1006,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 106,
+   "actualHrs": 6.0,
+   "remainingHrs": 56.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1007,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 107,
+   "actualHrs": 7.0,
+   "remainingHrs": 57.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1008,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 108,
+   "actualHrs": 8.0,
+   "remainingHrs": 58.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1009,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 109,
+   "actualHrs": 9.0,
+   "remainingHrs": 59.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1010,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 110,
+   "actualHrs": 10.0,
+   "remainingHrs": 60.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1011,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 111,
+   "actualHrs": 11.0,
+   "remainingHrs": 61.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1012,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 112,
+   "actualHrs": 12.0,
+   "remainingHrs": 62.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1013,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 113,
+   "actualHrs": 13.0,
+   "remainingHrs": 63.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1014,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 114,
+   "actualHrs": 14.0,
+   "remainingHrs": 64.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1015,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 115,
+   "actualHrs": 15.0,
+   "remainingHrs": 65.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1016,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 116,
+   "actualHrs": 16.0,
+   "remainingHrs": 66.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1017,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 117,
+   "actualHrs": 17.0,
+   "remainingHrs": 67.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1018,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 118,
+   "actualHrs": 18.0,
+   "remainingHrs": 68.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1019,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 119,
+   "actualHrs": 19.0,
+   "remainingHrs": 69.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1020,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 120,
+   "actualHrs": 20.0,
+   "remainingHrs": 70.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1021,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 121,
+   "actualHrs": 21.0,
+   "remainingHrs": 71.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1022,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 122,
+   "actualHrs": 22.0,
+   "remainingHrs": 72.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1023,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 123,
+   "actualHrs": 23.0,
+   "remainingHrs": 73.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1024,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 124,
+   "actualHrs": 24.0,
+   "remainingHrs": 74.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1025,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 125,
+   "actualHrs": 25.0,
+   "remainingHrs": 75.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1026,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 126,
+   "actualHrs": 26.0,
+   "remainingHrs": 76.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1027,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 127,
+   "actualHrs": 27.0,
+   "remainingHrs": 77.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1028,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 128,
+   "actualHrs": 28.0,
+   "remainingHrs": 78.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1029,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 129,
+   "actualHrs": 29.0,
+   "remainingHrs": 79.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1030,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 130,
+   "actualHrs": 30.0,
+   "remainingHrs": 80.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1031,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 131,
+   "actualHrs": 31.0,
+   "remainingHrs": 81.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1032,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 132,
+   "actualHrs": 32.0,
+   "remainingHrs": 82.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1033,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 133,
+   "actualHrs": 33.0,
+   "remainingHrs": 83.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1034,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 134,
+   "actualHrs": 34.0,
+   "remainingHrs": 84.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1035,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 135,
+   "actualHrs": 35.0,
+   "remainingHrs": 85.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1036,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 136,
+   "actualHrs": 36.0,
+   "remainingHrs": 86.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1037,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 137,
+   "actualHrs": 37.0,
+   "remainingHrs": 87.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1038,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 138,
+   "actualHrs": 38.0,
+   "remainingHrs": 88.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1039,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 139,
+   "actualHrs": 39.0,
+   "remainingHrs": 89.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1040,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 140,
+   "actualHrs": 40.0,
+   "remainingHrs": 90.0,
+   "status": "In Progress"
+  }
+ ],
+ "assignmentsB": [
+  {
+   "taskrsrcId": 1001,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 101,
+   "actualHrs": 1.0,
+   "remainingHrs": 51.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1002,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 102,
+   "actualHrs": 2.0,
+   "remainingHrs": 52.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1003,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 103,
+   "actualHrs": 3.0,
+   "remainingHrs": 53.0,
+   "status": "Completed"
+  },
+  {
+   "taskrsrcId": 1004,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 104,
+   "actualHrs": 4.0,
+   "remainingHrs": 54.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1005,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 105,
+   "actualHrs": 5.0,
+   "remainingHrs": 45.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1006,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 106,
+   "actualHrs": 6.0,
+   "remainingHrs": 56.0,
+   "status": "Completed"
+  },
+  {
+   "taskrsrcId": 1007,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 127,
+   "actualHrs": 7.0,
+   "remainingHrs": 57.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1008,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 108,
+   "actualHrs": 8.0,
+   "remainingHrs": 58.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1009,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 109,
+   "actualHrs": 9.0,
+   "remainingHrs": 59.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1010,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 110,
+   "actualHrs": 10.0,
+   "remainingHrs": 50.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1011,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 111,
+   "actualHrs": 11.0,
+   "remainingHrs": 61.005,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1012,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 112,
+   "actualHrs": 12.0,
+   "remainingHrs": 62.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1013,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 113,
+   "actualHrs": 13.0,
+   "remainingHrs": 63.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1014,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 134,
+   "actualHrs": 14.0,
+   "remainingHrs": 64.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1015,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 115,
+   "actualHrs": 15.0,
+   "remainingHrs": 55.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1016,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 116,
+   "actualHrs": 16.0,
+   "remainingHrs": 66.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1017,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 117,
+   "actualHrs": 17.0,
+   "remainingHrs": 67.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1018,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 118,
+   "actualHrs": 18.0,
+   "remainingHrs": 68.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1019,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 119,
+   "actualHrs": 19.0,
+   "remainingHrs": 69.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1020,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 120,
+   "actualHrs": 20.0,
+   "remainingHrs": 60.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1021,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 141,
+   "actualHrs": 21.0,
+   "remainingHrs": 71.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1022,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 122,
+   "actualHrs": 22.0,
+   "remainingHrs": 72.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1023,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 123,
+   "actualHrs": 23.0,
+   "remainingHrs": 73.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1024,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 124,
+   "actualHrs": 24.0,
+   "remainingHrs": 74.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1025,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 125,
+   "actualHrs": 25.0,
+   "remainingHrs": 65.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1026,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 126,
+   "actualHrs": 26.0,
+   "remainingHrs": 76.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1027,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 127,
+   "actualHrs": 27.0,
+   "remainingHrs": 77.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1028,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 148,
+   "actualHrs": 28.0,
+   "remainingHrs": 78.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1029,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 129,
+   "actualHrs": 29.0,
+   "remainingHrs": 79.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1030,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 130,
+   "actualHrs": 30.0,
+   "remainingHrs": 70.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1031,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 131,
+   "actualHrs": 31.0,
+   "remainingHrs": 81.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1032,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 132,
+   "actualHrs": 32.0,
+   "remainingHrs": 82.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1033,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 133,
+   "actualHrs": 33.0,
+   "remainingHrs": 83.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1034,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 134,
+   "actualHrs": 34.0,
+   "remainingHrs": 84.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1035,
+   "team": "711",
+   "project": "S.040",
+   "budgetHrs": 155,
+   "actualHrs": 35.0,
+   "remainingHrs": 75.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1036,
+   "team": "612",
+   "project": "S.041",
+   "budgetHrs": 136,
+   "actualHrs": 36.0,
+   "remainingHrs": 86.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1037,
+   "team": "618",
+   "project": "S.040",
+   "budgetHrs": 137,
+   "actualHrs": 37.0,
+   "remainingHrs": 87.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1038,
+   "team": "671",
+   "project": "S.041",
+   "budgetHrs": 138,
+   "actualHrs": 38.0,
+   "remainingHrs": 88.0,
+   "status": "In Progress"
+  },
+  {
+   "taskrsrcId": 1041,
+   "team": "618",
+   "project": "S.042",
+   "budgetHrs": 10,
+   "actualHrs": 0.0,
+   "remainingHrs": 10.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1042,
+   "team": "618",
+   "project": "S.042",
+   "budgetHrs": 10,
+   "actualHrs": 0.0,
+   "remainingHrs": 10.0,
+   "status": "Not Started"
+  },
+  {
+   "taskrsrcId": 1043,
+   "team": "618",
+   "project": "S.042",
+   "budgetHrs": 10,
+   "actualHrs": 0.0,
+   "remainingHrs": 10.0,
+   "status": "Not Started"
+  }
+ ],
+ "expected": {
+  "onlyInA": 2,
+  "onlyInB": 3,
+  "common": 38,
+  "differing: Remaining Hrs": 7,
+  "differing: Budget Hrs": 5,
+  "differing: Status": 2,
+  "remainingA": 2820.0,
+  "remainingB": 2601.005
+ }
+}

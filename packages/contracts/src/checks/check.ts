@@ -129,7 +129,10 @@ export interface CheckDefinition {
   disabledByDefault?: boolean;
 }
 
-/** Outcome of running one check. `not-enough-data` = empty scope (never an error). */
+/**
+ * Outcome of running one check. `not-enough-data` = empty scope (never an error); the app labels it "Not run" and
+ * does not count it as a check that ran or passed.
+ */
 export type CheckStatus = 'ok' | 'finding' | 'not-enough-data' | 'error';
 
 /** One finding (a row of the check register). */
@@ -187,4 +190,9 @@ export interface CheckResult {
   summary?: string;
   /** Error message when `status = 'error'`. */
   error?: string;
+  /**
+   * Why the check did not run when `status = 'not-enough-data'` (e.g. `no PSR rows in the current scope`). The app
+   * shows such checks as "Not run" – never as OK – with this reason.
+   */
+  notRunReason?: string;
 }

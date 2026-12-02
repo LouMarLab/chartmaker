@@ -12,7 +12,16 @@ import type {
 } from '@chartmaker/contracts';
 import { defineCheck, sev, th } from '../define';
 import type { CheckContext } from '../types';
-import { asgBundles, asgRows, chronological, histBundles, histRows, ids } from '../util/bundles';
+import {
+  asgBundles,
+  asgRows,
+  chronological,
+  comparable,
+  consecutivePairs,
+  histBundles,
+  histRows,
+  ids,
+} from '../util/bundles';
 import { serialToIso, weekdayMon0 } from '../util/dates';
 import { fmtHours, fmtPct } from '../util/format';
 import { makeFinding, makeResult, notEnoughData, numT, valuesClause } from '../util/result';
@@ -802,10 +811,7 @@ export const H08 = defineCheck(
 
 /** History upload pairs (previous → current). */
 function historyPairs(ctx: CheckContext): [DatasetBundle, DatasetBundle][] {
-  const list = chronological(histBundles(ctx));
-  const out: [DatasetBundle, DatasetBundle][] = [];
-  for (let i = 1; i < list.length; i++) out.push([list[i - 1]!, list[i]!]);
-  return out;
+  return consecutivePairs(comparable(ctx, histBundles));
 }
 
 /** H-09 New or removed projects between history uploads. */

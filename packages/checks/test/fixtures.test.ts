@@ -214,3 +214,33 @@ describe('P6 synthetic fixture (twin of golden.p6)', () => {
     expect(h8.findings.find((f) => f.severity === 'high')?.entity.key).toBe('T.120~S.040');
   });
 });
+
+interface X07Fixture {
+  assignmentsA: AsgIn[];
+  assignmentsB: AsgIn[];
+  expected: Record<string, number>;
+}
+
+describe('X-07 synthetic fixture (twin of the golden "same data date, different content")', () => {
+  const fx = load<X07Fixture>('x07-synthetic.json');
+  const a = asgBundle(fx.assignmentsA, 'pullA', 'a.xlsx', '2026-11-30T00:00:00Z');
+  const b = asgBundle(fx.assignmentsB, 'pullB', 'b.xlsx', '2026-11-20T00:00:00Z');
+  b.meta.kind = 'rebalancing-workbook';
+  a.meta.contentHash = 'A';
+  b.meta.contentHash = 'B';
+
+  it('reports keys on one side only, differing values and the remaining total, in either upload order', () => {
+    for (const order of [
+      [a, b],
+      [b, a],
+    ]) {
+      const r = runCheck('X-07', order);
+      const pair = r.findings.find((f) => f.severity === 'review')!;
+      const { remainingA, remainingB, ...counts } = fx.expected;
+      expect(pair.values).toMatchObject(counts);
+      expect(pair.values.remainingA).toBeCloseTo(remainingA!, 6);
+      expect(pair.values.remainingB).toBeCloseTo(remainingB!, 6);
+      expect(pair.hours).toBeCloseTo(Math.abs(remainingB! - remainingA!), 6);
+    }
+  });
+});
