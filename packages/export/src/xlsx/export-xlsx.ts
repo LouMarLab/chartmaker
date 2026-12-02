@@ -328,10 +328,33 @@ function scenarioSheets(wb: ExcelJS.Workbook, s: ScenarioResult, used: Set<strin
 
   if (s.scenarios.length) {
     const projects = s.demand.byProject.map((p) => p.project);
+    // People-equivalent as on the Rebalancing page's Scenarios tab: blank when the standard hours are unknown (no
+    // capacity in use), like the page's "–".
+    const hasPeople = s.capacity.inUse > 0 && s.capacity.inUsePeople > 0;
     add(
       'Scenario capacity cases',
-      [{ header: 'Scenario' }, { header: 'Capacity (hrs/week)', numFmt: H }, { header: 'Longest lag', numFmt: '0' }, { header: 'Peak backlog', numFmt: H }, { header: 'Not scheduled', numFmt: H }, ...projects.map((p) => ({ header: `Finish ${p}` }))],
-      s.scenarios.map((c) => [c.label, c.capacity, c.longestLag, c.peakBacklog, c.notScheduled, ...projects.map((_, i) => c.finish[i] ?? '')]),
+      [
+        { header: 'Scenario' },
+        { header: 'Capacity (hrs/week)', numFmt: H },
+        { header: 'Longest lag', numFmt: '0' },
+        { header: 'Peak backlog', numFmt: H },
+        { header: 'Not scheduled', numFmt: H },
+        ...projects.map((p) => ({ header: `Finish ${p}` })),
+        { header: 'People-equivalent', numFmt: '#,##0.0' },
+        { header: 'Rebalanced finish' },
+        { header: 'Note', width: 50 },
+      ],
+      s.scenarios.map((c) => [
+        c.label,
+        c.capacity,
+        c.longestLag,
+        c.peakBacklog,
+        c.notScheduled,
+        ...projects.map((_, i) => c.finish[i] ?? ''),
+        hasPeople ? c.people : null,
+        c.rebalancedFinish,
+        c.key === 'excludingDuplicates' ? `Sensitivity: without ${(c.excludedHulls ?? []).join(', ')} (duplicate capacity history, check H-08)` : '',
+      ]),
     );
   }
 
