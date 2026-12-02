@@ -22,6 +22,7 @@ import {
   effectiveTopN,
   excludesDeptCodes,
   isRatioMeasure,
+  plotsTeamsOnP6,
   mixedUnits,
   moveInWell,
   recommendChartTypes,
@@ -435,12 +436,12 @@ function ChartOptions({ spec, fields }: { spec: BuilderSpec; fields: FieldDef[] 
             <label className="check small" style={{ display: 'flex', minHeight: 26 }}>
               <input
                 type="checkbox"
-                checked={!!spec.includeDeptCodes}
+                checked={!spec.excludeDeptCodes}
                 onChange={(e) =>
-                  apply(e.target.checked ? 'Include department-level codes' : 'Exclude department-level codes', (s) => {
+                  apply(e.target.checked ? 'Include department-level codes' : 'Leave out department-level codes', (s) => {
                     const next: BuilderSpec = { ...s };
-                    if (e.target.checked) next.includeDeptCodes = true;
-                    else delete next.includeDeptCodes;
+                    if (e.target.checked) delete next.excludeDeptCodes;
+                    else next.excludeDeptCodes = true;
                     return next;
                   })
                 }
@@ -494,10 +495,13 @@ function ChartOptions({ spec, fields }: { spec: BuilderSpec; fields: FieldDef[] 
   );
 }
 
-/** Department-level codes left out of a team chart under the current filters (CM-15). */
+/**
+ * Department-level codes on a team chart under the current filters (CM-15): the codes and their rows, whether the
+ * chart includes them (default since 2026-12-02) or leaves them out.
+ */
 function useDeptCodeCount(spec: BuilderSpec, datasetIds: string[], filters: FilterClause[]): { codes: string[]; rows: number } | null {
   const [out, setOut] = useState<{ codes: string[]; rows: number } | null>(null);
-  const active = excludesDeptCodes(spec) && datasetIds.length > 0;
+  const active = plotsTeamsOnP6(spec) && datasetIds.length > 0;
   const key = active ? JSON.stringify([spec.table, datasetIds, filters]) : '';
   useEffect(() => {
     if (!active) {
@@ -574,14 +578,30 @@ function ChartAdvice({ spec, fields, datasetIds, filters }: { spec: BuilderSpec;
     }
   }
   if (dept && dept.codes.length) {
+    const what = `${dept.codes.length} department-level ${dept.codes.length === 1 ? 'code' : 'codes'} (${dept.codes.join(', ')}; ${dept.rows.toLocaleString('en-US')} rows)`;
+    const left = excludesDeptCodes(spec);
     items.push(
       <p key="dept" className="xs muted row" style={{ margin: 0, gap: 6 }} data-testid="dept-codes-note">
-        <span>
-          {dept.codes.length} department-level {dept.codes.length === 1 ? 'code' : 'codes'} ({dept.codes.join(', ')}; {dept.rows.toLocaleString('en-US')} rows) left out – they are bookings on a department, not a team.
-        </span>
-        <button type="button" className="btn sm ghost" onClick={() => apply('Include department-level codes', (s) => ({ ...s, includeDeptCodes: true }))}>
-          Include them
-        </button>
+        <span>{left ? `${what} left out – they are bookings on a department, not a team.` : `Includes ${what} – bookings on a department, not a team.`}</span>
+        {left ? (
+          <button
+            type="button"
+            className="btn sm ghost"
+            onClick={() =>
+              apply('Include department-level codes', (s) => {
+                const next: BuilderSpec = { ...s };
+                delete next.excludeDeptCodes;
+                return next;
+              })
+            }
+          >
+            Include them
+          </button>
+        ) : (
+          <button type="button" className="btn sm ghost" onClick={() => apply('Leave out department-level codes', (s) => ({ ...s, excludeDeptCodes: true }))}>
+            Leave them out
+          </button>
+        )}
       </p>,
     );
   }

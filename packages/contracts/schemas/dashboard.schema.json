@@ -242,7 +242,7 @@
         },
         "includeDeptCodes": {
           "type": "boolean",
-          "description": "Team axes: keep the 4-digit department-level codes (6100 … 6900); default excluded."
+          "description": "Legacy (saved before 2026-12-02, when the codes were excluded by default): keep the 4-digit department-level codes. Ignored on load – the codes are included by default now (see `excludeDeptCodes`)."
         },
         "topN": {
           "type": "number",
@@ -251,6 +251,10 @@
         "hideEmpty": {
           "type": "boolean",
           "description": "Hide categories whose plotted values are all zero or blank; omitted = automatic (on for pie-like charts)."
+        },
+        "excludeDeptCodes": {
+          "type": "boolean",
+          "description": "Team axes on P6 tables: leave out the 4-digit department-level codes (6100 … 6900); default included."
         }
       },
       "additionalProperties": false,

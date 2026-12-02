@@ -159,8 +159,8 @@ export default function HelpPage(): ReactElement {
         </li>
         <li>
           <strong>Many categories</strong> – pies and other part-of-whole charts show the top 15 plus “Other” above 20 categories and hide zero categories; horizontal
-          bars grow with the number of categories. Change both under Chart → Categories. Team charts on P6 data leave out the department-level codes 6100 … 6900
-          unless you include them.
+          bars grow with the number of categories. Change both under Chart → Categories. Team charts on P6 data include the department-level codes 6100 … 6900 (bookings on a
+          department, not a team); the note under the chart names them and “Leave them out” (or Chart → Categories) removes them.
         </li>
         <li>
           <strong>Missing weeks</strong> – week axes run through every week; weeks without data are gaps in the line and are listed under the chart (Chart → Show empty

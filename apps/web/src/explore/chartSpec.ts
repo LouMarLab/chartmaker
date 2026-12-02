@@ -179,7 +179,7 @@ export function toChartSpec(b: BuilderSpec, id = 'explore'): ChartSpec {
     builderType: b.chartType,
     table: b.table,
     ...(b.titleAuto ? { titleAuto: true } : {}),
-    ...(b.includeDeptCodes ? { includeDeptCodes: true } : {}),
+    ...(b.excludeDeptCodes ? { excludeDeptCodes: true } : {}),
     ...(b.topN !== undefined ? { topN: b.topN } : {}),
     ...(b.hideEmpty !== undefined ? { hideEmpty: b.hideEmpty } : {}),
   };
@@ -240,7 +240,8 @@ export function fromChartSpec(spec: ChartSpec, table?: CanonicalTableName): Buil
   const app = spec.app;
   if (app?.titleAuto) out.titleAuto = true;
   else delete out.titleAuto;
-  if (app?.includeDeptCodes) out.includeDeptCodes = true;
+  // `includeDeptCodes` (saved before 2026-12-02) needs nothing: department-level codes are included by default now.
+  if (app?.excludeDeptCodes) out.excludeDeptCodes = true;
   if (typeof app?.topN === 'number') out.topN = app.topN;
   if (typeof app?.hideEmpty === 'boolean') out.hideEmpty = app.hideEmpty;
   // Combos saved before the secondary axis existed keep their single axis.

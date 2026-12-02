@@ -158,8 +158,11 @@ export interface BuilderSpec {
    * Omitted = a custom title (saved charts from before the flag).
    */
   titleAuto?: boolean;
-  /** Team axes on P6 tables: include the 4-digit department-level codes 6100 … 6900 (default excluded, QA CM-15). */
-  includeDeptCodes?: boolean;
+  /**
+   * Team axes on P6 tables: leave out the 4-digit department-level codes 6100 … 6900. Default: included (product
+   * owner, 2026-12-02; supersedes the CM-15 default of excluding them).
+   */
+  excludeDeptCodes?: boolean;
   /** Top-N + "Other" on the category axis: N, `0` = off, omitted = automatic (Top 15 + Other above 20 on pies). */
   topN?: number;
   /** Hide categories whose values are all zero or blank (omitted = automatic: on for part-of-whole charts). */
@@ -342,10 +345,18 @@ export function effectiveHideEmpty(spec: BuilderSpec, fields?: readonly FieldDef
 /** Tables that carry the 4-digit department-level team codes (`isDepartmentCode`). */
 const DEPT_CODE_TABLES: ReadonlySet<CanonicalTableName> = new Set(['fact_assignment', 'fact_history']);
 
-/** True when a spec plots teams on a P6 table and leaves out the department-level codes (default, QA CM-15). */
-export function excludesDeptCodes(spec: BuilderSpec): boolean {
-  if (spec.includeDeptCodes || !DEPT_CODE_TABLES.has(spec.table)) return false;
+/** True when a spec plots teams (axis, series, colour or facet) on a P6 table that carries department-level codes. */
+export function plotsTeamsOnP6(spec: BuilderSpec): boolean {
+  if (!DEPT_CODE_TABLES.has(spec.table)) return false;
   return [...spec.wells.x, ...spec.wells.series, ...spec.wells.color, ...spec.wells.facet].includes('team');
+}
+
+/**
+ * True when a spec plots teams on a P6 table and the user chose to leave out the department-level codes. They are
+ * included by default (product owner, 2026-12-02); "Leave them out" sets `excludeDeptCodes`.
+ */
+export function excludesDeptCodes(spec: BuilderSpec): boolean {
+  return !!spec.excludeDeptCodes && plotsTeamsOnP6(spec);
 }
 
 /** Filter clause that leaves out the department-level codes. */

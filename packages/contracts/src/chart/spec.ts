@@ -739,12 +739,17 @@ export interface ChartAppMeta {
   table?: string;
   /** The title is derived from the chart type and fields (re-derived on change) rather than typed by the user. */
   titleAuto?: boolean;
-  /** Team axes: keep the 4-digit department-level codes (6100 … 6900); default excluded. */
+  /**
+   * Legacy (saved before 2026-12-02, when the codes were excluded by default): keep the 4-digit department-level
+   * codes. Ignored on load – the codes are included by default now (see `excludeDeptCodes`).
+   */
   includeDeptCodes?: boolean;
   /** Top-N + "Other" of the category axis: `0` = off; omitted = automatic (Top 15 + Other above 20 slices on pies). */
   topN?: number;
   /** Hide categories whose plotted values are all zero or blank; omitted = automatic (on for pie-like charts). */
   hideEmpty?: boolean;
+  /** Team axes on P6 tables: leave out the 4-digit department-level codes (6100 … 6900); default included. */
+  excludeDeptCodes?: boolean;
 }
 
 /** The chart definition. */
