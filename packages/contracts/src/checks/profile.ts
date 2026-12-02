@@ -51,10 +51,17 @@ export interface Insight {
   numbers: Record<string, number>;
   /** Thresholds that made the rule fire. */
   thresholds: Record<string, ThresholdValue>;
-  /** Suggested next step (Bottlenecks fix/confirm/prevent texts where they apply). */
+  /** Suggested next step, specific to this insight (its entity and numbers). */
   nextStep: string;
-  /** Checks whose results fed the rule. */
+  /**
+   * Bottlenecks cause whose shared confirm / fix / prevent guidance applies (CHECKS.md §8.1); the app shows that
+   * guidance once per cause instead of on every card.
+   */
+  cause?: string;
+  /** Checks whose results fed the rule (empty when the rule reads a model table instead, see `derivedFrom`). */
   sourceCheckIds: CheckId[];
+  /** What the rule reads when it is not a check (e.g. the rebalancing model's Bottlenecks table). */
+  derivedFrom?: string;
   /** Entity label (team, family, hull …). */
   entityLabel?: string;
   /** Open a demonstrating chart. */
@@ -73,8 +80,12 @@ export interface InsightTemplate {
   title: string;
   /** Sentence template with `{placeholders}` and format hints (`{share:0%}`, `{ratio:0.00}`, `{hours:#,##0}`). */
   template: string;
-  /** Next-step text template. */
+  /** Next-step text template (specific: names the entity and its numbers). */
   nextStep: string;
+  /** Bottlenecks cause whose shared guidance applies (CHECKS.md §8.1). */
+  cause?: string;
+  /** What the rule reads when it is not a check (the rebalancing model's tables). */
+  derivedFrom?: string;
   /** Severity of the produced insight. */
   severity: CheckSeverity;
 }

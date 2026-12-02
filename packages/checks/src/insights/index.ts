@@ -36,7 +36,7 @@ export const INSIGHT_TEMPLATES: readonly InsightTemplate[] = [
     template:
       '{team} {name}: {spikeShare:0%} of its Planned hours were posted in {spikeWeeks}, so its YTD ratio of {ytdRatio:0.00} overstates recent performance ({recentLabel} ratio {recentRatio:0.00}).',
     nextStep:
-      'Confirm with the PSR owner whether {spikeWeeks} are batch credits; judge the team on the recent window.',
+      'Ask the PSR owner whether the {spikeShare:0%} of {team}’s Planned hours posted in {spikeWeeks} are batch credits, and judge {team} on its {recentLabel} ratio ({recentRatio:0.00}), not the YTD {ytdRatio:0.00}.',
     severity: 'review',
   },
   {
@@ -46,7 +46,8 @@ export const INSIGHT_TEMPLATES: readonly InsightTemplate[] = [
     title: '{team} {name} – work without Planned hours',
     template:
       '{team} {name}: {share:0%} of its worked hours ({hours:#,##0} h) were booked in weeks with no Planned hours, so its Planned/Worked ratio is not a productivity measure.',
-    nextStep: 'Check whether progress for this work is credited under another code or week.',
+    nextStep:
+      'Find where the progress for the {hours:#,##0} h {team} worked without Planned hours is credited (another code or week) before using its ratio.',
     severity: 'high',
   },
   {
@@ -55,7 +56,7 @@ export const INSIGHT_TEMPLATES: readonly InsightTemplate[] = [
     when: 'rating is High review or Insufficient',
     title: '{team} {name} – {rating}',
     template: '{team} {name} is rated {rating} because {reason}.',
-    nextStep: 'Use the rating before comparing productivity.',
+    nextStep: 'Leave {team} out of productivity comparisons until this is cleared: {reason}.',
     severity: 'review',
   },
   {
@@ -65,7 +66,8 @@ export const INSIGHT_TEMPLATES: readonly InsightTemplate[] = [
     title: '{team} {name} – recent shortfall',
     template:
       '{team} {name}: YTD Planned/Worked is {ytdRatio:0.00} but only {recentRatio:0.00} in {recentLabel}; batch postings may mask a recent shortfall of {gap:#,##0} h.',
-    nextStep: 'Review the last four reports with the team lead.',
+    nextStep:
+      'Go through {team}’s {recentLabel} reports with its team lead: the YTD ratio {ytdRatio:0.00} hides a recent shortfall of {gap:#,##0} h.',
     severity: 'review',
   },
   {
@@ -75,7 +77,8 @@ export const INSIGHT_TEMPLATES: readonly InsightTemplate[] = [
     title: '{sheet} – Actual above Planned',
     template:
       '{sheet}: Actual has exceeded Planned for {streak} weeks in a row ({hours:#,##0} h over).',
-    nextStep: 'Check whether earned hours are being credited late.',
+    nextStep:
+      'Ask the owner of sheet {sheet} whether earned hours are credited late: {hours:#,##0} h over Planned in {streak} weeks.',
     severity: 'review',
   },
   {
@@ -85,7 +88,7 @@ export const INSIGHT_TEMPLATES: readonly InsightTemplate[] = [
     title: '{team} {name} – negative entries',
     template:
       '{team} {name} has {count} negative Planned/Actual entries ({hours:#,##0} h); validate the reversals/corrections – not automatically an error.',
-    nextStep: 'Validate each entry in the register.',
+    nextStep: 'Validate the {count} negative entries of {team} ({hours:#,##0} h) in the PVA-06 register.',
     severity: 'info',
   },
   {
@@ -95,7 +98,7 @@ export const INSIGHT_TEMPLATES: readonly InsightTemplate[] = [
     title: 'Sheet {sheet} – missing report weeks',
     template:
       'Sheet {sheet}: week headers skip {missing}; values were mapped by label, so report weeks {missing} are missing from this sheet.',
-    nextStep: 'Re-export the sheet with all report weeks.',
+    nextStep: 'Re-export sheet {sheet} with report weeks {missing} in its headers.',
     severity: 'high',
   },
   {
@@ -105,7 +108,9 @@ export const INSIGHT_TEMPLATES: readonly InsightTemplate[] = [
     title: '{entity} – hours growing beyond budget',
     template:
       '{entity}: completed and in-progress work is {growth:0%} over budget ({eac:#,##0} h EAC vs {budget:#,##0} h budget), so remaining hours are probably understated.',
-    nextStep: 'Hours growing beyond budget – {causeNextStep}',
+    nextStep:
+      'Re-estimate the remaining work of {entity} – its EAC {eac:#,##0} h is {growth:0%} above the {budget:#,##0} h budget – or raise its margin on Inputs.',
+    cause: 'Hours growing beyond budget',
     severity: 'review',
   },
   {
@@ -115,7 +120,9 @@ export const INSIGHT_TEMPLATES: readonly InsightTemplate[] = [
     title: '{team} – overdue work on the data date',
     template:
       '{team}: {share:0%} of its remaining hours ({hours:#,##0} h) are dated in the first week after the data date – overdue work stacked on the data date.',
-    nextStep: 'Overdue work dated on the data date – {causeNextStep}',
+    nextStep:
+      'Have the scheduler re-status and re-date the {hours:#,##0} h of {team} that P6 stacks on the first week after the data date.',
+    cause: 'Overdue work dated on the data date',
     severity: 'review',
   },
   {
@@ -124,7 +131,8 @@ export const INSIGHT_TEMPLATES: readonly InsightTemplate[] = [
     when: 'team share ≥ {teamShare}',
     title: '{team} – no float',
     template: '{team}: {share:0%} of its remaining hours have no float.',
-    nextStep: 'No float – {causeNextStep}',
+    nextStep: 'Protect {team}’s zero-float work ({share:0%} of its remaining hours) first when capacity is short.',
+    cause: 'No float',
     severity: 'review',
   },
   {
@@ -134,7 +142,9 @@ export const INSIGHT_TEMPLATES: readonly InsightTemplate[] = [
     title: '{team} – rate needed',
     template:
       '{team} needs {need:#,##0} hrs/week to finish by {finish} but has booked {recent:#,##0} hrs/week over the last 26 weeks ({ratio:0.0}×).',
-    nextStep: 'Not enough capacity / Crew below its proven rate – {causeNextStep}',
+    nextStep:
+      '{team}: find about {gap:#,##0} more hrs/week ({need:#,##0} needed, {recent:#,##0} booked) to finish by {finish}, or plan a later finish and re-date its successors.',
+    cause: 'Not enough capacity',
     severity: 'high',
   },
   {
@@ -144,7 +154,8 @@ export const INSIGHT_TEMPLATES: readonly InsightTemplate[] = [
     title: '{a} duplicates {b}',
     template:
       "{a} duplicates {share:0%} of {b}'s history and both are counted in capacity, inflating the Best 13-week capacity from {without:#,##0} to {with:#,##0} hrs/week.",
-    nextStep: 'Remove one from "Hulls counted in capacity history" or confirm it is intended.',
+    nextStep:
+      'Remove {a} or {b} from "Hulls counted in capacity history" (capacity {with:#,##0} → {without:#,##0} hrs/week) or confirm the double count is intended.',
     severity: 'high',
   },
   {
@@ -154,25 +165,29 @@ export const INSIGHT_TEMPLATES: readonly InsightTemplate[] = [
     title: 'History on copies / snapshots',
     template:
       '{hours:#,##0} h of 600s history in the last 26 weeks sit on copies/snapshots ({projects}); they are not counted in capacity.',
-    nextStep: 'Copies/snapshots are expected; add any real hull on Inputs.',
+    nextStep: 'Confirm that {projects} are copies or snapshots ({hours:#,##0} h); add any real hull on Inputs.',
     severity: 'info',
   },
   {
     ruleId: 'INS-BOTTLENECK',
-    sourceCheckIds: ['RB-08'],
+    // Reads the rebalancing model's Bottlenecks table, not a check (RB-08 is "hours not scheduled"; QA CM-24).
+    sourceCheckIds: [],
+    derivedFrom: 'the rebalancing model’s Bottlenecks table (Rebalancing page)',
     when: 'trade family severity High or Medium',
     title: '{family} – {cause}',
-    template: '{family}: {evidence} {action}',
-    nextStep: '{cause} – {causeNextStep}',
+    template: '{family}: {evidence}',
+    nextStep: '{action}',
     severity: 'high',
   },
   {
     ruleId: 'INS-WATCH',
-    sourceCheckIds: ['RB-08'],
+    sourceCheckIds: [],
+    derivedFrom: 'the rebalancing model’s Teams to watch table (Rebalancing page)',
     when: 'teams-to-watch reading ≠ "Keeping pace at its current rate."',
     title: 'Team {team} – watch',
     template: 'Team {team}: {reading}',
-    nextStep: '{cause} – {causeNextStep}',
+    nextStep:
+      'Team {team}: {remaining:#,##0} h left (incl. margin) needs {rateNeeded:#,##0} hrs/week; it booked {recent26:#,##0} hrs/week over the last 26 weeks (best 13-week {best13:#,##0}).',
     severity: 'review',
   },
 ];
@@ -207,10 +222,12 @@ function make(
     entityLabel?: string;
     showMe?: ShowMe;
     nextStep?: string;
+    /** Cause for the shared guidance (default: the template's). */
+    cause?: string;
   },
 ): Insight {
   const t = TEMPLATE_BY_ID.get(ruleId)!;
-  const vals = { ...values, causeNextStep: values.causeNextStep ?? '' };
+  const vals = { ...values };
   const ins: Insight = {
     id: `${ruleId}:${key}`,
     ruleId,
@@ -220,9 +237,12 @@ function make(
     text: renderTemplate(t.template, vals),
     numbers: numbersOf(values),
     thresholds: opts.thresholds,
-    nextStep: opts.nextStep ?? renderTemplate(t.nextStep, vals).replace(/ – $/, ''),
+    nextStep: opts.nextStep ?? renderTemplate(t.nextStep, vals),
     sourceCheckIds: [...t.sourceCheckIds],
   };
+  const cause = opts.cause ?? t.cause;
+  if (cause && BOTTLENECK_CAUSES[cause]) ins.cause = cause;
+  if (t.derivedFrom) ins.derivedFrom = t.derivedFrom;
   if (opts.entityLabel) ins.entityLabel = opts.entityLabel;
   if (opts.showMe) ins.showMe = opts.showMe;
   return ins;
@@ -466,7 +486,6 @@ function p6Insights(input: InsightInput): Insight[] {
           growth: num(f, 'growth'),
           eac: num(f, 'eac'),
           budget: num(f, 'budget'),
-          causeNextStep: causeNextStep('Hours growing beyond budget'),
         },
         {
           impactHours: num(f, 'eac') - num(f, 'budget'),
@@ -487,7 +506,6 @@ function p6Insights(input: InsightInput): Insight[] {
             team: f.entity.label ?? f.entity.key,
             share: num(f, 'share'),
             hours: num(f, 'firstWeekHours'),
-            causeNextStep: causeNextStep('Overdue work dated on the data date'),
           },
           {
             impactHours: num(f, 'firstWeekHours'),
@@ -505,7 +523,6 @@ function p6Insights(input: InsightInput): Insight[] {
         {
           team: f.entity.label ?? f.entity.key,
           share: num(f, 'share'),
-          causeNextStep: causeNextStep('No float'),
         },
         {
           impactHours: num(f, 'noFloatHours'),
@@ -530,7 +547,7 @@ function p6Insights(input: InsightInput): Insight[] {
           finish: String(f.values.finish ?? ''),
           recent,
           ratio: need / recent,
-          causeNextStep: `${causeNextStep('Not enough capacity')} ${causeNextStep('Crew below its proven rate')}`,
+          gap: need - recent,
         },
         {
           impactHours: num(f, 'remaining'),
@@ -618,9 +635,9 @@ function rebalanceInsights(input: InsightInput): Insight[] {
           cause,
           evidence: b.evidence.replace(/\n/g, ' ').trim(),
           action: b.action,
-          causeNextStep: causeNextStep(cause),
         },
         {
+          cause,
           severity: b.severity === 'High' ? 'high' : 'review',
           impactHours: trade?.peakBacklog ?? trade?.remainingInclMargin ?? 0,
           thresholds: {},
@@ -655,9 +672,13 @@ function rebalanceInsights(input: InsightInput): Insight[] {
           team: w.team,
           reading: w.reading,
           cause: cause || 'No capacity history',
-          causeNextStep: causeNextStep(cause),
+          remaining: w.remainingInclMargin,
+          rateNeeded: w.rateNeeded ?? 0,
+          recent26: w.recent26,
+          best13: w.best13,
         },
         {
+          ...(cause ? { cause } : {}),
           impactHours: w.remainingInclMargin,
           thresholds: {},
           entityLabel: `Team ${w.team}`,
@@ -665,8 +686,7 @@ function rebalanceInsights(input: InsightInput): Insight[] {
           ...(cause
             ? {}
             : {
-                nextStep:
-                  'Enter a manual capacity for this trade, or confirm its hours are booked under another Team code.',
+                nextStep: `Team ${w.team} has no capacity history: enter a manual capacity for its trade, or confirm its hours are booked under another Team code.`,
               }),
         },
       ),
