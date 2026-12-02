@@ -46,6 +46,8 @@ interface ShellUi {
   paneOverlay: PaneId | null;
   /** Workspace width (px) the pane layout is computed for; 0 = not measured. */
   workspaceWidth: number;
+  /** The pane that docks first when only one fits (the page sets it; default the filter pane). */
+  panePriority: PaneId;
   shortcutsOpen: boolean;
   uploadRequested: number;
   searchRequested: number;
@@ -59,6 +61,7 @@ interface ShellUi {
   requestUpload(): void;
   requestSearch(): void;
   setHandlers(h: CommandHandlers): void;
+  setPanePriority(p: PaneId): void;
 }
 
 const readBool = (k: string): boolean => {
@@ -80,8 +83,8 @@ const PREF_KEYS: Record<PaneId, string> = { filters: 'chartmaker.filtersCollapse
 
 export const useShell = create<ShellUi>((set, get) => {
   const toggle = (p: PaneId): void => {
-    const { panePrefs, paneOverlay, workspaceWidth } = get();
-    const next = togglePane(p, workspaceWidth, panePrefs, paneOverlay);
+    const { panePrefs, paneOverlay, workspaceWidth, panePriority } = get();
+    const next = togglePane(p, workspaceWidth, panePrefs, paneOverlay, panePriority);
     for (const id of ['filters', 'inspector'] as const) if (next.prefs[id] !== panePrefs[id]) writeBool(PREF_KEYS[id], next.prefs[id] === 'collapsed');
     set({ panePrefs: next.prefs, paneOverlay: next.overlay });
   };
@@ -89,6 +92,7 @@ export const useShell = create<ShellUi>((set, get) => {
     panePrefs: { filters: readBool(PREF_KEYS.filters) ? 'collapsed' : 'auto', inspector: readBool(PREF_KEYS.inspector) ? 'collapsed' : 'auto' },
     paneOverlay: null,
     workspaceWidth: 0,
+    panePriority: 'filters',
     shortcutsOpen: false,
     uploadRequested: 0,
     searchRequested: 0,
@@ -110,12 +114,23 @@ export const useShell = create<ShellUi>((set, get) => {
       set({ searchRequested: get().searchRequested + 1 });
     },
     setHandlers: (handlers) => set({ handlers }),
+    setPanePriority(p) {
+      if (p !== get().panePriority) set({ panePriority: p, paneOverlay: null });
+    },
   };
 });
 
 /** Current mode of a pane (docked, collapsed rail, or overlay drawer). */
-export function paneModeOf(p: PaneId, s: Pick<ShellUi, 'workspaceWidth' | 'panePrefs' | 'paneOverlay'> = useShell.getState()): PaneMode {
-  return paneModes(s.workspaceWidth, s.panePrefs, s.paneOverlay)[p];
+export function paneModeOf(p: PaneId, s: Pick<ShellUi, 'workspaceWidth' | 'panePrefs' | 'paneOverlay'> & Partial<Pick<ShellUi, 'panePriority'>> = useShell.getState()): PaneMode {
+  return paneModes(s.workspaceWidth, s.panePrefs, s.paneOverlay, s.panePriority ?? 'filters')[p];
+}
+
+/** Gives `p` priority in the pane layout while the calling page is mounted (Explore: the inspector, A-114). */
+export function usePanePriority(p: PaneId): void {
+  useEffect(() => {
+    useShell.getState().setPanePriority(p);
+    return () => useShell.getState().setPanePriority('filters');
+  }, [p]);
 }
 
 /** Subscribes to a pane's mode. */
