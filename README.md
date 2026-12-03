@@ -31,7 +31,7 @@ Requirements live in [`docs/SPEC.md`](docs/SPEC.md); how they are met, and what 
 | `server` | ASP.NET Core (.NET 10) definitions API, EF Core (SQL Server / SQLite), auth hook. |
 | `docs/` | Spec, architecture, ADRs, data dictionary, checks catalogue, rebalancing spec, chart catalogue, templates, testing, verification. |
 | `fixtures/` | Synthetic workbooks and expected values used by tests (no company data). |
-| `sample-data/` | **Company workbooks — gitignored, never committed.** Put the real files here to run the golden tests. |
+| `sample-data/` | **Test\ workbooks — gitignored, never committed.** Put the real files here to run the golden tests. |
 
 ## Prerequisites
 
