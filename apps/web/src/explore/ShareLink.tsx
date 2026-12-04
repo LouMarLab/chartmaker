@@ -12,7 +12,7 @@ import { Dialog, EmptyState } from '../components/ui';
 import { UploadButton } from '../shell/Header';
 import { useFilterStore } from '../filters/filterStore';
 import { EXPLORE_CHART_ID } from './builderStore';
-import { SHARE_URL_WARN, encodeSharedChart, sharedTable, shareUrl, shareableFilters, type SharedChart } from './shareLink';
+import { SHARE_URL_WARN, encodeSharedChart, sharedTable, shareUrl, shareableFilters, type SharedChart } from './shareLinkCodec';
 
 interface ShareState {
   /** A decoded link waiting for a compatible dataset. */

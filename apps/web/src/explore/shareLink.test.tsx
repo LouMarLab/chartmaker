@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { SHARE_URL_WARN, ShareLinkError, builderSpecOf, canCompress, decodeSharedChart, encodeSharedChart, shareUrl, shareableFilters, sharedChartOf } from './shareLink';
+import { SHARE_URL_WARN, ShareLinkError, builderSpecOf, canCompress, decodeSharedChart, encodeSharedChart, shareUrl, shareableFilters, sharedChartOf } from './shareLinkCodec';
 import { compatibleDataset, linkFilters, neededFiles, useShareLink } from './ShareLink';
 import { overridesFor, toChartSpec } from './chartSpec';
 import { useBuilder } from './builderStore';

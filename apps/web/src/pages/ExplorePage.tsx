@@ -63,7 +63,7 @@ import { withTable } from '../exports/ChartExportMenu';
 import { ChartFindingsBadge } from '../components/ChartFindings';
 import { ChartScope } from '../components/ChartScope';
 import { ChartStyleMenu } from '../explore/ChartStyleMenu';
-import { SHARE_PARAM, ShareLinkError, builderSpecOf, decodeSharedChart, sharedChartOf } from '../explore/shareLink';
+import { SHARE_PARAM, ShareLinkError, builderSpecOf, decodeSharedChart, sharedChartOf } from '../explore/shareLinkCodec';
 import { ShareLinkDialog, SharedChartWaiting, compatibleDataset, copyChartLink, linkFilters, restoredToast, useShareLink } from '../explore/ShareLink';
 import { loadScenario, rebalanceSourceOf } from '../templates/useTemplateData';
 

@@ -3,7 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import type { ChartDefinitionBody, ChartSpec } from '@chartmaker/contracts';
 import { IdbDefinitionsClient } from '../definitions/idbClient';
 import { keepPicturesInTab } from '../definitions/definitionsStore';
-import { decodeSharedChart, encodeSharedChart } from '../explore/shareLink';
+import { decodeSharedChart, encodeSharedChart } from '../explore/shareLinkCodec';
 import { dropPictureData, forgetPictures, hasMissingPicture, pictureRef, recallPicture, restorePictures, stripPictures } from './tabPictures';
 
 /** A 1×1 PNG (synthetic). */
